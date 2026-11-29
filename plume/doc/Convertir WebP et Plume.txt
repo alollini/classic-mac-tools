@@ -1,0 +1,90 @@
+### Résumé : Convertir WebP et Plume (novembre 2026)
+Deux projets menés avec Claude : un convertisseur d'images web pour Photoshop 7 et Quark XPress, et Plume, une petite application Claude pour Mac OS 9.
+
+### Convertir WebP : les règles communes
+- format reconnu par le **contenu** du fichier, jamais par l'extension
+- sans transparence : JPG qualité 99, 4:4:4 ; avec transparence : PNG (alpha conservé)
+- profil couleur conservé ; WebP animé : seule la première image
+- noms de **31 caractères MacRoman** au plus, extension comprise ; « : » devient « - » ; doublons : nom-2, nom-3
+- l'original n'est effacé qu'après relecture complète de la copie
+- JPG, GIF, PNG, TIFF, EPS : pas de conversion, seuls le nom et l'extension sont corrigés
+- type et créateur Photoshop (8BIM) : un double-clic ouvre Photoshop sous Tiger et Mac OS 9
+- le plug-in WebP pour Photoshop 7 est abandonné
+
+### Linux (Q4OS) : conversion automatique du dossier Téléchargements
+Installer, sans sudo (le mot de passe n'est demandé que si ImageMagick manque) :
+```
+bash ~/Téléchargements/installer-convertisseur-images.sh
+```
+Désinstaller :
+```
+bash ~/Téléchargements/installer-convertisseur-images.sh --desinstaller
+```
+Voir les dernières conversions :
+```
+journalctl --user -u convertir-images-web -n 30
+```
+Convertir à la main des fichiers ou un dossier :
+```
+~/.local/bin/convertir-images-web ~/Bureau/images
+```
+
+### macOS 10.13 et plus récent (Mac mini M4, Mac mini 2018)
+Installer ou mettre à jour, sans sudo :
+```
+bash ~/Downloads/installer-convertir-webp-mac.sh
+```
+- l'application « Convertir WebP » arrive dans Applications : déposer dessus des images ou un dossier
+- AVIF : macOS 13 Ventura ou plus récent ; avant, les AVIF sont laissés en place et signalés
+
+### Mac OS 9, SheepShaver et Tiger (Classic)
+- Mac OS 9 et SheepShaver : déposer « Convertir WebP.bin » sur StuffIt Expander
+- Tiger : double-cliquer « Convertir WebP.img », puis glisser l'application où l'on veut
+- échec « mémoire » : sélectionner l'icône, Fichier > Lire les informations > Mémoire, augmenter la taille souhaitée (80 Mo au départ)
+- sous Classic, un nom long apparaît abrégé (« Nom tronqu#1A2F.webp ») : le « #1A2F » est retiré du nouveau nom
+- publié sur Macintosh Garden
+
+### Plume : installer et connecter
+- déposer « Plume.bin » sur StuffIt Expander
+- Fichier > Préférences et connexion (Cmd-;) : coller la clé API créée sur console.anthropic.com, puis **Tester la connexion** ; le test se déroule dans la fenêtre principale
+- modèle par défaut : `claude-haiku-5-5`
+- la clé est en clair dans « Plume Préférences » : **ne jamais faire de capture d'écran de ce dialogue** ; une clé montrée doit être révoquée sur console.anthropic.com
+
+### Plume : où sont les fichiers
+- « Plume Préférences » et « Plume Journal » : dossier Préférences du Dossier Système (texte MacRoman, lisible avec SimpleText)
+- conversations : dossier « Plume Conversations », à côté de l'application
+- lignes utiles de « Plume Préférences » : `contexte=` (consigne de traduction et de reformulation), `tls13=0` (TLS 1.2, le plus sûr), `nom=Alex` (en-têtes des conversations)
+- en cas de problème de connexion : envoyer le « Plume Journal » à Claude
+
+### Plume : le format des conversations
+- fichier texte UTF-8 ; une ligne `## Alex` ou `## Claude` annonce qui parle
+- `###` pour un titre, `**gras**`, un mot de code entre deux accents graves, les commandes entre deux lignes de trois accents graves, `-` pour les listes
+- le texte avant le premier `## Alex` sert de contexte (un résumé comme celui-ci)
+- relire une conversation n'envoie rien ; écrire en bas puis Envoyer transmet toute la conversation à Claude
+- au-delà de 24 000 caractères, Claude fait un résumé et Plume continue dans « nom_02 »
+
+### Plume : obtenir un résumé depuis claude.ai
+Coller à la fin d'une conversation sur claude.ai :
+```
+Résume cette conversation au format Plume, dans un fichier .txt (UTF-8) à télécharger, nommé en 27 caractères au plus. Format : une ligne « ### Titre » par section ; les commandes du terminal et le code exactement tels quels, entre deux lignes de trois accents graves ; les méthodes en courtes listes « - » ; **gras** pour l'essentiel ; ni tableau, ni lien, ni image, ni autre marque. Garde ce qui me servira à refaire (commandes, réglages, étapes, décisions, pièges évités) et ce qui te servira de contexte si je reprends la conversation dans Plume ; laisse de côté les essais abandonnés et les bavardages.
+```
+Puis déposer le fichier téléchargé sur l'icône de Plume.
+
+### Astuces
+- **SheepShaver** : si le double-clic ne marche plus (après une capture d'écran Cmd-Maj-4 sur le Mac hôte), appuyer une fois sur Maj puis sur Cmd dans SheepShaver : une touche était restée enfoncée
+- **Locator 0.7.3 sous Tiger** : il plante quand un disque ou une image disque est monté ; le quitter avant de brancher un disque ou d'ouvrir une image, ou le relancer après une mise à jour de sa base
+
+### Pour reprendre le développement de Plume
+- compilé avec Retro68 (PowerPC) et les Universal Interfaces 3.4.2 d'Apple ; chaîne construite par :
+```
+./build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
+```
+- compilation de Plume :
+```
+cmake -S . -B build/ppc -DCMAKE_TOOLCHAIN_FILE=<Retro68>/build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
+cmake --build build/ppc
+```
+- chiffrement : Certainly (BearSSL), compilé en -O0 ; TLS 1.2 forcé (TLS 1.3 de Certainly faisait planter Classic) ; l'application appelle elle-même InitOpenTransport
+- API : `anthropic-version: 2026-10-21`, `effort` low, réflexion désactivée
+- ordre suivi : connexion, traduction, chat, puis seulement un moteur de texte plus rapide (façon pretext) si TextEdit limite
+- à venir : version Tiger native (Carbon, Aqua) avec Optima 14 pour le texte et Inconsolata 14 pour le code (Monaco si Inconsolata manque) ; version anglaise avant toute diffusion (Macintosh Garden, Macintosh Repository, MacBidouille)

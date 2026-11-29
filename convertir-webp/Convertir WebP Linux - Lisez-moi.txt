@@ -1,0 +1,44 @@
+CONVERTIR WEBP pour Linux (Q4OS) - mode d'emploi     v3, 24 novembre 2026
+=========================================================================
+
+A QUOI SERT-IL ?
+  Tout fichier WebP ou AVIF qui arrive dans le dossier Téléchargements
+  est converti automatiquement, puis l'original est supprimé :
+    - image sans transparence  ->  JPG qualité 99, 4:4:4
+                                   (pas de sous-échantillonnage)
+    - image avec transparence  ->  PNG 8 bits RGBA (s'ouvre dans Krita
+                                   et dans Photoshop 7)
+  Le type est reconnu par le CONTENU du fichier, pas par son extension :
+  beaucoup de sites envoient du WebP dans un fichier nommé .png ou .jpg.
+  Les autres fichiers (JPG, PNG, TIFF, EPS, PDF...) ne sont pas touchés.
+
+RÈGLES DE NOM (fichiers convertis)
+  - 31 caractères au plus, extension comprise (compatible Mac OS 9)
+  - caractères MacRoman uniquement ; « : » remplacé par « - »
+  - mêmes règles que Iconizer (Mac OS 9) et Convertir WebP (macOS)
+
+PRÉCAUTIONS
+  - un téléchargement en cours (fichier .part de Firefox) n'est pas touché
+  - l'original n'est supprimé que si la conversion a réussi
+
+INSTALLER (sans sudo ; le mot de passe n'est demandé que si ImageMagick
+manque, pour l'installer). Décompresser « Convertir-WebP-v3.zip » dans
+Téléchargements, puis :
+      bash ~/Téléchargements/Convertir-WebP-v3/installer-convertisseur-images.sh
+
+DÉSINSTALLER
+      bash ~/Téléchargements/Convertir-WebP-v3/installer-convertisseur-images.sh --desinstaller
+  (ImageMagick reste installé)
+
+JOURNAL DES CONVERSIONS (les 30 dernières lignes)
+      journalctl --user -u convertir-images-web -n 30
+
+COMMENT ÇA MARCHE
+  Le script s'installe dans ~/.local/bin et une surveillance systemd
+  (unité « utilisateur », sans droits d'administrateur) le relance dès
+  qu'un fichier arrive dans Téléchargements. Il s'appuie sur ImageMagick,
+  déjà présent sur Q4OS, ou installé au besoin.
+
+SOURCES
+  Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul
+  fichier : « Sources Plume Iconizer Convertir WebP <date>.zip ».

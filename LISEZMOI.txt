@@ -1,0 +1,122 @@
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP                  29 novembre 2026
+(Plume d15, Iconizer d3, Convertir WebP v3)
+=========================================================================
+Un seul dossier pour les trois outils : le code commun n'existe qu'une
+fois (commun/). Livré en entier à chaque version.
+
+  Plume d15        Mac OS 9 / Classic : chat, traduction, reformulation,
+                   web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
+                   pages en texte comme Lynx), images (Wikimedia
+                   Commons, ou celles de la page web), icône sur chaque
+                   image téléchargée                             plume/
+  Iconizer d3      Mac OS 9 / Classic : droplet, toute la hiérarchie,
+                   icônes 32 x 32, WebP convertis, noms, types, rapport
+                   (suite de Convertir WebP 1.3 PowerPC)         iconizer/
+  Convertir WebP   macOS moderne (droplet, v3) et Linux (Téléchargements,
+                   v3)                                           convertir-webp/
+
+ARBORESCENCE
+commun/          coeur partagé, C99 sans Toolbox
+  cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
+                   PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
+                   l'eau ; noms MacRoman de 31 caractères ; CRC-32
+  cv_jpeg.c/h      encodeur JPEG (identique à stb_image_write, octet pour
+                   octet), sortie par paquets de 4 Ko
+  cv_altivec.c     couleurs, DCT et quantification en AltiVec (G4/G5)
+                   fusions sans destination = source (défaut de
+                   l'émulateur de SheepShaver) ; cv_jpeg_controler :
+                   image témoin au démarrage, AltiVec faux écarté
+  cv_mem_mac.c/h   gros blocs en mémoire temporaire (Mac OS 9)
+  cv_icone.c/h     icône 32 x 32 : réduction (moyenne de blocs, Lanczos 3,
+                   netteté légère, mêmes octets que Pillow), ICN# tramée,
+                   il32, l8mk, icns, fourche de ressources complète ;
+                   fichier complet ou coupé (JPEG, PNG, GIF) ; C99
+  cv_icone_mac.c/h pose de l'icône (Toolbox) : fourche écrite, relue,
+                   drapeau, date de modification rendue
+  LICENCE-Pillow.txt  licence des calculs repris de Pillow
+  cv_macroman_tab.h  tables MacRoman (outils/gen_macroman.py)
+plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
+                 requete.c, api.c, texte.c, format.c, conv.c, prefs.c,
+                 journal.c, ca_racines.c), res/ (ressources UTF-8,
+                 converties en MacRoman avant Rez), doc/ (modes
+                 d'emploi), tests/ (format, api, requête, onglets Images
+                 et Web sous AddressSanitizer, client TLS sous qemu-ppc),
+                 patches/certainly-plume.diff, outils/ (icônes)
+  web_doc.c        HTML, RSS, JSON (Wikipédia, RocketLaunch.Live) -> texte
+                   stylé MacRoman pour TextEdit, liens, images ; sans
+                   Toolbox (essayé sous Linux)
+  web.c            onglet Web : sources, historique, redirections, pages
+  ca_racines.c     29 racines de confiance (outils/gen_racines.py : les 10
+                   de Certainly, plus 19 de la liste de Mozilla)
+iconizer/        Iconizer : iconizer.c, iconizer.r, icone.r ; mode d'emploi ;
+                 « Iconizer - recherche, essais, architecture.txt » ;
+                 tests/ (icone.sh : contre Pillow et le kit, aussi sous
+                 qemu-ppc ; fourche.sh : pose de l'icône ; droplet.sh :
+                 Iconizer entier sur un volume Mac simulé)
+convertir-webp/  webpconv_unix.c (outil C : Linux et macOS), build.sh,
+                 make_mac_installer.sh (installeur macOS à binaires
+                 intégrés), installer-convertisseur-images.sh (Linux,
+                 ImageMagick), modes d'emploi, tests/ (lancer.sh : sorties
+                 identiques sur PC, PowerPC, PowerPC AltiVec sous qemu,
+                 allocateur Mac simulé)
+outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
+                 application, modes d'emploi ; vérifiables par lsar -t),
+                 kit_icones.py (kit d'essais des icônes : fourches de
+                 ressources, icns, ICN#, icl8, palette système),
+                 paquet_mac9.py (MacBinary seul), gen_macroman.py,
+                 icones_base.py, gen_icone_webp.py, gen_racines.py
+                 (racines de confiance de Plume, d'après la liste de
+                 Mozilla de Debian : /usr/share/ca-certificates/mozilla)
+third_party/     inclus : stb (stb_image, stb_image_write, domaine public),
+                 altivec/altivec.h (en-tête de GCC, absent de Retro68)
+                 à récupérer :
+                   libwebp v1.6.0  git clone --depth 1 --branch v1.6.0
+                                   https://github.com/webmproject/libwebp.git
+                   certainly       github.com/minorbug/Certainly, commit
+                                   1cb5848, puis dans third_party/certainly :
+                                   git apply ../../plume/patches/certainly-plume.diff
+                   jsmn            github.com/zserge/jsmn
+
+COMPILER (depuis atelier/)
+  Retro68 construit avec les Universal Interfaces 3.4.2 :
+      build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
+  T=<Retro68>/build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
+  Plume :     cmake -S plume -B build/plume -DCMAKE_TOOLCHAIN_FILE=$T
+              cmake --build build/plume
+  Iconizer :  cmake -S iconizer -B build/iconizer -DCMAKE_TOOLCHAIN_FILE=$T
+              cmake --build build/iconizer
+  Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
+              macos-x86_64   (zig : pip install ziglang), puis
+              bash convertir-webp/make_mac_installer.sh
+
+EMPAQUETER (une seule pièce jointe par application)
+  python3 -I outils/paquet_sit.py "dist/Plume d15.sit" "Plume d15" \
+      "app:build/plume/Plume.bin:Plume d15:Plum" \
+      "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
+      "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
+      "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
+  python3 -I outils/paquet_sit.py "dist/Iconizer d3.sit" "Iconizer d3" \
+      "app:build/iconizer/Iconizer.bin:Iconizer d3:WbCv" \
+      "texte:iconizer/Iconizer d3 - Lisez-moi.txt:Iconizer d3 - Lisez-moi.txt"
+  Archives vérifiées à la fabrication (verifier_sauts : longueurs de
+  dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
+  Kit d'essais des icônes :
+      python3 -I outils/kit_icones.py dist "outils/Lisez-moi du kit.txt"
+
+ESSAIS (Linux)
+  bash convertir-webp/tests/lancer.sh        (depuis atelier/)
+  cd plume && bash tests/images.sh           (Pillow avec WebP)
+  cd plume && bash tests/web.sh              (pages types, pages abîmées,
+                                             onglet Web simulé, en-têtes)
+  cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
+  cd iconizer && bash tests/fourche.sh
+  cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)
+  cd iconizer && bash tests/encodeur.sh      (fusions AltiVec des objets Mac,
+                                             empreinte témoin, défaut de
+                                             SheepShaver rejoué)
+  cd iconizer && bash tests/ecart.sh         (seuils « copie = original »)
+
+LICENCES
+  libwebp (BSD, Google), stb (domaine public), Certainly et BearSSL (MIT),
+  jsmn (MIT), calculs de Pillow pour les icônes (MIT-CMU), altivec.h (GPL avec exception de bibliothèque d'exécution
+  de GCC). Textes complets dans les modes d'emploi.

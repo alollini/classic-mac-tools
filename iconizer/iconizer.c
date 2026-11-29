@@ -1,0 +1,1154 @@
+/* iconizer.c - droplet « Iconizer » pour Mac OS 9.0.4 à 9.2.2, SheepShaver
+ * et Classic sous Tiger (PowerPC, InterfaceLib). Suite de « Convertir WebP »
+ * 1.3 pour PowerPC. d1 : toute la hiérarchie déposée est parcourue, avec
+ * comptage, confirmation et barre d'avancement. d2 : icône personnalisée
+ * 32 x 32 sur les JPG, PNG, GIF et les WebP convertis (variante A2, B1, C3
+ * des essais : voir « Iconizer - recherche, essais, architecture.txt »).
+ * d3 : JPEG justes sous SheepShaver (fusions AltiVec, voir cv_altivec.c),
+ * encodeur contrôlé au démarrage, copie comparée à l'original avant que
+ * le WebP soit effacé.
+ *
+ * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
+ *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
+ *           original effacé après relecture de la copie (CRC de tout le
+ *           fichier, plus décodage complet si la mémoire le permet) ;
+ *   JPG, GIF, PNG -> nom corrigé (31 caractères au plus), icône ; un fichier
+ *           coupé ou illisible est signalé et laissé tel quel ;
+ *   TIFF, EPS -> type et créateur seulement (liés par leur chemin dans XPress) ;
+ *   type et créateur Photoshop (8BIM).
+ * L'AVIF n'est pas lu ici (décodeur trop lourd pour ces machines).
+ *
+ * Fonctionnement : le Finder envoie la liste des fichiers déposés
+ * (Apple Event « odoc ») ; on la mémorise, on la traite dans la boucle
+ * principale en rendant la main au système entre deux fichiers, puis on
+ * affiche un résumé et on quitte.
+ *
+ * Mémoire (version 1.2) : image fixe décodée directement dans un seul
+ * tampon (3 octets/pixel si opaque), JPG écrit sur le disque au fur et à
+ * mesure, gros blocs pris dans la mémoire libre du Mac (cv_mem_mac.c).
+ * Photo de 12 millions de pixels : 40 Mo au lieu de 142 Mo.
+ */
+#include <Quickdraw.h>
+#include <Fonts.h>
+#include <Windows.h>
+#include <Menus.h>
+#include <TextEdit.h>
+#include <Dialogs.h>
+#include <Events.h>
+#include <AppleEvents.h>
+#include <Files.h>
+#include <Memory.h>
+#include <ToolUtils.h>
+#include <OSUtils.h>
+#include <string.h>
+#include <stdlib.h>
+#include "cv_core.h"
+#include "cv_jpeg.h"
+#include "cv_mem_mac.h"
+#include "cv_icone.h"
+#include "cv_icone_mac.h"
+#include <Gestalt.h>
+#include <Folders.h>
+#include <Controls.h>
+#include <ControlDefinitions.h>
+#include <Appearance.h>
+#include <DateTimeUtils.h>
+
+#define LIMITE_FICHIER 0x40000000L           /* 1 Go : au-delà, refusé */
+#define TAMPON (64L * 1024)                  /* écriture et relecture par morceaux */
+#define ENTETE 512                           /* octets lus pour reconnaître le format */
+#define ALERTE 128
+#define CREATEUR 0x3842494DUL                /* '8BIM' : Photoshop */
+
+static Boolean quitter = false, a_traiter = false;
+static FSSpec *liste = NULL;
+static long n_liste = 0;
+static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0;
+static long n_autres = 0;
+static unsigned char echecs[256];            /* noms à revoir (échecs, sans icône), MacRoman */
+static size_t echecs_len = 0;
+static unsigned char vide[1] = { 0 };
+
+static OSType ostype(const char *s)
+{
+    return ((OSType)(unsigned char)s[0] << 24) | ((OSType)(unsigned char)s[1] << 16) |
+           ((OSType)(unsigned char)s[2] << 8)  |  (OSType)(unsigned char)s[3];
+}
+
+/* Texte UTF-8 du source -> chaîne Pascal MacRoman */
+static void pstr(const char *utf8, unsigned char *p)
+{
+    p[0] = (unsigned char)cv_utf8_to_macroman(utf8, p + 1, 255);
+}
+
+static void ajouter(const unsigned char *s, size_t n)
+{
+    if (echecs_len + n > 180) n = echecs_len < 180 ? 180 - echecs_len : 0;   /* place pour la fin */
+    memcpy(echecs + echecs_len, s, n);
+    echecs_len += n;
+}
+
+static void rapport(const FSSpec *fs, const char *quoi, const unsigned char *ancien);
+
+/* Note un nom à revoir ; raison (UTF-8) facultative, entre parenthèses. */
+static void noter(FSSpec *fs, const char *raison)
+{
+    char q[80] = "à revoir";
+    if (raison) { strcat(q, " ("); strncat(q, raison, 60); strcat(q, ")"); }
+    rapport(fs, q, NULL);
+    if (echecs_len >= 180) return;
+    if (echecs_len) ajouter((const unsigned char *)", ", 2);
+    ajouter(fs->name + 1, fs->name[0]);
+    if (raison) {
+        unsigned char r[64];
+        size_t n = cv_utf8_to_macroman(raison, r, sizeof r);
+        ajouter((const unsigned char *)" (", 2);
+        ajouter(r, n);
+        ajouter((const unsigned char *)")", 1);
+    }
+}
+
+static void echec(FSSpec *fs, const char *raison)
+{
+    n_echec++;
+    noter(fs, raison);
+}
+
+/* « mémoire : il faut 145 Mo » (Ko arrondis au Mo supérieur), sans sprintf */
+static void echec_memoire(FSSpec *fs, unsigned long ko)
+{
+    char r[40] = "mémoire : il faut ", c[12];
+    unsigned long mo = (ko + 1023) / 1024;
+    size_t o = strlen(r);
+    int t = 0;
+    do { c[t++] = (char)('0' + mo % 10); mo /= 10; } while (mo && t < 11);
+    while (t) r[o++] = c[--t];
+    strcpy(r + o, " Mo");
+    echec(fs, r);
+}
+
+static void alerte(const unsigned char *ligne1, const unsigned char *ligne2)
+{
+    ParamText(ligne1, ligne2, vide, vide);
+    InitCursor();
+    NoteAlert(ALERTE, NULL);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fichiers                                                                 */
+
+/* Lit le fichier (ou ses max premiers octets). *len reçoit la taille même
+ * si la mémoire manque, pour le dire à l'utilisateur. Bloc à rendre par
+ * cv_mem_free. */
+static OSErr lire(FSSpec *fs, unsigned char **buf, long *len, long max)
+{
+    short ref;
+    long eof = 0, n;
+    unsigned char *p;
+    OSErr e = FSpOpenDF(fs, fsRdPerm, &ref);
+    if (e) return e;
+    GetEOF(ref, &eof);
+    if (max && eof > max) eof = max;
+    *len = eof;
+    if (!max && eof > LIMITE_FICHIER) { FSClose(ref); return fileBoundsErr; }
+    p = (unsigned char *)cv_mem_malloc(eof ? (size_t)eof : 1);
+    if (!p) { FSClose(ref); return memFullErr; }
+    n = eof;
+    e = FSRead(ref, &n, p);
+    FSClose(ref);
+    if (e && e != eofErr) { cv_mem_free(p); return e; }
+    *buf = p; *len = n;
+    return noErr;
+}
+
+/* Sortie de l'encodeur vers un fichier, par morceaux de 64 Ko */
+typedef struct { cv_sortie s; short ref; unsigned char *t; long n; OSErr e; } sortie_fichier;
+
+static OSErr vider(sortie_fichier *o)
+{
+    long c = o->n;
+    if (!o->n || o->e) return o->e;
+    o->e = FSWrite(o->ref, &c, o->t);
+    if (!o->e && c != o->n) o->e = ioErr;
+    o->n = 0;
+    return o->e;
+}
+
+static int vers_fichier(cv_sortie *s, const unsigned char *p, size_t n)
+{
+    sortie_fichier *o = (sortie_fichier *)s;
+    while (n) {
+        long k = TAMPON - o->n;
+        if ((size_t)k > n) k = (long)n;
+        memcpy(o->t + o->n, p, (size_t)k);
+        o->n += k; p += k; n -= (size_t)k;
+        if (o->n == TAMPON && vider(o)) return -1;
+    }
+    return 0;
+}
+
+/* Crée fs et y écrit l'image encodée ; rend le CRC et la longueur pour la
+ * relecture. 0, CV_MEMOIRE ou une erreur disque (OSErr, négative). */
+static int ecrire_image(FSSpec *fs, const cv_image *img, int png,
+                        unsigned long *crc, unsigned long *total)
+{
+    sortie_fichier o;
+    int r;
+    OSErr e;
+    memset(&o, 0, sizeof o);
+    o.t = (unsigned char *)cv_mem_malloc(TAMPON);
+    if (!o.t) return CV_MEMOIRE;
+    e = FSpCreate(fs, CREATEUR, ostype(png ? "PNGf" : "JPEG"), smSystemScript);
+    if (e) { cv_mem_free(o.t); return e; }
+    e = FSpOpenDF(fs, fsRdWrPerm, &o.ref);
+    if (e) { FSpDelete(fs); cv_mem_free(o.t); return e; }
+    o.s.ecrire = vers_fichier;
+    r = cv_encode_vers(img, png, &o.s);
+    if (!r && vider(&o)) r = CV_ERREUR;
+    if (!r && SetEOF(o.ref, (long)o.s.total)) r = CV_ERREUR;
+    FSClose(o.ref);
+    cv_mem_free(o.t);
+    if (r) {
+        FSpDelete(fs);
+        if (r == CV_MEMOIRE) return CV_MEMOIRE;
+        return o.e ? o.e : ioErr;
+    }
+    FlushVol(NULL, fs->vRefNum);
+    *crc = o.s.crc; *total = o.s.total;
+    return 0;
+}
+
+/* Relit tout le fichier par morceaux : CRC et longueur */
+static OSErr relire_crc(FSSpec *fs, unsigned long *crc, unsigned long *total)
+{
+    short ref;
+    long n;
+    OSErr e;
+    unsigned char *t = (unsigned char *)cv_mem_malloc(TAMPON);
+    if (!t) return memFullErr;
+    *crc = CV_CRC_DEPART; *total = 0;
+    e = FSpOpenDF(fs, fsRdPerm, &ref);
+    if (e) { cv_mem_free(t); return e; }
+    do {
+        n = TAMPON;
+        e = FSRead(ref, &n, t);
+        if (n > 0) { *crc = cv_crc32(*crc, t, (size_t)n); *total += (unsigned long)n; }
+    } while (e == noErr);
+    FSClose(ref);
+    cv_mem_free(t);
+    return e == eofErr ? noErr : e;
+}
+
+/* Dates de l'original (modification, et création dans *creation),
+ * reposées sur la copie convertie */
+static unsigned long date_creation;
+static unsigned long date_modif(FSSpec *fs)
+{
+    CInfoPBRec pb;
+    Str63 nom;
+    memcpy(nom, fs->name, fs->name[0] + 1);
+    memset(&pb, 0, sizeof pb);
+    pb.hFileInfo.ioNamePtr = nom;
+    pb.hFileInfo.ioVRefNum = fs->vRefNum;
+    pb.hFileInfo.ioDirID = fs->parID;
+    if (PBGetCatInfoSync(&pb)) return 0;
+    date_creation = pb.hFileInfo.ioFlCrDat;
+    return pb.hFileInfo.ioFlMdDat;
+}
+
+static void poser_date(FSSpec *fs, unsigned long d)
+{
+    CInfoPBRec pb;
+    Str63 nom;
+    if (!d) return;
+    memcpy(nom, fs->name, fs->name[0] + 1);
+    memset(&pb, 0, sizeof pb);
+    pb.hFileInfo.ioNamePtr = nom;
+    pb.hFileInfo.ioVRefNum = fs->vRefNum;
+    pb.hFileInfo.ioDirID = fs->parID;
+    if (PBGetCatInfoSync(&pb)) return;
+    pb.hFileInfo.ioDirID = fs->parID;        /* écrasé par la lecture */
+    pb.hFileInfo.ioFlMdDat = d;
+    if (date_creation) pb.hFileInfo.ioFlCrDat = date_creation;
+    PBSetCatInfoSync(&pb);
+}
+
+/* Nom temporaire libre dans le même dossier : « webpconv-tmp01 »... */
+static OSErr nom_temp(FSSpec *fs, FSSpec *tmp)
+{
+    int i;
+    for (i = 1; i < 100; i++) {
+        Str63 n;
+        OSErr e;
+        memcpy(n + 1, "webpconv-tmp", 12);
+        n[13] = (unsigned char)('0' + i / 10);
+        n[14] = (unsigned char)('0' + i % 10);
+        n[0] = 14;
+        e = FSMakeFSSpec(fs->vRefNum, fs->parID, n, tmp);
+        if (e == fnfErr) return noErr;
+        if (e) return e;
+    }
+    return dupFNErr;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Noms                                                                     */
+
+/* Longueur de la racine : extension retirée si elle en a l'air
+ * (1 à 5 caractères, lettres/chiffres, au moins une lettre). */
+static int racine(const unsigned char *n, int len)
+{
+    int i, pt = -1, lettre = 0;
+    for (i = len - 1; i > 0; i--) if (n[i] == '.') { pt = i; break; }
+    if (pt < 1 || len - pt - 1 < 1 || len - pt - 1 > 5) return len;
+    for (i = pt + 1; i < len; i++) {
+        unsigned char c = n[i];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) lettre = 1;
+        else if (!(c >= '0' && c <= '9')) return len;
+    }
+    return lettre ? pt : len;
+}
+
+/* Classic sous Tiger abrège les noms longs : « Nom tronqu#1A2F.webp ».
+ * Sur un nom de 31 caractères, on retire ce « #hexa » (3 à 8 chiffres) final. */
+static int sans_abreviation(const unsigned char *s, int sl, int nom_len)
+{
+    int i = sl;
+    if (nom_len != 31) return sl;
+    while (i > 0 && ((s[i - 1] >= '0' && s[i - 1] <= '9') || (s[i - 1] >= 'A' && s[i - 1] <= 'F'))) i--;
+    if (i > 0 && sl - i >= 3 && sl - i <= 8 && s[i - 1] == '#') return i - 1;
+    return sl;
+}
+
+/* Choisit le nom final ; *meme = vrai si c'est le nom de l'original
+ * (à la casse près : sur HFS, c'est alors le même fichier). */
+static OSErr nom_final(FSSpec *fs, const char *ext, Str63 out, Boolean *meme)
+{
+    int sl = racine(fs->name + 1, fs->name[0]), suffixe;
+    sl = sans_abreviation(fs->name + 1, sl, fs->name[0]);
+    for (suffixe = 1; suffixe < 1000; suffixe++) {
+        unsigned char nom[32];
+        FSSpec t;
+        OSErr e;
+        size_t n = cv_name31(fs->name + 1, (size_t)sl, suffixe, ext, nom);
+        out[0] = (unsigned char)n;
+        memcpy(out + 1, nom, n);
+        if (EqualString(out, fs->name, false, true)) { *meme = true; return noErr; }
+        e = FSMakeFSSpec(fs->vRefNum, fs->parID, out, &t);
+        if (e == fnfErr) { *meme = false; return noErr; }
+        if (e) return e;
+    }
+    return dupFNErr;
+}
+
+static Boolean memes_octets(const unsigned char *a, const unsigned char *b)
+{
+    return a[0] == b[0] && memcmp(a + 1, b + 1, a[0]) == 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Rapport : « Iconizer - rapport » sur le bureau (TEXT, SimpleText),        */
+/* complété à chaque passage. Une ligne par fichier changé ou à revoir,     */
+/* sous le chemin de son dossier ; rien pour les fichiers déjà conformes.   */
+
+static short rap_ref = 0, rap_vol = 0;
+static long rap_dir = 0;
+static Boolean rap_utilise = false;
+
+static void rap_octets(const void *p, long n) { if (rap_ref && n > 0) FSWrite(rap_ref, &n, p); }
+static void rap_texte(const char *u8)
+{
+    unsigned char t[256];
+    rap_octets(t, (long)cv_utf8_to_macroman(u8, t, sizeof t));
+}
+
+/* « Disque:Dossier:Sous-dossier », en remontant les parents */
+static void rap_chemin(short vref, long dir)
+{
+    unsigned char ch[600], nom[64];
+    int deb = sizeof ch, k;
+    for (k = 0; k < 40 && dir > 1; k++) {
+        CInfoPBRec pb;
+        memset(&pb, 0, sizeof pb);
+        pb.dirInfo.ioNamePtr = nom;
+        pb.dirInfo.ioVRefNum = vref;
+        pb.dirInfo.ioDrDirID = dir;
+        pb.dirInfo.ioFDirIndex = -1;
+        if (PBGetCatInfoSync(&pb) || deb < nom[0] + 1) break;
+        if (deb < (int)sizeof ch) ch[--deb] = ':';
+        deb -= nom[0];
+        memcpy(ch + deb, nom + 1, nom[0]);
+        dir = pb.dirInfo.ioDrParID;
+    }
+    rap_octets(ch + deb, (long)sizeof ch - deb);
+}
+
+static void rapport(const FSSpec *fs, const char *quoi, const unsigned char *ancien)
+{
+    if (!rap_ref) return;
+    if (fs->parID != rap_dir || fs->vRefNum != rap_vol) {
+        rap_octets("\r", 1);
+        rap_chemin(fs->vRefNum, fs->parID);
+        rap_octets("\r", 1);
+        rap_dir = fs->parID; rap_vol = fs->vRefNum;
+    }
+    rap_texte("  ");
+    rap_texte(quoi);
+    rap_texte(" : ");
+    rap_octets(fs->name + 1, fs->name[0]);
+    if (ancien && !memes_octets(ancien, fs->name)) {
+        rap_texte(" (était : ");
+        rap_octets(ancien + 1, ancien[0]);
+        rap_texte(")");
+    }
+    rap_octets("\r", 1);
+    rap_utilise = true;
+}
+
+/* deux chiffres, puis le séparateur */
+static void deux(char *d, int v, char sep)
+{
+    d += strlen(d);
+    d[0] = (char)('0' + v / 10 % 10); d[1] = (char)('0' + v % 10); d[2] = sep; d[3] = 0;
+}
+
+static void rap_ouvrir(void)
+{
+    short v;
+    long d;
+    FSSpec fs;
+    OSErr e;
+    unsigned long maint;
+    DateTimeRec t;
+    char l[64];
+    static const unsigned char nom[] = "\022Iconizer - rapport";      /* 18 caractères */
+    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &v, &d)) return;
+    e = FSMakeFSSpec(v, d, nom, &fs);
+    if (e == fnfErr) e = FSpCreate(&fs, 'ttxt', 'TEXT', smSystemScript);
+    if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
+    SetFPos(rap_ref, fsFromLEOF, 0);
+    GetDateTime(&maint);
+    SecondsToDate(maint, &t);                  /* « === Iconizer d3, 28/11/2026 19:55 === » */
+    strcpy(l, "\r=== Iconizer d3, ");
+    deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
+    deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
+    strcat(l, "===\r");
+    rap_texte(l);
+    rap_dir = 0;
+}
+
+static void rap_fermer(const char *resume_u8)
+{
+    if (!rap_ref) return;
+    rap_texte("\r");
+    rap_texte(resume_u8);
+    rap_texte("\r");
+    FSClose(rap_ref);
+    rap_ref = 0;
+    FlushVol(NULL, 0);
+}
+
+/* Renvoie 1 si le type ou le créateur a changé */
+static int type_createur(FSSpec *fs, OSType type)
+{
+    FInfo fi;
+    if (FSpGetFInfo(fs, &fi)) return 0;
+    if (fi.fdType == type && fi.fdCreator == CREATEUR) return 0;
+    fi.fdType = type;
+    fi.fdCreator = CREATEUR;
+    return FSpSetFInfo(fs, &fi) == noErr;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Traitements                                                              */
+
+/* Nom corrigé (31 caractères MacRoman, bonne extension), type et créateur
+ * Photoshop ; *fs suit le fichier. Renvoie -1 en cas d'échec (noté), sinon
+ * 1 si renommé + 2 si le type a changé (0 : rien à faire). */
+static int renommer(FSSpec *fs, const char *ext, const char *tmac)
+{
+    Str63 dest;
+    Boolean meme = false;
+    FSSpec cible = *fs;
+    int r = 0;
+    if (nom_final(fs, ext, dest, &meme)) { echec(fs, "nom"); return -1; }
+    if (!memes_octets(dest, fs->name)) {
+        OSErr e;
+        if (meme) {            /* changement de casse seul : via un nom temporaire */
+            FSSpec t;
+            e = nom_temp(fs, &t);
+            if (!e) e = FSpRename(fs, t.name);
+            if (!e) { FSMakeFSSpec(fs->vRefNum, fs->parID, t.name, &t); e = FSpRename(&t, dest); }
+        } else {
+            e = FSpRename(fs, dest);
+        }
+        if (e) { echec(fs, "renommage"); return -1; }
+        FSMakeFSSpec(fs->vRefNum, fs->parID, dest, &cible);
+        n_renom++;
+        r = 1;
+    }
+    if (type_createur(&cible, ostype(tmac))) { n_type++; r |= 2; }
+    *fs = cible;
+    return r;
+}
+
+/* JPG, PNG, GIF : le fichier est lu en entier et vérifié (structure complète
+ * jusqu'à sa marque de fin) avant tout changement ; coupé, illisible ou trop
+ * gros pour être lu : signalé, rien n'est touché. Puis nom et type, puis
+ * icône. Mémoire trop juste pour décoder l'image : nom et type seulement. */
+/* Ligne du rapport : « icône, renommé, type : nouveau (était : ancien) » */
+static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, int r, Boolean icone)
+{
+    char q[48] = "";
+    if (icone) strcat(q, "icône, ");
+    if (r > 0 && (r & 1)) strcat(q, "renommé, ");
+    if (r > 0 && (r & 2)) strcat(q, "type, ");
+    if (!q[0]) return;
+    q[strlen(q) - 2] = 0;
+    rapport(fs, q, ancien);
+}
+
+static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
+{
+    static unsigned char f[CV_ICONE_MAX];
+    unsigned char *buf = NULL;
+    long len = 0, nf = 0;
+    cv_image img;
+    int w, h, r;
+    OSErr e;
+    Str63 ancien;
+
+    memcpy(ancien, fs->name, fs->name[0] + 1);
+    if (cv_icone_deja(fs)) {                          /* déjà fait : le nom seul, au besoin */
+        r = renommer(fs, ext, tmac);
+        if (r == 0) n_conf++;
+        rapport_changements(fs, ancien, r, false);
+        return;
+    }
+    e = lire(fs, &buf, &len, 0);
+    if (e == memFullErr) { echec_memoire(fs, (unsigned long)len / 1024 + 1024); return; }
+    if (e == fileBoundsErr) { echec(fs, "plus de 1 Go"); return; }
+    if (e) { echec(fs, "lecture"); return; }
+    if (!cv_complet(buf, (size_t)len, type)) { cv_mem_free(buf); echec(fs, "incomplet"); return; }
+    if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, "illisible"); return; }
+    r = CV_MEMOIRE;                                   /* au-delà de 16383 px : calcul en 32 bits impossible */
+    if (w <= 16383 && h <= 16383 && cv_besoin_verification(w, h, type != CV_JPEG, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko())
+        r = cv_decode(buf, (size_t)len, type, &img);
+    cv_mem_free(buf);
+    if (r == CV_ERREUR) { echec(fs, "illisible"); return; }
+    if (r == 0) {
+        nf = (long)cv_icone(img.px, img.w, img.h, img.comp, f);
+        cv_free(&img);
+    }
+    if ((r = renommer(fs, ext, tmac)) < 0) return;
+    if (!nf) { rapport_changements(fs, ancien, r, false); noter(fs, "sans icône : mémoire"); return; }
+    if ((e = cv_icone_poser(fs, f, nf)) != noErr) {
+        rapport_changements(fs, ancien, r, false);
+        echec(fs, e == fLckdErr || e == permErr || e == wPrErr || e == vLckdErr ? "verrouillé" : "icône");
+    } else { n_icone++; rapport_changements(fs, ancien, r, true); }
+}
+
+/* La copie relue montre-t-elle la même image que l'original ? Elle est
+ * décodée, réduite en 32 x 32 comme l'icône, et comparée au carré de
+ * l'original : écart moyen au-delà de SEUIL_ECART (centièmes de niveau),
+ * ou un point au-delà de SEUIL_POINT (niveaux) -> copie refusée, original
+ * gardé. Encodeur juste : au plus 0,82 et 5, même sur des images faites
+ * pour gêner ; encodeur faussé comme par SheepShaver (novembre 2026) : 14
+ * à 38 en moyenne, et toujours plus de 10 sur un point dès que l'image
+ * change (tests/ecart.sh). Sans mémoire pour décoder : restent le CRC de
+ * la relecture et le contrôle de l'encodeur au démarrage. */
+#define SEUIL_ECART 150
+#define SEUIL_POINT 8
+
+static int verifier_copie(const unsigned char *b, long n, int png, int w, int h, const unsigned char *carre)
+{
+    cv_image c;
+    unsigned char cc[32 * 32 * 3];
+    int r = cv_decode(b, (size_t)n, png ? CV_PNG : CV_JPEG, &c);
+    if (r == CV_MEMOIRE) return 0;
+    if (r) return CV_ERREUR;
+    if (c.w != w || c.h != h) r = CV_ERREUR;
+    else if (carre && cv_icone_reduire(c.px, c.w, c.h, c.comp, cc) == 0) {
+        int point, moyen = cv_icone_ecart(carre, cc, &point);
+        if (moyen > SEUIL_ECART || point > SEUIL_POINT) r = CV_ERREUR;
+    }
+    cv_free(&c);
+    return r;
+}
+
+static void convertir(FSSpec *fs)
+{
+    unsigned char *buf = NULL, *relu = NULL;
+    long len = 0, rlen = 0;
+    cv_image img;
+    cv_infos inf;
+    FSSpec tmp, cible;
+    Str63 dest;
+    Boolean meme = false;
+    unsigned long date, crc = 0, total = 0, crc2, total2;
+    static unsigned char icone[CV_ICONE_MAX], carre[32 * 32 * 3];
+    long nf = 0;
+    int w, h, png, r, a_carre;
+    OSErr e;
+
+    memset(&img, 0, sizeof img);
+    e = lire(fs, &buf, &len, 0);
+    if (e == memFullErr) { echec_memoire(fs, (unsigned long)len / 1024 + 1024); return; }
+    if (e == fileBoundsErr) { echec(fs, "plus de 1 Go"); return; }
+    if (e) { echec(fs, "lecture"); return; }
+
+    /* assez de mémoire ? estimation d'après l'en-tête, avant de décoder */
+    if (cv_webp_infos(buf, (size_t)len, &inf)) { cv_mem_free(buf); echec(fs, "illisible"); return; }
+    if (cv_besoin_decodage(&inf, (size_t)len) - (unsigned long)len / 1024 > cv_mem_libre_ko()) {
+        cv_mem_free(buf); echec_memoire(fs, cv_besoin_decodage(&inf, (size_t)len)); return;
+    }
+    r = cv_decode(buf, (size_t)len, CV_WEBP, &img);
+    cv_mem_free(buf); buf = NULL;
+    if (r == CV_MEMOIRE) { echec_memoire(fs, cv_besoin_decodage(&inf, (size_t)len)); return; }
+    if (r) { echec(fs, "illisible"); return; }
+    png = img.alpha; w = img.w; h = img.h;
+    if (!png && cv_jpeg_faux) { echec(fs, "codage JPEG faux sur ce Mac"); goto fin; }
+    a_carre = cv_icone_reduire(img.px, w, h, img.comp, carre) == 0;     /* icône, et témoin */
+    nf = a_carre ? (long)cv_icone_fourche(carre, icone) : 0;
+
+    /* copie sous un nom temporaire, écrite au fur et à mesure */
+    date = date_modif(fs);
+    if (nom_temp(fs, &tmp)) { echec(fs, "écriture"); goto fin; }
+    r = ecrire_image(&tmp, &img, png, &crc, &total);
+    if (r == CV_MEMOIRE) { echec_memoire(fs, cv_besoin_encodage(w, h, png)); goto fin; }
+    if (r == dskFulErr) { echec(fs, "disque plein"); goto fin; }
+    if (r) { echec(fs, "écriture"); goto fin; }
+    cv_free(&img);                 /* image rendue avant la relecture */
+
+    /* relecture de tout le fichier : mêmes octets que ceux produits */
+    if (relire_crc(&tmp, &crc2, &total2) || crc2 != crc || total2 != total) {
+        FSpDelete(&tmp); echec(fs, "vérification"); goto fin;
+    }
+    /* et décodage complet, comparé à l'original, si la mémoire le permet */
+    if (cv_besoin_verification(w, h, png, (size_t)total) <= cv_mem_libre_ko()) {
+        e = lire(&tmp, &relu, &rlen, 0);
+        if (!e) {
+            r = verifier_copie(relu, rlen, png, w, h, a_carre ? carre : NULL);
+            cv_mem_free(relu); relu = NULL;
+            if (r == CV_ERREUR) { FSpDelete(&tmp); echec(fs, "copie différente, original gardé"); goto fin; }
+        } else if (e != memFullErr && e != fileBoundsErr) {
+            FSpDelete(&tmp); echec(fs, "vérification"); goto fin;
+        }
+    }
+    if (nom_final(fs, png ? "png" : "jpg", dest, &meme)) { FSpDelete(&tmp); echec(fs, "nom"); goto fin; }
+
+    if (meme) {                /* même nom : l'original part d'abord */
+        if (FSpDelete(fs)) { FSpDelete(&tmp); echec(fs, "verrouillé"); goto fin; }
+        if (FSpRename(&tmp, dest)) { echec(fs, "copie restée en webpconv-tmp"); goto fin; }
+    } else {
+        if (FSpRename(&tmp, dest)) { FSpDelete(&tmp); echec(fs, "renommage"); goto fin; }
+        FSpDelete(fs);
+    }
+    if (FSMakeFSSpec(fs->vRefNum, fs->parID, dest, &cible) == noErr) {
+        Boolean ok = nf && cv_icone_poser(&cible, icone, nf) == noErr;
+        if (ok) n_icone++;
+        poser_date(&cible, date);
+        rapport(&cible, ok ? "converti, icône" : "converti", fs->name);
+        if (!ok) noter(&cible, nf ? "sans icône" : "sans icône : mémoire");
+    }
+    n_conv++;
+fin:
+    cv_mem_free(buf); cv_mem_free(relu);
+    cv_free(&img);
+}
+
+/* Format reconnu à son contenu (signature), jamais à son nom :
+ *   WebP              converti (JPG 99 ou PNG), original effacé après
+ *                     vérification, icône
+ *   JPG, PNG, GIF     vérifié complet, nom corrigé (31 caractères MacRoman,
+ *                     bonne extension), type et créateur Photoshop, icône
+ *                     (fourche de ressources remplacée)
+ *   TIFF, EPS         type et créateur Photoshop SEULEMENT : ni le nom, ni
+ *                     l'extension, ni la fourche de ressources (XPress les
+ *                     retrouve par leur chemin ; aperçu PICT 256 intact)
+ *   AVIF              signalé, laissé en place
+ *   tout le reste     ignoré (XPress, Illustrator, Omnis, texte, PDF...) */
+static void poser_type(FSSpec *fs, OSType type)
+{
+    FInfo fi;
+    if (FSpGetFInfo(fs, &fi)) { echec(fs, "lecture"); return; }
+    if (fi.fdType == type && fi.fdCreator == CREATEUR) { n_conf++; return; }
+    fi.fdType = type;
+    fi.fdCreator = CREATEUR;
+    if (FSpSetFInfo(fs, &fi)) { echec(fs, "type"); return; }
+    n_type++;
+    rapport(fs, "type", NULL);
+}
+
+static void traiter(FSSpec *fs)
+{
+    unsigned char *buf = NULL;
+    long len = 0;
+    int type;
+    const char *ext, *tmac;
+    OSErr e = lire(fs, &buf, &len, ENTETE);
+    if (e) { echec(fs, "lecture"); return; }
+    type = cv_detect(buf, (size_t)len);
+    cv_mem_free(buf);
+    switch (type) {
+    case CV_WEBP: convertir(fs); break;
+    case CV_JPEG: case CV_PNG: case CV_GIF:
+        if (cv_format_accepte(type, &ext, &tmac)) iconiser(fs, type, ext, tmac);
+        break;
+    case CV_TIFF: case CV_EPS:
+        if (cv_format_accepte(type, &ext, &tmac)) poser_type(fs, ostype(tmac));
+        break;
+    case CV_AVIF: echec(fs, "AVIF"); break;
+    default: n_autres++;
+    }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fenêtre d'avancement (au-delà de 10 fichiers) et touche Cmd-point        */
+
+#define SEUIL_FENETRE 10
+static WindowPtr fen = NULL;
+static ControlHandle barre = NULL, bouton = NULL;
+static Boolean arreter = false, comptage = true;
+static long n_total = 0, n_fait = 0, n_dossiers = 0;
+static unsigned char dossier_cours[64];
+static unsigned long dernier_dessin = 0;
+
+static void ajouter_nombre(char *d, unsigned long v);
+
+/* Deux lignes : « Comptage : 1234 fichiers… » ou « 123 sur 1234 fichiers »,
+ * puis le dossier en cours. */
+static void dessiner_texte(void)
+{
+    Rect r;
+    char u[96];
+    unsigned char p[256];
+    GrafPtr av;
+    if (!fen) return;
+    GetPort(&av);
+    SetPort(fen);
+    SetRect(&r, 16, 10, 364, 50);
+    EraseRect(&r);
+    if (comptage) { strcpy(u, "Comptage : "); ajouter_nombre(u, (unsigned long)n_total); strcat(u, " fichiers…"); }
+    else {
+        u[0] = 0;
+        ajouter_nombre(u, (unsigned long)n_fait);
+        strcat(u, " sur ");
+        ajouter_nombre(u, (unsigned long)n_total);
+        strcat(u, " fichiers");
+    }
+    pstr(u, p);
+    TextFont(0); TextSize(12);
+    MoveTo(20, 26);
+    DrawString(p);
+    MoveTo(20, 44);
+    TextFont(kFontIDGeneva); TextSize(10);
+    DrawString(dossier_cours);
+    TextFont(0); TextSize(12);
+    SetPort(av);
+}
+
+static void fenetre_ouvrir(void)
+{
+    Rect r, ecran = qd.screenBits.bounds;
+    unsigned char t[64];
+    Boolean oui = true;
+    if (fen) return;
+    SetRect(&r, 0, 0, 380, 108);
+    OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
+    pstr("Iconizer d3", t);
+    fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
+    if (!fen) return;
+    SetPort(fen);
+    SetThemeWindowBackground(fen, kThemeBrushDialogBackgroundActive, true);
+    SetRect(&r, 20, 56, 360, 70);
+    barre = NewControl(fen, &r, vide, true, 0, 0, 1000, kControlProgressBarProc, 0);
+    if (barre && comptage)
+        SetControlData(barre, kControlEntireControl, kControlProgressBarIndeterminateTag, sizeof oui, (Ptr)&oui);
+    SetRect(&r, 272, 78, 360, 98);
+    pstr("Arrêter", t);
+    bouton = NewControl(fen, &r, t, true, 0, 0, 1, kControlPushButtonProc, 0);
+    dessiner_texte();
+}
+
+static void fenetre_fermer(void)
+{
+    if (fen) DisposeWindow(fen);
+    fen = NULL; barre = bouton = NULL;
+}
+
+/* Événements en attente : déplacer la fenêtre, Arrêter, Cmd-point. Les
+ * Apple Events restent en file (aucun dépôt ajouté en cours de route). */
+static void pomper(void)
+{
+    EventRecord ev;
+    while (WaitNextEvent(everyEvent & ~highLevelEventMask, &ev, 0, NULL)) {
+        WindowPtr w;
+        short part;
+        switch (ev.what) {
+        case mouseDown:
+            part = FindWindow(ev.where, &w);
+            if (w != fen || !fen) break;
+            if (part == inDrag) DragWindow(fen, ev.where, &qd.screenBits.bounds);
+            else if (part == inContent) {
+                Point p = ev.where;
+                ControlHandle c;
+                SetPort(fen);
+                GlobalToLocal(&p);
+                if (FindControl(p, fen, &c) && c == bouton && TrackControl(c, p, NULL)) arreter = true;
+            }
+            break;
+        case keyDown:
+            if ((ev.modifiers & cmdKey) && (ev.message & charCodeMask) == '.') arreter = true;
+            break;
+        case updateEvt:
+            if ((WindowPtr)ev.message == fen) {
+                BeginUpdate(fen);
+                EraseRect(&fen->portRect);
+                UpdateControls(fen, fen->visRgn);
+                dessiner_texte();
+                EndUpdate(fen);
+            }
+            break;
+        }
+    }
+    if (fen) IdleControls(fen);
+}
+
+/* Après chaque fichier : la barre avance (redessinée 4 fois par seconde au plus) */
+static void avancer(void)
+{
+    n_fait++;
+    if (!fen && n_total > SEUIL_FENETRE) fenetre_ouvrir();
+    if (fen && TickCount() - dernier_dessin >= 15) {
+        dernier_dessin = TickCount();
+        if (barre) SetControlValue(barre, (short)(n_total ? n_fait * 1000L / n_total : 0));
+        dessiner_texte();
+    }
+    pomper();
+}
+
+/* ------------------------------------------------------------------------ */
+/* Parcours de toute la hiérarchie, en profondeur                            */
+
+typedef struct { long *ids; long n, cap; } Pile;
+static Pile pile;
+static short vref_systeme = 0;
+static long dir_systeme = 0;
+
+static Boolean empiler(long id)
+{
+    if (pile.n == pile.cap) {
+        long nc = pile.cap ? pile.cap * 2 : 256;
+        long *t = (long *)cv_mem_realloc(pile.ids, (size_t)nc * sizeof(long));
+        if (!t) return false;
+        pile.ids = t;
+        pile.cap = nc;
+    }
+    pile.ids[pile.n++] = id;
+    return true;
+}
+
+static void nom_dossier(short vref, long dir)
+{
+    CInfoPBRec pb;
+    memset(&pb, 0, sizeof pb);
+    pb.dirInfo.ioNamePtr = dossier_cours;
+    pb.dirInfo.ioVRefNum = vref;
+    pb.dirInfo.ioDrDirID = dir;
+    pb.dirInfo.ioFDirIndex = -1;
+    if (PBGetCatInfoSync(&pb)) dossier_cours[0] = 0;
+}
+
+/* Un dossier : sous-dossiers visibles empilés (sauf le Dossier Système),
+ * fichiers visibles comptés, ou relevés dans *l (la liste est relevée
+ * avant tout renommage, qui décalerait les index). */
+static long lister(short vref, long dir, FSSpec **l, long *cap)
+{
+    long i, n = 0;
+    for (i = 1; i <= 32767 && !arreter; i++) {
+        CInfoPBRec pb;
+        Str63 nom;
+        memset(&pb, 0, sizeof pb);
+        pb.hFileInfo.ioNamePtr = nom;
+        pb.hFileInfo.ioVRefNum = vref;
+        pb.hFileInfo.ioDirID = dir;
+        pb.hFileInfo.ioFDirIndex = (short)i;
+        if (PBGetCatInfoSync(&pb)) break;
+        if ((i & 255) == 0) pomper();
+        if (pb.hFileInfo.ioFlAttrib & 0x10) {                       /* dossier */
+            if (pb.dirInfo.ioDrUsrWds.frFlags & 0x4000) continue;   /* invisible */
+            if (vref == vref_systeme && pb.dirInfo.ioDrDirID == dir_systeme) continue;
+            if (!empiler(pb.dirInfo.ioDrDirID)) arreter = true;
+            if (!l) n_dossiers++;
+            continue;
+        }
+        if (pb.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000) continue;   /* invisible */
+        if (!l) { n++; continue; }
+        if (n == *cap) {
+            long nc = *cap ? *cap * 2 : 512;
+            FSSpec *t = (FSSpec *)cv_mem_realloc(*l, (size_t)nc * sizeof(FSSpec));
+            if (!t) { arreter = true; break; }
+            *l = t;
+            *cap = nc;
+        }
+        if (FSMakeFSSpec(vref, dir, nom, &(*l)[n]) == noErr) n++;
+    }
+    return n;
+}
+
+static Boolean est_dossier(FSSpec *fs, long *dir)
+{
+    CInfoPBRec pb;
+    Str63 nom;
+    memcpy(nom, fs->name, fs->name[0] + 1);
+    memset(&pb, 0, sizeof pb);
+    pb.hFileInfo.ioNamePtr = nom;
+    pb.hFileInfo.ioVRefNum = fs->vRefNum;
+    pb.hFileInfo.ioDirID = fs->parID;
+    if (PBGetCatInfoSync(&pb)) return false;
+    if (!(pb.hFileInfo.ioFlAttrib & 0x10)) return false;
+    *dir = pb.dirInfo.ioDrDirID;
+    return true;
+}
+
+/* Comptage (pour la barre), puis traitement : même parcours. */
+static void parcourir(Boolean traiter_vraiment)
+{
+    long i, dir, k, n, cap = 0;
+    FSSpec *l = NULL;
+    for (i = 0; i < n_liste && !arreter; i++) {
+        if (!est_dossier(&liste[i], &dir)) {
+            if (traiter_vraiment) { traiter(&liste[i]); avancer(); }
+            else n_total++;
+            continue;
+        }
+        if (!traiter_vraiment) n_dossiers++;
+        pile.n = 0;
+        empiler(dir);
+        while (pile.n && !arreter) {
+            long d = pile.ids[--pile.n];
+            short v = liste[i].vRefNum;
+            if (!traiter_vraiment) {
+                n_total += lister(v, d, NULL, NULL);
+                if (!fen && TickCount() - dernier_dessin > 60) fenetre_ouvrir();   /* comptage long */
+                if (fen && TickCount() - dernier_dessin >= 15) { dernier_dessin = TickCount(); dessiner_texte(); }
+                continue;
+            }
+            n = lister(v, d, &l, &cap);
+            if (fen) { nom_dossier(v, d); dessiner_texte(); }
+            for (k = 0; k < n && !arreter; k++) { traiter(&l[k]); avancer(); }
+        }
+    }
+    cv_mem_free(l);
+}
+
+/* AltiVec (G4, G5) : oui si le processeur en a, sauf touche Option
+ * enfoncée au dépôt (pour comparer). Puis contrôle de l'encodeur JPEG sur
+ * une image d'essai : un AltiVec qui calcule faux (émulateur) est écarté
+ * de lui-même ; si même le calcul ordinaire est faux, aucun JPEG n'est fait. */
+static int controle_jpeg = 0;
+
+static void choisir_altivec(void)
+{
+    long r = 0;
+    KeyMap km;
+    GetKeys(km);
+    cv_altivec = Gestalt(gestaltPowerPCProcessorFeatures, &r) == noErr &&
+                 (r & (1L << gestaltPowerPCHasVectorInstructions)) &&
+                 !(((unsigned char *)km)[0x3A >> 3] & (1 << (0x3A & 7)));
+    controle_jpeg = cv_jpeg_controler();
+}
+
+static void ajouter_nombre(char *d, unsigned long v)
+{
+    char t[12];
+    int k = 0;
+    d += strlen(d);
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 11);
+    while (k) *d++ = t[--k];
+    *d = 0;
+}
+
+/* Gros dépôt (dossiers, plus de 10 fichiers) : confirmer avant de toucher */
+static Boolean confirmer(void)
+{
+    char u[200];
+    unsigned char l1[256], l2[256];
+    if (!n_dossiers || n_total <= SEUIL_FENETRE) return true;
+    strcpy(u, "Iconizer va examiner ");
+    ajouter_nombre(u, (unsigned long)n_total);
+    strcat(u, " fichiers dans ");
+    ajouter_nombre(u, (unsigned long)n_dossiers);
+    strcat(u, " dossiers (et leurs sous-dossiers).");
+    pstr(u, l1);
+    pstr("WebP convertis ; JPG, PNG, GIF : icône, nom corrigé si besoin ; TIFF et EPS : "
+         "type et créateur seulement. Le reste n'est pas touché. Arrêt possible à tout "
+         "moment (Cmd-point).", l2);
+    ParamText(l1, l2, vide, vide);
+    InitCursor();
+    return CautionAlert(129, NULL) == 1;
+}
+
+static void tout_traiter(void)
+{
+    unsigned char l1[256], l2[256];
+    char resume[300];
+    size_t o = 0;
+    unsigned long debut;
+
+    choisir_altivec();
+    FindFolder(kOnSystemDisk, kSystemFolderType, false, &vref_systeme, &dir_systeme);
+    SetCursor(*GetCursor(watchCursor));
+    dernier_dessin = TickCount();
+    comptage = true;
+    parcourir(false);                         /* 1. compter */
+    if (arreter || !confirmer()) { fenetre_fermer(); return; }
+    comptage = false;
+    if (fen && barre) {
+        Boolean non = false;
+        SetControlData(barre, kControlEntireControl, kControlProgressBarIndeterminateTag, sizeof non, (Ptr)&non);
+        SetControlValue(barre, 0);
+    }
+    SetCursor(*GetCursor(watchCursor));
+    rap_ouvrir();
+    debut = TickCount();
+    parcourir(true);                          /* 2. traiter */
+    fenetre_fermer();
+
+    /* résumé, sans sprintf : quelques nombres suffisent */
+    {
+        static const char *mots[6] = { " converti(s), ", " icône(s) posée(s), ", " renommé(s), ",
+                                       " type corrigé(s), ", " déjà conforme(s), ", " échec(s), " };
+        int vals[6], k;
+        vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_renom; vals[3] = n_type; vals[4] = n_conf;
+        vals[5] = n_echec;
+        for (k = 0; k < 6; k++) {
+            char chiffres[12];
+            int t = 0, v = vals[k];
+            if (!v) continue;
+            while (v && t < 11) { chiffres[t++] = (char)('0' + v % 10); v /= 10; }
+            while (t) resume[o++] = chiffres[--t];
+            strcpy(resume + o, mots[k]);
+            o += strlen(mots[k]);
+        }
+        resume[o] = 0;
+    }
+    if (o) resume[o - 2] = 0;
+    else strcpy(resume, "Aucune image reconnue");
+    if (arreter) {
+        strcat(resume, " ; arrêté après ");
+        ajouter_nombre(resume, (unsigned long)n_fait);
+        strcat(resume, " fichiers sur ");
+        ajouter_nombre(resume, (unsigned long)n_total);
+    }
+    if (n_conv || n_total > SEUIL_FENETRE) {      /* durée et calcul, pour comparer les machines */
+        strcat(resume, " ; ");
+        ajouter_nombre(resume, (unsigned long)n_total);
+        strcat(resume, " examiné(s) en ");
+        ajouter_nombre(resume, (TickCount() - debut + 30) / 60);
+        strcat(resume, cv_altivec ? " s (AltiVec)." : (controle_jpeg & 1) ?
+               " s (AltiVec écarté : il calcule faux sur ce Mac)." : " s (sans AltiVec).");
+    } else strcat(resume, ".");
+    rap_fermer(resume);
+    pstr(resume, l1);
+    l2[0] = 0;
+    if (echecs_len) {                         /* « À revoir : a.jpg (incomplet), b.png (icône) » */
+        size_t d = cv_utf8_to_macroman("À revoir : ", l2 + 1, 32);
+        memcpy(l2 + 1 + d, echecs, echecs_len);
+        l2[0] = (unsigned char)(d + echecs_len);
+        if (echecs_len >= 180) { l2[++l2[0]] = 0xC9; }          /* « … » MacRoman : liste coupée */
+        l2[++l2[0]] = '.'; l2[++l2[0]] = ' ';
+    }
+    if (rap_utilise) {
+        unsigned char t[80];
+        size_t d = cv_utf8_to_macroman("Détail : « Iconizer - rapport », sur le bureau.", t, sizeof t);
+        if (l2[0] + d <= 255) { memcpy(l2 + 1 + l2[0], t, d); l2[0] = (unsigned char)(l2[0] + d); }
+    }
+    alerte(l1, l2);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Apple Events                                                             */
+
+static pascal OSErr ae_ouvrir(const AppleEvent *evt, AppleEvent *reply, long refcon)
+{
+    AEDescList docs;
+    long n, i;
+    (void)reply; (void)refcon;
+    if (AEGetParamDesc((AppleEvent *)evt, keyDirectObject, typeAEList, &docs)) return noErr;
+    if (AECountItems(&docs, &n) == noErr) {
+        FSSpec *l = (FSSpec *)realloc(liste, (size_t)(n_liste + n) * sizeof(FSSpec));
+        if (l) {
+            liste = l;
+            for (i = 1; i <= n; i++) {
+                AEKeyword cle;
+                DescType type;
+                Size taille;
+                if (AEGetNthPtr(&docs, i, typeFSS, &cle, &type, &liste[n_liste],
+                                sizeof(FSSpec), &taille) == noErr)
+                    n_liste++;
+            }
+        }
+    }
+    AEDisposeDesc(&docs);
+    a_traiter = true;
+    return noErr;
+}
+
+static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long refcon)
+{
+    unsigned char l1[256], l2[256];
+    (void)evt; (void)reply; (void)refcon;
+    pstr("Iconizer d3 : déposez sur cette icône des images, ou des dossiers "
+         "(tous les sous-dossiers sont parcourus).", l1);
+    pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
+         "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "
+         "Créateur Photoshop. Le reste n'est pas touché.", l2);
+    alerte(l1, l2);
+    quitter = true;
+    return noErr;
+}
+
+static pascal OSErr ae_quitter(const AppleEvent *evt, AppleEvent *reply, long refcon)
+{
+    (void)evt; (void)reply; (void)refcon;
+    quitter = true;
+    return noErr;
+}
+
+int main(void)
+{
+    int i;
+    /* pile agrandie de 256 Ko (décodage d'images) avant de fixer le tas */
+    SetApplLimit((Ptr)((char *)GetApplLimit() - 256L * 1024));
+    MaxApplZone();
+    for (i = 0; i < 8; i++) MoreMasters();
+    InitGraf(&qd.thePort);
+    InitFonts();
+    InitWindows();
+    InitMenus();
+    TEInit();
+    InitDialogs(NULL);
+    InitCursor();
+    FlushEvents(everyEvent, 0);
+
+    AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
+                          NewAEEventHandlerUPP(ae_ouvrir), 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEOpenApplication,
+                          NewAEEventHandlerUPP(ae_lancer), 0, false);
+    AEInstallEventHandler(kCoreEventClass, kAEQuitApplication,
+                          NewAEEventHandlerUPP(ae_quitter), 0, false);
+
+    while (!quitter) {
+        EventRecord ev;
+        if (WaitNextEvent(everyEvent, &ev, 20, NULL) && ev.what == kHighLevelEvent)
+            AEProcessAppleEvent(&ev);
+        if (a_traiter) {
+            a_traiter = false;
+            tout_traiter();
+            quitter = true;
+        }
+    }
+    return 0;
+}

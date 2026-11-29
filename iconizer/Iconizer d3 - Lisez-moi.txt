@@ -1,0 +1,219 @@
+ICONIZER d3 - mode d'emploi                        28 novembre 2026
+=====================================================================
+Mac OS 9.0.4 à 9.2.2, SheepShaver, Classic sous Tiger (PowerPC).
+Suite de « Convertir WebP » 1.3 pour PowerPC, qu'il remplace.
+Chaque JPG, PNG, GIF (et chaque WebP converti) reçoit une icône
+personnalisée, vignette 32 x 32 de l'image, celle choisie après les
+essais du kit (A2 : icône complète, B1 : masque plein, C3 : Lanczos et
+netteté légère).
+
+NOUVEAU EN d3 : JPEG JUSTES SOUS SHEEPSHAVER
+  Sous SheepShaver, les JPG produits par conversion d'un WebP (par
+  Convertir WebP 1.3, Iconizer d1 et d2, Plume) étaient criblés d'une
+  grille de points. Cause : l'émulateur de SheepShaver calcule faux une
+  instruction AltiVec dans un cas que le vrai G4 traite bien. Le code
+  évite désormais ce cas ; en plus, l'encodeur est essayé à chaque dépôt
+  sur une image témoin (AltiVec écarté s'il calcule faux), et chaque
+  copie est comparée à l'original avant que le WebP soit effacé.
+  Les JPG convertis avant sous SheepShaver sont abîmés et leur WebP a été
+  effacé : il faut reprendre ces WebP à leur source. Ceux convertis sur
+  le G4 ou le G5 sont justes.
+
+ATTENTION, VERSION D'ESSAI
+  Essayez d'abord sur une COPIE d'un dossier, jamais sur l'archive
+  originale. Le nom « Iconizer d3 » permet de garder l'ancienne version
+  à côté (mais ne plus se servir de d1, d2 ni de Convertir WebP 1.3
+  sous SheepShaver).
+
+UTILISATION
+  Déposez sur l'icône des images, ou des dossiers : TOUS les sous-
+  dossiers sont parcourus (les éléments invisibles et le Dossier Système
+  sont laissés de côté).
+  - Iconizer compte d'abord les fichiers. Au-delà de 10 fichiers dans des
+    dossiers, il demande confirmation : « Iconizer va examiner 12 340
+    fichiers dans 512 dossiers » - Continuer ou Annuler.
+  - Une fenêtre montre alors l'avancement : barre, « 123 sur 12 340
+    fichiers », dossier en cours.
+  - Arrêter : le bouton Arrêter, ou Cmd-point. Le fichier en cours est
+    terminé proprement, rien n'est laissé à moitié fait.
+  - À la fin, une fenêtre résume : convertis, icônes posées, renommés,
+    types corrigés, déjà conformes, échecs, durée ; puis « À revoir : »
+    avec les noms concernés et la raison entre parenthèses.
+  - Le détail, une ligne par fichier changé ou à revoir, rangé par
+    dossier, s'ajoute à chaque passage au document « Iconizer -
+    rapport », sur le bureau (SimpleText) ; rien n'y est écrit pour les
+    fichiers déjà conformes.
+  - Redéposer le même dossier ne refait rien : une image qui a déjà son
+    icône Iconizer compte comme « déjà conforme ».
+
+CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
+
+  1. WebP : CONVERTI, avec icône
+     - sans transparence : JPG qualité 99, sans sous-échantillonnage
+       (4:4:4)
+     - avec transparence : PNG (la transparence est conservée)
+     - l'ORIGINAL EST EFFACÉ, mais seulement après relecture de la copie
+       (tout le fichier relu et comparé octet par octet), puis, si la
+       mémoire le permet, image décodée et comparée à l'original : une
+       copie qui ne montre pas la même image est refusée (« copie
+       différente, original gardé ») ; en cas de doute, l'original reste
+     - dates de création et de modification de l'original conservées
+
+  2. JPG, GIF, PNG : VÉRIFIÉ, NOM CORRIGÉ si besoin, ICÔNE
+     - le fichier est d'abord lu en entier et sa structure suivie jusqu'à
+       sa marque de fin. Fichier coupé (« incomplet »), illisible, ou trop
+       gros pour être lu : signalé, et RIEN n'est changé, pas même
+       le nom ;
+     - nom : 31 caractères MacRoman, extension en accord avec le contenu ;
+       type et créateur Photoshop ;
+     - icône : la fourche de ressources est REMPLACÉE par une fourche
+       minimale (une seule ressource, l'icône, environ 3 Ko : un bloc de
+       4 Ko sur un disque Mac OS étendu). Une ancienne fourche (aperçu ou
+       icônes 8 bits de Photoshop) disparaît ; l'image elle-même, dans le
+       fichier de données, n'est jamais ouverte en écriture ;
+     - l'icône est relue après écriture ; si elle diffère, elle est
+       effacée et le fichier reste sans icône (signalé) ;
+     - la date de modification du fichier est remise telle qu'elle était ;
+     - mémoire trop juste pour décoder l'image : nom et type corrigés,
+       pas d'icône, signalé « sans icône : mémoire ».
+
+  3. TIFF, EPS : NOM JAMAIS CHANGÉ, PAS D'ICÔNE. Quark XPress retrouve
+     ces images par leur chemin. Seuls le type et le créateur Photoshop
+     sont posés ; la fourche de ressources (aperçu PICT pour XPress)
+     n'est pas touchée. Un EPS sans extension reste sans extension.
+
+  4. AVIF : signalé, laissé en place (décodeur trop lourd pour ces Mac).
+
+  5. Tout le reste (XPress, Illustrator, Omnis, texte, PDF, fichiers non
+     reconnus) : rien n'est touché.
+
+L'ICÔNE
+  Une ressource « icns » (numéro -16455, celui des icônes
+  personnalisées) contenant : une version noir et blanc tramée (ICN#,
+  indispensable à Mac OS 9.0.4), la version en millions de couleurs
+  (il32) et un masque plein (l8mk : un clic n'importe où dans le carré
+  sélectionne). Image entière, sans recadrage, centrée sur fond blanc.
+  Les petites icônes des listes sont déduites des grandes par le Finder.
+  Calcul identique, au pixel près, à celui du kit d'essais (vérifié sur
+  14 images, dont un scan A4 et une image transparente).
+  Si une icône n'apparaît pas tout de suite : fermer puis rouvrir la
+  fenêtre du dossier (Iconizer prévient le Finder en datant le dossier,
+  ce qui suffit en principe).
+
+RÈGLES DE NOM
+  - 31 caractères au plus, extension comprise ; accents MacRoman gardés
+  - jamais d'écrasement : si le nom existe, nom-2, nom-3...
+  - sous Classic, les noms longs apparaissent abrégés (« Nom tronqu#1A2F
+    .jpg ») : le « #1A2F » est retiré du nouveau nom
+
+ALTIVEC : G4 ET G5
+  Sur un G4 ou un G5, l'écriture du JPG se sert d'AltiVec, le calcul
+  vectoriel de ces processeurs : quatre nombres traités d'un coup au lieu
+  d'un. Le fichier produit est le même, octet pour octet (vérifié sur tout
+  le jeu d'essai) ; seul le temps change. Rien à régler : Iconizer demande
+  au système si le processeur a AltiVec (sur G3, il s'en passe).
+  Le résumé donne la durée et le mode :
+  « ... 340 examiné(s) en 12 s (AltiVec). »
+  À chaque dépôt, une petite image témoin est codée et comparée au
+  résultat attendu : si AltiVec calcule faux (cas de l'émulateur de
+  SheepShaver avant la d3), il est écarté de lui-même et le résumé dit
+  « (AltiVec écarté : il calcule faux sur ce Mac) ». Rien à faire.
+  Pour comparer les vitesses : garder la touche Option enfoncée pendant
+  le dépôt ; le résumé dit alors « (sans AltiVec) ».
+  Ce qui reste sans AltiVec : la lecture du WebP (libwebp n'a de code
+  vectoriel que pour les processeurs Intel et ARM).
+
+MÉMOIRE ET LIMITES (Mac OS 9, SheepShaver, Classic)
+  L'application se contente de 16 Mo et prend la mémoire libre du Mac
+  pour les grandes images, le temps de les traiter. Il n'y a rien à
+  régler dans « Lire les informations ».
+    - photo sans transparence : environ 3,5 octets par pixel
+      (4000 x 3000, soit 12 millions de pixels : 40 Mo) ;
+    - image avec transparence (PNG) : 9 à 12 octets par pixel ;
+    - icône d'un JPG : l'image est décodée une fois, environ 6 octets
+      par pixel (PNG, GIF : 9) ; la réduction elle-même prend moins de
+      300 Ko, quelle que soit la taille de l'image.
+  Échec marqué « mémoire : il faut N Mo » : quitter d'autres
+  applications, ou donner plus de mémoire à SheepShaver.
+  Limites fixes : 16383 x 16383 pixels, fichier de 1 Go au plus.
+
+INSTALLER
+  Déposer « Iconizer d3.sit » sur StuffIt Expander (Tiger : double-clic).
+  Le dossier « Iconizer d3 » contient l'application et ce mode d'emploi.
+
+SOURCES
+  Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul
+  fichier : « Sources Plume Iconizer Convertir WebP <date>.zip ».
+
+LICENCES
+  Iconizer s'appuie sur :
+  - libwebp 1.6.0 (lecture du WebP), Google Inc., licence BSD (texte
+    ci-dessous)
+  - stb_image et stb_image_write (Sean Barrett), domaine public ;
+    l'encodeur JPEG AltiVec de la 1.3 en est une réécriture
+  - réduction des icônes : calculs de Pillow refaits en C, licence
+    MIT-CMU (texte ci-dessous)
+  - Retro68 (Wolfgang Thaller) pour la version Mac OS 9 ; bibliothèques
+    d'exécution sous licences permissives
+
+  --- libwebp ---
+  Copyright (c) 2010, Google Inc. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in
+      the documentation and/or other materials provided with the
+      distribution.
+
+    * Neither the name of Google nor the names of its contributors may
+      be used to endorse or promote products derived from this software
+      without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+  HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  --- Pillow ---
+  The Python Imaging Library (PIL) is
+
+      Copyright © 1997-2011 by Secret Labs AB
+      Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+  Pillow is the friendly PIL fork. It is
+
+      Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+  Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+  By obtaining, using, and/or copying this software and/or its associated
+  documentation, you agree that you have read, understood, and will comply
+  with the following terms and conditions:
+
+  Permission to use, copy, modify and distribute this software and its
+  documentation for any purpose and without fee is hereby granted,
+  provided that the above copyright notice appears in all copies, and that
+  both that copyright notice and this permission notice appear in supporting
+  documentation, and that the name of Secret Labs AB or the author not be
+  used in advertising or publicity pertaining to distribution of the software
+  without specific, written prior permission.
+
+  SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+  SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+  IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+  INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR

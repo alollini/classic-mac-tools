@@ -1,0 +1,412 @@
+PLUME - user guide                                    version 1.0d15, November 2026
+==========================================================================
+
+WHAT IS IT FOR?
+  Working with Claude (Anthropic) directly on Mac OS 9, during a session in
+  Quark XPress or any other application, without a web browser. Five tabs:
+    Chat          read and continue conversations
+    Translation   7 languages, Italian always with the formal "Lei"
+    Rewrite       shorten, improve the wording, or correct only
+    Web           Wikipedia, RocketLaunch.Live, Spaceflight Now and ordinary
+                  pages, read as text, as with Lynx
+    Images        find an image on Wikimedia Commons (or take the web
+                  page's images) and put it on the desktop, ready for
+                  Photoshop and XPress
+  Plume speaks English or French: see LANGUAGE.
+
+WHAT YOU NEED
+  - a PowerPC Mac (or SheepShaver); there is no version for 68000 Macs
+  - Mac OS 8.5 to 9.2.2, or Classic on Mac OS X 10.0 to 10.4 (PowerPC Macs;
+    Classic does not exist on Intel Macs or from Mac OS X 10.5 on)
+    Mac OS 8.5 is the theoretical minimum: Plume uses Appearance Manager
+    1.1, which came with it.
+  - TESTED ONLY on Mac OS 9.0.4 in SheepShaver (Mac mini M4) and in Classic
+    on Mac OS X 10.4 Tiger (Mac mini G4 1.5 GHz, Power Mac G5 1.6 GHz).
+    Other versions have not been tried.
+  - Open Transport 2.0.1 or later: the one in Mac OS 8.5 (Mac OS 8.6: 2.0.3;
+    Mac OS 9.0.4: 2.6.1), with TCP/IP configured and Internet access
+  - 2 MB of memory (Mac OS adds the size of the program, about 600 KB,
+    by itself when virtual memory is off). Images go into the Mac's free
+    memory, outside these 2 MB.
+  - the Mac's date and time set correctly (otherwise the server's
+    certificate is refused)
+  - a Claude API key, created at https://console.anthropic.com
+    It is billed by use, separately from a claude.ai subscription.
+    Advice: a key reserved for Plume, with a spending limit.
+
+INSTALLING
+  Drop "Plume d15.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d15" folder, with the application and its two
+  guides (English, French).
+  Updating: the version is in the name ("Plume d15"); the old one can stay
+  beside it while you test. Settings and conversations are shared by all
+  versions.
+  If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
+  startup).
+
+LANGUAGE
+  On first launch, Plume takes the system's language: French if Mac OS is
+  in French, English otherwise (Mac OS 9 cannot choose a language for each
+  application, as Mac OS X later does).
+  Afterwards: Preferences and Connection > Language: Français or English.
+  The change is immediate: menus, buttons, tabs, messages.
+  Conversations do not change: their text is what you and Claude wrote.
+
+FIRST LAUNCH
+  File > Preferences and Connection... (Cmd-;)
+  Paste the API key (Cmd-V), then click "Test the Connection": the dialog
+  closes and the test runs in the main window. The status line at the
+  bottom should end with "Connection works".
+  Default model: claude-haiku-5-5 (fast and economical).
+
+CHAT
+  - at the top, the model and the date of its knowledge (for example
+    "Haiku 5.5 · knowledge up to June 2026"): Claude knows nothing of what
+    happened later, unless the "Web search" box is checked.
+  - on the left, the conversations, most recent first; a click opens one.
+    READING COSTS NOTHING: nothing is sent to Claude until you write.
+  - to continue: write in the bottom field, then Send (or Cmd-Return, or
+    Enter on the numeric keypad). Claude receives the whole conversation
+    as context, and its reply is added at the end.
+  - "Web search" box, above Send: for the next message only, Claude checks
+    the web (three searches at most) and lists its sources at the end. The
+    chat then uses the Sonnet 5.5 model, which can search: slower and more
+    expensive reply (about 1 cent per search, plus the text of the pages
+    read, about 5 cents in all). The box unchecks itself once Claude has
+    replied; if sending fails, it stays checked for the next try.
+  - an https:// address in a reply (a cited source, for example) opens
+    with one click in the Web tab (new in 1.0d15).
+  - "New Conversation" (Cmd-N): the file is created at the first message,
+    named after its first words.
+  - to copy a command: select it in the conversation, Cmd-C. The
+    conversation itself cannot be edited in Plume (it is a plain text
+    file: a text editor can change it).
+  - if sending fails, the message stays in the conversation: clicking Send
+    with an empty field sends it again.
+  - long conversation (over 24,000 characters): at the next message, Claude
+    summarizes it, then Plume continues in a new file "name_02" (then
+    "name_03"...) that starts with this summary.
+
+THE "PLUME CONVERSATIONS" FOLDER
+  Next to the application (File > Open the Conversations Folder).
+  Each conversation is a text file. At each launch, and each time you come
+  back to Plume, the files in the folder are checked and normalized:
+  - UTF-8 text (Mac OS or Windows text is converted)
+  - name of 31 characters at most, .txt extension (duplicate: name-2)
+  - type TEXT and creator Plume: a double-click opens Plume
+  Rename or delete a conversation: in the Finder.
+  The text is UTF-8, as on claude.ai, Linux and macOS: it moves from one
+  machine to another without conversion. (SimpleText would show accents
+  wrongly: read conversations in Plume.)
+
+IMPORTING A SUMMARY FROM CLAUDE.AI
+  1. At the end of a conversation on claude.ai, paste this request:
+     Summarize this conversation in Plume format, in a .txt file (UTF-8)
+     to download, with a name of 27 characters at most. Format: one line
+     "### Title" per section; terminal commands and code exactly as they
+     are, between two lines of three backticks; methods as short "-"
+     lists; **bold** for what matters most; no tables, links, images or
+     other marks. Keep what I will need to do it again (commands,
+     settings, steps, decisions, pitfalls avoided) and what you will need
+     as context if I continue the conversation in Plume; leave out
+     abandoned attempts and small talk.
+  2. Drop the downloaded file on Plume's icon: it is copied into the
+     conversations folder and opens.
+
+  The format, for reference: a line "## Alex" or "## Claude" says who is
+  speaking; "###" a bold title; **bold**; a code word between two
+  backticks (Monaco font); commands between two lines of three backticks;
+  "-" for a list. Text placed before the first "##" serves as context.
+
+TRANSLATING
+  - "From:" source language (or Detect Language)
+    "To:" target language
+  - type or paste the text on the left, then Translate (or Cmd-Return)
+  - the translation appears on the right: Cmd-A, Cmd-C, then paste it
+    where you need it
+  - Swap: exchanges the two languages and moves the translation to the left
+
+REWRITING
+  - "Mode:"  Shorten (about half as long)
+             Improve the Wording (clearer, more fluent)
+             Correct Only (spelling, grammar, typography; same length,
+             correct sentences left as they are)
+  - THE TEXT STAYS IN ITS ORIGINAL LANGUAGE: nothing is translated (to
+    change language, use the Translation tab)
+  - proper names, numbers and references stay intact
+
+WEB (new in 1.0d15)
+  Read Wikipedia, upcoming launches and space news without a browser, as
+  Lynx would: the page's text, links and images, without JavaScript,
+  forms or ads.
+  - top left, the source: Wikipedia (French), Wikipedia (English),
+    RocketLaunch.Live or Spaceflight Now. Choosing one of the last two
+    loads at once.
+  - the top field takes either:
+      a title or words   "Falcon 9", "Ariane 6": the article of the chosen
+                         Wikipedia; if there is none, the list of articles
+                         found
+      an address         https://..., http://... (read as https://), or
+                         "spaceflightnow.com/..." without https://
+    then Go (or Return, or Cmd-Return).
+  - clicking a link (underlined, blue; the cursor becomes a hand) follows
+    it. Back (or Cmd-left arrow): the previous page, back at the same place
+    (16 pages kept).
+  - on the page: space goes down one screen; typing a letter starts a new
+    address in the top field.
+  - while loading, Go becomes "Stop" (or Cmd-.).
+  - THE PAGE'S IMAGES go to the Images tab as soon as the page is read:
+    thumbnails, Download and icon, as for a search.
+      Wikipedia     the article's files, asked from Wikimedia Commons with
+                    their license and author (an image local to a single
+                    Wikipedia, absent from Commons, is left out)
+      other sites   the page's images, with no known license: check the
+                    rights on the site before any publication
+    Search, in the Images tab, goes back to searching Commons.
+  - Wikipedia: the article is asked from the Wikipedia API rather than the
+    site's page: the article alone, without the site's menus, scripts and
+    styles. Footnote marks, the reference list and navigation boxes are
+    left out; a link to an article that does not exist (red link) stays
+    plain text.
+  - RocketLaunch.Live: the next 5 launches (date, rocket, site, time,
+    mission), through its free access. The "Data by RocketLaunch.Live"
+    credit, asked for by the site, is at the bottom of the page.
+  - Spaceflight Now: the latest 10 articles, through its RSS feed, which
+    also holds their full text: each article opens without a new request.
+    The list is read again after 15 minutes, or when choosing Spaceflight
+    Now again. "Read on the website" loads the complete page.
+  - a long page is cut into pages of 28,000 characters (TextEdit's limit):
+    "‹ Previous" and "Next ›" links at the top and bottom.
+  - not shown: pages built with JavaScript (they arrive empty), videos,
+    forms, PDFs. A site that refuses browsers without JavaScript replies
+    "HTTP 403".
+  - certificates: Plume knows 29 authorities (Let's Encrypt, DigiCert,
+    Google, Amazon, Sectigo, GlobalSign, GoDaddy...), which sign most
+    sites. A site signed by another one is refused, its name in the status
+    line.
+  - memory: the received page and its text go into the Mac's free memory;
+    a very long Wikipedia article (2 to 4 MB received) needs a few MB free.
+
+IMAGES (Wikimedia Commons)
+  - type a few words at the top ("crew-12 spacex patch"), then Search (or
+    Return, or Cmd-Return).
+  - 12 images per page (4 x 3), reduced to 160 x 160 at most, with their
+    real dimensions and format: "2000 x 2000 · PNG". Formats offered: JPG,
+    PNG, WebP, GIF, TIFF, and SVG (drawings).
+  - one click: the status line gives the title, the file size, the license
+    and the author. CHECK BEFORE PUBLISHING: most images require crediting
+    the author and the license (CC BY, CC BY-SA); NASA photos are usually
+    in the public domain.
+  - Download (or double-click): the original goes to the desktop, named
+    after its title (31 characters at most, MacRoman accents; duplicate:
+    name-2), with Photoshop's type and creator (double-click opens it):
+      JPG, PNG, GIF, TIFF   as they are, byte for byte
+      WebP                  converted the way Iconizer does: JPG at
+                            quality 99, or PNG if it has transparency
+      SVG                   Commons draws it as a PNG 1920 px wide
+    The file is read back after writing. While downloading, the status
+    line follows the MB received and the button becomes "Cancel" (or Cmd-.).
+  - icon (new in 1.0d13): each downloaded image gets the same 32 x 32
+    icon as Iconizer's (a millions-of-colours thumbnail of the image),
+    made from the thumbnail already on screen: instant, even for a 50 MB
+    original. Except on a TIFF, whose resource fork stays empty
+    (Iconizer's rule for Quark XPress).
+  - WebP converted to JPG under SheepShaver (fixed in 1.0d14): before,
+    they came out riddled with a grid of dots, because the emulator
+    computes one AltiVec instruction wrongly. This is now avoided, and the
+    encoder is tried at launch on a test image: wrong AltiVec -> set
+    aside (noted in the log). JPGs from WebP images downloaded under
+    SheepShaver with earlier versions should be downloaded again.
+  - images of the Web tab's page (new in 1.0d15): see WEB. The note at the
+    bottom then says "images 1 to 12 of 37 ·" and the page's title.
+  - "Next >" and "< Previous": 12 other images. The thumbnails of the page
+    you leave are erased from memory. Nothing is written to disk before
+    Download.
+  - why thumbnails prepared by Commons rather than the originals: a
+    thumbnail weighs 5 to 30 KB, an original 0.5 to 50 MB. Twelve originals
+    per page would mean up to 600 MB to receive and decode only to show
+    160 x 160; the thumbnails fit in 1.2 MB of memory.
+  - in Classic (Tiger), the desktop is Mac OS 9's: Tiger usually shows it
+    in the "Desktop (Mac OS 9)" folder on its own desktop. In SheepShaver,
+    it is the usual desktop.
+  - G4 and G5: the WebP -> JPG conversion uses AltiVec (like Iconizer),
+    with nothing to set. The log notes "AltiVec présent".
+  - free: Wikimedia Commons needs no key and no payment.
+  - Wikimedia asks every program to introduce itself: Plume sends
+    "Plume/1.0d15 (Mac OS 9; +https://www.espacelollini.com/)".
+
+IN ALL TABS
+  - while waiting, the Mac stays usable; the button becomes "Cancel" (or
+    Cmd-.). One request to Claude at a time; the Web and Images tabs each
+    have their own.
+  - Size menu: text in 9, 10, 12 (default) or 14 point
+  - 32,000 characters at most per field (a Mac OS 9 limit); a very long
+    conversation is shown from its end
+  - text fields are white; the rest of the window takes the colors of the
+    chosen theme (Appearance, Kaleidoscope)
+  - accents of the 7 languages are supported; what MacRoman lacks is
+    replaced: square metres (m and a superscript 2) -> m2, powers -> 10^3,
+    arrows -> "->", subscripts (CO and a subscript 2) -> CO2; the rest
+    (emoji, other alphabets) shows as "?" (the file keeps it intact)
+
+PRICE
+  - after each translation, rewrite or chat reply, the status line gives
+    its estimated price, from the billed tokens and the prices published by
+    Anthropic: "Translated in 2 s; ≈ $0.0004".
+  - Plume no longer keeps accounts (day, week, remaining credit): the same
+    key is used on several Macs, so a total kept on one of them would be
+    wrong. Only the balance on console.anthropic.com is authoritative.
+
+SETTINGS (File > Preferences and Connection, Cmd-;)
+  - General instructions: apply to chat, translation and rewriting.
+    Context, style, what Claude should know. Empty on first launch; 500
+    characters at most.
+  - Instructions for translation only: added to the general ones, in the
+    Translation tab only. 500 characters at most.
+  - Language: Français or English (see LANGUAGE).
+  Other settings, in the "Plume Préférences" file (Preferences folder of
+  the System Folder, readable with SimpleText):
+  - "nom=" the first name in the "## Alex" headers of conversations; on
+    first launch, the Mac owner's name (File Sharing control panel),
+    otherwise "Me"
+  - "langue=en" or "langue=fr": the interface language
+  - "modele_web=" the model used to search the web
+  - "tls13=0": connection with TLS 1.2 (BearSSL, the most proven);
+    "tls13=1" tries TLS 1.3 first
+  - "journal=1": full connection details in the log
+
+IF SOMETHING GOES WRONG
+  "API key refused"                      key badly copied or revoked
+  "Server certificate not recognized"    the Mac's date and time
+  "Server not found"                     TCP/IP or DNS settings
+  "Timed out"                            slow or broken connection: try again
+  "Too many requests" / "overloaded"     try again in a moment
+  Images: "HTTP 429"                     Wikimedia is slowing down: try
+                                         again in a minute (refused
+                                         thumbnails are asked again twice)
+  Images: "HTTP 403"                     Wikimedia refuses the program:
+                                         send the log
+  Web: "Certificate of ... not           the site is signed by an authority
+  recognized"                            Plume does not know (or the Mac's
+                                         date is wrong): no fix in Plume for
+                                         that site
+  Web: "HTTP 403"                        the site refuses browsers without
+                                         JavaScript
+  Web: "Empty page"                      page built with JavaScript
+  The "Plume Journal" file (Preferences folder) notes one line per request,
+  with its durations in milliseconds (connection, encryption, waiting for
+  Claude, reception); if a request fails, the connection details follow.
+  When Plume quits: the memory summary. It is reset at each launch. In
+  case of trouble, send it. (MacRoman text, Mac line endings: open it with
+  SimpleText, BBEdit or TextEdit on Tiger. It is written in French.)
+  The log is for development: it will disappear from the final version.
+
+SECURITY
+  Exchanges are encrypted (TLS 1.2 or 1.3) directly between the Mac and
+  Anthropic (or Wikimedia, for the Images tab; or the site read, for the
+  Web tab), with no relay. The server's certificate is checked against 29
+  trusted authorities (Plume d14: 10), taken from Mozilla's list. The Web
+  tab sends no cookie, no form and no API key. From one
+  request to the next, the encrypted session is resumed if the server
+  accepts it (faster connection). The encryption library is an amateur
+  project, not audited: avoid sending confidential texts through it.
+  The API key is stored in clear in the preferences file: never take a
+  screenshot of the preferences dialog.
+
+ICONS
+  A quill on a speech bubble (application) and on a page (conversation).
+  256 colors (system palette) and black and white. The 32-bit versions
+  (up to 128 x 128) are kept for the future Tiger version.
+
+LICENSES
+  Plume relies on:
+  - Certainly (TLS for Mac OS 9), Matt Baker, MIT license
+  - BearSSL (encryption), Thomas Pornin, MIT license
+  - jsmn (JSON parsing), Serge Zaitsev, MIT license
+  - libwebp (WebP decoding), Google, BSD license (text below)
+  - stb_image and stb_image_write (PNG, JPEG, GIF), Sean Barrett, public
+    domain; AltiVec JPEG encoder derived from stb_image_write
+  - icon reduction: Pillow's calculations redone in C, MIT-CMU license
+    (text below)
+  - built with Retro68 and Apple's Universal Interfaces 3.4.2
+  Images from Wikimedia Commons keep their own license, shown for each one
+  in the status line.
+  Web tab: Wikipedia texts are under the CC BY-SA license; launch data
+  comes from RocketLaunch.Live ("Data by RocketLaunch.Live"); Spaceflight
+  Now articles and photos belong to their authors: Plume shows them for
+  reading.
+
+  Copyright (c) 2026 Matt Baker (Certainly)
+  Copyright (c) 2016 Thomas Pornin <pornin@bolet.org> (BearSSL)
+  Copyright (c) 2010 Serge A. Zaitsev (jsmn)
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+  libwebp: Copyright (c) 2010, Google Inc. All rights reserved.
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met: Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+  Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution. Neither the name
+  of Google nor the names of its contributors may be used to endorse or
+  promote products derived from this software without specific prior
+  written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS
+  AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING,
+  BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+  HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+  TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  Pillow:
+  The Python Imaging Library (PIL) is
+
+      Copyright © 1997-2011 by Secret Labs AB
+      Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+  Pillow is the friendly PIL fork. It is
+
+      Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+  Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+  By obtaining, using, and/or copying this software and/or its associated
+  documentation, you agree that you have read, understood, and will comply
+  with the following terms and conditions:
+
+  Permission to use, copy, modify and distribute this software and its
+  documentation for any purpose and without fee is hereby granted,
+  provided that the above copyright notice appears in all copies, and that
+  both that copyright notice and this permission notice appear in supporting
+  documentation, and that the name of Secret Labs AB or the author not be
+  used in advertising or publicity pertaining to distribution of the software
+  without specific, written prior permission.
+
+  SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+  SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+  IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+  INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR

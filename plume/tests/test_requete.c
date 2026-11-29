@@ -1,0 +1,86 @@
+/* Simule le serveur : réponse livrée par petits morceaux, en chunked ou non. */
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include "certainly.h"
+#include "requete.h"
+#include "api.h"
+static unsigned long ticks; unsigned long TickCount(void) { return ticks; }
+struct MacTLS_Context { int x; };
+static struct MacTLS_Context ctx;
+static const char *reponse; static size_t pos, morceau; static int pompes, ferme_apres, ecrit;
+static char envoye[100000]; static size_t envoye_n;
+MacTLS_Context *MacTLS_Create(const char *h, uint16_t p) { pompes = 0; pos = 0; envoye_n = 0; return &ctx; }
+void MacTLS_ForceTLS12(MacTLS_Context *c); int MacTLS_Resumed(const MacTLS_Context *c); void MacTLS_ForgetSession(void);
+MacTLS_State MacTLS_GetState(const MacTLS_Context *c) { return kMacTLS_Connecting; }
+MacTLS_Error MacTLS_GetError(const MacTLS_Context *c) { return kMacTLS_ErrCertificate; }
+void MacTLS_Close(MacTLS_Context *c) {}
+MacTLS_State MacTLS_Pump(MacTLS_Context *c) {
+    pompes++; ticks++;
+    if (pompes < 3) return kMacTLS_Connecting;
+    if (pompes < 6) return kMacTLS_Handshaking;
+    if (!reponse) return kMacTLS_Error;
+    if (pos >= strlen(reponse) && ferme_apres) return kMacTLS_Closed;
+    return kMacTLS_Connected; }
+int MacTLS_Write(MacTLS_Context *c, const void *d, size_t n) { if (n > 700) n = 700; memcpy(envoye + envoye_n, d, n); envoye_n += n; return (int)n; }
+int MacTLS_Read(MacTLS_Context *c, void *b, size_t n) {
+    if (!reponse) return -1; size_t reste = strlen(reponse) - pos; static int alterne;
+    if (!reste || (alterne++ & 1)) return 0;          /* parfois rien de disponible */
+    if (n > morceau) n = morceau; if (n > reste) n = reste;
+    memcpy(b, reponse + pos, n); pos += n; return (int)n; }
+
+static void essai(const char *titre, const char *rep, size_t m, int ferme) {
+    Requete r; memset(&r, 0, sizeof r); reponse = rep; morceau = m; ferme_apres = ferme;
+    req_demarrer(&r, "sk-test", strdup("{\"a\":1}"), 7);
+    int n = 0, actifs = 0, inactifs = 0;
+    while (r.etat == REQ_EN_COURS && n++ < 100000) { req_pomper(&r); if (r.actif) actifs++; else inactifs++; }
+    printf("    pompages actifs %d, sans rien (le Mac cède la main) %d\n", actifs, inactifs);
+    printf("%-34s état=%d statut=%d corps=[%.*s]%s\n", titre, r.etat, r.statut, (int)(r.corps_n > 60 ? 60 : r.corps_n), r.corps ? r.corps : "", r.etat == REQ_ERREUR ? (char*)r.erreur : "");
+    req_liberer(&r); }
+int main(void) {
+    essai("content-length, morceaux de 7", "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 19\r\n\r\n{\"content\":\"bonjour\"}", 7, 0);
+    essai("chunked, morceaux de 5", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n6\r\n{\"a\":1\r\n3\r\n,\"b\r\n4\r\n\":2}\r\n0\r\n\r\n", 5, 0);
+    essai("sans longueur, fermeture", "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\n\r\n{\"type\":\"error\"}", 9, 1);
+    essai("fermeture sans réponse", "", 9, 1);
+    reponse = NULL; { Requete r; memset(&r,0,sizeof r); req_demarrer(&r,"k",strdup("{}"),2); while (r.etat==REQ_EN_COURS) req_pomper(&r); printf("%-34s état=%d %s\n","erreur certificat", r.etat, (char*)r.erreur); req_liberer(&r);}
+    printf("requête envoyée (début) :\n%.*s\n", 260, envoye);
+    {   /* 1.0d15 : en-têtes d'une réponse (redirection, type), code TLS d'un échec */
+        Requete r; char v[200]; int e = 0;
+        memset(&r, 0, sizeof r);
+        reponse = "HTTP/1.1 301 Moved Permanently\r\nLOCATION:   https://exemple.fr/b?x=1  \r\n"
+                  "Content-Type: text/html; charset=UTF-8\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n";
+        morceau = 11; ferme_apres = 0;
+        req_demarrer_get(&r, "exemple.fr", "/a");
+        while (r.etat == REQ_EN_COURS) req_pomper(&r);
+        if (r.etat != REQ_FINIE || r.statut != 301) { printf("ÉCHEC : 301 lu\n"); e++; }
+        if (req_entete(&r, "location", v, sizeof v) || strcmp(v, "https://exemple.fr/b?x=1")) { printf("ÉCHEC : Location (casse, blancs)\n"); e++; }
+        if (req_entete(&r, "content-type", v, sizeof v) || strcmp(v, "text/html; charset=UTF-8")) { printf("ÉCHEC : Content-Type\n"); e++; }
+        if (!req_entete(&r, "set-cookie", v, sizeof v)) { printf("ÉCHEC : en-tête absent\n"); e++; }
+        if (!req_entete(&r, "location", v, 5)) { printf("ÉCHEC : valeur trop longue refusée\n"); e++; }
+        if (r.corps_n != 3 || memcmp(r.corps, "abc", 3)) { printf("ÉCHEC : corps chunked après les en-têtes\n"); e++; }
+        req_liberer(&r);
+        reponse = NULL;
+        memset(&r, 0, sizeof r);
+        req_demarrer_get(&r, "exemple.fr", "/");
+        while (r.etat == REQ_EN_COURS) req_pomper(&r);
+        if (r.etat != REQ_ERREUR || r.err_tls != kMacTLS_ErrCertificate) { printf("ÉCHEC : code TLS gardé\n"); e++; }
+        if (!req_entete(&r, "location", v, sizeof v)) { printf("ÉCHEC : pas d'en-tête sans réponse\n"); e++; }
+        req_liberer(&r);
+        printf(e ? "\n%d ÉCHEC(S) (en-têtes)\n" : "\nen-têtes et code TLS : TOUT EST BON\n", e);
+        return e != 0;
+    }
+}
+OSStatus MacTLS_GetOTError(const MacTLS_Context *c) { return -3155; }
+int MacTLS_GetBearSSLError(const MacTLS_Context *c) { return 0; }
+void journal(const char *u8) { printf("    journal : %s\n", u8); }
+void journal_n(const char *u8, long n) { printf("    journal : %s %ld\n", u8, n); }
+void journal_detail(const char *u8, long n) { }
+void journal_detail_effacer(void) { }
+void journal_detail_ecrire(void) { printf("    (détail écrit)\n"); }
+void journal_memoire(void) { }
+static unsigned long us; unsigned long journal_us(void) { return us += 1000; }
+long StackSpace(void) { return 100000; }
+long FreeMem(void) { return 1000000; }
+void MacTLS_ForceTLS12(MacTLS_Context *c) { }
+int MacTLS_Resumed(const MacTLS_Context *c) { return 0; }
+void MacTLS_ForgetSession(void) { }

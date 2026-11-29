@@ -1,0 +1,455 @@
+/* Essais de l'onglet Images hors Mac : images.c est compilé tel quel avec
+ * une boîte à outils simulée (tests/stub_img), un réseau simulé (réponses de
+ * Commons fabriquées) et un bureau en mémoire. Voir tests/images.sh.
+ * Vérifie : la requête de recherche, l'ordre des résultats, le texte des
+ * licences et auteurs, les vignettes réduites (transparence sur blanc),
+ * la reprise après « HTTP 429 », le téléchargement (WebP converti, PNG tel
+ * quel, SVG demandé en PNG, noms MacRoman de 31 caractères, doublons),
+ * et que changer de page rend toutes les vignettes. */
+#include "../src/images.c"
+#include <stdio.h>
+
+/* --- Boîte à outils simulée ------------------------------------------------ */
+QDGlobals qd;
+static unsigned long ticks = 1000;
+static int gworlds_vivants;
+static WindowRecord fenetre;
+unsigned long TickCount(void) { return ticks; }
+UInt32 GetDblTime(void) { return 30; }
+void SetRect(Rect *r, short l, short t, short ri, short b) { r->left = l; r->top = t; r->right = ri; r->bottom = b; }
+void InsetRect(Rect *r, short dh, short dv) { r->left += dh; r->right -= dh; r->top += dv; r->bottom -= dv; }
+Boolean PtInRect(Point p, const Rect *r) { return p.h >= r->left && p.h < r->right && p.v >= r->top && p.v < r->bottom; }
+void InvalRect(const Rect *r) { (void)r; }
+void GetPort(GrafPtr *p) { *p = (GrafPtr)&fenetre; }
+void SetPort(GrafPtr p) { (void)p; }
+void BackPat(const Pattern *p) { (void)p; }
+void RGBBackColor(const RGBColor *c) { (void)c; }
+void RGBForeColor(const RGBColor *c) { (void)c; }
+void PenNormal(void) {}
+void PenSize(short h, short v) { (void)h; (void)v; }
+void FrameRect(const Rect *r) { (void)r; }
+void TextFont(short f) { (void)f; } void TextSize(short s) { (void)s; } void TextFace(short f) { (void)f; } void TextMode(short m) { (void)m; }
+void MoveTo(short h, short v) { (void)h; (void)v; }
+void DrawText(const void *t, short d, short n) { (void)t; (void)d; (void)n; }
+void DrawString(const unsigned char *s) { (void)s; }
+void DrawChar(short c) { (void)c; }
+short TextWidth(const void *t, short d, short n) { (void)t; (void)d; return (short)(n * 6); }
+short StringWidth(const unsigned char *s) { return (short)(s[0] * 6); }
+void LMGetHiliteRGB(RGBColor *c) { c->red = c->green = 0; c->blue = 0xFFFF; }
+static PixMap ecran_pm = { 0, 0, { 0, 0, 0, 0 }, 32 }; static PixMapPtr ecran_pp = &ecran_pm;
+static GDevice ecran_gd = { &ecran_pp }; static GDevice *ecran_gp = &ecran_gd;
+GDHandle GetMainDevice(void) { return &ecran_gp; }
+void SetThemeTextColor(short c, SInt16 p, Boolean k) { (void)c; (void)p; (void)k; }
+PixMapHandle GetGWorldPixMap(GWorldPtr g) { return g->pm; }
+Boolean LockPixels(PixMapHandle p) { (void)p; return true; }
+void UnlockPixels(PixMapHandle p) { (void)p; }
+Ptr GetPixBaseAddr(PixMapHandle p) { return (**p).baseAddr; }
+OSErr NewGWorld(GWorldPtr *g, short prof, const Rect *r, void *ct, void *gd, long flags)
+{
+    GWorld *w = calloc(1, sizeof *w);
+    PixMapPtr *h = malloc(sizeof *h);
+    short rb = (short)((r->right - r->left) * 4 + 8);         /* rangées plus larges que l'image, comme sur Mac */
+    (void)prof; (void)ct; (void)gd; (void)flags;
+    *h = calloc(1, sizeof(PixMap));
+    (**h).rowBytes = (short)(rb | 0x8000);
+    (**h).bounds = *r;
+    (**h).baseAddr = malloc((size_t)rb * (size_t)(r->bottom - r->top));
+    w->pm = h;
+    *g = w;
+    gworlds_vivants++;
+    return noErr;
+}
+void DisposeGWorld(GWorldPtr g) { free((**g->pm).baseAddr); free(*g->pm); free(g->pm); free(g); gworlds_vivants--; }
+void CopyBits(const BitMap *s, const BitMap *d, const Rect *sr, const Rect *dr, short m, void *rgn)
+{ (void)s; (void)d; (void)sr; (void)dr; (void)m; (void)rgn; }
+static int nb_controles;
+ControlHandle NewControl(WindowPtr w, const Rect *r, ConstStr255Param t, Boolean vis, short v, short mi, short ma, short proc, long ref)
+{
+    ControlRecord **h = malloc(sizeof *h);
+    (void)w; (void)t; (void)vis; (void)v; (void)mi; (void)ma; (void)proc; (void)ref;
+    *h = calloc(1, sizeof(ControlRecord));
+    (**h).contrlRect = *r;
+    (**h).actif = 1;
+    nb_controles++;
+    return h;
+}
+OSErr SetControlData(ControlHandle c, short p, long t, Size n, Ptr d) { (void)c; (void)p; (void)t; (void)n; (void)d; return 0; }
+OSErr EmbedControl(ControlHandle c, ControlHandle d) { (void)c; (void)d; return 0; }
+void MoveControl(ControlHandle c, short h, short v) { Rect *r = &(**c).contrlRect; r->right += h - r->left; r->bottom += v - r->top; r->left = h; r->top = v; }
+void SizeControl(ControlHandle c, short w, short h) { Rect *r = &(**c).contrlRect; r->right = r->left + w; r->bottom = r->top + h; }
+Boolean IsControlActive(ControlHandle c) { return (Boolean)(**c).actif; }
+OSErr ActivateControl(ControlHandle c) { (**c).actif = 1; return 0; }
+OSErr DeactivateControl(ControlHandle c) { (**c).actif = 0; return 0; }
+void SetControlTitle(ControlHandle c, ConstStr255Param t) { memcpy((**c).titre, t, (size_t)t[0] + 1); }
+
+/* --- Bureau en mémoire ------------------------------------------------------ */
+typedef struct { unsigned char nom[64]; OSType type, cre; unsigned char *d; long n, pos; int pris;
+                 unsigned char *rsrc; long nr; } Fichier;
+static Fichier bureau[32];
+static int cherche(const unsigned char *nom)
+{
+    int i;
+    for (i = 0; i < 32; i++) if (bureau[i].pris && !memcmp(bureau[i].nom, nom, (size_t)nom[0] + 1)) return i;
+    return -1;
+}
+OSErr FindFolder(short v, OSType t, Boolean c, short *vr, long *dir) { (void)v; (void)t; (void)c; *vr = -1; *dir = 2; return 0; }
+OSErr FSMakeFSSpec(short vref, long dir, ConstStr255Param nom, FSSpec *fs)
+{
+    fs->vRefNum = vref; fs->parID = dir; memcpy(fs->name, nom, (size_t)nom[0] + 1);
+    return cherche(nom) >= 0 ? noErr : fnfErr;
+}
+OSErr FSpCreate(const FSSpec *fs, OSType cre, OSType type, short s)
+{
+    int i;
+    (void)s;
+    if (cherche(fs->name) >= 0) return dupFNErr;
+    for (i = 0; i < 32 && bureau[i].pris; i++) ;
+    memset(&bureau[i], 0, sizeof bureau[i]);
+    memcpy(bureau[i].nom, fs->name, (size_t)fs->name[0] + 1);
+    bureau[i].type = type; bureau[i].cre = cre; bureau[i].pris = 1;
+    return noErr;
+}
+OSErr FSpOpenDF(const FSSpec *fs, char p, short *ref) { int i = cherche(fs->name); (void)p; if (i < 0) return fnfErr; bureau[i].pos = 0; *ref = (short)(i + 1); return 0; }
+OSErr FSWrite(short ref, long *n, const void *p)
+{
+    Fichier *f = &bureau[ref - 1];
+    if (f->pos + *n > f->n) { f->d = realloc(f->d, (size_t)(f->pos + *n)); f->n = f->pos + *n; }
+    memcpy(f->d + f->pos, p, (size_t)*n); f->pos += *n;
+    return 0;
+}
+OSErr FSRead(short ref, long *n, void *p)
+{
+    Fichier *f = &bureau[ref - 1];
+    long reste = f->n - f->pos;
+    if (*n > reste) *n = reste;
+    memcpy(p, f->d + f->pos, (size_t)*n); f->pos += *n;
+    return f->pos >= f->n ? eofErr : 0;
+}
+OSErr FSClose(short ref) { (void)ref; return 0; }
+OSErr SetEOF(short ref, long n) { bureau[ref - 1].n = n; return 0; }
+OSErr FlushVol(void *n, short v) { (void)n; (void)v; return 0; }
+OSErr FSpDelete(const FSSpec *fs) { int i = cherche(fs->name); if (i >= 0) { free(bureau[i].d); free(bureau[i].rsrc); bureau[i].pris = 0; } return 0; }
+/* Icône : la fourche posée est gardée pour être examinée */
+OSErr cv_icone_poser(const FSSpec *fs, const unsigned char *f, long n)
+{
+    int i = cherche(fs->name);
+    if (i < 0) return fnfErr;
+    free(bureau[i].rsrc);
+    bureau[i].rsrc = malloc((size_t)n); memcpy(bureau[i].rsrc, f, (size_t)n); bureau[i].nr = n;
+    return 0;
+}
+/* Pixel (x, y) de l'il32 de la fourche, couche c : -1 si absent */
+static int pixel_icone(const Fichier *f, int x, int y, int c)
+{
+    unsigned char plan[1024];
+    const unsigned char *p = NULL, *fin;
+    long i;
+    int k, o = 0;
+    if (!f->rsrc || !cv_icone_presente(f->rsrc, (size_t)f->nr)) return -1;
+    for (i = 0; i + 8 < f->nr; i++) if (!memcmp(f->rsrc + i, "il32", 4)) { p = f->rsrc + i + 8; break; }
+    if (!p) return -1;
+    fin = f->rsrc + f->nr;
+    for (k = 0; k <= c; k++)
+        for (o = 0; o < 1024 && p < fin; ) {
+            int n = *p++;
+            if (n < 0x80) { memcpy(plan + o, p, (size_t)n + 1); o += n + 1; p += n + 1; }
+            else { memset(plan + o, *p++, (size_t)n - 125); o += n - 125; }
+        }
+    return plan[y * 32 + x];
+}
+
+/* --- Reste de Plume -------------------------------------------------------- */
+void journal(const char *u8) { (void)u8; }
+void journal_n(const char *u8, long n) { (void)u8; (void)n; }
+unsigned long cv_mem_libre_ko(void) { return 500000; }
+
+/* --- Réseau simulé : réponses selon l'adresse demandée ------------------- */
+static char dir_jeu[512];
+static char hote_dem[128], chemin_dem[4096];
+static int nb_demandes, statut_429_restants;
+static unsigned char *lire_jeu(const char *nom, size_t *n)
+{
+    char p[700]; FILE *f; unsigned char *d; long t;
+    snprintf(p, sizeof p, "%s/%s", dir_jeu, nom);
+    f = fopen(p, "rb");
+    if (!f) { fprintf(stderr, "fichier d'essai absent : %s\n", p); exit(2); }
+    fseek(f, 0, SEEK_END); t = ftell(f); fseek(f, 0, SEEK_SET);
+    d = malloc((size_t)t + 1); if (fread(d, 1, (size_t)t, f) != (size_t)t) exit(2); fclose(f);
+    *n = (size_t)t;
+    return d;
+}
+int req_demarrer_get(Requete *r, const char *h, const char *c)
+{
+    req_liberer(r);
+    strcpy(hote_dem, h); strcpy(chemin_dem, c);
+    nb_demandes++;
+    r->etat = REQ_EN_COURS;
+    r->actif = 1;
+    return 0;
+}
+static const char *suffixe(const char *s, const char *f) { size_t a = strlen(s), b = strlen(f); return a >= b && !strcmp(s + a - b, f) ? s : NULL; }
+EtatReq req_pomper(Requete *r)
+{
+    const char *nom = NULL;
+    unsigned char *d; size_t n;
+    if (r->etat != REQ_EN_COURS) return r->etat;
+    r->statut = 200;
+    if (!strcmp(hote_dem, "commons.wikimedia.org")) {
+        if (strstr(chemin_dem, "iiurlwidth=1920")) nom = "rendu.json";
+        else if (strstr(chemin_dem, "&titles=")) nom = "titres.json";
+        else if (strstr(chemin_dem, "gsroffset=0&")) nom = "recherche.json";
+        else nom = "vide.json";
+    } else if (!strcmp(hote_dem, "upload.wikimedia.org")) {
+        if (strstr(chemin_dem, "/thumb/") && suffixe(chemin_dem, "250px-Crew-12_SpaceX_patch.webp.jpg") && statut_429_restants > 0) {
+            statut_429_restants--;
+            r->statut = 429; nom = "vide.json";
+        }
+        else if (suffixe(chemin_dem, "250px-SpaceX_Crew-12_mission_patch.png")) nom = "vign_alpha.png";
+        else if (suffixe(chemin_dem, "250px-Crew-12_SpaceX_patch.webp.jpg")) nom = "vign.jpg";
+        else if (suffixe(chemin_dem, "250px-Crew-12_insignia.svg.png")) nom = "vign_svg.png";
+        else if (suffixe(chemin_dem, "250px-Equipage.jpg")) nom = "vign.webp";
+        else if (suffixe(chemin_dem, "250px-Logo_transparent.webp")) nom = "vign_alpha.png";
+        else if (suffixe(chemin_dem, "/SpaceX_Crew-12_mission_patch.png")) nom = "original.png";
+        else if (suffixe(chemin_dem, "/Crew-12_SpaceX_patch.webp")) nom = "original.webp";
+        else if (suffixe(chemin_dem, "/Equipage.jpg")) nom = "original.jpg";
+        else if (suffixe(chemin_dem, "/Logo_transparent.webp")) nom = "original_alpha.webp";
+        else if (suffixe(chemin_dem, "1920px-Crew-12_insignia.svg.png")) nom = "rendu.png";
+    }
+    else if (!strcmp(hote_dem, "spaceflightnow.com")) {        /* images d'une page web */
+        if (suffixe(chemin_dem, "-300x200.jpg")) nom = "vign.jpg";
+        else if (strstr(chemin_dem, "/photo-")) nom = "original.jpg";
+    }
+    if (!nom) { r->statut = 404; nom = "vide.json"; }
+    d = lire_jeu(nom, &n);
+    r->recu = (char *)d; r->recu_n = n; r->recu[n] = 0;
+    r->corps = r->recu; r->corps_n = n;
+    r->etat = REQ_FINIE;
+    r->actif = 0;
+    return r->etat;
+}
+void req_liberer(Requete *r) { free(r->recu); memset(r, 0, sizeof *r); }
+
+/* --- Rappels -------------------------------------------------------------- */
+static char dernier_etat[400];
+static void r_etat(const char *u8) { strncpy(dernier_etat, u8, sizeof dernier_etat - 1); }
+static void r_alerte(const char *a, const char *b) { printf("    alerte : %s / %s\n", a, b ? b : ""); }
+static const char *saisie = "crew-12 SpaceX patch";
+static size_t r_texte(char *u8, size_t cap) { strncpy(u8, saisie, cap - 1); return strlen(saisie); }
+
+static int echecs;
+#define VERIFIE(c, m) do { if (c) printf("ok   : %s\n", m); else { printf("ÉCHEC : %s\n", m); echecs++; } } while (0)
+
+static void tourner(void) { int k = 0; while (img_occupe() && k++ < 1000) { ticks += 30; img_tache(); } }
+
+static Fichier *fichier(const char *nom_mr)
+{
+    unsigned char p[64]; p[0] = (unsigned char)strlen(nom_mr); memcpy(p + 1, nom_mr, p[0]);
+    return cherche(p) >= 0 ? &bureau[cherche(p)] : NULL;
+}
+
+static int pixel(int k, int x, int y, int c)
+{
+    PixMapHandle pm = gI[k].gw->pm;
+    unsigned char *b = (unsigned char *)(**pm).baseAddr;
+    return b[y * ((**pm).rowBytes & 0x3FFF) + x * 4 + 1 + c];
+}
+
+int main(int argc, char **argv)
+{
+    ImgRappels r;
+    Rect zone = { 42, 20, 700, 1000 };
+    Point pt;
+    EventRecord ev;
+    Fichier *f;
+    cv_image img;
+    unsigned long avant;
+    int k;
+
+    if (argc < 2) return 2;
+    strcpy(dir_jeu, argv[1]);
+    g_langue = LANGUE_FR;
+    r.etat = r_etat; r.alerte = r_alerte; r.texte = r_texte;
+    fenetre.hilited = 1;
+    img_creer((WindowPtr)&fenetre, NULL, &r);
+    img_placer(&zone);
+    VERIFIE(nb_controles == 6, "six contrôles créés (grille, note, quatre boutons)");
+    VERIFIE(!IsControlActive(gBtnTelech) && !IsControlActive(gBtnPrec), "Télécharger et Précédente inactifs au départ");
+
+    /* recherche */
+    statut_429_restants = 2;
+    img_lancer();
+    VERIFIE(!strcmp(hote_dem, "commons.wikimedia.org"), "recherche envoyée à commons.wikimedia.org");
+    VERIFIE(strstr(chemin_dem, "&gsrsearch=crew-12%20SpaceX%20patch%20filetype%3Abitmap%7Cdrawing&") != NULL,
+            "texte cherché encodé, filtre « images » ajouté");
+    VERIFIE(strstr(chemin_dem, "gsroffset=0&") && strstr(chemin_dem, "gsrlimit=12&") &&
+            strstr(chemin_dem, "iiurlwidth=250&") && strstr(chemin_dem, "formatversion=2"),
+            "12 par page, vignettes à 250 px (taille standard de Commons)");
+    img_tache();                                       /* réponse de la recherche */
+    VERIFIE(gN == 5, "5 images lues");
+    VERIFIE(gSuite, "page suivante annoncée (continue)");
+    VERIFIE(!strcmp(gI[0].titre, "SpaceX Crew-12 mission patch.png") && !strcmp(gI[1].titre, "Crew-12 SpaceX patch.webp") &&
+            !strcmp(gI[2].titre, "Crew-12 insignia.svg"), "rangées selon « index », pas selon l'ordre reçu ; « File: » retiré");
+    VERIFIE(!strncmp(gI[3].titre, "\xC3\x89quipage", 9), "titre \\u00c9 déséchappé en UTF-8");
+    VERIFIE(gI[0].auteur && !strcmp(gI[0].auteur, "Example & NASA"), "auteur : balises HTML retirées, &amp; décodé");
+    VERIFIE(gI[1].auteur && !strcmp(gI[1].auteur, "NASA/Kim Shiflett"), "auteur : « \\/ » déséchappé");
+    VERIFIE(gI[0].licence && !strcmp(gI[0].licence, "CC BY-SA 4.0"), "licence lue");
+    VERIFIE(!strcmp(gI[2].mime, "image/svg+xml") && gI[0].w == 1000 && gI[0].octets == 81234, "type, dimensions, poids");
+    VERIFIE(gI[4].auteur && strlen(gI[4].auteur) <= 80 && suffixe(gI[4].auteur, "\xE2\x80\xA6"), "auteur trop long coupé à 80 octets, « … »");
+
+    /* vignettes */
+    avant = (unsigned long)nb_demandes;
+    tourner();
+    for (k = 0; k < gN; k++) if (gI[k].etat != 1) printf("    vignette %d : état %d\n", k, gI[k].etat);
+    VERIFIE(gI[0].etat == 1 && gI[1].etat == 1 && gI[2].etat == 1 && gI[3].etat == 1 && gI[4].etat == 1, "5 vignettes prêtes");
+    VERIFIE(nb_demandes - avant == 7, "deux réponses HTTP 429, puis la vignette arrive (7 demandes pour 5)");
+    VERIFIE(gI[0].tw == 160 && gI[0].th == 160, "PNG 250 x 250 réduit à 160 x 160");
+    VERIFIE(gI[1].tw == 160 && gI[1].th == 120, "JPEG 250 x 188 réduit à 160 x 120");
+    VERIFIE(gI[3].tw == 160 && gI[3].th == 120, "WebP 250 x 188 réduit à 160 x 120");
+    VERIFIE(pixel(0, 2, 2, 0) == 255 && pixel(0, 2, 2, 1) == 255 && pixel(0, 2, 2, 2) == 255,
+            "transparence posée sur du blanc");
+    VERIFIE(pixel(0, 80, 80, 0) > 200 && pixel(0, 80, 80, 1) < 40 && pixel(0, 80, 80, 2) < 40,
+            "centre opaque rouge gardé");
+    VERIFIE(gworlds_vivants == 5, "5 vignettes en mémoire");
+    VERIFIE(strstr(dernier_etat, "Page 1") != NULL, "ligne d'état : page prête");
+
+    /* clic, double-clic : téléchargement du WebP (converti en JPG) */
+    pt.h = (short)(gZone.left + (gZone.right - gZone.left) / 4 + 10); pt.v = (short)(gZone.top + 10);
+    ev.when = 5000;
+    img_clic_grille(pt, &ev);
+    VERIFIE(gSel == 1 && IsControlActive(gBtnTelech), "clic : image 2 choisie, Télécharger actif");
+    VERIFIE(strstr(dernier_etat, "Public domain") && strstr(dernier_etat, "400 x 300"), "ligne d'état : taille et licence");
+    ev.when = 5010;
+    img_clic_grille(pt, &ev);
+    VERIFIE(telechargement() && !IsControlActive(gBtnSuiv), "double-clic : téléchargement, pages bloquées");
+    tourner();
+    f = fichier("Crew-12 SpaceX patch.jpg");
+    VERIFIE(f && f->type == 'JPEG' && f->cre == '8BIM', "WebP -> « Crew-12 SpaceX patch.jpg », JPEG/8BIM, sur le bureau");
+    VERIFIE(f && f->nr > 0 && f->nr <= CV_ICONE_MAX && cv_icone_presente(f->rsrc, (size_t)f->nr),
+            "icône posée (icns ICN# + il32 + l8mk)");
+    VERIFIE(f && pixel_icone(f, 16, 16, 0) > 200 && pixel_icone(f, 16, 16, 2) < 60 &&
+            pixel_icone(f, 1, 6, 2) > 150 && pixel_icone(f, 1, 6, 0) < 80 && pixel_icone(f, 16, 1, 1) == 255,
+            "icône d'après la vignette : centre rouge, bord bleu, marges blanches (couches dans l'ordre)");
+    VERIFIE(f && f->n > 3 && f->d[0] == 0xFF && f->d[1] == 0xD8 && !cv_decode(f->d, (size_t)f->n, CV_JPEG, &img) &&
+            img.w == 400 && img.h == 300, "JPG lisible, 400 x 300");
+    cv_free(&img);
+    VERIFIE(strstr(dernier_etat, "WebP converti en JPG") != NULL, "ligne d'état : converti");
+
+    /* PNG tel quel, puis une 2e fois : nom « -2 » */
+    gSel = 0; telecharger(); tourner();
+    f = fichier("SpaceX Crew-12 mission patc.png");          /* 31 caractères */
+    {
+        size_t n; unsigned char *o = lire_jeu("original.png", &n);
+        VERIFIE(f && f->type == 'PNGf' && f->n == (long)n && !memcmp(f->d, o, n), "PNG gardé octet pour octet, type PNGf");
+        free(o);
+    }
+    gSel = 0; telecharger(); tourner();
+    VERIFIE(fichier("SpaceX Crew-12 mission pa-2.png") != NULL, "deuxième téléchargement : « -2 », toujours 31 caractères");
+
+    /* SVG : version PNG de 1920 px demandée à Commons */
+    gSel = 2; telecharger();
+    VERIFIE(strstr(chemin_dem, "iiurlwidth=1920&titles=File%3ACrew-12%20insignia.svg") != NULL,
+            "SVG : rendu PNG demandé (1920 px)");
+    tourner();
+    f = fichier("Crew-12 insignia.png");
+    VERIFIE(f && f->type == 'PNGf', "SVG -> « Crew-12 insignia.png »");
+    VERIFIE(f && cv_icone_presente(f->rsrc, (size_t)f->nr), "SVG : icône posée");
+
+    /* titre long accentué : 31 caractères MacRoman */
+    gSel = 3; telecharger(); tourner();
+    for (k = 0, f = NULL; k < 32; k++)
+        if (bureau[k].pris && bureau[k].nom[1] == 0x83) f = &bureau[k];      /* « É » en MacRoman */
+    VERIFIE(f && f->nom[0] <= 31 && !memcmp(f->nom + f->nom[0] - 2, "jpg", 3) && f->type == 'JPEG',
+            "titre long accentué : 31 caractères au plus, « É » MacRoman, .jpg");
+
+    /* WebP transparent -> PNG */
+    gSel = 4; telecharger(); tourner();
+    f = fichier("Logo transparent.png");
+    VERIFIE(f && f->type == 'PNGf', "WebP transparent -> PNG");
+
+    /* page suivante : vignettes rendues, nouvelle recherche à 12 */
+    VERIFIE(IsControlActive(gBtnSuiv), "Suivante active");
+    img_bouton(gBtnSuiv);
+    VERIFIE(gworlds_vivants == 0 && gN == 0, "page suivante : toutes les vignettes rendues");
+    VERIFIE(strstr(chemin_dem, "gsroffset=12&") != NULL, "page 2 : gsroffset=12");
+    tourner();
+    VERIFIE(gN == 0 && gAucune && !gSuite && IsControlActive(gBtnPrec), "page vide : Précédente active, Suivante non");
+
+    /* retour page 1 ; téléchargement pendant que les vignettes arrivent */
+    img_bouton(gBtnPrec);
+    img_tache();                                       /* résultats */
+    img_tache();                                       /* 1re vignette demandée */
+    VERIFIE(gEtape == E_VIGNETTE && gR.etat == REQ_EN_COURS, "vignettes en cours");
+    gSel = 1; telecharger();
+    VERIFIE(gEtape == E_ORIGINAL, "Télécharger passe devant les vignettes");
+    tourner();
+    VERIFIE(fichier("Crew-12 SpaceX patch-2.jpg") != NULL, "fichier arrivé (« -2 »)");
+    for (k = 0; k < gN && gI[k].etat == 1; k++) ;
+    VERIFIE(k == gN && gN == 5, "puis les vignettes reprennent et arrivent toutes");
+
+    /* annulation (Cmd-point) pendant un téléchargement */
+    gSel = 0; telecharger();
+    img_annuler();
+    VERIFIE(!telechargement() && gEtape == E_LIBRE && strstr(dernier_etat, "annulé"), "Cmd-point : téléchargement annulé");
+
+    /* d15 : images de la page de l'onglet Web ----------------------------- */
+    {
+        const char *t[3] = { "File:SpaceX Crew-12 mission patch.png", "File:Absent.jpg", "File:Crew-12 SpaceX patch.webp" };
+        strcpy(dernier_etat, "(Web)");
+        img_visible(false);
+        img_page("Falcon 9", true, t, NULL, 3);
+        VERIFIE(!strcmp(hote_dem, "commons.wikimedia.org") &&
+                strstr(chemin_dem, "&titles=File%3ASpaceX%20Crew-12%20mission%20patch.png%7CFile%3AAbsent.jpg"
+                                   "%7CFile%3ACrew-12%20SpaceX%20patch.webp") != NULL,
+                "page Wikipédia : ses fichiers demandés à Commons par leur titre");
+        tourner();
+        VERIFIE(gN == 2 && !strcmp(gI[0].titre, "SpaceX Crew-12 mission patch.png") &&
+                !strcmp(gI[1].titre, "Crew-12 SpaceX patch.webp"), "ordre de la page ; fichier absent de Commons écarté");
+        VERIFIE(gI[0].etat == 1 && gI[1].etat == 1 && gI[0].licence && !strcmp(gI[0].licence, "CC BY-SA 4.0"),
+                "vignettes et licences");
+        VERIFIE(!strcmp(dernier_etat, "(Web)"), "onglet caché : la ligne d'état reste à l'onglet Web");
+        VERIFIE(!gSuite, "3 images : une seule page");
+        img_visible(true);
+        VERIFIE(strstr(dernier_etat, "Falcon 9") && strstr(dernier_etat, " : 3."), "onglet montré : images de la page annoncées");
+    }
+    {
+        static char u[14][100], v[14][100];
+        const char *g[14], *p[14];
+        for (k = 0; k < 14; k++) {
+            sprintf(u[k], "https://spaceflightnow.com/wp-content/uploads/2026/11/photo-%d.jpg", k);
+            sprintf(v[k], "https://spaceflightnow.com/wp-content/uploads/2026/11/photo-%d-300x200.jpg", k);
+            g[k] = u[k];
+            p[k] = k == 1 ? NULL : v[k];         /* sans srcset : l'image elle-même */
+        }
+        avant = (unsigned long)nb_demandes;
+        img_page("Live coverage", false, g, p, 14);
+        VERIFIE(gN == 12 && gSuite && gR.etat == REQ_LIBRE && (unsigned long)nb_demandes == avant,
+                "page d'un site : 12 images posées sans demande à Commons");
+        tourner();
+        for (k = 0; k < gN && gI[k].etat == 1; k++) ;
+        VERIFIE(k == 12 && strstr(chemin_dem, "-300x200.jpg"), "vignettes du site (srcset), ou l'image elle-même");
+        VERIFIE(!strcmp(gI[0].mime, "image/jpeg") && gI[0].w == 0 && !strcmp(gI[0].titre, "photo-0.jpg") &&
+                gI[0].licence && strstr(gI[0].licence, "droits"), "nom, format, droits à voir sur le site");
+        img_bouton(gBtnSuiv);
+        tourner();
+        VERIFIE(gN == 2 && gPage == 1 && !gSuite, "page 2 des images du site");
+        gSel = 0;
+        telecharger();
+        tourner();
+        VERIFIE(fichier("photo-12.jpg") != NULL, "téléchargement direct depuis le site");
+        /* page web changée pendant un téléchargement : la grille suit après */
+        gSel = 1;
+        telecharger();
+        img_page("Autre page", false, g, p, 3);
+        VERIFIE(gEnAttente && telechargement(), "pendant un téléchargement : nouvelle page mise en attente");
+        tourner();
+        VERIFIE(fichier("photo-13.jpg") != NULL && gN == 3 && !gEnAttente, "puis le fichier arrive et la grille suit");
+        img_lancer();
+        VERIFIE(gMode == M_COMMONS && strstr(chemin_dem, "gsrsearch=") != NULL, "Chercher : retour à Commons");
+        tourner();
+    }
+
+    img_fin();
+    VERIFIE(gworlds_vivants == 0, "fin : rien ne reste");
+    printf(echecs ? "\n%d ÉCHEC(S)\n" : "\nTOUT EST BON (0 échec)\n", echecs);
+    return echecs != 0;
+}

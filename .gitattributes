@@ -1,0 +1,8 @@
+*.sit binary
+*.zip binary
+*.png binary
+*.sh text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.r text eol=lf
+*.txt text eol=lf

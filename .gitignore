@@ -1,0 +1,7 @@
+build/
+third_party/libwebp/
+third_party/certainly/
+third_party/jsmn/
+__pycache__/
+*.pyc
+.DS_Store

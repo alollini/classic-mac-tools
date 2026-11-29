@@ -1,0 +1,595 @@
+ICONIZER - recherche, protocole d'essais, architecture       28 novembre 2026
+==============================================================================
+Mise à jour du soir : résultats des essais et décisions au §7 ; ce qui en
+découle est fait (Iconizer d2, Plume d13) ; incident SheepShaver et sa
+correction (Iconizer d3, Plume d14) au §7.6. Les §0 à §6 sont gardés tels
+qu'écrits avant les essais, pour garder la trace du raisonnement.
+Icônes personnalisées 32 x 32 pour la collection d'images (timbres, plis),
+sous Mac OS 9.0.4 (SheepShaver) et Mac OS X Tiger 10.4.11 (PowerPC).
+
+Degrés de certitude employés partout :
+  CERTAIN    documentation Apple (Inside Macintosh, Icon Services, TN1150)
+             ou fichiers vérifiés ici octet par octet
+  PROBABLE   témoignages concordants, ou déduction directe d'un document
+  À TESTER   sources contradictoires, ou aucune source trouvée
+
+------------------------------------------------------------------------------
+0. EN BREF
+------------------------------------------------------------------------------
+- Mac OS 9.0.4 devrait afficher une ressource 'icns' seule (PROBABLE) : le
+  Finder 8.5 et suivants passe par Icon Services, qui lit l'icns en priorité
+  et n'en sort plus s'il la trouve ; le Finder 8.5 lui-même ne colle que
+  l'icns quand on colle une icône dans « Lire les informations ».
+- Candidat minimal : UNE ressource 'icns' d'ID -16455 contenant ICN# (1 bit,
+  pour le clic), il32 + l8mk (32 x 32 en millions de couleurs), plus le
+  drapeau « icône personnalisée ». Dans le kit : 3 054 octets de fourche,
+  soit un seul bloc de 4 Ko sur un disque Mac OS étendu (HFS+).
+- Tiger : les sources se contredisent sur la priorité entre icône perso et
+  aperçu automatique. La piste la plus solide : avec « Afficher l'aperçu des
+  icônes » COCHÉ, Tiger dessine son propre aperçu ; DÉCOCHÉ, il montre
+  l'icône perso, sans décoder les JPEG (donc plus vite). À TESTER (jeu D).
+- Masque plein = toute l'icône cliquable, sur les deux systèmes (CERTAIN
+  pour le principe : le clic suit le masque). Variante prometteuse à
+  tester : marges quasi transparentes mais cliquables (jeu B, B4).
+- Ne pas recréer les fichiers pour leur poser une icône : écrire seulement
+  la fourche de ressources (les octets de l'image ne sont pas touchés),
+  relire, puis reposer la date de modification. Les dates se règlent
+  librement sur les deux systèmes (CERTAIN).
+- Kit d'essais fourni : jeux A, B, C, E (395 Ko) et D (vitesse, 6,9 Mo),
+  en .sit, icônes déjà posées. Rien à fabriquer à la main.
+
+------------------------------------------------------------------------------
+1. VOS POINTS, UN PAR UN
+------------------------------------------------------------------------------
+N°   Point                                   Verdict      Source (§8)
+---- --------------------------------------- ------------ -----------------
+Observations
+O1   Dossier à icône 32 bits : fichier       CONFIRMÉ     [1] [2] [6]
+     invisible « Icon » + retour chariot,
+     ressource icns, drapeau custom icon
+O1b  ResEdit montre l'icns en hexadécimal    PROBABLE     [5] (icns née en
+     seulement                                            8.5, ResEdit 2.1.3
+                                                          date de 1994)
+O2   Photoshop 5 : icl8, ICN#, STR           CONFIRMÉ     [1] [9]
+     (STR facultatif)                        (STR -16396 = nom de l'appli
+                                             manquante, voir §2.5)
+O3   Garder seulement icns + ICN#            PROBABLE     [3] [4] ; jeu A
+     (+ PICT 256 pour les EPS)
+O4   Photoshop 6 rate les icns,              NON TROUVÉ   aucune source ;
+     Photoshop 7 les réussit                              sans objet : nos
+                                                          icônes seront
+                                                          fabriquées par nous
+O5   Icône peu opaque : difficile à cliquer  CONFIRMÉ     [7] [13] [14]
+O6   PICT 256 = aperçu des EPS pour XPress   CERTAIN      spécification EPSF
+                                                          d'Adobe (connue,
+                                                          non relue ici)
+O7   Copier/coller et effacer l'icône dans   CONFIRMÉ     [11] [12]
+     Pomme-I sous Tiger
+Connaissances à vérifier
+K1   icns depuis Mac OS 8.5 ;                CONFIRMÉ     [3] [5]
+     ResEdit ne l'interprète pas             PROBABLE
+K2   il32 + l8mk (32), is32 + s8mk (16),     CONFIRMÉ     [3] [8] [10]
+     ih32 + h8mk (48), it32 + t8mk (128) ;
+     masque 8 bits SÉPARÉ, pas de RGBA
+K3   il32 3 072 octets décompressé (RVB),    CONFIRMÉ     [8] [10] ; vérifié
+     RLE variable ; l8mk 1 024 ; icl8                     dans le kit
+     1 024 ; icl4 512 ; ICN# 256
+K4   icl8 : palette système fixe de 256      CONFIRMÉ     [4]
+     couleurs, seul le tramage aide
+K5   ID -16455 + drapeau custom icon ;       CONFIRMÉ     [1] [6]
+     dossier : fichier invisible « Icon\r »
+K6   Garder une ICN# ; icl4 superflue        CONFIRMÉ     [4] [5]
+K7   Icône perso prioritaire sur l'aperçu    CONTRADICTOIRE [11] dit oui ;
+     auto, et plus rapide (Tiger)            → À TESTER   [12] (10.4.4) dit
+                                                          qu'il faut décocher
+                                                          l'aperçu ; jeu D
+K8   24 TIFF de 420 Mo : une minute          NON RETROUVÉ autre témoignage :
+     d'aperçus (MacRumors)                                200 JPEG, 7 minutes
+                                                          sous Panther [16]
+K9   « Afficher l'aperçu » désactiverait     PROBABLEMENT C'est l'inverse :
+     aussi les icônes perso                  INFIRMÉ      décoché, les icônes
+                                                          perso s'affichent
+                                                          [12] ; jeu D
+K10  IconFamily (Cocoa), libicns, fileicon   NON VÉRIFIÉ  inutiles : le kit
+                                                          prouve qu'on écrit
+                                                          icns et fourche
+                                                          nous-mêmes (300
+                                                          lignes, vérifiées)
+K11  Icône perdue en copiant vers un         CONFIRMÉ     [17] [18] ; jeu E
+     système sans fourche ni attributs
+
+------------------------------------------------------------------------------
+2. RÉPONSES AUX QUESTIONS PRÉCISES
+------------------------------------------------------------------------------
+2.1 Le Finder 9.0.4 lit-il une icns seule ?
+    PROBABLE OUI. Icon Services (Mac OS 8.5 et plus) cherche d'abord une
+    ressource icns pour une icône perso ; s'il la trouve, il en tire toutes
+    les données, et les icônes 32 bits ne viennent QUE de l'icns [3]. Le
+    Finder 8.5 lui-même, quand on colle une icône, n'écrit que l'icns [5].
+    Mais Apple demande au moins une ICN# (ou ics#) dans la famille [4] :
+    d'où le candidat A2 (ICN# rangée DANS l'icns). A1 (sans aucune ICN#)
+    dira si elle est vraiment indispensable. À confirmer : jeu A.
+
+2.2 Tiger : icône perso ou aperçu automatique ? Plus rapide ? Cache ?
+    - Priorité : CONTRADICTOIRE. Un témoignage dit que l'icône perso passe
+      avant la miniature calculée [11] ; un autre, daté de 10.4.4, dit qu'il
+      faut décocher « Afficher l'aperçu des icônes » pour voir les icônes
+      faites par un utilitaire [12]. Hypothèse retenue : aperçu coché =
+      Tiger dessine le sien ; décoché = votre icône. Jeu D tranche.
+    - Vitesse : PROBABLE OUI, aperçu décoché. Tiger ne garde pas ses
+      miniatures sur disque : il les recalcule à chaque ouverture de dossier
+      [15] [16] ; une icône perso se lit en quelques Ko dans la fourche,
+      sans décoder le JPEG.
+    - Cache : aucun fichier à effacer sous Tiger (le cache de Quick Look ne
+      vient qu'avec Leopard) ; les aperçus et icônes restent en mémoire
+      jusqu'à la relance du Finder. Pour repartir de zéro entre deux
+      mesures : Option + clic maintenu sur le Finder dans le Dock,
+      « Relancer ». Sous Mac OS 9 : refermer et rouvrir la fenêtre suffit
+      pour une icône perso (le fichier Desktop ne sert pas aux icônes perso).
+      PROBABLE.
+    - Grandes icônes (48, 64, 128) : avec seulement du 32 x 32, Tiger agrandit
+      l'icône, donc floue. Si les grandes vues comptent, on pourra ajouter
+      une 48 x 48 (ih32 + h8mk, quelques Ko de plus). À voir après le jeu D.
+
+2.3 Contenu minimal fiable d'une icône 32 x 32
+    Proposé (à confirmer, jeu A) : une seule icns -16455 contenant
+      ICN#  (1 bit : sert au clic et aux écrans noir et blanc)
+      il32  (32 x 32 millions de couleurs, compressée)
+      l8mk  (masque 8 bits, plein)
+    + éventuellement ics# + is32 + s8mk (16 x 16 pour les listes) si la
+      fourche reste sous 4 096 octets (un seul bloc HFS+).
+    Repli 8 bits : icl8 + ICN# (A4 : 1 614 octets).
+    icl4 : inutile [4] ; Apple conseille une icl8 en plus d'une 32 bits
+    seulement pour les écrans en 256 couleurs [4] : sans objet ici
+    (SheepShaver et Tiger en millions de couleurs).
+
+2.4 Masque plein et clic
+    CERTAIN pour le principe : sous Icon Services, le masque sert au test de
+    clic, et les pixels non transparents du masque 8 bits doivent
+    correspondre à du noir dans le masque 1 bit [4] ; sous Mac OS X, un
+    pixel totalement transparent ne prend pas le clic [13] [14].
+    Donc : masque plein (255 partout, ICN# pleine) = toute l'icône
+    cliquable sur les deux systèmes.
+    Astuce à tester (B4, B6) : marges à transparence presque totale (2/255,
+    invisible à l'oeil) et ICN# pleine. Le fichier se clique partout, mais
+    les marges ne font plus de rectangle blanc sur le fond gris de
+    Kaleidoscope. C'est l'astuce employée pour l'icône de Mozilla [7].
+
+2.5 pnot, STR, vers : facultatifs pour l'icône (CERTAIN)
+    - pnot : aperçu QuickTime montré dans les dialogues Ouvrir [9b] ; le
+      Finder ne s'en sert pas pour l'icône. L'effacer fait seulement perdre
+      la vignette du dialogue Ouvrir (sans gravité pour JPG, PNG, GIF).
+    - STR -16396 : nom de l'application qui a créé le document, affiché
+      seulement si elle est introuvable [9].
+    - vers : version affichée dans « Lire les informations ».
+
+2.6 Coût disque réel (CERTAIN pour le calcul, vérifiable au jeu F)
+    Un fichier occupe des blocs d'allocation entiers, pour chaque fourche.
+    - Mac OS étendu (HFS+) : bloc de 4 Ko en général [19]. Fourche de 3 054
+      octets (A2) = 1 bloc = 4 Ko ; jeu complet A5 (6 861 octets) = 2 blocs.
+      1 000 fichiers : 4 Mo (candidat) ou 8 Mo (jeu complet).
+    - Mac OS standard (HFS) : bloc = taille du volume / 65 535, arrondi :
+      16 Ko sur 1 Go, 32 Ko sur 2 Go, 64 Ko sur 4 Go [20] [21]. Toute icône y
+      coûte un bloc entier : 1 000 fichiers = 32 Mo sur un volume de 2 Go.
+      Vos .dsk SheepShaver : vérifier leur format (§3.0).
+    - Mesures du kit (fourche complète, en-tête et carte comprises) :
+        A1 icns seule (il32+l8mk)       2 790   A4 icl8 + ICN#        1 614
+        A2 icns ICN#+il32+l8mk          3 054   A5 jeu complet        6 861
+        A6 A2 + petites 16 x 16         3 869   B5 image verticale    4 464
+      Les marges blanches se compressent bien ; une image verticale ou une
+      photo sans marge grossit l'il32. Jeu D2 (200 images variées, comme
+      A6) : 2 667 à 4 284 octets, 3 456 en moyenne, 37 sur 200 au-dessus de
+      4 096. Règle prévue pour Iconizer : les 16 x 16 ne sont ajoutées que
+      si la fourche reste sous 4 096 octets (un seul bloc).
+
+2.7 Fichier neuf ou fourche réécrite ? Et les dates ?
+    Recommandation : NE PAS recréer le fichier image pour lui donner une
+    icône.
+    - Les octets de l'image (fourche de données) ne sont pas touchés :
+      aucun risque pour l'image elle-même.
+    - Le fichier garde son numéro (file ID) : les alias continuent de
+      marcher, XPress retrouve ses liens [22].
+    - On écrit la fourche de ressources d'un seul coup (3 à 4 Ko), on la
+      relit et on la compare, puis on repose la date de modification
+      d'origine. La date de création n'est même pas touchée.
+    Dates : CERTAIN qu'on peut les reposer toutes les deux (Mac OS 9 :
+    PBSetCatInfo ; Tiger : FSSetCatalogInfo). Iconizer d1 le fait déjà pour
+    les WebP convertis (création ET modification de l'original).
+    Si un jour un fichier doit être réécrit (conversion), Apple prévoit
+    l'« enregistrement sûr » : écrire une copie, la vérifier, échanger les
+    contenus avec FSpExchangeFiles (le numéro du fichier reste), effacer la
+    copie [22] [23].
+    Intégrité : Iconizer d2 vérifiera chaque image avant de la toucher (fin
+    de JPEG FFD9, blocs et CRC du PNG, fin du GIF, décodage complet) et
+    signalera les fichiers tronqués SANS y toucher.
+    Défragmenter : recopier ne garantit rien ; Mac OS X (10.3 et plus)
+    regroupe déjà de lui-même, à l'ouverture, les petits fichiers très
+    morcelés (connaissance générale, non revérifiée aujourd'hui).
+
+2.8 Sans ics (16 x 16), que montrent les listes ?
+    CERTAIN : le Finder réduit l'icône 32 x 32 par calcul ; Apple prévient
+    que le résultat est souvent moins net (zones sombres) [24]. Pour une
+    photo, la différence sera peut-être faible : A2 (sans) contre A6
+    (avec), en vue par liste et par petites icônes.
+
+------------------------------------------------------------------------------
+3. PROTOCOLE D'ESSAIS (kit fourni, rien à fabriquer)
+------------------------------------------------------------------------------
+Fichiers : « Iconizer kit d'essais.sit » (A, B, C, E + Lisez-moi du kit)
+           « Iconizer kit vitesse.sit » (D : 2 x 200 JPEG de 640 x 400)
+Chaque image d'essai est un JPEG de 320 x 200 (un timbre, un pli, une
+photo), type JPEG, créateur 8BIM, icône déjà posée. Noter les résultats
+sur une feuille : une ligne par fichier, « image / générique / noir et
+blanc / avec le 8 ».
+Le petit « 8 » jaune dans le coin haut gauche n'existe QUE dans les icônes
+8 bits : s'il est visible, le Finder a choisi l'icl8 et non la 32 bits.
+
+3.0 Préparation (une fois par système)
+  1. SheepShaver : copier les .sit sur le disque Mac OS 9 (pas dans le
+     dossier partagé « Unix »), puis les déposer sur StuffIt Expander.
+     Tiger : double-clic sur chaque .sit.
+  2. Pomme-I sur le disque : noter « Format » (Mac OS standard ou étendu)
+     et la capacité ; cela fixe la taille des blocs (§2.6).
+  3. Moniteurs : « Millions de couleurs ».
+  4. Tiger : Pomme-J dans chaque dossier du kit : « Icônes », taille 32,
+     « Afficher l'aperçu des icônes » DÉCOCHÉ (sauf indication).
+
+3.1 Jeu A - contenu minimal (les deux systèmes)
+  Ouvrir « A contenu minimal » par icônes. Les 7 fichiers montrent la même
+  image ; seul change ce qui est rangé dans la fourche :
+    A0 sans icône (témoin)            A4 icl8 + ICN# (8 bits, avec le « 8 »)
+    A1 icns : il32 + l8mk seulement   A5 jeu complet (comme GraphicConverter)
+    A2 icns : ICN# + il32 + l8mk      A6 = A2 + petites icônes 16 x 16
+    A3 icns (il32 + l8mk) + ICN# à part
+  Attendu Mac OS 9 : A0 générique ; A2, A3, A5, A6 image sans « 8 » ;
+  A4 image avec « 8 » ; A1 image (probable) ou générique (si l'ICN# est
+  exigée).
+  Attendu Tiger, aperçu décoché : comme Mac OS 9. Puis COCHER l'aperçu :
+  si toutes les icônes deviennent identiques (plus de « 8 » sur A4), Tiger
+  a remplacé nos icônes par les siennes (réponse à K7).
+  Puis vue par liste et par petites icônes : comparer A2 (réduite par le
+  Finder) et A6 (16 x 16 fournie).
+  Décision : la plus petite variante affichée partout (attendu : A2 ; A6 si
+  les listes y gagnent nettement).
+
+3.2 Jeu B - masque et clic (les deux systèmes)
+  « B masque et clic », par icônes. Cliquer précisément dans la marge (en
+  haut et en bas de l'image pour B1 à B4, à gauche et à droite pour B5 et
+  B6), puis dans un coin, puis tracer un rectangle de sélection qui ne
+  touche que la marge. Noter : sélectionné ou non.
+    B1 plein, marges blanches       attendu : cliquable partout
+    B2 détouré (marges vides)       attendu : marges NON cliquables
+    B3 tout à 20 % d'opacité        attendu : image pâle ; clic à vérifier
+    B4 marges presque invisibles    attendu : cliquable partout, marges
+                                    invisibles (à confirmer)
+    B5 / B6 image verticale, plein / marges invisibles
+  Décision : B4 si cliquable partout sur les deux systèmes (plus joli sur
+  le gris de Kaleidoscope), sinon B1.
+
+3.3 Jeu C - netteté, 32 et 8 bits (les deux systèmes)
+  « C nettete 32 et 8 bits » : un timbre et une photo, réduits de six
+  façons :
+    C1 moyenne simple (boîte)       C4 Lanczos + netteté forte
+    C2 Lanczos, sans netteté        C5 8 bits tramé, netteté légère
+    C3 Lanczos + netteté légère     C6 8 bits sans tramage, netteté légère
+  Regarder de près, côte à côte (ou capture d'écran Cmd-Maj-3, agrandie dans
+  Photoshop à 800 %, sans lissage). Critère : le texte « RF 2,50 » et la
+  fusée lisibles, sans liseré clair autour des contours.
+  Décision 32 / 8 bits : on garde le 32 bits si A2 s'affiche sur les deux
+  systèmes. Repli 8 bits (C5 ou C6) seulement si Mac OS 9 refuse l'icns
+  (A1, A2, A3 génériques alors que A4 s'affiche).
+
+3.4 Jeu D - vitesse sous Tiger (dossier de 200 JPEG)
+  « D1 sans icones » et « D2 avec icones » : les 200 mêmes JPEG de 640 x 400,
+  avec et sans icône perso. Copier les deux dossiers sur le disque du G4.
+  Pour chaque mesure : relancer le Finder (Option + clic maintenu sur
+  Finder dans le Dock, « Relancer »), ouvrir le dossier, chronométrer
+  jusqu'à ce que la dernière icône soit dessinée (touche Fin pour aller en
+  bas). Trois fois chaque cas, garder la valeur du milieu.
+    D1 aperçu coché     (référence : Tiger calcule 200 aperçus)
+    D1 aperçu décoché   (icônes génériques : le plus rapide possible)
+    D2 aperçu coché     (voit-on nos icônes ou les siennes ?)
+    D2 aperçu décoché   (nos icônes)
+  Attendu : D2 décoché presque aussi rapide que D1 décoché, et nettement
+  plus rapide que D1 coché. Si D2 coché montre les aperçus de Tiger, la
+  règle pratique sera : aperçu décoché dans les dossiers d'images.
+  Refaire D2 décoché en icônes de 64 : voir si Tiger agrandit nos 32 x 32
+  (flou) ou repasse à ses aperçus.
+  Facultatif sous SheepShaver : ouvrir D1 puis D2, noter le temps.
+
+3.5 Jeu E - robustesse (vérifier que l'icône reste, et Pomme-I : même
+    taille « sur disque »)
+  E1 copier dans le même disque (Option-glisser), puis vers le disque USB.
+  E2 renommer (l'icône doit rester : le nom n'y est pour rien).
+  E3 compresser en .sit (DropStuff ou StuffIt), effacer, décompresser.
+  E4 SheepShaver : copier de Mac OS 9 vers le dossier partagé « Unix »,
+     puis le recopier dans l'autre sens.
+  E5 aller-retour Tiger -> .sit -> SheepShaver -> .sit -> Tiger.
+  Bonus : Tiger, « Créer une archive » (.zip), puis l'ouvrir sur le Mac
+  mini M4 et le renvoyer ; et un passage par le Mac moderne en direct.
+  Attendu : l'icône reste sur HFS, HFS+, .sit, et les copies faites par un
+  Mac ; elle disparaît sur clé FAT/exFAT, partage Windows, nuage, e-mail
+  sans .sit [17] [18]. Le dossier partagé de SheepShaver range fourches et
+  infos Finder à part (fichiers .rsrc et .finf sous Linux, attributs sous
+  macOS) [18] : à vérifier.
+
+3.6 Jeu F - disque
+  Pomme-I sur A0, A2, A4, A5, A6 et B5 : noter « sur disque » et « octets
+  utilisés ». Attendu sur HFS+ (blocs de 4 Ko) : A0 + 4 Ko pour A2, A4, A6 ;
+  + 8 Ko pour A5 et B5. Sur un volume HFS standard, chaque icône coûte un
+  bloc du volume (16 à 64 Ko).
+
+3.7 Ce qu'il faut me renvoyer
+  Une ligne par fichier (A0 à A6, B1 à B6 avec « clic oui/non », le C
+  préféré en 32 et en 8 bits), les quatre temps du jeu D, et les cas du
+  jeu E où l'icône a disparu. Ces réponses fixent Iconizer d2.
+
+------------------------------------------------------------------------------
+4. RISQUES ET REPLIS
+------------------------------------------------------------------------------
+- Icône perdue (copie hors Mac, nuage, Windows, e-mail sans .sit) : on
+  repasse Iconizer, qui repose type, créateur et icône. Il ne touche jamais
+  deux fois la même chose : relancer est sans risque.
+- Mac OS 9 refuse l'icns seule : repli icl8 + ICN# (8 bits, 1 614 octets),
+  ou A5 (les deux) si Tiger doit garder le 32 bits.
+- Tiger préfère ses aperçus : décocher l'aperçu dans les dossiers d'images
+  (Pomme-J, « Utiliser par défaut »).
+- Grandes icônes sous Tiger floues : ajout possible d'une 48 x 48 (ih32 +
+  h8mk), au prix de quelques Ko par fichier.
+- TIFF et EPS : ni nom, ni extension, ni fourche ne bougent (règle d1). Ils
+  n'auront donc pas de nouvelle icône ; ceux qui en ont une (Photoshop)
+  la gardent, et Tiger sait faire l'aperçu des TIFF.
+- Fichier tronqué ou illisible : signalé, jamais modifié.
+- Grandes images sous Mac OS 9 : décoder un scan de 20 Mo entier pour
+  32 x 32 pixels serait lent. Prévu : réduction directe des JPEG au 1/8
+  pendant le décodage (on ne lit que la moyenne de chaque bloc 8 x 8), bien
+  plus rapide et sobre en mémoire. À écrire et à mesurer.
+- Disques HFS standard : chaque icône coûte un bloc entier (jusqu'à 64 Ko).
+  Préférer le format étendu pour la collection.
+
+------------------------------------------------------------------------------
+5. ARCHITECTURE
+------------------------------------------------------------------------------
+Principe : un seul coeur en C99, sans Toolbox, partagé par toutes les
+applications ; chaque système n'ajoute qu'une fine couche (lire, écrire,
+fenêtres). Un seul dossier de sources, livré en entier à chaque fois.
+
+atelier/
+  commun/              le coeur partagé (C99)
+    cv_core.c/h        reconnaissance par signature, décodage WebP, PNG,
+                       JPEG, GIF ; encodage JPG/PNG ; noms MacRoman de 31
+                       caractères ; CRC                         (existe)
+    cv_jpeg.c, cv_altivec.c  encodeur JPEG, AltiVec sur G4/G5  (existe)
+    cv_mem_mac.c/h     gros blocs en mémoire temporaire (Mac)   (existe)
+    cv_icone.c/h       À ÉCRIRE : réduction (moyenne ou Lanczos, netteté
+                       légère), palette système et tramage, il32 (RLE),
+                       l8mk, ICN#/ics#, icl8/ics8, assemblage icns, et
+                       fourche de ressources complète, prête à écrire
+                       (environ 400 lignes, environ 10 Ko de code)
+    cv_verif.c/h       À ÉCRIRE : intégrité JPEG, PNG, GIF, WebP
+  plume/               Plume (Mac OS 9) : chat, traduction, reformulation,
+                       images, puis Lynx
+  iconizer/            Iconizer (Mac OS 9, Classic) : parcours, règles,
+                       barre d'avancement ; puis icônes et contrôle
+  convertir-webp/      Convertir WebP : macOS moderne (outil C + droplet
+                       AppleScript) et Linux (script ImageMagick)
+  outils/              paquet_sit.py (archives .sit), kit_icones.py (ce
+                       kit), générateurs d'icônes et de tables
+  third_party/         libwebp, stb, Certainly, jsmn, altivec.h
+
+Couche par système
+  Mac OS 9 / Classic   C, Retro68 (PEF, InterfaceLib). L'icône s'écrit en
+                       une fois dans la fourche de ressources (FSpOpenRF),
+                       sans passer par le Resource Manager ; drapeau et
+                       dates par PBSetCatInfo.
+  Tiger natif (plus    même C, compilé par Xcode 2.5 sur le G4 ; Carbon
+  tard)                (FSOpenFork) ; pas besoin d'Objective-C pour
+                       Iconizer.
+  macOS moderne        même C, compilé par zig (Intel et Apple Silicon) ;
+                       fourche par « fichier/..namedfork/rsrc », drapeau
+                       par l'attribut com.apple.FinderInfo. Utile pour
+                       préparer sur le M4 des fichiers destinés au G4.
+  Linux                pas de fourche ; le script reste tel quel.
+  Python               seulement pour les essais et les kits.
+
+Pourquoi ce choix
+  - Un seul code pour l'icône : Plume et Iconizer produisent exactement la
+    même chose, vérifiée une fois par les essais.
+  - C sans dépendance : compile pour Mac OS 9, Tiger, macOS et Linux sans
+    changement ; Objective-C ou Cocoa n'apporteraient rien à un droplet.
+  - Pas de Resource Manager pour écrire : une fourche neuve écrite d'un
+    bloc est plus rapide, se vérifie octet par octet et ne laisse jamais
+    de fourche à moitié écrite.
+
+------------------------------------------------------------------------------
+6. ORDRE DE DÉVELOPPEMENT
+------------------------------------------------------------------------------
+1. Vous : le kit (A, B, C sur les deux systèmes, D sous Tiger, E et F),
+   environ une heure ; renvoyer les résultats (§3.7).
+2. Plume d14 (prochaine étape), onglet « Lynx » (texte seul) :
+   Wikipédia par son API (texte propre), Spaceflight Now par son flux
+   RSS, RocketLaunch.Live par ses données des prochains lancements, et un
+   mode texte générique pour les autres pages ; liens numérotés
+   cliquables ; images de la page envoyées à l'onglet Images ; liens https
+   du chat cliquables vers Lynx. Il faudra aussi ajouter des certificats
+   racine (sites derrière Cloudflare, par exemple).
+3. commun/cv_icone.c, vérifié octet par octet contre ce kit.      FAIT
+4. Iconizer d2 : icônes (variante retenue), contrôle d'intégrité, rapport
+   texte des fichiers touchés.                                    FAIT
+5. Plume d13 : icône posée sur chaque image téléchargée.          FAIT
+   (avancée avant l'onglet Lynx, qui devient Plume d14)
+6. Ensuite, au choix : réduction rapide des JPEG au 1/8, icônes depuis le
+   Mac moderne, version Tiger native.
+
+------------------------------------------------------------------------------
+7. RÉSULTATS DES ESSAIS (28 novembre 2026) ET DÉCISIONS
+------------------------------------------------------------------------------
+Essais faits par vous sous SheepShaver (Mac OS 9.0.4) et Tiger 10.4.11
+(Mac mini G4), disque Mac OS étendu (HFS+), d'après votre fichier
+« Lisez-moi du kit RESULTAT » et vos captures d'écran.
+
+7.1 Ce que les essais ont établi (désormais CERTAIN pour ces systèmes)
+  - Mac OS 9.0.4 veut l'ICN# DANS l'icns : A2 s'affiche, A1 (sans ICN#)
+    et A3 (ICN# à part) restent génériques. Dès qu'une icns est là, le
+    Finder s'en sert seule et y cherche l'ICN#.
+  - Tiger affiche toutes les icônes perso (seule A0, sans icône, reste
+    générique), et les garde même avec « Afficher l'aperçu des icônes »
+    coché : l'hypothèse inverse (§0, d'après MacRumors) était FAUSSE.
+  - Vue par liste : les petites icônes sont déduites des grandes ; les
+    16 x 16 fournies (A6) n'apportent rien.
+  - Le clic suit le masque : B2 (détouré) ne prend pas le clic dans les
+    marges ; B4 et B6 (marges presque invisibles) le prennent.
+  - Vitesse sous Tiger : avec nos icônes, affichage trop rapide pour être
+    mesuré sur le G4 ; sans icône et aperçu coché, environ 1 s pour 200
+    JPEG. Les performances ne posent aucun problème.
+  - Robustesse : .sit fait par StuffIt Deluxe 5.5, envoyé par e-mail au
+    Mac mini M4, copié dans le dossier « Unix », recopié sur le disque de
+    SheepShaver puis décompressé : les icônes restent.
+  - Disque (vue par liste de SheepShaver) : A0 12 Ko, A2 16 Ko, A5 et B5
+    20 Ko, comme prévu au §3.6 : A2 coûte un seul bloc de 4 Ko.
+
+7.2 Décisions (les vôtres)
+  - A2 : une seule icns -16455 contenant ICN# + il32 + l8mk. Pas de
+    petites icônes, pas de version 8 bits (aucun repli nécessaire).
+  - B1 (et B5 pour les images verticales) : masque plein, marges blanches,
+    cliquable partout. B4 / B6 fonctionnent, mais B1 est la valeur sûre.
+  - C3 : Lanczos + netteté légère (rayon 0,6, 60 %). C4 trop fort, C2
+    passable.
+  - F non fait : inutile, A2 étant le strict nécessaire.
+  - TIFF et EPS : pas d'icône (fourche intouchée, règle de Quark XPress).
+
+7.3 Problème trouvé en route : archives .sit incomplètes sous SheepShaver
+  Constat (vous) : sous SheepShaver, StuffIt Expander 5.5 ne sortait
+  qu'une partie des dossiers et fichiers des kits, sans message d'erreur ;
+  les mêmes fichiers recompressés par StuffIt Deluxe 5.5 sous Tiger
+  passaient.
+  Cause (CERTAIN, relu dans le format) : dans un .sit « SIT! » 1.5, l'en-
+  tête d'ouverture d'un dossier porte la longueur de tout son contenu
+  (112 octets d'en-tête + éléments), et StuffIt Expander s'en sert pour
+  sauter le dossier une fois traité. paquet_sit.py y écrivait 0 : après
+  le premier sous-dossier, Expander relisait au mauvais endroit et
+  s'arrêtait en silence. lsar (The Unarchiver), qui lit en séquence, ne
+  voyait rien.
+  Correction : longueurs justes à l'ouverture et à la fermeture des
+  dossiers, et un contrôle à la fabrication (verifier_sauts) qui refait
+  le chemin d'Expander : l'ancienne archive y échoue, la nouvelle passe.
+  Reste À TESTER par vous : Plume d13.sit et Iconizer d2.sit sous
+  SheepShaver avec Expander 5.5 (confiance 80 %).
+  Le jeu D sans icônes sous SheepShaver vient probablement de là aussi
+  (PROBABLE : le kit vitesse avait le même défaut de dossiers).
+
+7.4 Ce qui a été fait d'après ces décisions
+  - commun/cv_icone.c : réduction (moyenne de blocs jusqu'à 128 à 255 px,
+    Lanczos 3, netteté), ICN# tramée, il32, l8mk, fourche complète ; et
+    contrôle « fichier complet » (JPEG, PNG, GIF suivis jusqu'à leur
+    marque de fin ; le cv_verif.c prévu au §5 y est intégré).
+    Vérifié : mêmes octets que Pillow (donc que le kit) sur 14 images
+    (scan A4, bandeau 6000 x 50, image transparente, 20 x 13...), aussi
+    en PowerPC sous qemu ; sur les images de moins de 256 px, fourche
+    identique à celle du kit, octet pour octet ; sur les plus grandes,
+    écart de 55 dB (invisible) dû à la pré-réduction par blocs.
+  - commun/cv_icone_mac.c : fourche écrite d'un bloc, fermée, relue et
+    comparée ; drapeau ; date de modification rendue ; dossier parent
+    daté pour que le Finder relise la fenêtre. Échec : fourche vidée,
+    drapeau ôté. Essayé sur un File Manager simulé.
+  - Iconizer d2 : icônes sur JPG, PNG, GIF et WebP convertis ; fichier
+    coupé, illisible ou trop gros à lire : signalé, rien touché ; icône
+    déjà là : rien réécrit ; rapport « Iconizer d2 - rapport » sur le
+    bureau. Essayé en entier sur un volume Mac simulé (12 cas, trois
+    passages, AddressSanitizer).
+  - Plume d13 : icône sur chaque image téléchargée, faite d'après la
+    vignette affichée (rien de plus à décoder). Pas sur les TIFF.
+
+7.5 Reste À TESTER sur vos machines
+  - Mac OS 9 : une image déjà dans une fenêtre ouverte prend-elle son
+    icône sans fermer la fenêtre ? (Le dossier est daté pour prévenir le
+    Finder ; sinon, fermer et rouvrir la fenêtre suffit.)
+  - Les deux .sit sous SheepShaver + Expander 5.5 (§7.3).
+
+7.6 Incident du 28 novembre au soir : JPEG criblés de points sous SheepShaver
+  Constat (vous) : sous SheepShaver sur le Mac mini M4, tout JPG produit
+  par conversion d'un WebP (Convertir WebP 1.3, Iconizer d1 et d2) montre
+  une grille régulière de points, dans Photoshop comme dans Aperçu ;
+  l'icône, elle, est juste ; JPG et PNG gardés tels quels sont justes ; le
+  même dossier converti sur le G4 sous Tiger est juste.
+  Cause (CERTAIN, lue dans le source de l'émulateur et reproduite) :
+  l'émulateur de SheepShaver (Kheperix, dépôt macemu) calcule les
+  fusions AltiVec vmrgh* élément par élément en écrivant déjà dans la
+  destination ; quand la destination est aussi une source, il relit des
+  valeurs écrasées. Le compilateur avait produit deux fois ce cas
+  (« vmrghh v10,v9,v10 ») dans la conversion des pixels en nombres :
+  4 pixels sur 16 tombaient à zéro dans chaque bloc. Le vrai G4 n'a pas
+  ce défaut, qemu non plus : les essais ne pouvaient pas le voir.
+  Reproduit ici : l'ancien code, ces deux instructions remplacées par le
+  résultat qu'en donne l'émulateur, produit la même grille.
+  Corrections (Iconizer d3, Plume 1.0d14) :
+    - fusions écrites de façon que la destination soit toujours un autre
+      registre ; vérifié dans les objets Mac compilés (30 fusions, aucune
+      à risque), sortie toujours identique au calcul C, octet pour octet ;
+    - contrôle de l'encodeur à chaque lancement (Plume) ou dépôt
+      (Iconizer), sur une image témoin : un AltiVec faux est écarté ; un
+      calcul C faux ferait refuser tout JPEG ;
+    - avant d'effacer un WebP, la copie est décodée et comparée à
+      l'original (réduite en 32 x 32) ; seuils réglés pour qu'aucune
+      copie juste ne soit refusée et que toute copie visiblement fausse
+      le soit (tests/ecart.sh).
+  Conséquence : les JPG convertis sous SheepShaver avant la d3 sont
+  abîmés, et leur WebP a été effacé (la vérification d'alors ne
+  regardait que l'intégrité du fichier, pas l'image).
+
+------------------------------------------------------------------------------
+8. SOURCES
+------------------------------------------------------------------------------
+[1]  Inside Macintosh: Toolbox Essentials, icône perso -16455
+     developer.apple.com/library/archive/documentation/mac/Toolbox/Toolbox-449.html
+[2]  Eclectic Light, icônes perso, fichier « Icon » des dossiers
+     eclecticlight.co/2023/03/04/custom-finder-icons-resources-and-mac-os-history/
+[3]  Icon Services (Mac OS 8/9), ressource 'icns' prioritaire
+     discmaster.textfiles.com (Dev.CD Sep 00, IconSvcs.5a.html)
+[4]  Icon Services and Utilities, consignes (ICN#, masques, 8 bits, 4 bits)
+     developer.apple.com/library/archive/documentation/Carbon/Conceptual/
+     Icon_Service_nd_Utilities/03tasks/tasks.html
+[5]  MacTech 15.05, Icon Services In Apps (le Finder 8.5 colle l'icns seule)
+     preserve.mactech.com/articles/mactech/Vol.15/15.05/IconServicesInApps/
+[6]  Netatalk, icône de volume virtuelle (Icon\r, -16455, hasCustomIcon)
+     netatalk.io/docs/Dev-Docs-Virtual-Icon
+[7]  Mozilla, bogue 114202 : marges à 99 % transparentes restent cliquables
+     bugzilla.mozilla.org/show_bug.cgi?id=114202
+[8]  Wikipédia, Apple Icon Image format (types, tailles, compression)
+     en.wikipedia.org/wiki/Apple_Icon_Image_format
+[9]  Inside Macintosh, chaîne -16396 (application manquante)
+     developer.apple.com/library/archive/documentation/mac/Toolbox/Toolbox-453.html
+[9b] Q&A QuickTime : ressource 'pnot' et aperçus du dialogue Ouvrir
+     discmaster.textfiles.com (Apple Developer Reference Library 12/1999)
+[10] relikd, icns analysis (is32/il32, s8mk/l8mk, compression)
+     relikd.github.io/icns-analysis/
+[11] Apple Discussions 1330223 : « Custom Icons trump OS generated thumbnails »
+     discussions.apple.com/thread/1330223
+[12] MacRumors 296714 (10.4.4) : décocher l'aperçu pour voir les icônes
+     forums.macrumors.com/threads/individual-photo-icon-replacement-help.296714
+[13] Liste Xcode-users 2007 : le masque décide du clic
+     lists.apple.com/archives/Xcode-users/2007/Nov/msg00634.html
+[14] Liste Xcode-users 2005 : pixels transparents non cliquables
+     lists.apple.com/archives/xcode-users/2005/Aug/msg00663.html
+[15] Apple Discussions 248812 (10.4) : le Finder ne garde pas les miniatures
+     qu'il dessine, il utilise celles qui existent
+     discussions.apple.com/thread/248812
+[16] MacRumors 123550 : 200 JPEG, 7 minutes d'aperçus (Panther)
+     forums.macrumors.com/threads/finder-in-panther-v-slow-in-displaying-
+     thumbnails-in-a-folder-of-over-50-image-files.123550
+[17] TypeDrawers : la fourche disparaît hors des systèmes Mac
+     typedrawers.com/discussion/comment/50684
+[18] Basilisk II / SheepShaver, extfs : fourches dans .rsrc, infos dans .finf
+     qemu.googlesource.com/libslirp/+/7767f12/BasiliskII/src/Unix/extfs_unix.cpp
+[19] TN1150, HFS Plus : blocs d'allocation
+     developer.apple.com/library/archive/technotes/tn/tn1150.html
+[20] TidBITS 1998, HFS Plus : 4 Ko sur 256 Mo, 64 Ko sur 4 Go en HFS
+     tidbits.com/1998/01/26/all-about-macintosh-extended-format-hfs-plus/
+[21] Wikipédia, HFS Plus : 16 Ko par fichier sur 1 Go en HFS
+     en.wikipedia.org/wiki/HFS_Plus
+[22] Inside Macintosh: Files, FSpExchangeFiles (file ID, dates)
+     developer.apple.com/library/archive/documentation/mac/Files/Files-57.html
+[23] SyncFiles, Safe Saving (échange des contenus et des dates de modif.)
+     depp.github.io/syncfiles/tech/safe-saving
+[24] Human Interface Guidelines : sans 16 x 16, le Finder réduit la 32 x 32
+     discmaster.textfiles.com (Dev.CD Jun 99, HIGuidelines-174)

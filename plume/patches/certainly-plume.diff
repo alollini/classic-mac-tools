@@ -1,0 +1,216 @@
+diff --git a/bearssl/CMakeLists.txt b/bearssl/CMakeLists.txt
+index 7439c0f..deb25c6 100644
+--- a/bearssl/CMakeLists.txt
++++ b/bearssl/CMakeLists.txt
+@@ -39,8 +39,9 @@ target_include_directories(bearssl
+ # PowerPC is big-endian, 32-bit — BearSSL handles this via
+ # its internal BR_POWER_ASM / BR_BE checks in src/inner.h.
+ #
+-# BR_LOMUL: use 32x32→64 multiplies instead of 64x64.
+-# PowerPC G3/G4 has a fast 32-bit multiplier but 64-bit
+-# multiply is emulated. This flag tells BearSSL to use the
+-# more efficient path.
+-target_compile_definitions(bearssl PRIVATE BR_LOMUL=1)
++# BR_LOMUL (Plume) : 0. BR_LOMUL=1 sert aux processeurs dont la
++# multiplication 32 x 32 -> 64 bits est lente (ARM Cortex-M0) et choisit
++# alors les implémentations « i15/m15 ». Les PowerPC G3/G4/G5 la font
++# vite (mullw + mulhwu) : les implémentations « i31/m31 » sont meilleures.
++# Mesuré sous qemu-ppc : poignée de main 3 à 4 fois plus rapide avec -O2.
++target_compile_definitions(bearssl PRIVATE BR_LOMUL=0)
+diff --git a/examples/postman/http.c b/examples/postman/http.c
+index cc1bf0e..765fc38 100644
+--- a/examples/postman/http.c
++++ b/examples/postman/http.c
+@@ -230,10 +230,14 @@ int http_build_request(const char *method, const char *host,
+ 
+     /* Content-Length (only for methods that carry bodies) */
+     if (method_has_body(method) && body && body_len > 0) {
+-        char cl[48];
+-        int cn = snprintf(cl, sizeof(cl), "Content-Length: %lu\r\n",
+-                          (unsigned long)body_len);
+-        if (cn < 0 || (size_t)cn >= sizeof(cl)) return -1;
++        /* Plume : sans snprintf (évite d'embarquer printf, environ 40 Ko) */
++        char cl[48], t[24];
++        unsigned long v = (unsigned long)body_len;
++        int k = 0, o;
++        do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 23);
++        memcpy(cl, "Content-Length: ", 16); o = 16;
++        while (k) cl[o++] = t[--k];
++        cl[o++] = '\r'; cl[o++] = '\n'; cl[o] = 0;
+         if (append_str(&cur, end, cl) != 0) return -1;
+     }
+ 
+diff --git a/include/certainly.h b/include/certainly.h
+index 430ee3e..978e93c 100644
+--- a/include/certainly.h
++++ b/include/certainly.h
+@@ -115,6 +115,16 @@ void           MacTLS_ConfigFree(MacTLS_Config *cfg);
+ MacTLS_Error   MacTLS_ConfigAddCA(MacTLS_Config *cfg,
+                                   const void *der, size_t len);
+ 
++/* ── Ajouts Plume ── */
++/* Trace de diagnostic (NULL par défaut) */
++extern void (*MacTLS_Trace)(const char *msg, long n);
++/* N'utiliser que TLS 1.2 (moteur BearSSL) ; à appeler juste après Create */
++void MacTLS_ForceTLS12(MacTLS_Context *ctx);
++/* Plume : la poignée de main a-t-elle repris la session précédente ? */
++int  MacTLS_Resumed(const MacTLS_Context *ctx);
++/* Plume : oublier la session gardée (après une erreur) */
++void MacTLS_ForgetSession(void);
++
+ /* ── Entropy ── */
+ void MacTLS_AddEntropy(const void *data, size_t len);
+ 
+diff --git a/src/certainly.c b/src/certainly.c
+index d6bbee2..06b5353 100644
+--- a/src/certainly.c
++++ b/src/certainly.c
+@@ -52,6 +52,39 @@ void MacTLS_Shutdown(void)
+  *
+  *   We offer modern AEAD suites only. The server picks the best one it supports.
+  */
++/* --- Ajouts Plume : trace de diagnostic et TLS 1.2 seul ---------------- */
++void (*MacTLS_Trace)(const char *msg, long n) = 0;
++#define TRACE(m, n) do { if (MacTLS_Trace) MacTLS_Trace((m), (long)(n)); } while (0)
++
++/* Passe directement par le moteur TLS 1.2 de BearSSL (éprouvé), sans la
++ * poignée de main TLS 1.3 maison. À appeler juste après MacTLS_Create. */
++/* Plume : reprise de session TLS 1.2. Les paramètres de la dernière session
++ * réussie sont gardés ; la connexion suivante les propose au serveur, qui
++ * peut alors sauter l'échange de clés et la vérification des certificats
++ * (la partie coûteuse en calcul). S'il refuse, poignée de main complète. */
++static br_ssl_session_parameters g_session;
++static char g_session_hote[256];
++static bool g_session_ok = false;
++
++void MacTLS_ForgetSession(void) { g_session_ok = false; memset(&g_session, 0, sizeof g_session); }
++
++int MacTLS_Resumed(const MacTLS_Context *ctx) { return ctx && ctx->reprise; }
++
++void MacTLS_ForceTLS12(MacTLS_Context *ctx)
++{
++    if (ctx == NULL || ctx->state == kMacTLS_Error) return;
++    ctx->reprise_tentee = g_session_ok && strcmp(g_session_hote, ctx->host) == 0;
++    ctx->reprise = false;
++    ctx->session_notee = false;
++    if (ctx->reprise_tentee) br_ssl_engine_set_session_parameters(&ctx->sc.eng, &g_session);
++    br_ssl_client_reset(&ctx->sc, ctx->host, ctx->reprise_tentee ? 1 : 0);
++    ctx->tls13_active = false;
++    ctx->tls13_started = false;
++    ctx->hs13.is_tls13 = false;
++    ctx->hs13.state = kTLS13_Fallback12;
++    TRACE("TLS 1.2 seul (BearSSL)", 0);
++}
++
+ static void setup_bearssl(MacTLS_Context *ctx)
+ {
+     /*
+@@ -591,6 +624,10 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+     /* Step 1: Pump the OT transport layer */
+     {
+         OTTransportState tstate = ot_transport_pump(ctx->transport);
++        {
++            static int t_prec = -1;
++            if ((int)tstate != t_prec) { TRACE("transport OT, etat", tstate); t_prec = (int)tstate; }
++        }
+ 
+         if (tstate == kOTTransport_Error) {
+             /*
+@@ -691,8 +728,13 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+      */
+ 
+     st = br_ssl_engine_current_state(&ctx->sc.eng);
++    {
++        static unsigned int st_prec = 0xFFFF;
++        if (st != st_prec) { TRACE("moteur BearSSL, etat", st); st_prec = st; }
++    }
+ 
+     if (st == BR_SSL_CLOSED) {
++        TRACE("moteur BearSSL ferme, erreur", br_ssl_engine_last_error(&ctx->sc.eng));
+         int err = br_ssl_engine_last_error(&ctx->sc.eng);
+         if (err == BR_ERR_OK) {
+             ctx->state = kMacTLS_Closed;
+@@ -712,6 +754,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+         buf = br_ssl_engine_sendrec_buf(&ctx->sc.eng, &len);
+         if (len > 0) {
+             n = ot_transport_send(ctx->transport, buf, len);
++            if (n != 0) TRACE("  envoye (octets)", n);
+             if (n > 0) {
+                 br_ssl_engine_sendrec_ack(&ctx->sc.eng, n);
+             } else if (n < 0) {
+@@ -739,6 +782,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+         buf = br_ssl_engine_recvrec_buf(&ctx->sc.eng, &len);
+         if (len > 0) {
+             n = ot_transport_recv(ctx->transport, buf, len);
++            if (n != 0) TRACE("  recu (octets)", n);
+             if (n > 0) {
+                 br_ssl_engine_recvrec_ack(&ctx->sc.eng, n);
+             } else if (n < 0) {
+@@ -761,6 +805,21 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+ 
+     if (st & (BR_SSL_SENDAPP | BR_SSL_RECVAPP)) {
+         /* Application data channels are open — handshake is done */
++        if (!ctx->session_notee && !ctx->tls13_active) {
++            ctx->session_notee = true;
++            /* Plume : session reprise ? (même identifiant) ; on garde la nouvelle */
++            br_ssl_session_parameters p;
++            br_ssl_engine_get_session_parameters(&ctx->sc.eng, &p);
++            ctx->reprise = ctx->reprise_tentee && p.session_id_len > 0 &&
++                           p.session_id_len == g_session.session_id_len &&
++                           memcmp(p.session_id, g_session.session_id, p.session_id_len) == 0;
++            if (p.session_id_len > 0 && strlen(ctx->host) < sizeof g_session_hote) {
++                g_session = p;
++                strcpy(g_session_hote, ctx->host);
++                g_session_ok = true;
++            }
++            TRACE(ctx->reprise ? "Session TLS reprise" : "Nouvelle session TLS", 0);
++        }
+         ctx->state = kMacTLS_Connected;
+     } else if (st & (BR_SSL_SENDREC | BR_SSL_RECVREC)) {
+         /* Only record-level I/O — still handshaking */
+diff --git a/src/certainly_internal.h b/src/certainly_internal.h
+index 58a0167..eb04859 100644
+--- a/src/certainly_internal.h
++++ b/src/certainly_internal.h
+@@ -85,6 +85,10 @@ struct MacTLS_Context {
+     bool            tls13_active;
+     /* True once TLS 1.3 handshake has started (ClientHello sent) */
+     bool            tls13_started;
++    /* Plume : reprise de session TLS 1.2 tentée / obtenue */
++    bool            reprise_tentee;
++    bool            reprise;
++    bool            session_notee;    /* une seule fois par connexion */
+ };
+ 
+ struct MacTLS_Config {
+diff --git a/src/tls13_handshake.c b/src/tls13_handshake.c
+index 6b500c8..f8a835b 100644
+--- a/src/tls13_handshake.c
++++ b/src/tls13_handshake.c
+@@ -136,7 +136,7 @@ void tls13_handshake_init(tls13_hs_ctx *hs)
+ /*
+  * Generate an X25519 ephemeral key pair for the key_share extension.
+  *
+- * Uses BearSSL's EC implementation (br_ec_c25519_m15) which works well
++ * Uses BearSSL's EC implementation (br_ec_c25519_m31) which works well
+  * on the 68K/PPC Mac. The private key is 32 bytes of random data
+  * (with clamping applied by BearSSL internally), and the public key
+  * is the X25519 public point (also 32 bytes).
+@@ -148,7 +148,7 @@ void tls13_handshake_init(tls13_hs_ctx *hs)
+ static int tls13_generate_x25519_keypair(tls13_hs_ctx *hs,
+                                          br_hmac_drbg_context *rng)
+ {
+-    const br_ec_impl *ec = &br_ec_c25519_m15;
++    const br_ec_impl *ec = &br_ec_c25519_m31;
+     br_ec_private_key sk;
+     unsigned char kbuf_priv[BR_EC_KBUF_PRIV_MAX_SIZE];
+     unsigned char kbuf_pub[BR_EC_KBUF_PUB_MAX_SIZE];
+@@ -580,7 +580,7 @@ static int tls13_x25519_shared_secret(const unsigned char *private_key,
+                                       const unsigned char *peer_public_key,
+                                       unsigned char *shared_secret)
+ {
+-    const br_ec_impl *ec = &br_ec_c25519_m15;
++    const br_ec_impl *ec = &br_ec_c25519_m31;
+     uint32_t result;
+ 
+     /*

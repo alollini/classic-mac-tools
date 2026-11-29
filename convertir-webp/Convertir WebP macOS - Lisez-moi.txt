@@ -1,0 +1,108 @@
+CONVERTIR WEBP pour macOS - mode d'emploi          v3, 28 novembre 2026
+========================================================================
+
+A QUOI SERT-IL ?
+  Préparer les images venues du web pour Photoshop 7, Quark XPress et
+  Mac OS 9 : formats lisibles, noms courts, type et créateur Photoshop.
+  Pour les Mac PowerPC (Mac OS 9, Classic, SheepShaver) : voir Iconizer.
+
+UTILISATION
+  Déposez sur l'icône (Dock ou Finder) une ou plusieurs images, ou un
+  dossier. Pour un dossier, seul son premier niveau est traité (pas les
+  sous-dossiers). Une fenêtre résume le travail ; elle se ferme seule au
+  bout de 4 secondes, sauf en cas d'échec.
+  Double-clic sur l'icône : rappel des règles et accès à ce texte.
+
+CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
+
+  1. WebP et AVIF : CONVERTIS
+     - sans transparence : JPG qualité 99, sans sous-échantillonnage (4:4:4)
+     - avec transparence : PNG (la transparence est conservée)
+     - profil couleur conservé ; WebP animé : seule la 1re image est gardée
+     - l'ORIGINAL EST EFFACÉ, mais seulement après relecture de la copie :
+       tout le fichier écrit est relu et comparé à ce qui a été produit,
+       et l'image est entièrement décodée. En cas de doute, l'original
+       reste en place.
+
+  2. JPG, GIF, PNG : NOM CORRIGÉ si besoin (règles ci-dessous), extension
+     mise en accord avec le contenu (.jpeg -> .jpg ; un JPG nommé .png
+     devient .jpg).
+
+  3. TIFF, EPS : NOM JAMAIS CHANGÉ (nouveau en v3). Quark XPress retrouve
+     ces images par leur chemin : changer le nom casserait le lien. Seuls
+     le type et le créateur Photoshop sont posés.
+
+  4. Tout autre fichier : ignoré, rien n'est touché.
+
+RÈGLES DE NOM (JPG, GIF, PNG et fichiers convertis)
+  - 31 caractères au plus, extension comprise (limite de Mac OS 9)
+  - caractères MacRoman uniquement : accents conservés,
+    emoji et caractères étrangers remplacés par « _ »
+  - « : » remplacé par « - » ; pas d'espace ni de point en fin de nom
+  - jamais d'écrasement : si le nom existe, nom-2, nom-3...
+  - la date de modification d'origine est conservée
+
+TYPE ET CRÉATEUR
+  Chaque image reconnue reçoit le créateur Photoshop (8BIM) et son type
+  (JPEG, PNGf, GIFf, TIFF, EPSF). Sous macOS récent cela ne change rien ;
+  une fois le fichier copié sous Tiger ou Mac OS 9, un double-clic
+  l'ouvre dans Photoshop.
+
+SYSTÈMES
+  macOS 10.13 High Sierra et plus récent, Intel ou Apple Silicon
+  (Catalina, Monterey, Sequoia, Golden Gate...).
+  AVIF : macOS 13 Ventura ou plus récent. Avant, les AVIF sont laissés en
+  place et signalés dans la fenêtre.
+  Au premier usage, macOS peut demander l'accès au dossier Téléchargements
+  ou au Bureau : répondre OK.
+
+INSTALLER, METTRE À JOUR, RETIRER
+  Décompresser « Convertir-WebP-v3.zip » dans Téléchargements (double-
+  clic), puis dans le Terminal (sans sudo) :
+      bash ~/Downloads/Convertir-WebP-v3/installer-convertir-webp-mac.sh
+  Une mise à jour garde l'app à sa place (et dans le Dock).
+  Retirer : mettre « Convertir WebP » (dossier Applications) à la corbeille.
+
+MÊMES RÈGLES AILLEURS
+  Mac OS 9, Classic, SheepShaver : Iconizer (droplet PowerPC).
+  Q4OS / Linux : conversion automatique du dossier Téléchargements.
+
+SOURCES
+  Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul
+  fichier : « Sources Plume Iconizer Convertir WebP <date>.zip ».
+
+LICENCES
+  Convertir WebP s'appuie sur :
+  - libwebp 1.6.0 (lecture du WebP), Google Inc., licence BSD (texte ci-dessous)
+  - stb_image et stb_image_write (Sean Barrett), domaine public
+
+  --- libwebp ---
+  Copyright (c) 2010, Google Inc. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in
+      the documentation and/or other materials provided with the
+      distribution.
+
+    * Neither the name of Google nor the names of its contributors may
+      be used to endorse or promote products derived from this software
+      without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+  HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

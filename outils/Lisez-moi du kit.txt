@@ -1,0 +1,45 @@
+ICONIZER - KIT D'ESSAIS DES ICÔNES                       28 novembre 2026
+=========================================================================
+Le protocole complet est dans « Iconizer - recherche, essais,
+architecture.txt » (§3). Ici, l'aide-mémoire à garder ouvert pendant les
+essais. Toutes les images sont des JPEG 320 x 200 (timbre, pli, photo),
+icône déjà posée.
+
+Le petit « 8 » jaune en haut à gauche n'existe QUE dans les icônes 8 bits :
+s'il se voit, le Finder a choisi la version 8 bits.
+
+AVANT
+  - SheepShaver : décompresser sur le disque Mac OS 9, pas dans « Unix ».
+  - Pomme-I sur le disque : noter le format (standard ou étendu).
+  - Moniteurs : millions de couleurs.
+  - Tiger : Pomme-J, « Icônes », taille 32, aperçu des icônes DÉCOCHÉ.
+
+A CONTENU MINIMAL : noter pour chacun image / générique / avec « 8 »
+  A0 témoin sans icône       A4 icl8 + ICN# (doit montrer le « 8 »)
+  A1 icns sans ICN#          A5 jeu complet
+  A2 icns avec ICN#          A6 A2 + petites icônes 16 x 16
+  A3 icns + ICN# à part
+  Tiger : puis COCHER l'aperçu. Le « 8 » de A4 disparaît-il ?
+  Vue par liste : A2 et A6 sont-elles aussi lisibles ?
+
+B MASQUE ET CLIC : cliquer dans la marge, dans un coin, puis rectangle de
+  sélection touchant seulement la marge. Noter « clic oui / non ».
+  B1 plein   B2 détouré   B3 20 %   B4 marges invisibles   B5 B6 verticales
+
+C NETTETÉ : choisir le plus lisible (texte « RF 2,50 », fusée) en 32 bits
+  (C1 à C4) et en 8 bits (C5 tramé, C6 sans tramage).
+
+D VITESSE (Tiger, autre archive) : relancer le Finder avant chaque mesure
+  (Option + clic maintenu sur Finder dans le Dock), chronométrer jusqu'à
+  la dernière icône (touche Fin). Trois fois chaque cas :
+  D1 aperçu coché / décoché, D2 aperçu coché / décoché.
+
+E ROBUSTESSE : l'icône reste-t-elle ?
+  E1 copie (même disque, puis USB)   E4 aller-retour par le dossier « Unix »
+  E2 renommage                       E5 Tiger -> .sit -> SheepShaver -> Tiger
+  E3 .sit puis décompression
+
+F DISQUE : Pomme-I sur A0, A2, A4, A5, A6, B5 : « sur disque ».
+
+À RENVOYER : une ligne par fichier, les quatre temps de D, les cas de E où
+l'icône a disparu.

@@ -1,0 +1,121 @@
+# Classic Mac tools: Plume, Iconizer, Convertir WebP
+
+Small tools for working with today's web and images on PowerPC Macs running
+Mac OS 9 (and Classic on Mac OS X Tiger), plus their companions for modern
+macOS and Linux. Written for the daily work of Espace Lollini
+(astrophilately), with Photoshop and Quark XPress on Mac OS 9.
+
+| Tool | Runs on | What it does | Ready-made file |
+|---|---|---|---|
+| **Plume** 1.0d15 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would); Wikimedia Commons image search | [`downloads/Plume d15.sit`](downloads/) |
+| **Iconizer** d3 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types | [`downloads/Iconizer d3.sit`](downloads/) |
+| **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
+
+Development versions ("d" = development): tested on Mac OS 9.0.4 in
+SheepShaver (Mac mini M4) and in Classic on Mac OS X 10.4 Tiger (Mac mini G4,
+Power Mac G5). Try Iconizer on a copy of a folder first.
+
+The user guides are plain text files inside each archive: French for all
+three tools, English too for Plume.
+
+Plume needs your own Claude API key (https://console.anthropic.com), billed
+by use. The key is stored in Plume's preferences file on the Mac and is sent
+only to Anthropic.
+
+## Note for SheepShaver users: AltiVec
+
+SheepShaver's AltiVec interpreter (Kheperix) computes some instructions
+wrongly when the destination register is also a source (`vmrghh v1,v0,v1`,
+`vperm`, `vsldoi`, `vpk*`, `vupkh*`...). A real G4 gets them right. JPEGs
+encoded with AltiVec under SheepShaver came out with a grid of dots. Since
+Iconizer d3 and Plume d14, the code avoids these cases, tests the AltiVec
+encoder on a reference image at start-up and falls back to plain C if the
+result is wrong. Iconizer also compares each converted copy with the original
+before deleting a WebP.
+
+## Repository layout
+
+```
+commun/           shared core, C99 without the Toolbox: format detection,
+                  WebP/PNG/JPEG/GIF decoding, JPEG encoder (byte-identical to
+                  stb_image_write) with AltiVec, 32 x 32 icons (same bytes as
+                  Pillow), MacRoman names, temporary memory on Mac OS 9
+plume/            Plume: src/, res/ (Rez), doc/ (user guides), tests/,
+                  patches/certainly-plume.diff
+iconizer/         Iconizer: iconizer.c, resources, guide, design notes, tests/
+convertir-webp/   webpconv_unix.c (Linux and macOS), build and installer
+                  scripts, guides, tests/
+outils/           packaging (StuffIt "SIT!" archives, MacBinary), icon test
+                  kit, MacRoman tables, Plume's root certificates
+third_party/      included: stb (public domain / MIT), altivec.h (from GCC)
+downloads/        ready-made archives
+LISEZMOI.txt      detailed technical overview (French)
+```
+
+Comments in the code are in French.
+
+## Building
+
+Mac OS 9 programs are built with [Retro68](https://github.com/autc04/Retro68)
+and the Universal Interfaces 3.4.2:
+
+```
+build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
+```
+
+Fetch the libraries that are not included:
+
+```
+git clone --depth 1 --branch v1.6.0 https://github.com/webmproject/libwebp.git third_party/libwebp
+git clone https://github.com/minorbug/Certainly.git third_party/certainly
+(cd third_party/certainly && git checkout 1cb5848 && git apply ../../plume/patches/certainly-plume.diff)
+git clone https://github.com/zserge/jsmn.git third_party/jsmn
+```
+
+Then, from the repository root:
+
+```
+T=<Retro68>/build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
+cmake -S plume -B build/plume -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/plume
+cmake -S iconizer -B build/iconizer -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/iconizer
+bash convertir-webp/build.sh linux        # or macos-arm64, macos-x86_64 (zig: pip install ziglang)
+bash convertir-webp/make_mac_installer.sh
+```
+
+Packaging into StuffIt archives (`outils/paquet_sit.py`) is described in
+`LISEZMOI.txt`.
+
+## Tests (Linux)
+
+```
+bash convertir-webp/tests/lancer.sh   # same output on PC, PowerPC, PowerPC AltiVec (qemu)
+cd plume    && bash tests/web.sh      # web tab: sample pages, damaged pages, simulated tab
+cd plume    && bash tests/images.sh   # Images tab (needs Pillow with WebP)
+cd iconizer && bash tests/icone.sh    # icons against Pillow (Pillow, numpy; qemu-ppc)
+cd iconizer && bash tests/fourche.sh
+cd iconizer && bash tests/droplet.sh  # whole droplet on a simulated Mac volume
+cd iconizer && bash tests/encodeur.sh # AltiVec merges in the Mac objects (Retro68 objdump in PATH)
+cd iconizer && bash tests/ecart.sh
+```
+
+Plume's C tests run under AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Licence
+
+The code of this repository is under the MIT licence (see `LICENSE`).
+
+Third-party parts keep their own licences:
+
+- libwebp: BSD (Google), fetched separately
+- Certainly and BearSSL: MIT, fetched separately; `plume/patches/certainly-plume.diff` adapts Certainly
+- jsmn: MIT, fetched separately
+- stb_image and stb_image_write: public domain or MIT (`third_party/stb/LICENSE`)
+- icon resampling follows Pillow's calculations: MIT-CMU (`commun/LICENCE-Pillow.txt`)
+- `third_party/altivec/altivec.h`: GCC header, GPL v3 with the GCC Runtime Library Exception (see the header)
+- Plume's root certificates (`plume/src/ca_racines.c`) come from Mozilla's CA list and Certainly
+
+Plume shows content from Wikipedia (CC BY-SA), RocketLaunch.Live ("Data by
+RocketLaunch.Live") and Spaceflight Now (articles and photos belong to their
+authors).
+
+Developed by alollini (Espace Lollini) with Claude (Anthropic).
