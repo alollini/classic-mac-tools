@@ -6,7 +6,8 @@
  * des essais : voir « Iconizer - recherche, essais, architecture.txt »).
  * d3 : JPEG justes sous SheepShaver (fusions AltiVec, voir cv_altivec.c),
  * encodeur contrôlé au démarrage, copie comparée à l'original avant que
- * le WebP soit effacé.
+ * le WebP soit effacé. d4 : JPEG progressifs lus en entier (stb_image
+ * corrigé : certains étaient dits « illisibles », d'autres faussés en bas).
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -428,8 +429,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d3, 28/11/2026 19:55 === » */
-    strcpy(l, "\r=== Iconizer d3, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d4, 30/11/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d4, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -756,7 +757,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d3", t);
+    pstr("Iconizer d4", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1100,7 +1101,7 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d3 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d4 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
          "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "

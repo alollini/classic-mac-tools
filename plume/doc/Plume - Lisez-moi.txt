@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d15, novembre 2026
+PLUME - mode d'emploi                                 version 1.0d16, novembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -35,10 +35,10 @@ CE QU'IL FAUT
     Conseil : une clé réservée à Plume, avec un plafond de dépenses.
 
 INSTALLER
-  Déposer « Plume d15.sit » sur StuffIt Expander (sous Tiger : double-
-  clic) : il crée le dossier « Plume d15 », avec l'application et ses
+  Déposer « Plume d16.sit » sur StuffIt Expander (sous Tiger : double-
+  clic) : il crée le dossier « Plume d16 », avec l'application et ses
   deux modes d'emploi (français, anglais).
-  Mise à jour : la version est dans le nom (« Plume d15 ») ; l'ancienne
+  Mise à jour : la version est dans le nom (« Plume d16 ») ; l'ancienne
   peut rester à côté le temps des essais. Réglages et conversations sont
   communs à toutes les versions. Si le Finder garde l'ancienne icône :
   reconstruire le bureau (Cmd-Option au démarrage).
@@ -222,6 +222,9 @@ IMAGES (Wikimedia Commons)
     au lancement sur une image témoin : AltiVec faux -> écarté (noté dans
     le journal). Les JPG venus de WebP téléchargés sous SheepShaver avec
     les versions précédentes sont à télécharger de nouveau.
+  - 1.0d16 : les JPEG « progressifs » (fréquents sur le web) ont tous leur
+    vignette, entière (avant : certains restaient « ? », d'autres avaient
+    le bas faux ; faute de la bibliothèque de décodage, corrigée).
   - images de la page de l'onglet Web (nouveau en 1.0d15) : voir WEB. La
     note du bas dit alors « images 1 à 12 sur 37 · » et le titre de la page.
   - « Suivante > » et « < Précédente » : 12 autres images. Les vignettes de
@@ -238,7 +241,7 @@ IMAGES (Wikimedia Commons)
     sans rien régler. Le journal note « AltiVec présent ».
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
   - Wikimedia demande à chaque programme de se présenter : Plume envoie
-    « Plume/1.0d15 (Mac OS 9; +https://www.espacelollini.com/) ».
+    « Plume/1.0d16 (Mac OS 9; +https://www.espacelollini.com/) ».
 
 DANS TOUS LES ONGLETS
   - pendant l'attente le Mac reste utilisable ; le bouton devient « Annuler »

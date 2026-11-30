@@ -89,9 +89,9 @@ resource 'FREF' (130) { 'fold', 0, "" };
 data 'WbCv' (0, "Owner resource") { $"00" };
 
 resource 'vers' (1) {
-	0x00, 0x00, development, 0x03, verFrance,
-	"d3",
-	"d3, 28 nov. 2026 - Iconizer : icones 32 x 32, JPEG justes sous SheepShaver"
+	0x00, 0x00, development, 0x04, verFrance,
+	"d4",
+	"d4, 30 nov. 2026 - Iconizer : icones 32 x 32, JPEG progressifs lus en entier"
 };
 
 #include "icone.r"

@@ -7,8 +7,8 @@ macOS and Linux. Written for the daily work of Espace Lollini
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
-| **Plume** 1.0d15 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would); Wikimedia Commons image search | [`downloads/Plume d15.sit`](downloads/) |
-| **Iconizer** d3 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types | [`downloads/Iconizer d3.sit`](downloads/) |
+| **Plume** 1.0d16 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would); Wikimedia Commons image search | [`downloads/Plume d16.sit`](downloads/) |
+| **Iconizer** d4 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types | [`downloads/Iconizer d4.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
 
 Development versions ("d" = development): tested on Mac OS 9.0.4 in
@@ -109,7 +109,7 @@ Third-party parts keep their own licences:
 - libwebp: BSD (Google), fetched separately
 - Certainly and BearSSL: MIT, fetched separately; `plume/patches/certainly-plume.diff` adapts Certainly
 - jsmn: MIT, fetched separately
-- stb_image and stb_image_write: public domain or MIT (`third_party/stb/LICENSE`)
+- stb_image and stb_image_write: public domain or MIT (`third_party/stb/LICENSE`); stb_image 2.34 carries upstream commit f602184 (26 Nov 2026), which fixes progressive JPEGs (2.31 to 2.34 refused some valid ones and decoded the bottom of others wrongly)
 - icon resampling follows Pillow's calculations: MIT-CMU (`commun/LICENCE-Pillow.txt`)
 - `third_party/altivec/altivec.h`: GCC header, GPL v3 with the GCC Runtime Library Exception (see the header)
 - Plume's root certificates (`plume/src/ca_racines.c`) come from Mozilla's CA list and Certainly
