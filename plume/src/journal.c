@@ -30,6 +30,15 @@ void journal_ouvrir(void)
     if (FindFolder(kOnSystemDisk, kPreferencesFolderType, kCreateFolder, &vref, &dir)) return;
     nom[0] = (unsigned char)utf8_vers_mr("Plume Journal", 13, nom + 1, sizeof nom - 1);
     e = FSMakeFSSpec(vref, dir, nom, &fs);
+    if (e == noErr) {           /* 1.0d18 : la séance d'avant est gardée (une seule) ;
+                                   relancer Plume après une panne ne l'efface plus */
+        static const char prec[] = "Plume Journal précédent";
+        unsigned char nav[64];
+        FSSpec av;
+        nav[0] = (unsigned char)utf8_vers_mr(prec, sizeof prec - 1, nav + 1, sizeof nav - 1);
+        if (FSMakeFSSpec(vref, dir, nav, &av) == noErr) FSpDelete(&av);
+        if (FSpRename(&fs, nav) == noErr) e = FSMakeFSSpec(vref, dir, nom, &fs);
+    }
     if (e == fnfErr) e = FSpCreate(&fs, 'ttxt', 'TEXT', smSystemScript);
     if (e) return;
     if (FSpOpenDF(&fs, fsRdWrPerm, &gRef)) { gRef = 0; return; }

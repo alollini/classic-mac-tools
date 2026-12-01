@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "certainly.h"
+#include "OpenTransportProviders.h"
 #include "requete.h"
 #include "api.h"
 static unsigned long ticks; unsigned long TickCount(void) { return ticks; }
@@ -10,14 +11,22 @@ struct MacTLS_Context { int x; };
 static struct MacTLS_Context ctx;
 static const char *reponse; static size_t pos, morceau; static int pompes, ferme_apres, ecrit;
 static char envoye[100000]; static size_t envoye_n;
+/* 1.0d18 : panne réseau simulée (code d'erreur, Classic, adresse IP, connexion bloquée) */
+static MacTLS_Error code_err = kMacTLS_ErrCertificate; static int sous_classic, a_ip = 1, bloque;
+short Gestalt(unsigned long s, long *r) { *r = sous_classic ? 1 : 0; return 0; }
+OSStatus OTInetGetInterfaceInfo(InetInterfaceInfo *i, long n) {
+    memset(i, 0, sizeof *i);
+    if (!a_ip) return -3201;                 /* kOTNotFoundErr */
+    i->fAddress = 0xC0A80114; i->fDefaultGatewayAddr = 0xC0A80101; i->fDNSAddr = 0x08080808; return 0; }
 MacTLS_Context *MacTLS_Create(const char *h, uint16_t p) { pompes = 0; pos = 0; envoye_n = 0; return &ctx; }
 void MacTLS_ForceTLS12(MacTLS_Context *c); int MacTLS_Resumed(const MacTLS_Context *c); void MacTLS_ForgetSession(void);
-MacTLS_State MacTLS_GetState(const MacTLS_Context *c) { return kMacTLS_Connecting; }
-MacTLS_Error MacTLS_GetError(const MacTLS_Context *c) { return kMacTLS_ErrCertificate; }
+MacTLS_State MacTLS_GetState(const MacTLS_Context *c) {
+    return bloque || pompes < 3 ? kMacTLS_Connecting : pompes < 6 ? kMacTLS_Handshaking : kMacTLS_Connected; }
+MacTLS_Error MacTLS_GetError(const MacTLS_Context *c) { return code_err; }
 void MacTLS_Close(MacTLS_Context *c) {}
 MacTLS_State MacTLS_Pump(MacTLS_Context *c) {
     pompes++; ticks++;
-    if (pompes < 3) return kMacTLS_Connecting;
+    if (bloque || pompes < 3) return kMacTLS_Connecting;
     if (pompes < 6) return kMacTLS_Handshaking;
     if (!reponse) return kMacTLS_Error;
     if (pos >= strlen(reponse) && ferme_apres) return kMacTLS_Closed;
@@ -37,6 +46,44 @@ static void essai(const char *titre, const char *rep, size_t m, int ferme) {
     printf("    pompages actifs %d, sans rien (le Mac cède la main) %d\n", actifs, inactifs);
     printf("%-34s état=%d statut=%d corps=[%.*s]%s\n", titre, r.etat, r.statut, (int)(r.corps_n > 60 ? 60 : r.corps_n), r.corps ? r.corps : "", r.etat == REQ_ERREUR ? (char*)r.erreur : "");
     req_liberer(&r); }
+/* 1.0d18 : une panne réseau donne le bon conseil, et la demande suivante repart de zéro */
+static int panne(const char *titre, MacTLS_Error code, int classic, int ip, int bloquer, const char *attendu)
+{
+    Requete r; unsigned long t0 = ticks; int ok;
+    memset(&r, 0, sizeof r);
+    code_err = code; sous_classic = classic; a_ip = ip; bloque = bloquer; reponse = NULL;
+    printf("  %s\n", titre);
+    req_demarrer_get(&r, "fr.wikipedia.org", "/");
+    while (r.etat == REQ_EN_COURS) req_pomper(&r);
+    ok = r.etat == REQ_ERREUR && strstr((char *)r.erreur, attendu) && r.tls == NULL;
+    printf("    -> %s  (%lu s)%s\n", (char *)r.erreur, (ticks - t0) / 60, ok ? "" : "   <- ÉCHEC");
+    req_liberer(&r);
+    return !ok;
+}
+static int pannes(void)
+{
+    int e = 0; Requete r;
+    printf("\npannes réseau (1.0d18) :\n");
+    e += panne("Classic, nom introuvable", kMacTLS_ErrDNS, 1, 1, 0, "Classic (");
+    e += panne("Classic, connexion refusée", kMacTLS_ErrConnect, 1, 1, 0, "Classic (");
+    e += panne("Classic, coupure en cours de route", kMacTLS_ErrRead, 1, 1, 0, "seau.");
+    e += panne("Mac OS 9 sans adresse IP", kMacTLS_ErrDNS, 0, 0, 0, "IP)");
+    e += panne("Mac OS 9 avec adresse IP, nom introuvable", kMacTLS_ErrDNS, 0, 1, 0, "introuvable");
+    e += panne("Open Transport en erreur", kMacTLS_ErrOT, 0, 1, 0, "Open Transport");
+    e += panne("connexion bloquée (45 s, pas 150)", kMacTLS_ErrOT, 0, 1, 1, "pond pas");
+    /* le réseau revient : la demande suivante passe, sans rien relancer */
+    code_err = kMacTLS_ErrCertificate; sous_classic = 0; a_ip = 1; bloque = 0;
+    reponse = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"; morceau = 50; ferme_apres = 0;
+    memset(&r, 0, sizeof r);
+    req_demarrer_get(&r, "fr.wikipedia.org", "/");
+    while (r.etat == REQ_EN_COURS) req_pomper(&r);
+    if (r.etat != REQ_FINIE || r.statut != 200) { printf("ÉCHEC : demande après le retour du réseau\n"); e++; }
+    else printf("  réseau revenu : demande suivante finie, statut 200\n");
+    req_liberer(&r);
+    printf(e ? "%d ÉCHEC(S) (pannes)\n" : "pannes réseau : TOUT EST BON\n", e);
+    return e;
+}
+
 int main(void) {
     essai("content-length, morceaux de 7", "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 19\r\n\r\n{\"content\":\"bonjour\"}", 7, 0);
     essai("chunked, morceaux de 5", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n6\r\n{\"a\":1\r\n3\r\n,\"b\r\n4\r\n\":2}\r\n0\r\n\r\n", 5, 0);
@@ -67,6 +114,7 @@ int main(void) {
         if (!req_entete(&r, "location", v, sizeof v)) { printf("ÉCHEC : pas d'en-tête sans réponse\n"); e++; }
         req_liberer(&r);
         printf(e ? "\n%d ÉCHEC(S) (en-têtes)\n" : "\nen-têtes et code TLS : TOUT EST BON\n", e);
+        e += pannes();
         return e != 0;
     }
 }

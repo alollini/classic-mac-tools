@@ -1,10 +1,10 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP                   1er décembre 2026
-(Plume d17, Iconizer d4, Convertir WebP v3)
+(Plume d18, Iconizer d4, Convertir WebP v3)
 =========================================================================
 Un seul dossier pour les trois outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
-  Plume d17        Mac OS 9 / Classic : chat, traduction, reformulation,
+  Plume d18        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
                    pages en texte comme Lynx), images (Wikimedia
                    Commons, ou celles de la page web), icône sur chaque
@@ -91,8 +91,8 @@ COMPILER (depuis atelier/)
               bash convertir-webp/make_mac_installer.sh
 
 EMPAQUETER (une seule pièce jointe par application)
-  python3 -I outils/paquet_sit.py "dist/Plume d17.sit" "Plume d17" \
-      "app:build/plume/Plume.bin:Plume d17:Plum" \
+  python3 -I outils/paquet_sit.py "dist/Plume d18.sit" "Plume d18" \
+      "app:build/plume/Plume.bin:Plume d18:Plum" \
       "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"

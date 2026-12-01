@@ -18,7 +18,10 @@ MacTLS_Error MacTLS_GetError(const MacTLS_Context *ctx);
 #endif
 #ifndef STUB_CERTAINLY2
 #define STUB_CERTAINLY2
+#ifndef STUB_OSSTATUS
+#define STUB_OSSTATUS
 typedef long OSStatus;
+#endif
 OSStatus MacTLS_GetOTError(const MacTLS_Context *ctx);
 int MacTLS_GetBearSSLError(const MacTLS_Context *ctx);
 #endif

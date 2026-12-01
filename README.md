@@ -7,7 +7,7 @@ macOS and Linux. Written for the daily work of Espace Lollini
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
-| **Plume** 1.0d17 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would) whose page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d17.sit`](downloads/) |
+| **Plume** 1.0d18 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would) whose page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d18.sit`](downloads/) |
 | **Iconizer** d4 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types | [`downloads/Iconizer d4.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
 

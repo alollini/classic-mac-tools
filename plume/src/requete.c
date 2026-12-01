@@ -1,6 +1,8 @@
 /* requete.c - voir requete.h. TLS : bibliothèque Certainly (BearSSL + Open Transport). */
 #include <Events.h>
 #include <Memory.h>
+#include <Gestalt.h>
+#include <OpenTransportProviders.h>   /* OTInetGetInterfaceInfo (OTInetClientLib) */
 #include <string.h>
 #include <stdlib.h>
 #include "requete.h"
@@ -11,6 +13,7 @@
 #include "cv_core.h"          /* cv_mem_* : gros blocs en mémoire temporaire */
 
 #define DELAI_MAX   (150L * 60)   /* 150 s sans rien recevoir, en ticks */
+#define DELAI_CNX   (45L * 60)    /* nom + connexion TCP : quelques secondes d'habitude */
 #define MORCEAU     1024
 
 int req_tls13 = 0;          /* envoi par petits morceaux : pas de débordement d'Open Transport */
@@ -31,6 +34,61 @@ static void erreur(Requete *r, const char *u8)
     if (r->tls) { MacTLS_Close(r->tls); r->tls = NULL; }
 }
 
+static void entier(char *dst, unsigned long v)
+{
+    char t[12]; int k = 0;
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 11);
+    while (k) *dst++ = t[--k];
+    *dst = 0;
+}
+
+/* « 192.168.1.20 » */
+static void ip_texte(char *o, unsigned long a)
+{
+    int k;
+    o[0] = 0;
+    for (k = 3; k >= 0; k--) {
+        entier(o + strlen(o), (a >> (8 * k)) & 255);
+        if (k) strcat(o, ".");
+    }
+}
+
+/* Échec avant le chiffrement (nom, connexion, TCP/IP) : ce Mac a-t-il encore
+ * une adresse IP, et tourne-t-il sous Classic ? Classic n'a pas de réseau à
+ * lui : il partage l'adresse de Mac OS X par une fausse carte Ethernet ; si
+ * l'AirPort ou le câble est coupé pendant qu'il tourne, ce partage ne revient
+ * pas toujours, et seul un redémarrage de Classic le rétablit (aucun
+ * programme dans Classic ne le peut). Ailleurs (Mac OS 9, SheepShaver), chaque
+ * demande ouvre une connexion neuve : la suivante passe dès que le réseau
+ * revient (Apple, TN1145). */
+static void erreur_reseau(Requete *r, const char *defaut, int injoignable)
+{
+    InetInterfaceInfo info;
+    long g = 0;
+    char m[80];
+    OSStatus e = OTInetGetInterfaceInfo(&info, kDefaultInetInterface);   /* avant toute fermeture */
+    int classic = Gestalt(gestaltMacOSCompatibilityBoxAttr, &g) == noErr &&
+                  (g & (1L << gestaltMacOSCompatibilityBoxPresent));
+    int ip = e == noErr && info.fAddress != 0;
+    /* messages courts, l'action en tête : la ligne d'état de l'onglet Web
+     * n'affiche qu'environ 110 caractères, nom du site compris */
+    if (classic && injoignable)
+        erreur(r, L("Pas de réseau. Sous Classic : si Safari marche, redémarrez Classic (Préf. Système > Classic).",
+                    "No network. Under Classic: if Safari works, restart Classic (System Preferences > Classic)."));
+    else if (!ip)
+        erreur(r, L("Pas de réseau (aucune adresse IP). Dès son retour, la demande suivante passera.",
+                    "No network (no IP address). Once it is back, the next request will go through."));
+    else erreur(r, defaut);
+    /* l'état du réseau au moment de l'échec, pour le journal */
+    if (ip) {
+        strcpy(m, "  adresse IP ");  ip_texte(m + strlen(m), (unsigned long)info.fAddress);
+        strcat(m, ", passerelle ");  ip_texte(m + strlen(m), (unsigned long)info.fDefaultGatewayAddr);
+        strcat(m, ", DNS ");         ip_texte(m + strlen(m), (unsigned long)info.fDNSAddr);
+        journal(m);
+    } else journal_n("  pas d'adresse IP (TCP/IP sans réseau ou déchargé), code", (long)e);
+    journal(classic ? "  sous Classic" : "  hors Classic");
+}
+
 static void ajouter(Requete *r, const char *s, size_t n)
 {
     if (r->recu_n + n + 1 > (r->max ? r->max : 64UL * 1024 * 1024)) {
@@ -48,14 +106,6 @@ static void ajouter(Requete *r, const char *s, size_t n)
     memcpy(r->recu + r->recu_n, s, n);
     r->recu_n += n;
     r->recu[r->recu_n] = 0;
-}
-
-static void entier(char *dst, unsigned long v)
-{
-    char t[12]; int k = 0;
-    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < 11);
-    while (k) *dst++ = t[--k];
-    *dst = 0;
 }
 
 static int connecter(Requete *r, const char *hote);
@@ -111,7 +161,7 @@ static int connecter(Requete *r, const char *hote)
     if (r->tls && !req_tls13) MacTLS_ForceTLS12(r->tls);
     if (!r->tls) { erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); return -1; }
     if (MacTLS_GetState(r->tls) == kMacTLS_Error) {
-        erreur(r, L("Connexion impossible : le réseau (TCP/IP) est-il actif ?", "Cannot connect: is the network (TCP/IP) active?"));
+        erreur_reseau(r, L("Connexion impossible : le réseau (TCP/IP) est-il actif ?", "Cannot connect: is the network (TCP/IP) active?"), 1);
         return -1;
     }
     return 0;
@@ -212,8 +262,14 @@ EtatReq req_pomper(Requete *r)
 
     r->actif = 0;
     if (r->etat != REQ_EN_COURS) return r->etat;
+    if (MacTLS_GetState(r->tls) == kMacTLS_Connecting && TickCount() - r->debut > DELAI_CNX) {
+        journal("Délai de connexion dépassé");     /* réseau coupé : inutile d'attendre 150 s */
+        erreur_reseau(r, L("Le serveur ne répond pas : le réseau est-il actif ?",
+                           "The server does not answer: is the network active?"), 1);
+        return r->etat;
+    }
     if (TickCount() - r->debut > DELAI_MAX) {
-        erreur(r, L("Délai dépassé : pas de réponse du serveur.", "Timed out: no reply from the server."));
+        erreur_reseau(r, L("Délai dépassé : pas de réponse du serveur.", "Timed out: no reply from the server."), 0);
         return r->etat;
     }
     s = MacTLS_Pump(r->tls);
@@ -262,12 +318,13 @@ EtatReq req_pomper(Requete *r)
     }
     if (s == kMacTLS_Error) {
         switch (MacTLS_GetError(r->tls)) {
-        case kMacTLS_ErrDNS:         erreur(r, L("Serveur introuvable : le réseau (DNS) est-il actif ?", "Server not found: is the network (DNS) active?")); break;
-        case kMacTLS_ErrConnect:     erreur(r, L("Connexion refusée ou impossible.", "Connection refused or impossible.")); break;
+        case kMacTLS_ErrDNS:         erreur_reseau(r, L("Serveur introuvable : le réseau (DNS) est-il actif ?", "Server not found: is the network (DNS) active?"), 1); break;
+        case kMacTLS_ErrConnect:     erreur_reseau(r, L("Connexion refusée ou impossible.", "Connection refused or impossible."), 1); break;
+        case kMacTLS_ErrOT:          erreur_reseau(r, L("Erreur réseau (Open Transport).", "Network error (Open Transport)."), 1); break;
         case kMacTLS_ErrHandshake:   erreur(r, L("Échec du chiffrement de la liaison (TLS).", "Secure connection (TLS) failed.")); break;
         case kMacTLS_ErrCertificate: erreur(r, L("Certificat du serveur non reconnu : vérifiez la date et l'heure du Mac.", "Server certificate not recognized: check the Mac's date and time.")); break;
         case kMacTLS_ErrMemory:      erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); break;
-        default:                     erreur(r, L("Erreur réseau.", "Network error."));
+        default:                     erreur_reseau(r, L("Erreur réseau.", "Network error."), 0);   /* coupure en cours de route */
         }
     } else if (s == kMacTLS_Closed) {
         erreur(r, L("Le serveur a fermé la connexion sans répondre.", "The server closed the connection without replying."));

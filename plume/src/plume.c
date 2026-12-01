@@ -15,6 +15,7 @@
  */
 #include <Quickdraw.h>
 #include <Fonts.h>
+#include <QuickdrawText.h>   /* TruncString */
 #include <MacWindows.h>
 #include <Menus.h>
 #include <TextEdit.h>
@@ -1436,7 +1437,12 @@ static pascal void dessin_fond(ControlHandle c, SInt16 part)
     TextMode(srcOr);
     TextFont(kFontIDGeneva); TextSize(9); TextFace(0);
     MoveTo(gEtatR.left, gEtatR.bottom - 4);
-    DrawString(gEtat);
+    {   /* 1.0d18 : trop longue pour la fenêtre, la ligne finit par « … » */
+        unsigned char t[256];
+        BlockMoveData(gEtat, t, gEtat[0] + 1);
+        TruncString((short)(gEtatR.right - gEtatR.left), t, truncEnd);
+        DrawString(t);
+    }
     fond_blanc();
 }
 

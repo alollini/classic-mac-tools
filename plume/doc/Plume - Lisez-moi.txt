@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d17, décembre 2026
+PLUME - mode d'emploi                                 version 1.0d18, décembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -35,10 +35,10 @@ CE QU'IL FAUT
     Conseil : une clé réservée à Plume, avec un plafond de dépenses.
 
 INSTALLER
-  Déposer « Plume d17.sit » sur StuffIt Expander (sous Tiger : double-
-  clic) : il crée le dossier « Plume d17 », avec l'application et ses
+  Déposer « Plume d18.sit » sur StuffIt Expander (sous Tiger : double-
+  clic) : il crée le dossier « Plume d18 », avec l'application et ses
   deux modes d'emploi (français, anglais).
-  Mise à jour : la version est dans le nom (« Plume d17 ») ; l'ancienne
+  Mise à jour : la version est dans le nom (« Plume d18 ») ; l'ancienne
   peut rester à côté le temps des essais. Réglages et conversations sont
   communs à toutes les versions. Si le Finder garde l'ancienne icône :
   reconstruire le bureau (Cmd-Option au démarrage).
@@ -249,7 +249,7 @@ IMAGES (Wikimedia Commons)
     sans rien régler. Le journal note « AltiVec présent ».
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
   - Wikimedia demande à chaque programme de se présenter : Plume envoie
-    « Plume/1.0d17 (Mac OS 9; +https://www.espacelollini.com/) ».
+    « Plume/1.0d18 (Mac OS 9; +https://www.espacelollini.com/) ».
 
 DANS TOUS LES ONGLETS
   - pendant l'attente le Mac reste utilisable ; le bouton devient « Annuler »
@@ -297,6 +297,13 @@ EN CAS DE PROBLÈME
   « Certificat du serveur non reconnu »  date et heure du Mac
   « Serveur introuvable »                réglages TCP/IP ou DNS
   « Délai dépassé »                      connexion lente ou coupée : réessayer
+  « Pas de réseau. Sous Classic... »     sous Tiger, si Safari marche :
+                                         redémarrer Classic (voir plus bas)
+  « Pas de réseau (aucune adresse IP) »  câble, AirPort ou box coupés : la
+                                         demande suivante passe dès leur
+                                         retour, sans relancer Plume
+  « Le serveur ne répond pas »           réseau coupé pendant la connexion
+                                         (Plume abandonne au bout de 45 s)
   « Trop de requêtes » / « surchargé »   réessayer dans un instant
   Images : « HTTP 429 »                  Wikimedia freine : réessayer dans
                                          une minute (les vignettes refusées
@@ -310,11 +317,24 @@ EN CAS DE PROBLÈME
   Web : « HTTP 403 »                     le site refuse les navigateurs sans
                                          JavaScript
   Web : « Page vide »                    page faite en JavaScript
+
+  Réseau coupé puis revenu (1.0d18). Plume ne garde aucune connexion
+  ouverte : chaque demande en ouvre une neuve. Sous Mac OS 9 et dans
+  SheepShaver, la première demande après le retour du réseau passe donc
+  d'elle-même. Sous Classic (Tiger), le réseau de Classic est emprunté à
+  Mac OS X ; si l'AirPort est coupé puis rallumé pendant que Classic tourne,
+  cet emprunt ne revient pas toujours, et aucun programme de Classic ne peut
+  le rétablir : il faut redémarrer Classic (Préférences Système > Classic >
+  Redémarrer). Quitter et relancer Plume n'y change rien.
+
   Le fichier « Plume Journal » (dossier Préférences) note une ligne par
   demande, avec ses durées en millisecondes (connexion, chiffrement, attente
   de Claude, réception) ; si une demande échoue, le détail de la connexion
-  suit. À la fermeture de Plume : le bilan mémoire. Il est remis à zéro à
-  chaque lancement. En cas de souci, l'envoyer.
+  suit, avec l'adresse IP du Mac à ce moment et « sous Classic » ou non. À
+  la fermeture de Plume : le bilan mémoire. À chaque lancement, il repart
+  de zéro et l'ancien devient « Plume Journal précédent » (1.0d18) : après
+  une panne, même si Plume a été relancé, la séance fautive est encore là.
+  En cas de souci, envoyer les deux.
   (Texte MacRoman, fins de ligne Mac : à ouvrir avec SimpleText, BBEdit
   ou TextEdit sous Tiger.)
   Le journal sert pendant la mise au point : il disparaîtra de la version
