@@ -57,8 +57,9 @@
 #define COLS      4
 #define LIGNES    3
 #define PAR_PAGE  (COLS * LIGNES)
-#define BOITE     160                 /* vignette affichée : 160 x 160 au plus */
-#define LEGENDE   14                  /* « 1024 x 768 · JPG » sous la vignette */
+#define BOITE     192                 /* vignette affichée : 192 x 192 au plus (d17 : 160 + 20 %) */
+#define LEGENDE   12                  /* « 1024 x 768 · JPG » : 1 pixel sous l'image, Geneva 9 */
+#define MARGE     2                   /* autour de la case : la place du cadre de sélection */
 #define HOTE_API  "commons.wikimedia.org"
 #define TAMPON    (64L * 1024)
 #define CREATEUR  '8BIM'              /* double-clic : Photoshop */
@@ -254,41 +255,37 @@ static void texte_theme(Boolean discret)
 
 /* --- Géométrie de la grille --------------------------------------------- */
 
-static short cote_boite(void)
-{
-    short cw = (short)((gZone.right - gZone.left) / COLS), ch = (short)((gZone.bottom - gZone.top) / LIGNES);
-    short b = cw - 10;
-    if (ch - 8 - LEGENDE < b) b = ch - 8 - LEGENDE;
-    if (b > BOITE) b = BOITE;
-    if (b < 16) b = 16;
-    return b;
-}
-
-/* Case k : cellule entière, boîte de la vignette (carrée), et image dedans */
+/* Case k : cellule entière, et boîte de l'image : toute la cellule moins la
+ * marge du cadre et la légende (pas carrée : une photo en largeur y gagne) */
 static void cellule(int k, Rect *cel, Rect *boite)
 {
     short cw = (short)((gZone.right - gZone.left) / COLS), ch = (short)((gZone.bottom - gZone.top) / LIGNES);
     short x = (short)(gZone.left + (k % COLS) * cw), y = (short)(gZone.top + (k / COLS) * ch);
-    short b = cote_boite();
+    short bw = cw - 2 * MARGE, bh = ch - 2 * MARGE - LEGENDE;
+    if (bw > BOITE) bw = BOITE;
+    if (bh > BOITE) bh = BOITE;
+    if (bw < 16) bw = 16;
+    if (bh < 16) bh = 16;
     SetRect(cel, x, y, x + cw, y + ch);
-    boite->left = (short)(x + (cw - b) / 2);
-    boite->top = (short)(y + (ch - LEGENDE - b) / 2);
-    boite->right = boite->left + b;
-    boite->bottom = boite->top + b;
+    boite->left = (short)(x + (cw - bw) / 2);
+    boite->top = (short)(y + (ch - LEGENDE - bh) / 2);
+    boite->right = boite->left + bw;
+    boite->bottom = boite->top + bh;
 }
 
-/* Rectangle de l'image dans sa boîte, proportions gardées (jamais agrandie) */
+/* Rectangle de l'image dans sa boîte, proportions gardées (jamais agrandie),
+ * posée sur le bas de la boîte : légendes d'une rangée sur une même ligne,
+ * chacune juste sous son image */
 static void dans_boite(const Rect *boite, long w, long h, Rect *r)
 {
-    long b = boite->right - boite->left, tw, th;
-    if (w < 1 || h < 1) { w = 1; h = 1; }
-    if (w <= b && h <= b) { tw = w; th = h; }
-    else if (w >= h) { tw = b; th = h * b / w; }
-    else { th = b; tw = w * b / h; }
+    long bw = boite->right - boite->left, bh = boite->bottom - boite->top, tw = w, th = h;
+    if (tw < 1 || th < 1) tw = th = 1;
+    if (tw > bw) { th = th * bw / tw; tw = bw; }
+    if (th > bh) { tw = tw * bh / th; th = bh; }
     if (tw < 1) tw = 1;
     if (th < 1) th = 1;
-    r->left = (short)(boite->left + (b - tw) / 2);
-    r->top = (short)(boite->top + (b - th) / 2);
+    r->left = (short)(boite->left + (bw - tw) / 2);
+    r->top = (short)(boite->bottom - th);
     r->right = (short)(r->left + tw);
     r->bottom = (short)(r->top + th);
 }
@@ -381,24 +378,33 @@ static void dessiner_case(int k)
             DrawChar('?');
         }
     }
-    if (k == gSel) {                                         /* sélection : cadre de la couleur de surlignage */
-        RGBColor h;
-        LMGetHiliteRGB(&h);
-        RGBForeColor(&h);
-        PenSize(2, 2);
-        InsetRect(&r, -4, -4);
-        FrameRect(&r);
-        PenNormal();
-    }
     leg[0] = 0;
     if (im->w > 0) { dimensions(leg, im->w, im->h); strcat(leg, " \xC2\xB7 "); }   /* « · » */
     strcat(leg, format_court(im->mime));
     p[0] = (unsigned char)utf8_vers_mr(leg, strlen(leg), p + 1, 62);
-    texte_theme(k != gSel);
     TextFont(kFontIDGeneva); TextSize(9); TextFace(0);
     TextMode(srcOr);
-    MoveTo((short)((cel.left + cel.right - StringWidth(p)) / 2), (short)(boite.bottom + 12));
-    DrawString(p);
+    {
+        FontInfo fi;
+        short lw = StringWidth(p), x = (short)((cel.left + cel.right - lw) / 2);
+        GetFontInfo(&fi);
+        if (k == gSel) {                     /* sélection : un cadre autour de l'image et de sa légende */
+            RGBColor h;
+            Rect u = r;
+            if (x < u.left) u.left = x;
+            if (x + lw > u.right) u.right = (short)(x + lw);
+            u.bottom = (short)(boite.bottom + 1 + fi.ascent + fi.descent);
+            LMGetHiliteRGB(&h);
+            RGBForeColor(&h);
+            PenSize(MARGE, MARGE);
+            InsetRect(&u, -MARGE, -MARGE);
+            FrameRect(&u);
+            PenNormal();
+        }
+        texte_theme(k != gSel);
+        MoveTo(x, (short)(boite.bottom + 1 + fi.ascent));
+        DrawString(p);
+    }
 }
 
 static pascal void dessin_grille(ControlHandle c, SInt16 part)
@@ -924,7 +930,7 @@ static void fin_recherche(EtatReq e)
     boutons_maj();
 }
 
-/* Vignette décodée -> GWorld de 160 x 160 au plus (moyenne des pixels
+/* Vignette décodée -> GWorld de 192 x 192 au plus (moyenne des pixels
  * couverts : nette, sans crénelage ; transparence posée sur du blanc) */
 static int reduire(Img *im, const cv_image *s)
 {

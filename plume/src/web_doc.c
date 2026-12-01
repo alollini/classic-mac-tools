@@ -1207,7 +1207,22 @@ int web_rll(WebDoc *d, const char *js, size_t n)
     return 0;
 }
 
-int web_wiki_article(WebDoc *d, const char *js, size_t n, int *manque)
+/* Adresse d'un article : https://hote/wiki/Titre_avec_soulignés */
+static void adresse_article(char *o, size_t cap, const char *hote, const char *ti)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    size_t k;
+    if (strlen(hote) + 16 > cap) { o[0] = 0; return; }
+    strcpy(o, "https://"); strcat(o, hote); strcat(o, "/wiki/");
+    for (k = strlen(o); *ti && k + 4 < cap; ti++) {
+        if (*ti == ' ') o[k++] = '_';
+        else if (*ti == '?' || *ti == '%' || *ti == '#') { o[k++] = '%'; o[k++] = hex[(unsigned char)*ti >> 4]; o[k++] = hex[*ti & 15]; }
+        else o[k++] = *ti;
+    }
+    o[k] = 0;
+}
+
+int web_wiki_article(WebDoc *d, const char *js, size_t n, int *manque, const char *autre)
 {
     jsmntok_t *t;
     int nt = jeton(js, n, &t), p, e, r = -1;
@@ -1224,10 +1239,28 @@ int web_wiki_article(WebDoc *d, const char *js, size_t n, int *manque)
     p = json_cle(js, t, nt, 0, "parse");
     if (p >= 0) {
         char *ti = texte_de(js, t, nt, p, "title"), *tx = texte_de(js, t, nt, p, "text");
+        int ll = json_cle(js, t, nt, p, "langlinks"), i, k;
         if (ti) {
             strncpy(d->titre, ti, sizeof d->titre - 1);
             web_texte(d, ti, ST_GRAND);
             web_ligne(d, 2);
+        }
+        /* le même article dans l'autre langue (fr <-> en), s'il existe */
+        for (k = 0, i = ll + 1; autre && ll >= 0 && t[ll].type == JSMN_ARRAY && k < t[ll].size && i < nt;
+             k++, i = json_sauter(t, i, nt)) {
+            char *lg = texte_de(js, t, nt, i, "lang"), *at, h[40], u[600];
+            if (lg && !strcmp(lg, autre) && ((at = texte_de(js, t, nt, i, "title")) != NULL ||
+                                             (at = texte_de(js, t, nt, i, "*")) != NULL)) {   /* formatversion 2, 1 */
+                strncpy(h, autre, 8); h[8] = 0; strcat(h, ".wikipedia.org");
+                adresse_article(u, sizeof u, h, at);
+                web_texte(d, !strcmp(autre, "en") ? L("Version anglaise :", "English version:")
+                                                  : L("Version fran\xC3\xA7" "aise :", "French version:"), ST_AVIS);
+                web_lien_texte(d, at, u);
+                web_ligne(d, 2);
+                cv_mem_free(at);
+                k = t[ll].size;
+            }
+            cv_mem_free(lg);
         }
         if (tx) r = web_html(d, tx, strlen(tx), NULL, WEB_FRAGMENT | WEB_WIKI);
         cv_mem_free(ti); cv_mem_free(tx);
@@ -1236,7 +1269,7 @@ int web_wiki_article(WebDoc *d, const char *js, size_t n, int *manque)
     return r;
 }
 
-int web_wiki_resultats(WebDoc *d, const char *js, size_t n, const char *cherche)
+int web_wiki_resultats(WebDoc *d, const char *js, size_t n, const char *cherche, const char *hote, const char *section)
 {
     jsmntok_t *t;
     int nt = jeton(js, n, &t), q, s, i, k;
@@ -1246,18 +1279,18 @@ int web_wiki_resultats(WebDoc *d, const char *js, size_t n, const char *cherche)
     s = q >= 0 ? json_cle(js, t, nt, q, "search") : -1;
     strcpy(m, L("Recherche : ", "Search: "));
     strncat(m, cherche, 200);
-    web_texte(d, m, ST_GRAND);
-    web_ligne(d, 2);
+    if (!d->n) { web_texte(d, m, ST_GRAND); web_ligne(d, 2); }
+    if (section) { web_texte(d, section, ST_TITRE); web_ligne(d, 2); }
     if (s < 0 || t[s].type != JSMN_ARRAY || !t[s].size) {
         web_texte(d, L("Aucun article trouv\xC3\xA9.", "No article found."), ST_AVIS);
         cv_mem_free(t);
         return 0;
     }
     for (k = 0, i = s + 1; k < t[s].size && i < nt; k++, i = json_sauter(t, i, nt)) {
-        char *ti = texte_de(js, t, nt, i, "title"), *sn = texte_de(js, t, nt, i, "snippet"), c[300];
+        char *ti = texte_de(js, t, nt, i, "title"), *sn = texte_de(js, t, nt, i, "snippet"), c[600];
         if (ti) {
-            strcpy(c, "wiki:");
-            strncat(c, ti, 280);
+            if (hote) adresse_article(c, sizeof c, hote, ti);      /* autre Wikipédia : adresse entière */
+            else { strcpy(c, "wiki:"); strncat(c, ti, 280); }
             web_lien_texte(d, ti, c);
             web_ligne(d, 1);
         }

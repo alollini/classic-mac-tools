@@ -2,6 +2,9 @@
  *
  * Ce qu'on y lit, et par quel chemin :
  *  - Wikipédia (français, anglais, ou toute adresse xx.wikipedia.org) :
+ *    d17 : article absent d'une langue -> le même titre dans l'autre
+ *    (français <-> anglais) ; absent des deux -> recherche dans les deux ;
+ *    sous chaque titre, le lien vers l'article dans l'autre langue.
  *    l'article est demandé à l'API (action=parse), pas à la page du site :
  *    le HTML de l'article seul, sans menus, scripts ni styles du site :
  *    moins d'octets à recevoir et à lire sur un G4. Absent : recherche.
@@ -35,7 +38,7 @@
 
 #define MENU_SOURCES 203
 enum { S_WIKI_FR = 1, S_WIKI_EN, S_RLL, S_SFN, NB_SOURCES = 4 };
-enum { E_LIBRE = 0, E_WIKI, E_CHERCHE, E_RLL, E_FLUX, E_PAGE };
+enum { E_LIBRE = 0, E_WIKI, E_CHERCHE, E_CHERCHE2, E_RLL, E_FLUX, E_PAGE };
 
 #define HOTE_RLL    "fdo.rocketlaunch.live"
 #define CHEMIN_RLL  "/json/launches/next/5"
@@ -65,6 +68,10 @@ static char    gIci[ADR];                  /* page montrée (adresse interne) */
 static char    gHoteReq[96];               /* serveur de la demande en cours */
 static char    gHoteWiki[64];              /* Wikipédia de la page montrée (liens « wiki: ») */
 static char    gHoteDem[64];               /* Wikipédia de la demande en cours */
+static char    gHote1[64];                 /* Wikipédia demandé d'abord (avant le repli) */
+static Boolean gAutre;                     /* l'article est cherché dans l'autre langue */
+static WebDoc  gRes;                       /* recherche : résultats de la première langue */
+static char    gNote[200];                 /* devant la ligne d'état de la page suivante */
 static char    gCherche[300];              /* titre ou mots demandés à Wikipédia */
 static Pas     gHist[HIST];
 static int     gNH;
@@ -322,6 +329,7 @@ void web_creer(WindowPtr fen, ControlHandle panneau, const WebRappels *r)
     EmbedControl(gBtnAller, panneau);
     web_init(&gDoc);
     web_init(&gVue);
+    web_init(&gRes);
     web_langue();
     SetControlValue(gPop, g_langue == LANGUE_EN ? S_WIKI_EN : S_WIKI_FR);
 }
@@ -413,7 +421,8 @@ static void installer(WebDoc *d, Boolean wiki, const char *cible, const char *vi
     if (gRap.adresse) gRap.adresse(visible);
     passer_images(gDoc.titre[0] ? gDoc.titre : visible);
     m[0] = 0;
-    if (gDoc.titre[0]) { strcpy(m, "\xC2\xAB "); strncat(m, gDoc.titre, 120); strcat(m, " \xC2\xBB"); }
+    if (gNote[0]) { strcpy(m, gNote); strcat(m, " "); gNote[0] = 0; }
+    if (gDoc.titre[0]) { strcat(m, "\xC2\xAB "); strncat(m, gDoc.titre, 120); strcat(m, " \xC2\xBB"); }
     else strncat(m, visible, 120);
     if (gNP > 1) {
         strcat(m, L(" \xE2\x80\x94 ", " \xE2\x80\x94 "));
@@ -530,34 +539,52 @@ static void lancer(const char *hote, const char *chemin, int etape)
     boutons_maj();
 }
 
+/* fr <-> en (une autre langue : l'anglais) */
+static const char *hote_autre(const char *h) { return !strcmp(h, "en.wikipedia.org") ? "fr.wikipedia.org" : "en.wikipedia.org"; }
+static const char *code_autre(const char *h) { return hote_autre(h)[0] == 'e' ? "en" : "fr"; }
+static const char *nom_wiki(const char *h)
+{
+    return !strcmp(h, "fr.wikipedia.org") ? L("Wikipédia en français", "French Wikipedia") :
+           !strcmp(h, "en.wikipedia.org") ? L("Wikipédia en anglais", "English Wikipedia") : h;
+}
+
+static void lancer_recherche(const char *hote, int etape)
+{
+    char *ch = (char *)malloc(300 + 3 * strlen(gCherche));
+    if (!ch) { echec(L("Mémoire insuffisante.", "Not enough memory.")); return; }
+    strcpy(ch, "/w/api.php?action=query&format=json&formatversion=2&list=search&srlimit=20&srprop=snippet&srsearch=");
+    encoder(ch + strlen(ch), gCherche);
+    lancer(hote, ch, etape);
+    free(ch);
+}
+
+/* Recherche dans hote, puis dans l'autre langue (fin_cherche, fin_cherche2) */
 static void chercher_wiki(const char *hote, const char *mots)
 {
-    char *ch = (char *)malloc(300 + 3 * strlen(mots)), *d;
-    if (!ch) { echec(L("Mémoire insuffisante.", "Not enough memory.")); return; }
-    copier(gHoteDem, hote, sizeof gHoteDem);
-    copier(gCherche, mots, sizeof gCherche);
+    char h[64];
+    copier(h, hote, sizeof h);                   /* hote ou mots peuvent être gHoteDem, gCherche */
+    if (mots != gCherche) copier(gCherche, mots, sizeof gCherche);
+    copier(gHoteDem, h, sizeof gHoteDem);
     strcpy(gCible, "https://");
-    strcat(gCible, hote);
+    strcat(gCible, h);
     strcat(gCible, "/w/index.php?search=");
     encoder(gCible + strlen(gCible), gCherche);
-    strcpy(ch, "/w/api.php?action=query&format=json&formatversion=2&list=search&srlimit=20&srprop=snippet&srsearch=");
-    d = ch + strlen(ch);
-    encoder(d, gCherche);
-    lancer(hote, ch, E_CHERCHE);
-    free(ch);
+    lancer_recherche(h, E_CHERCHE);
 }
 
 static void article_wiki(const char *hote, const char *titre)
 {
     char *ch = (char *)malloc(400 + 3 * strlen(titre));
+    char h[64];
     if (!ch) { echec(L("Mémoire insuffisante.", "Not enough memory.")); return; }
-    copier(gHoteDem, hote, sizeof gHoteDem);
-    copier(gCherche, titre, sizeof gCherche);
-    adresse_wiki(gCible, hote, gCherche);
-    strcpy(ch, "/w/api.php?action=parse&format=json&formatversion=2&redirects=1&prop=text"
+    copier(h, hote, sizeof h);
+    if (titre != gCherche) copier(gCherche, titre, sizeof gCherche);
+    copier(gHoteDem, h, sizeof gHoteDem);
+    adresse_wiki(gCible, h, gCherche);
+    strcpy(ch, "/w/api.php?action=parse&format=json&formatversion=2&redirects=1&prop=text%7Clanglinks"
                "&disableeditsection=1&disablelimitreport=1&disabletoc=1&page=");
     encoder(ch + strlen(ch), gCherche);
-    lancer(hote, ch, E_WIKI);
+    lancer(h, ch, E_WIKI);
     free(ch);
 }
 
@@ -686,6 +713,8 @@ static void demander(const char *cible, Boolean retour)
     if (!retour) rendre_dem();                   /* un Retour interrompu par un clic : rendu */
     gRetour = retour;
     gRedir = 0;
+    gAutre = false;
+    gNote[0] = 0;
     router(cible);
     boutons_maj();
 }
@@ -699,28 +728,54 @@ static void fin_wiki(void)
     char v[ADR], h[64];
     if (gR.statut != 200) { echec_http(); return; }
     web_init(&d);
-    if (web_wiki_article(&d, gR.corps, gR.corps_n, &manque)) {
+    if (web_wiki_article(&d, gR.corps, gR.corps_n, &manque, code_autre(gHoteDem))) {
         web_liberer(&d);
-        if (manque) { req_liberer(&gR); chercher_wiki(gHoteDem, gCherche); return; }   /* pas d'article : recherche */
-        echec(L("Réponse illisible de Wikipédia.", "Unreadable reply from Wikipedia."));
+        req_liberer(&gR);
+        if (manque && !gAutre) {                 /* absent : le même titre dans l'autre langue */
+            copier(gHote1, gHoteDem, sizeof gHote1);
+            gAutre = true;
+            article_wiki(hote_autre(gHote1), gCherche);
+        } else if (manque) chercher_wiki(gHote1, gCherche);   /* absent des deux : recherche dans les deux */
+        else echec(L("Réponse illisible de Wikipédia.", "Unreadable reply from Wikipedia."));
         return;
     }
     copier(h, gHoteDem, sizeof h);
     adresse_wiki(v, h, d.titre[0] ? d.titre : gCherche);    /* titre réel (redirection suivie) */
-    installer(&d, true, v, v, h, !strcmp(h, "fr.wikipedia.org") ? S_WIKI_FR : !strcmp(h, "en.wikipedia.org") ? S_WIKI_EN : 0);
+    if (gAutre) {
+        strcpy(gNote, L("Pas d'article de ce nom sur ", "No article of that name on "));
+        strcat(gNote, nom_wiki(gHote1));
+        strcat(gNote, " :");
+    }
+    /* la liste garde le Wikipédia choisi ; elle n'y revient que depuis RocketLaunch.Live ou Spaceflight Now */
+    installer(&d, true, v, v, h, GetControlValue(gPop) < S_RLL ? 0 :
+              !strcmp(h, "fr.wikipedia.org") ? S_WIKI_FR : !strcmp(h, "en.wikipedia.org") ? S_WIKI_EN : 0);
 }
 
 static void fin_cherche(void)
 {
-    WebDoc d;
-    char v[ADR], h[64];
     if (gR.statut != 200) { echec_http(); return; }
-    web_init(&d);
-    if (web_wiki_resultats(&d, gR.corps, gR.corps_n, gCherche)) {
-        web_liberer(&d);
+    web_liberer(&gRes);
+    web_init(&gRes);
+    if (web_wiki_resultats(&gRes, gR.corps, gR.corps_n, gCherche, NULL, nom_wiki(gHoteDem))) {
+        web_liberer(&gRes);
         echec(L("Réponse illisible de Wikipédia.", "Unreadable reply from Wikipedia."));
         return;
     }
+    req_liberer(&gR);
+    lancer_recherche(hote_autre(gHoteDem), E_CHERCHE2);   /* puis l'autre langue */
+}
+
+/* Résultats de l'autre langue à la suite ; s'ils manquent (réseau, erreur),
+ * la première liste est montrée seule */
+static void fin_cherche2(void)
+{
+    WebDoc d;
+    char v[ADR], h[64];
+    const char *a = hote_autre(gHoteDem);
+    if (gR.etat == REQ_FINIE && gR.statut == 200)
+        web_wiki_resultats(&gRes, gR.corps, gR.corps_n, gCherche, a, nom_wiki(a));
+    d = gRes;                                    /* repris par installer */
+    web_init(&gRes);
     copier(v, gCible, sizeof v);
     copier(h, gHoteDem, sizeof h);
     installer(&d, false, v, v, h, 0);
@@ -842,10 +897,11 @@ void web_tache(void)
     if (gEtape == E_LIBRE) return;
     e = req_pomper(&gR);
     if (e == REQ_EN_COURS) { avancement(); return; }
-    if (e != REQ_FINIE) { echec_reseau(); return; }
+    if (e != REQ_FINIE) { if (gEtape == E_CHERCHE2) fin_cherche2(); else echec_reseau(); return; }
     switch (gEtape) {
     case E_WIKI:    fin_wiki(); break;
     case E_CHERCHE: fin_cherche(); break;
+    case E_CHERCHE2: fin_cherche2(); break;
     case E_RLL:     fin_rll(); break;
     case E_FLUX:    fin_flux(); break;
     case E_PAGE:    fin_page(); break;
@@ -971,6 +1027,7 @@ void web_fin(void)
     req_liberer(&gR);
     web_liberer(&gDoc);
     web_liberer(&gVue);
+    web_liberer(&gRes);
     cv_mem_free(gFlux);
     gFlux = NULL;
     for (k = 0; k < gNH; k++) free(gHist[k].cible);

@@ -69,6 +69,8 @@ OSErr FSpOpenDF(const FSSpec *fs, char perm, short *ref);
 OSErr FSWrite(short ref, long *n, const void *p); OSErr FSRead(short ref, long *n, void *p);
 OSErr FSClose(short ref); OSErr SetEOF(short ref, long n); OSErr FlushVol(void *n, short vref);
 OSErr FSpDelete(const FSSpec *fs);
+typedef struct { short ascent, descent, widMax, leading; } FontInfo;
+void GetFontInfo(FontInfo *f);
 /* onglet Web (web.c) : listes déroulantes et menus */
 typedef struct MenuRec { int n; unsigned char art[8][64]; } MenuRec, *MenuPtr, **MenuHandle;
 typedef void *ControlActionUPP;

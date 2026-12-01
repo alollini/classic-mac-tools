@@ -68,7 +68,7 @@ int main(int argc, char **argv)
     snprintf(chemin, sizeof chemin, "%s/wiki_parse.json", rep);
     s = lire(chemin, &n);
     web_init(&d);
-    VERIFIE(web_wiki_article(&d, s, n, &manque) == 0 && !manque, "Wikipédia : article lu");
+    VERIFIE(web_wiki_article(&d, s, n, &manque, "en") == 0 && !manque, "Wikipédia : article lu");
     VERIFIE(a(&d, "Falcon 9") && style_a(&d, ou(&d, "Falcon 9")) == ST_GRAND, "titre de l'article en grand");
     VERIFIE(a(&d, "est un lanceur") && a(&d, "réutilisable"), "texte et accents (MacRoman)");
     VERIFIE(!a(&d, ".mw-parser-output") && !a(&d, "modifier le code"), "styles et liens « modifier » sautés");
@@ -89,6 +89,13 @@ int main(int argc, char **argv)
     VERIFIE(image(&d, "Flag") < 0, "petites icônes (drapeaux) écartées");
     VERIFIE(a(&d, "Premier vol d'un Falcon 9"), "légende d'image gardée");
     VERIFIE(a(&d, "\xE2\x80\xA2 Falcon 9 v1.0") && a(&d, "\xE2\x80\xA2 Falcon 9 Block 5"), "liste à puces");
+    {   /* d17 : même article dans l'autre langue, sous le titre */
+        long o = ou(&d, "Version anglaise : Falcon 9");
+        const char *c = o >= 0 ? web_lien(&d, o + 20) : NULL;
+        VERIFIE(c && !strcmp(c, "https://en.wikipedia.org/wiki/Falcon_9") && o < ou(&d, "est un lanceur"),
+                "lien « Version anglaise » sous le titre");
+        VERIFIE(!a(&d, "Deutsch"), "les autres langues ne sont pas listées");
+    }
     (void)x;
     {   /* pages : tranche et liens recalés */
         long b = web_fin_page(&d, 0);
@@ -135,15 +142,29 @@ int main(int argc, char **argv)
     snprintf(chemin, sizeof chemin, "%s/wiki_absent.json", rep);
     s = lire(chemin, &n);
     web_init(&d);
-    VERIFIE(web_wiki_article(&d, s, n, &manque) < 0 && manque, "article absent reconnu (pour chercher)");
+    VERIFIE(web_wiki_article(&d, s, n, &manque, "en") < 0 && manque, "article absent reconnu (pour chercher)");
     web_liberer(&d); free(s);
 
     snprintf(chemin, sizeof chemin, "%s/wiki_search.json", rep);
     s = lire(chemin, &n);
     web_init(&d);
-    VERIFIE(web_wiki_resultats(&d, s, n, "starship") == 0 && a(&d, "Recherche : starship"), "recherche Wikipédia");
+    VERIFIE(web_wiki_resultats(&d, s, n, "starship", NULL, NULL) == 0 && a(&d, "Recherche : starship"), "recherche Wikipédia");
     VERIFIE(lien_de(&d, "Starship (SpaceX)") && !strcmp(lien_de(&d, "Starship (SpaceX)"), "wiki:Starship (SpaceX)"), "résultat -> lien wiki:");
     VERIFIE(a(&d, "lanceur super-lourd") && !a(&d, "searchmatch"), "extrait sans balises");
+    free(s);
+    snprintf(chemin, sizeof chemin, "%s/wiki_search_en.json", rep);
+    s = lire(chemin, &n);
+    VERIFIE(web_wiki_resultats(&d, s, n, "starship", "en.wikipedia.org", "Wikipedia en anglais") == 0 &&
+            style_a(&d, ou(&d, "Wikipedia en anglais")) == ST_TITRE && ou(&d, "Wikipedia en anglais") > ou(&d, "Super Heavy"),
+            "d17 : résultats anglais ajoutés à la suite, sous leur titre");
+    VERIFIE(lien_de(&d, "Starship HLS") && !strcmp(lien_de(&d, "Starship HLS"), "https://en.wikipedia.org/wiki/Starship_HLS"),
+            "résultat anglais -> adresse entière (l'autre Wikipédia)");
+    VERIFIE(ou(&d, "Recherche : starship") == 0 && ou(&d, "Recherche :") == ou(&d, "Recherche : starship"), "un seul titre « Recherche »");
+    web_liberer(&d); free(s);
+    snprintf(chemin, sizeof chemin, "%s/wiki_parse.json", rep);
+    s = lire(chemin, &n);
+    web_init(&d);
+    VERIFIE(web_wiki_article(&d, s, n, &manque, NULL) == 0 && !a(&d, "Version anglaise"), "sans autre langue demandée : pas de lien");
     web_liberer(&d); free(s);
 
     /* 2. Page WordPress (Spaceflight Now) ---------------------------------- */

@@ -35,6 +35,7 @@ void DrawString(const unsigned char *s) { (void)s; }
 void DrawChar(short c) { (void)c; }
 short TextWidth(const void *t, short d, short n) { (void)t; (void)d; return (short)(n * 6); }
 short StringWidth(const unsigned char *s) { return (short)(s[0] * 6); }
+void GetFontInfo(FontInfo *f) { f->ascent = 9; f->descent = 2; f->widMax = 9; f->leading = 0; }   /* Geneva 9 */
 void LMGetHiliteRGB(RGBColor *c) { c->red = c->green = 0; c->blue = 0xFFFF; }
 static PixMap ecran_pm = { 0, 0, { 0, 0, 0, 0 }, 32 }; static PixMapPtr ecran_pp = &ecran_pm;
 static GDevice ecran_gd = { &ecran_pp }; static GDevice *ecran_gp = &ecran_gd;
@@ -302,9 +303,9 @@ int main(int argc, char **argv)
     for (k = 0; k < gN; k++) if (gI[k].etat != 1) printf("    vignette %d : état %d\n", k, gI[k].etat);
     VERIFIE(gI[0].etat == 1 && gI[1].etat == 1 && gI[2].etat == 1 && gI[3].etat == 1 && gI[4].etat == 1, "5 vignettes prêtes");
     VERIFIE(nb_demandes - avant == 7, "deux réponses HTTP 429, puis la vignette arrive (7 demandes pour 5)");
-    VERIFIE(gI[0].tw == 160 && gI[0].th == 160, "PNG 250 x 250 réduit à 160 x 160");
-    VERIFIE(gI[1].tw == 160 && gI[1].th == 120, "JPEG 250 x 188 réduit à 160 x 120");
-    VERIFIE(gI[3].tw == 160 && gI[3].th == 120, "WebP 250 x 188 réduit à 160 x 120");
+    VERIFIE(gI[0].tw == 192 && gI[0].th == 192, "PNG 250 x 250 réduit à 192 x 192");
+    VERIFIE(gI[1].tw == 192 && gI[1].th == 144, "JPEG 250 x 188 réduit à 192 x 144");
+    VERIFIE(gI[3].tw == 192 && gI[3].th == 144, "WebP 250 x 188 réduit à 192 x 144");
     VERIFIE(pixel(0, 2, 2, 0) == 255 && pixel(0, 2, 2, 1) == 255 && pixel(0, 2, 2, 2) == 255,
             "transparence posée sur du blanc");
     VERIFIE(pixel(0, 80, 80, 0) > 200 && pixel(0, 80, 80, 1) < 40 && pixel(0, 80, 80, 2) < 40,

@@ -8,7 +8,7 @@
 #ifndef JOURNAL_H
 #define JOURNAL_H
 
-#define PLUME_VERSION "1.0d16"
+#define PLUME_VERSION "1.0d17"
 
 extern int journal_complet;                      /* 1 : tout le détail sur le disque */
 

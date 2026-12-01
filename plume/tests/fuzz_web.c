@@ -10,11 +10,11 @@ static void un(int k, const char *s, size_t n){
   char *c = malloc(n + 1); memcpy(c, s, n); c[n] = 0;       /* copie exacte : ASan voit les débordements */
   web_init(&d);
   switch (k) {
-  case 0: web_wiki_article(&d, c, n, &m); break;
+  case 0: web_wiki_article(&d, c, n, &m, "en"); break;
   case 1: web_html(&d, c, n, "https://spaceflightnow.com/a/b/", WEB_PAGE); break;
   case 2: web_rss_liste(&d, c, n, "SFN"); web_rss_article(&d, c, n, 0); web_rss_article(&d, c, n, 1); break;
   case 3: web_rll(&d, c, n); break;
-  case 4: web_wiki_resultats(&d, c, n, "x"); break;
+  case 4: web_wiki_resultats(&d, c, n, "x", NULL, NULL); web_wiki_resultats(&d, c, n, "x", "en.wikipedia.org", "EN"); break;
   case 5: web_html(&d, c, n, "https://e.fr/", WEB_FRAGMENT | WEB_WIKI); break;
   }
   for (a = 0; a < d.n; a = b) { b = web_fin_page(&d, a); if (b <= a) { printf("fin_page bloquée\n"); abort(); } web_tranche(&d, a, b, &v); web_liberer(&v); }

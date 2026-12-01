@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d16, November 2026
+PLUME - user guide                                    version 1.0d17, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -35,10 +35,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d16.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d16" folder, with the application and its two
+  Drop "Plume d17.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d17" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d16"); the old one can stay
+  Updating: the version is in the name ("Plume d17"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -144,8 +144,9 @@ WEB (new in 1.0d15)
     loads at once.
   - the top field takes either:
       a title or words   "Falcon 9", "Ariane 6": the article of the chosen
-                         Wikipedia; if there is none, the list of articles
-                         found
+                         Wikipedia; if it has none, the other language's
+                         (French <-> English); otherwise the articles
+                         found in both languages
       an address         https://..., http://... (read as https://), or
                          "spaceflightnow.com/..." without https://
     then Go (or Return, or Cmd-Return).
@@ -163,6 +164,8 @@ WEB (new in 1.0d15)
       other sites   the page's images, with no known license: check the
                     rights on the site before any publication
     Search, in the Images tab, goes back to searching Commons.
+  - under an article's title, "English version" (or French): the same
+    article in the other language, when there is one (1.0d17).
   - Wikipedia: the article is asked from the Wikipedia API rather than the
     site's page: the article alone, without the site's menus, scripts and
     styles. Footnote marks, the reference list and navigation boxes are
@@ -217,6 +220,10 @@ IMAGES (Wikimedia Commons)
     encoder is tried at launch on a test image: wrong AltiVec -> set
     aside (noted in the log). JPGs from WebP images downloaded under
     SheepShaver with earlier versions should be downloaded again.
+  - 1.0d17: denser grid, thumbnails up to 192 pixels (160 before), a
+    landscape photo uses the full width of its cell; the legend (size,
+    format) sits just under the image, and the selection frame surrounds
+    both.
   - 1.0d16: "progressive" JPEGs (common on the web) all get their full
     thumbnail (before: some stayed "?", others had a wrong bottom edge; a
     fault of the decoding library, now fixed).
@@ -236,7 +243,7 @@ IMAGES (Wikimedia Commons)
     with nothing to set. The log notes "AltiVec présent".
   - free: Wikimedia Commons needs no key and no payment.
   - Wikimedia asks every program to introduce itself: Plume sends
-    "Plume/1.0d16 (Mac OS 9; +https://www.espacelollini.com/)".
+    "Plume/1.0d17 (Mac OS 9; +https://www.espacelollini.com/)".
 
 IN ALL TABS
   - while waiting, the Mac stays usable; the button becomes "Cancel" (or

@@ -116,9 +116,11 @@ EtatReq req_pomper(Requete *r)
         return r->etat;
     }
     if (strstr(hote_dem, "wikipedia.org")) {
+        int en = !strncmp(hote_dem, "en.", 3);   /* « Starship HLS » n'existe qu'en anglais */
         if (strstr(chemin_dem, "action=parse") && strstr(chemin_dem, "&page=Falcon%209")) f = "wiki_parse.json";
+        else if (en && strstr(chemin_dem, "action=parse") && strstr(chemin_dem, "&page=Starship%20HLS")) f = "wiki_parse_en.json";
         else if (strstr(chemin_dem, "action=parse")) f = "wiki_absent.json";
-        else if (strstr(chemin_dem, "list=search")) f = "wiki_search.json";
+        else if (strstr(chemin_dem, "list=search")) f = en ? "wiki_search_en.json" : "wiki_search.json";
     } else if (!strcmp(hote_dem, "fdo.rocketlaunch.live") && !strcmp(chemin_dem, "/json/launches/next/5")) f = "rll.json";
     else if (!strcmp(hote_dem, "spaceflightnow.com")) {
         if (!strcmp(chemin_dem, "/feed/")) f = "feed.xml";
@@ -226,15 +228,22 @@ int main(int argc, char **argv)
             "mots tapés : article demandé à l'API de Wikipédia");
     VERIFIE(strstr(vu, "est un lanceur") && !strcmp(adr, "https://fr.wikipedia.org/wiki/Falcon_9"),
             "article montré, adresse lisible dans le champ");
+    VERIFIE(strstr(chemin_dem, "prop=text%7Clanglinks") && strstr(vu, "Version anglaise : Falcon 9"),
+            "d17 : lien vers l'article anglais sous le titre");
     VERIFIE(img_appels == 1 && img_wiki && img_n == 2 && !strcmp(img_premier, "File:Falcon 9 Demo-2 Launch.jpg") &&
             !strcmp(img_nom, "Falcon 9"), "ses 2 images passées à l'onglet Images (titres de Commons)");
     VERIFIE(strstr(dernier_etat, "Falcon 9") && strstr(dernier_etat, "2 images"), "ligne d'état : titre et images");
 
     /* 2. Lien vers un article absent : recherche ; Retour au même endroit */
     defil_actuel = 120;
+    demandes[0] = 0;
     VERIFIE(cliquer("Elon Musk"), "clic sur un lien de l'article");
     VERIFIE(strstr(chemin_dem, "list=search") && strstr(chemin_dem, "srsearch=Elon%20Musk"),
             "article absent : recherche lancée d'elle-même");
+    VERIFIE(strstr(demandes, "en.wikipedia.org /w/api.php?action=parse") && strstr(demandes, "fr.wikipedia.org /w/api.php?action=query") &&
+            strstr(demandes, "en.wikipedia.org /w/api.php?action=query") && strstr(vu, "Wikipédia en anglais") &&
+            strstr(vu, "Starship HLS") && strstr(vu, "Wikipédia en français"),
+            "d17 : absent en français et en anglais -> recherche dans les deux, les deux listes");
     VERIFIE(strstr(vu, "Recherche : Elon Musk") && strstr(vu, "Starship (SpaceX)") &&
             !strcmp(adr, "https://fr.wikipedia.org/w/index.php?search=Elon%20Musk"), "résultats montrés");
     VERIFIE(gNH == 2 && IsControlActive(gBtnRetour), "historique : 2 pages (RocketLaunch.Live, Falcon 9), Retour actif");
@@ -257,8 +266,27 @@ int main(int argc, char **argv)
     web_ouvrir("https://en.m.wikipedia.org/wiki/Falcon_9#History");
     tourner();
     VERIFIE(!strcmp(hote_dem, "en.wikipedia.org") && strstr(chemin_dem, "&page=Falcon%209") &&
-            GetControlValue(gPop) == S_WIKI_EN && !strcmp(adr, "https://en.wikipedia.org/wiki/Falcon_9"),
-            "adresse mobile anglaise : article par l'API, liste sur Wikipédia (anglais)");
+            GetControlValue(gPop) == S_WIKI_FR && !strcmp(adr, "https://en.wikipedia.org/wiki/Falcon_9"),
+            "adresse mobile anglaise : article par l'API ; la liste garde Wikipédia en français (choix gardé)");
+    /* d17 : absent en français, présent en anglais */
+    demandes[0] = 0;
+    aller("Starship HLS");
+    VERIFIE(strstr(demandes, "fr.wikipedia.org /w/api.php?action=parse") && !strcmp(hote_dem, "en.wikipedia.org") &&
+            strstr(vu, "is a lunar lander") && !strcmp(adr, "https://en.wikipedia.org/wiki/Starship_HLS"),
+            "d17 : absent en français -> l'article anglais");
+    VERIFIE(strstr(dernier_etat, "Pas d'article de ce nom sur Wikipédia en français") && GetControlValue(gPop) == S_WIKI_FR,
+            "dit dans la ligne d'état ; la liste reste sur le français");
+    aller("Falcon 9");
+    VERIFIE(!strstr(dernier_etat, "Pas d'article"), "la note ne reste pas sur la page suivante");
+    demandes[0] = 0;
+    {   /* clic sur « Version anglaise : Falcon 9 » */
+        long i, l = 27;
+        for (i = 0; i + l <= gVue.n && memcmp(gVue.t + i, "Version anglaise : Falcon 9", (size_t)l); i++) ;
+        web_clic(i + 22);
+        tourner();
+    }
+    VERIFIE(strstr(demandes, "en.wikipedia.org /w/api.php?action=parse") && strstr(demandes, "page=Falcon%209"),
+            "clic sur « Version anglaise » : l'article anglais");
     aller("http://fr.wikipedia.org/w/index.php?search=fus%C3%A9e+r%C3%A9utilisable");
     VERIFIE(strstr(chemin_dem, "list=search") && strstr(chemin_dem, "srsearch=fus%C3%A9e%20r%C3%A9utilisable"),
             "http:// et recherche dans l'adresse : décodée puis demandée à l'API");

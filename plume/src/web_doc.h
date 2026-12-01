@@ -58,10 +58,15 @@ int web_rss_trouver(const char *xml, size_t n, const char *lien);
 /* RocketLaunch.Live (JSON des prochains lancements) */
 int web_rll(WebDoc *d, const char *json, size_t n);
 
-/* Wikipédia : article (action=parse) ; *manque = 1 si l'article n'existe pas */
-int web_wiki_article(WebDoc *d, const char *json, size_t n, int *manque);
-/* Wikipédia : résultats de recherche (list=search) */
-int web_wiki_resultats(WebDoc *d, const char *json, size_t n, const char *cherche);
+/* Wikipédia : article (action=parse, prop=text|langlinks) ; *manque = 1 si
+ * l'article n'existe pas. autre : code de l'autre langue (« en », « fr »)
+ * ou NULL : lien vers le même article dans cette langue, sous le titre. */
+int web_wiki_article(WebDoc *d, const char *json, size_t n, int *manque, const char *autre);
+/* Wikipédia : résultats de recherche (list=search), ajoutés à d (titre
+ * « Recherche : ... » si d est vide). hote : NULL, liens « wiki: » (même
+ * Wikipédia) ; sinon, adresses entières vers cet hôte, sous le titre section. */
+int web_wiki_resultats(WebDoc *d, const char *json, size_t n, const char *cherche,
+                       const char *hote, const char *section);
 
 /* Cible du lien sous le décalage off (UTF-8), ou NULL */
 const char *web_lien(const WebDoc *d, long off);
