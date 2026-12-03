@@ -179,14 +179,49 @@ static unsigned char *lire_jeu(const char *nom, size_t *n)
     *n = (size_t)t;
     return d;
 }
-int req_demarrer_get(Requete *r, const char *h, const char *c)
+int req_demarrer_http(Requete *r, const char *h, const char *c, int clair)
 {
     req_liberer(r);
+    r->clair = clair;
     strcpy(hote_dem, h); strcpy(chemin_dem, c);
     nb_demandes++;
     r->etat = REQ_EN_COURS;
     r->actif = 1;
     return 0;
+}
+int req_demarrer_get(Requete *r, const char *h, const char *c) { return req_demarrer_http(r, h, c, 0); }
+/* d19 : liste des chemins demandés ; réponse de Commons pour des titres
+ * « File:Taille LxH nK.png » (taille dans le titre) */
+static char demandes[200000];
+static size_t demandes_n;
+static int compte(const char *motif) { int k = 0; const char *p = demandes; while ((p = strstr(p, motif)) != NULL) { k++; p++; } return k; }
+static char *titres_taille(const char *chemin, size_t *n)
+{
+    char *o = malloc(100000), t[300];
+    const char *p = strstr(chemin, "&titles=") + 8;
+    size_t k = 0;
+    int premier = 1;
+    *n = (size_t)sprintf(o, "{\"batchcomplete\":true,\"query\":{\"pages\":[");
+    while (1) {
+        int w = 0, h = 0;
+        if (!*p || !strncmp(p, "%7C", 3)) {
+            t[k] = 0;
+            if (sscanf(t, "File:Taille %dx%d", &w, &h) == 2)
+                *n += (size_t)sprintf(o + *n, "%s{\"ns\":6,\"title\":\"%s\",\"imageinfo\":[{\"size\":1000,\"width\":%d,"
+                    "\"height\":%d,\"thumburl\":\"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/t/250px-taille.jpg\","
+                    "\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/t.png\",\"mime\":\"image/png\"}]}",
+                    premier ? "" : ",", t, w, h);
+            premier = 0;
+            k = 0;
+            if (!*p) break;
+            p += 3;
+            continue;
+        }
+        if (*p == '%' && p[1] && p[2]) { unsigned v; sscanf(p + 1, "%2x", &v); t[k++] = (char)v; p += 3; }
+        else t[k++] = *p++;
+    }
+    *n += (size_t)sprintf(o + *n, "]}}");
+    return o;
 }
 static const char *suffixe(const char *s, const char *f) { size_t a = strlen(s), b = strlen(f); return a >= b && !strcmp(s + a - b, f) ? s : NULL; }
 EtatReq req_pomper(Requete *r)
@@ -195,6 +230,23 @@ EtatReq req_pomper(Requete *r)
     unsigned char *d; size_t n;
     if (r->etat != REQ_EN_COURS) return r->etat;
     r->statut = 200;
+    demandes_n += strlen(chemin_dem) + 2 < sizeof demandes - demandes_n ?
+                  (size_t)sprintf(demandes + demandes_n, "%s\n", chemin_dem) : 0;
+    if (!strcmp(hote_dem, "commons.wikimedia.org") && strstr(chemin_dem, "&titles=File%3ATaille")) {
+        d = (unsigned char *)titres_taille(chemin_dem, &n);         /* d19 : réponse fabriquée */
+        r->recu = (char *)d; r->recu_n = n;
+        r->corps = r->recu; r->corps_n = n;
+        r->etat = REQ_FINIE; r->actif = 0;
+        return r->etat;
+    }
+    if (!strcmp(hote_dem, "petites.fr")) {                          /* d19 : tailles autour de la règle */
+        static const char *const f[] = { "p100", "bande", "large", "c220", "c219", "l124", "l123", "vign150", "mini", "ok-" };
+        static const char *const j[] = { "p100.jpg", "bande.jpg", "large.jpg", "c220.png", "c219.gif", "l124.png",
+                                          "l123.jpg", "vign150.jpg", "mini.webp", "large.jpg" };
+        int q;
+        for (q = 0; q < 10 && !strstr(chemin_dem, f[q]); q++) ;
+        if (q < 10) nom = j[q];
+    } else
     if (!strcmp(hote_dem, "commons.wikimedia.org")) {
         if (strstr(chemin_dem, "iiurlwidth=1920")) nom = "rendu.json";
         else if (strstr(chemin_dem, "&titles=")) nom = "titres.json";
@@ -215,6 +267,7 @@ EtatReq req_pomper(Requete *r)
         else if (suffixe(chemin_dem, "/Equipage.jpg")) nom = "original.jpg";
         else if (suffixe(chemin_dem, "/Logo_transparent.webp")) nom = "original_alpha.webp";
         else if (suffixe(chemin_dem, "1920px-Crew-12_insignia.svg.png")) nom = "rendu.png";
+        else if (suffixe(chemin_dem, "250px-taille.jpg")) nom = "vign.jpg";
     }
     else if (!strcmp(hote_dem, "spaceflightnow.com")) {        /* images d'une page web */
         if (suffixe(chemin_dem, "-300x200.jpg")) nom = "vign.jpg";
@@ -397,7 +450,7 @@ int main(int argc, char **argv)
         const char *t[3] = { "File:SpaceX Crew-12 mission patch.png", "File:Absent.jpg", "File:Crew-12 SpaceX patch.webp" };
         strcpy(dernier_etat, "(Web)");
         img_visible(false);
-        img_page("Falcon 9", true, t, NULL, 3);
+        img_page("Falcon 9", IMG_WIKI | IMG_FILTRE, t, NULL, NULL, 3);
         VERIFIE(!strcmp(hote_dem, "commons.wikimedia.org") &&
                 strstr(chemin_dem, "&titles=File%3ASpaceX%20Crew-12%20mission%20patch.png%7CFile%3AAbsent.jpg"
                                    "%7CFile%3ACrew-12%20SpaceX%20patch.webp") != NULL,
@@ -410,7 +463,8 @@ int main(int argc, char **argv)
         VERIFIE(!strcmp(dernier_etat, "(Web)"), "onglet caché : la ligne d'état reste à l'onglet Web");
         VERIFIE(!gSuite, "3 images : une seule page");
         img_visible(true);
-        VERIFIE(strstr(dernier_etat, "Falcon 9") && strstr(dernier_etat, " : 3."), "onglet montré : images de la page annoncées");
+        VERIFIE(strstr(dernier_etat, "Falcon 9") && strstr(dernier_etat, " : 2 (petites"),
+                "onglet montré : images de la page annoncées (absente de Commons non comptée)");
     }
     {
         static char u[14][100], v[14][100];
@@ -422,13 +476,14 @@ int main(int argc, char **argv)
             p[k] = k == 1 ? NULL : v[k];         /* sans srcset : l'image elle-même */
         }
         avant = (unsigned long)nb_demandes;
-        img_page("Live coverage", false, g, p, 14);
-        VERIFIE(gN == 12 && gSuite && gR.etat == REQ_LIBRE && (unsigned long)nb_demandes == avant,
-                "page d'un site : 12 images posées sans demande à Commons");
+        img_page("Live coverage", IMG_FILTRE, g, p, NULL, 14);
+        VERIFIE(gN == 12 && !gSuite && gR.etat == REQ_LIBRE && (unsigned long)nb_demandes == avant,
+                "page d'un site : 12 images posées sans demande à Commons (Suivante : quand la page est finie)");
         tourner();
+        VERIFIE(gSuite && IsControlActive(gBtnSuiv), "page finie : Suivante permise");
         for (k = 0; k < gN && gI[k].etat == 1; k++) ;
         VERIFIE(k == 12 && strstr(chemin_dem, "-300x200.jpg"), "vignettes du site (srcset), ou l'image elle-même");
-        VERIFIE(!strcmp(gI[0].mime, "image/jpeg") && gI[0].w == 0 && !strcmp(gI[0].titre, "photo-0.jpg") &&
+        VERIFIE(!strcmp(gI[0].mime, "image/jpeg") && gI[0].w == 250 && !strcmp(gI[0].titre, "photo-0.jpg") &&
                 gI[0].licence && strstr(gI[0].licence, "droits"), "nom, format, droits à voir sur le site");
         img_bouton(gBtnSuiv);
         tourner();
@@ -440,13 +495,81 @@ int main(int argc, char **argv)
         /* page web changée pendant un téléchargement : la grille suit après */
         gSel = 1;
         telecharger();
-        img_page("Autre page", false, g, p, 3);
+        img_page("Autre page", IMG_FILTRE, g, p, NULL, 3);
         VERIFIE(gEnAttente && telechargement(), "pendant un téléchargement : nouvelle page mise en attente");
         tourner();
         VERIFIE(fichier("photo-13.jpg") != NULL && gN == 3 && !gEnAttente, "puis le fichier arrive et la grille suit");
         img_lancer();
         VERIFIE(gMode == M_COMMONS && strstr(chemin_dem, "gsrsearch=") != NULL, "Chercher : retour à Commons");
         tourner();
+    }
+
+    /* d19 : tri des images d'une page web par leur taille --------------- */
+    {
+        static char u[20][80];
+        const char *g[20], *pt[20];
+        static const char *const n0[8] = { "p100", "large", "bande", "c220", "c219", "l124", "l123", "mini" };
+        size_t avant_p;
+        img_visible(true);
+        for (k = 0; k < 20; k++) {
+            if (k < 8) sprintf(u[k], "https://petites.fr/%s-%d.%s", n0[k], k, k == 7 ? "webp" : "jpg");
+            else sprintf(u[k], "https://petites.fr/ok-%d.jpg", k);
+            g[k] = pt[k] = u[k];
+        }
+        printf("  tri par la taille (d19)\n");
+        img_page("Timbres", IMG_FILTRE, g, pt, NULL, 20);
+        tourner();
+        VERIFIE(gN == 12 && gEcartees == 5 && gI[0].li == 1 && gI[1].li == 3 && gI[2].li == 5 && gI[3].li == 8 &&
+                gI[11].li == 16, "trop petites écartées (100x100, 600x100, 219x219, 123x300, 80x60), la suite prend leur place");
+        VERIFIE(gI[0].w == 300 && gI[0].h == 150 && gI[1].w == 220 && gI[2].w == 124 && gI[2].h == 220,
+                "gardées : 300x150, 220x220, 124x220 (la limite)");
+        VERIFIE(gSuite && gDebP[1] == 17 && IsControlActive(gBtnSuiv), "page 2 commencera à la 18e image de la liste");
+        avant_p = (size_t)compte("p100-0");
+        img_bouton(gBtnSuiv);
+        tourner();
+        VERIFIE(gN == 3 && !gSuite && total_sur() == 15, "page 2 : les 3 dernières ; 15 images assez grandes en tout");
+        img_bouton(gBtnPrec);
+        tourner();
+        VERIFIE(gN == 12 && gI[0].li == 1 && (size_t)compte("p100-0") == avant_p,
+                "retour à la page 1 : mêmes images, les petites déjà vues ne sont plus demandées");
+    }
+    {   /* srcset : largeur de l'original ; original lié à part : taille inconnue, gardé */
+        const char *g[3] = { "https://petites.fr/orig-a.jpg", "https://petites.fr/big-b.jpg", "https://petites.fr/p100-c.jpg" };
+        const char *pt[3] = { "https://petites.fr/vign150-a.jpg", "https://petites.fr/p100-b.jpg", "https://petites.fr/p100-c.jpg" };
+        long lg[3] = { 600, -1, 0 };
+        img_page("Srcset", IMG_FILTRE, g, pt, lg, 3);
+        tourner();
+        VERIFIE(gN == 2 && gI[0].w == 600 && gI[0].h == 400 && gI[1].w == 0 && gEcartees == 1,
+                "vignette 150x100 d'un original de 600 px : gardée (600x400) ; original lié : gardé ; 100x100 seule : écartée");
+    }
+    {   /* visite complète : toute la liste demandée, total sûr */
+        static char u[20][80];
+        const char *g[20];
+        static const char *const n0[8] = { "p100", "large", "bande", "c220", "c219", "l124", "l123", "mini" };
+        for (k = 0; k < 20; k++) {
+            if (k < 8) sprintf(u[k], "https://petites.fr/%s-t%d.%s", n0[k], k, k == 7 ? "webp" : "jpg");
+            else sprintf(u[k], "https://petites.fr/ok-t%d.jpg", k);
+            g[k] = u[k];
+        }
+        img_page("Espace Lollini", IMG_FILTRE | IMG_TOUT, g, g, NULL, 20);
+        tourner();
+        for (k = 0; k < 20 && compte(u[k] + 18) == 1; k++) ;
+        VERIFIE(k == 20 && total_sur() == 15 && gEtape == E_LIBRE && gN == 12,
+                "visite complète : les 20 images demandées une fois chacune, total sûr (15)");
+    }
+    {   /* Wikipédia : tailles données par Commons, page complétée par d'autres titres */
+        static char u[30][60];
+        const char *t[30];
+        int c0 = compte("&titles=");
+        for (k = 0; k < 30; k++) { sprintf(u[k], "File:Taille %s n%d.png", k < 14 ? "80x60" : "300x200", k); t[k] = u[k]; }
+        img_page("Article", IMG_WIKI | IMG_FILTRE, t, NULL, NULL, 30);
+        tourner();
+        VERIFIE(gN == 12 && gEcartees == 14 && compte("&titles=") == c0 + 3 && !strcmp(gI[0].titre, "Taille 300x200 n14.png") &&
+                !strcmp(gI[11].titre, "Taille 300x200 n25.png") && gDebP[1] == 26,
+                "Wikipédia : 14 petites écartées sans être téléchargées, page complétée en 3 demandes à Commons");
+        img_bouton(gBtnSuiv);
+        tourner();
+        VERIFIE(gN == 4 && !gSuite && strstr(chemin_dem, "n26") == NULL, "page 2 : les 4 dernières");
     }
 
     img_fin();

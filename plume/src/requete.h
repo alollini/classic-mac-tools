@@ -11,6 +11,10 @@ typedef enum { REQ_LIBRE = 0, REQ_EN_COURS, REQ_FINIE, REQ_ERREUR } EtatReq;
 
 typedef struct {
     MacTLS_Context *tls;
+    void  *tcp;                   /* http:// : liaison TCP en clair (OTTransport de Certainly) */
+    int    clair;                 /* 1 : http://, port 80, sans chiffrement */
+    int    fin_tcp;               /* en clair : le serveur a fini d'envoyer */
+    int    nom_trouve;            /* en clair : le nom du serveur a été résolu */
     char  *entete; size_t entete_n;   /* en-têtes HTTP */
     char  *json;   size_t json_n;     /* corps de la demande (pris en charge, pas copié) */
     size_t envoye;                    /* octets envoyés (en-têtes puis corps) */
@@ -37,6 +41,9 @@ int     req_demarrer(Requete *r, const char *cle_api, char *corps_json, size_t n
 /* GET https://hote/chemin (chemin déjà encodé, commençant par « / »).
  * max et prevu se règlent juste après, avant le premier req_pomper. */
 int     req_demarrer_get(Requete *r, const char *hote, const char *chemin);
+/* 1.0d19 : la même chose, en http:// (clair = 1 : port 80, sans chiffrement ;
+ * FrogFind et les sites anciens) ou en https:// (clair = 0). */
+int     req_demarrer_http(Requete *r, const char *hote, const char *chemin, int clair);
 /* À appeler à chaque tour de boucle tant que l'état est REQ_EN_COURS. */
 EtatReq req_pomper(Requete *r);
 /* Valeur d'un en-tête de la réponse reçue (nom en minuscules, sans « : »),

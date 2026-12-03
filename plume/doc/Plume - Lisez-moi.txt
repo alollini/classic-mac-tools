@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d18, décembre 2026
+PLUME - mode d'emploi                                 version 1.0d19, décembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -7,8 +7,9 @@ PLUME - mode d'emploi                                 version 1.0d18, décembre 
     Chat         relire et poursuivre des conversations
     Traduction   7 langues, italien toujours avec « Lei »
     Reformuler   raccourcir, mieux exprimer, ou corriger seulement
-    Web          Wikipédia, RocketLaunch.Live, Spaceflight Now et les
-                 pages ordinaires, lus en texte comme avec Lynx
+    Web          Wikipédia, RocketLaunch.Live, Spaceflight Now, Espace
+                 Lollini, FrogFind et les pages ordinaires, lus en texte
+                 comme avec Lynx
     Images       chercher une image sur Wikimedia Commons (ou prendre
                  celles de la page web) et la poser sur le bureau, prête
                  pour Photoshop et XPress
@@ -35,10 +36,10 @@ CE QU'IL FAUT
     Conseil : une clé réservée à Plume, avec un plafond de dépenses.
 
 INSTALLER
-  Déposer « Plume d18.sit » sur StuffIt Expander (sous Tiger : double-
-  clic) : il crée le dossier « Plume d18 », avec l'application et ses
+  Déposer « Plume d19.sit » sur StuffIt Expander (sous Tiger : double-
+  clic) : il crée le dossier « Plume d19 », avec l'application et ses
   deux modes d'emploi (français, anglais).
-  Mise à jour : la version est dans le nom (« Plume d18 ») ; l'ancienne
+  Mise à jour : la version est dans le nom (« Plume d19 ») ; l'ancienne
   peut rester à côté le temps des essais. Réglages et conversations sont
   communs à toutes les versions. Si le Finder garde l'ancienne icône :
   reconstruire le bureau (Cmd-Option au démarrage).
@@ -144,16 +145,20 @@ WEB (nouveau en 1.0d15)
   navigateur, comme le ferait Lynx : le texte, les liens et les images de
   la page, sans JavaScript, ni formulaires, ni publicités.
   - en haut à gauche, la source : Wikipédia (français), Wikipédia
-    (anglais), RocketLaunch.Live ou Spaceflight Now. Choisir l'une des deux
-    dernières charge tout de suite.
+    (anglais), RocketLaunch.Live, Spaceflight Now, Espace Lollini ou
+    FrogFind (recherche). Choisir RocketLaunch.Live, Spaceflight Now ou
+    Espace Lollini charge tout de suite.
   - le champ du haut reçoit, au choix :
       un titre ou des mots    « Falcon 9 », « Ariane 6 » : l'article du
                               Wikipédia choisi ; s'il n'y existe pas,
                               celui de l'autre langue (français <->
                               anglais) ; sinon, les articles trouvés
                               dans les deux langues
-      une adresse             https://..., http://... (lue en https://),
-                              ou « spaceflightnow.com/... » sans https://
+      une adresse             https://..., http://... (lue telle quelle,
+                              1.0d19), ou « spaceflightnow.com/... »
+                              sans https://
+      des mots, FrogFind      la recherche de FrogFind (voir plus bas)
+                              choisi
     puis Aller (ou Retour, ou Cmd-Entrée).
   - un clic sur un lien (souligné, bleu ; le curseur devient une main) le
     suit. Retour (ou Cmd-flèche gauche) : la page précédente, revenue au
@@ -163,6 +168,11 @@ WEB (nouveau en 1.0d15)
   - pendant le chargement, Aller devient « Arrêter » (ou Cmd-.).
   - LES IMAGES DE LA PAGE vont dans l'onglet Images dès que la page est
     lue : vignettes, Télécharger et icône, comme pour une recherche.
+    1.0d19 : seules les images assez grandes pour servir y vont, d'après
+    leur taille réelle en pixels : petit côté de plus de 123 pixels et
+    grand côté de plus de 219 (124 x 220 passe, 123 x 300 ou 600 x 100
+    non). Boutons, drapeaux, puces, bandeaux et pixels espions sont
+    écartés ; chaque page de l'onglet Images en garde 12.
       Wikipédia     les fichiers de l'article, demandés à Wikimedia Commons
                     avec leur licence et leur auteur (une image propre à un
                     seul Wikipédia, absente de Commons, est laissée de côté)
@@ -183,6 +193,22 @@ WEB (nouveau en 1.0d15)
     contient aussi leur texte entier : chaque article s'ouvre sans nouvelle
     demande. La liste est relue après 15 minutes, ou en choisissant de
     nouveau Spaceflight Now. « Lire sur le site » charge la page complète.
+  - Espace Lollini (1.0d19) : l'accueil d'espacelollini.com. Pour ce site,
+    Plume se conduit comme un navigateur ordinaire : il demande aussi les
+    feuilles de style, les polices, l'icône du site et toutes les images
+    de la page (rien n'en est gardé, sauf ce qui va à l'onglet Images) ;
+    le serveur, qui écarte les robots, voit un lecteur. Cmd-. l'arrête.
+  - FrogFind (1.0d19) : le moteur de recherche d'Action Retro, fait pour
+    les vieux ordinateurs (frogfind.com). Choisir FrogFind, taper des mots,
+    Aller : ses résultats. Un résultat s'ouvre allégé par FrogFind
+    (« read.php »), qui garde le texte et les liens. Ses liens « [1] [2] »
+    vers les images de l'article vont directement aux images originales,
+    et ces images vont dans l'onglet Images.
+  - http:// (1.0d19) : FrogFind n'existe qu'en http (sans chiffrement,
+    pour les vieux Mac), comme beaucoup de sites anciens. Plume lit donc
+    aussi les adresses http://, telles quelles ; la ligne d'état le dit :
+    « (liaison non chiffrée) ». Rien de secret n'y passe : la clé API ne
+    sert qu'avec Anthropic, toujours chiffré.
   - une longue page est coupée en pages de 28 000 caractères (limite de
     TextEdit) : liens « ‹ Précédente » et « Suivante › » en haut et en bas.
   - non affichés : les pages faites en JavaScript (elles arrivent vides),
@@ -234,7 +260,15 @@ IMAGES (Wikimedia Commons)
     vignette, entière (avant : certains restaient « ? », d'autres avaient
     le bas faux ; faute de la bibliothèque de décodage, corrigée).
   - images de la page de l'onglet Web (nouveau en 1.0d15) : voir WEB. La
-    note du bas dit alors « images 1 à 12 sur 37 · » et le titre de la page.
+    note du bas dit alors « images 1 à 12 sur 37 · », le titre de la page
+    et le nombre d'images écartées (trop petites). Le total « sur 37 »
+    apparaît dès qu'il est sûr : toutes les images de la page vues.
+  - 1.0d19 : une image trop petite quitte la grille et la suivante prend sa
+    place. Sa taille est connue par Commons (Wikipédia, sans rien
+    télécharger), par la page (srcset), ou par les premiers octets de
+    l'image reçue. Une image cliquable qui mène à un original plus grand,
+    de taille inconnue, est gardée. « Suivante > » attend que la page soit
+    complète. Une image demandée par son adresse n'est jamais écartée.
   - « Suivante > » et « < Précédente » : 12 autres images. Les vignettes de
     la page quittée sont effacées de la mémoire. Rien n'est écrit sur le
     disque avant Télécharger.
@@ -248,8 +282,11 @@ IMAGES (Wikimedia Commons)
   - G4 et G5 : la conversion WebP -> JPG se sert d'AltiVec (comme Iconizer),
     sans rien régler. Le journal note « AltiVec présent ».
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
-  - Wikimedia demande à chaque programme de se présenter : Plume envoie
-    « Plume/1.0d18 (Mac OS 9; +https://www.espacelollini.com/) ».
+  - Plume se présente partout de la même façon, honnêtement, qu'il
+    tourne sous Mac OS 9, dans SheepShaver ou sous Classic (1.0d19) :
+    « Plume/1.0d19 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    +https://www.espacelollini.com/) Certainly/BearSSL ». Wikimedia le
+    demande à chaque programme ; les sites voient ainsi ce qui les lit.
 
 DANS TOUS LES ONGLETS
   - pendant l'attente le Mac reste utilisable ; le bouton devient « Annuler »

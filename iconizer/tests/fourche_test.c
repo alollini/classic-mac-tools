@@ -160,6 +160,51 @@ int main(void)
     F.rsrc[273] = 0; F.nr = n - 20;
     VERIFIE(!cv_icone_deja(&fs), "fourche coupée : à reposer");
 
+    /* d5 : GIF, icône ajoutée à la fourche existante */
+    {
+        unsigned char px2[30 * 30 * 3];
+        static unsigned char autre[CV_ICONE_MAX];
+        long na;
+        memset(px2, 90, sizeof px2);                          /* image unie : petite icône (RLE) */
+        na = (long)cv_icone(px2, 30, 30, 3, autre);
+        /* disque plein pendant l'ajout : l'ancienne fourche revient */
+        neuf(NULL);
+        memcpy(F.rsrc, autre, (size_t)na); F.nr = na; F.drapeaux = kHasCustomIcon;
+        plein_apres = na;                                     /* la nouvelle (plus grande) ne tient pas */
+        e = cv_icone_ajouter(&fs, f, n);
+        plein_apres = -1;
+        VERIFIE(na < n && e == dskFulErr && F.nr == na && !memcmp(F.rsrc, autre, (size_t)na) && (F.drapeaux & kHasCustomIcon) &&
+                F.modif == 200, "disque plein pendant l'ajout : l'ancienne fourche remise, drapeau gardé");
+        e = cv_icone_ajouter(&fs, f, n);
+        VERIFIE(e == noErr && cv_icone_seule(F.rsrc, (size_t)F.nr) && F.nr == n && !memcmp(F.rsrc + 256, f + 256, (size_t)n - 256 - 50) &&
+                (F.drapeaux & kHasCustomIcon) && F.modif == 200, "ajout : l'ancienne icône remplacée par la nouvelle, une seule");
+        VERIFIE(cv_icone_seule_mac(&fs), "cv_icone_seule_mac : oui");
+        neuf("pas une fourche de ressources");
+        e = cv_icone_ajouter(&fs, f, n);
+        VERIFIE(e == paramErr && F.nr == 29 && !(F.drapeaux & kHasCustomIcon), "fourche illisible : intacte");
+        neuf("une vieille fourche de Photoshop");
+        e = cv_fourche_vider(&fs);
+        VERIFIE(e == noErr && F.nr == 0 && F.modif == 200, "fourche vidée, date de modification gardée");
+    }
+
+    {   /* d5 : fourches abîmées au hasard (ASan) : jamais de plantage, et ce qui sort est valide */
+        int k, q, sorties = 0, bon = 1;
+        srand(3);
+        for (k = 0; k < 20000; k++) {
+            long l = n - (rand() % 3 == 0 ? rand() % n : 0);
+            unsigned char *g = malloc((size_t)l), *m = NULL;
+            size_t lm;
+            memcpy(g, f, (size_t)l);
+            for (q = 0; q < 1 + rand() % 6; q++) g[rand() % l] = (unsigned char)rand();
+            lm = cv_fourche_fusion(g, (size_t)l, f, (size_t)n, &m);
+            if (lm) { sorties++; if (!cv_icone_presente(m, lm)) bon = 0; cv_mem_free(m); }   /* abîmée mais lisible : ses ressources gardées */
+            cv_icone_seule(g, (size_t)l);
+            free(g);
+        }
+        printf("    fourches abîmées : %d sur 20000 fusionnées, les autres refusées\n", sorties);
+        VERIFIE(bon && sorties > 0, "fourches abîmées au hasard : aucun plantage, toute fusion relue valide");
+    }
+
     printf(echecs ? "\n%d ÉCHEC(S)\n" : "\nTOUT EST BON\n", echecs);
     return echecs != 0;
 }

@@ -6,7 +6,7 @@
 #include <stdint.h>
 typedef int16_t OSErr; typedef unsigned char Boolean; enum { false = 0, true = 1 }; typedef unsigned char *StringPtr;
 typedef unsigned char Str63[64]; typedef unsigned char Str255[256]; typedef uint32_t OSType;
-enum { noErr = 0, ioErr = -36, eofErr = -39, fnfErr = -43, wPrErr = -44, fLckdErr = -45,
+enum { noErr = 0, memFullErr = -108, ioErr = -36, eofErr = -39, fnfErr = -43, wPrErr = -44, fLckdErr = -45,
        dskFulErr = -34, paramErr = -50, permErr = -54 };
 enum { fsRdPerm = 1, fsRdWrPerm = 3, fsFromStart = 1 };
 #pragma pack(push, 2)

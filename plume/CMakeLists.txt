@@ -69,7 +69,7 @@ add_application(Plume
     ${CERT}/examples/postman/http.c
     ${CMAKE_BINARY_DIR}/plume_mr.r
     CREATOR Plum)
-target_include_directories(Plume PRIVATE src ${R}/commun ${R}/third_party/jsmn ${CERT}/examples/postman
+target_include_directories(Plume PRIVATE src ${CERT}/src ${R}/commun ${R}/third_party/jsmn ${CERT}/examples/postman
     ${W} ${W}/src ${R}/third_party/stb)
 target_compile_definitions(Plume PRIVATE CV_MEM_EXTERNE CV_AVEC_ALTIVEC CV_AVEC_GIF)
 target_compile_options(Plume PRIVATE -Os -Wall -Wno-unused-parameter -Wno-multichar)

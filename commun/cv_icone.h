@@ -37,6 +37,18 @@ int cv_icone_ecart(const unsigned char a[32 * 32 * 3], const unsigned char b[32 
  * avec ICN#, il32 et l8mk) ? Lecture prudente : 0 si quoi que ce soit cloche. */
 int cv_icone_presente(const unsigned char *f, size_t n);
 
+/* d5 : la fourche ne contient-elle QUE notre icône (un seul type, une seule
+ * ressource : icns -16455 complète) ? C'est l'état voulu des JPG et PNG. */
+int cv_icone_seule(const unsigned char *f, size_t n);
+
+/* d5 : fourche existante a (na octets, 0 : vide) + notre icône ic (fourche
+ * de cv_icone_fourche) -> nouvelle fourche dans *out (cv_mem_malloc) : toutes
+ * les ressources de a gardées telles quelles (données, nom, attributs),
+ * sauf une ancienne icône personnalisée (icns, ICN#, icl8... d'ID -16455),
+ * remplacée par la nôtre. Renvoie la longueur, ou 0 si a est incohérente
+ * (on n'y touche pas) ou si la mémoire manque. Pour les GIF. */
+size_t cv_fourche_fusion(const unsigned char *a, size_t na, const unsigned char *ic, size_t ni, unsigned char **out);
+
 /* Fichier image complet ? (fin de JPEG FFD9, bloc IEND du PNG, fin du GIF)
  * Un fichier tronqué n'est jamais touché. */
 int cv_complet(const unsigned char *buf, size_t n, int type);

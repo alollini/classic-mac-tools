@@ -11,6 +11,7 @@
 #include "http.h"
 #include "journal.h"          /* http_split_response, http_decode_chunked (exemple Certainly) */
 #include "cv_core.h"          /* cv_mem_* : gros blocs en mémoire temporaire */
+#include "ot_transport.h"     /* http:// : la couche TCP de Certainly, sans TLS */
 
 #define DELAI_MAX   (150L * 60)   /* 150 s sans rien recevoir, en ticks */
 #define DELAI_CNX   (45L * 60)    /* nom + connexion TCP : quelques secondes d'habitude */
@@ -18,9 +19,77 @@
 
 int req_tls13 = 0;          /* envoi par petits morceaux : pas de débordement d'Open Transport */
 
+/* --- Liaison : TLS (Certainly) ou TCP en clair --------------------------
+ * En clair, la même couche Open Transport que Certainly (ot_transport.c),
+ * sans chiffrement : ses états sont traduits en ceux de Certainly, et le
+ * reste de ce fichier ne voit pas la différence. */
+static void fermer(Requete *r)
+{
+    if (r->tls) { MacTLS_Close(r->tls); r->tls = NULL; }
+    if (r->tcp) {
+        ot_transport_close((OTTransport *)r->tcp);
+        ot_transport_destroy((OTTransport *)r->tcp);
+        r->tcp = NULL;
+    }
+}
+
+static MacTLS_State l_etat(const Requete *r)
+{
+    if (r->tls) return MacTLS_GetState(r->tls);
+    if (r->tcp) {
+        OTTransportState t = ((OTTransport *)r->tcp)->state;
+        if (r->fin_tcp || t == kOTTransport_Closing || t == kOTTransport_Closed) return kMacTLS_Closed;
+        if (t == kOTTransport_Error) return kMacTLS_Error;
+        return t == kOTTransport_Connected ? kMacTLS_Connected : kMacTLS_Connecting;
+    }
+    return kMacTLS_Error;
+}
+
+static MacTLS_State l_pomper(Requete *r)
+{
+    if (r->tls) return MacTLS_Pump(r->tls);
+    if (r->tcp) {
+        OTTransport *t = (OTTransport *)r->tcp;
+        OTTransportState s = ot_transport_pump(t);
+        if (s == kOTTransport_Connecting || s == kOTTransport_Connected) r->nom_trouve = 1;
+        /* coupure après une réponse reçue (« Connection: close » fermée
+         * brutalement) : la fin, pas une erreur ; complete() jugera */
+        if (s == kOTTransport_Error && r->recu_n) r->fin_tcp = 1;
+    }
+    return l_etat(r);
+}
+
+static int l_ecrire(Requete *r, const void *p, size_t n)
+{
+    if (r->tls) return MacTLS_Write(r->tls, p, n);
+    return r->tcp ? ot_transport_send((OTTransport *)r->tcp, p, n) : -1;
+}
+
+static int l_lire(Requete *r, void *p, size_t n)
+{
+    int k;
+    if (r->tls) return MacTLS_Read(r->tls, p, n);
+    if (!r->tcp || r->fin_tcp) return 0;
+    if (((OTTransport *)r->tcp)->state != kOTTransport_Connected &&
+        ((OTTransport *)r->tcp)->state != kOTTransport_Closing) return 0;   /* pas encore (ou plus) relié */
+    k = ot_transport_recv((OTTransport *)r->tcp, p, n);
+    if (k < 0) { r->fin_tcp = 1; return 0; }        /* fin d'envoi du serveur (ou coupure) */
+    return k;
+}
+
+static MacTLS_Error l_erreur(const Requete *r)
+{
+    if (r->tls) return MacTLS_GetError(r->tls);
+    return r->nom_trouve ? kMacTLS_ErrConnect : kMacTLS_ErrDNS;   /* en clair : connexion, ou nom */
+}
+
 static void erreur(Requete *r, const char *u8)
 {
     journal(u8);
+    if (r->tcp) {
+        r->err_tls = (int)kMacTLS_ErrConnect;
+        journal_n("  en clair (http), code Open Transport :", (long)((OTTransport *)r->tcp)->lastError);
+    }
     if (r->tls) {
         r->err_tls = (int)MacTLS_GetError(r->tls);
         journal_n("  code Certainly :", (long)MacTLS_GetError(r->tls));
@@ -31,7 +100,7 @@ static void erreur(Requete *r, const char *u8)
     MacTLS_ForgetSession();               /* prochaine connexion : poignée de main complète */
     utf8_vers_mr(u8, strlen(u8), r->erreur, sizeof r->erreur);
     r->etat = REQ_ERREUR;
-    if (r->tls) { MacTLS_Close(r->tls); r->tls = NULL; }
+    fermer(r);
 }
 
 static void entier(char *dst, unsigned long v)
@@ -118,10 +187,10 @@ int req_demarrer(Requete *r, const char *cle_api, char *corps_json, size_t n)
     r->json = corps_json;                 /* pas de copie : jusqu'à 130 Ko épargnés */
     r->json_n = n;
     entier(lg, (unsigned long)n);
-    r->entete = (char *)malloc(400 + strlen(cle_api));
+    r->entete = (char *)malloc(sizeof PLUME_UA + 300 + strlen(cle_api));
     if (!r->entete) { erreur(r, L("Mémoire insuffisante.", "Not enough memory.")); return -1; }
     strcpy(r->entete, "POST " API_CHEMIN " HTTP/1.1\r\nHost: " API_HOTE "\r\n"
-                      "User-Agent: Plume/1.0 (Mac OS 9)\r\nx-api-key: ");
+                      "User-Agent: " PLUME_UA "\r\nx-api-key: ");
     strcat(r->entete, cle_api);
     strcat(r->entete, "\r\nanthropic-version: " API_VERSION "\r\n"
                       "content-type: application/json\r\ncontent-length: ");
@@ -137,14 +206,20 @@ int req_demarrer(Requete *r, const char *cle_api, char *corps_json, size_t n)
 
 int req_demarrer_get(Requete *r, const char *hote, const char *chemin)
 {
+    return req_demarrer_http(r, hote, chemin, 0);
+}
+
+int req_demarrer_http(Requete *r, const char *hote, const char *chemin, int clair)
+{
     req_liberer(r);
-    r->entete = (char *)malloc(160 + strlen(hote) + strlen(chemin));
+    r->clair = clair ? 1 : 0;
+    r->entete = (char *)malloc(sizeof PLUME_UA + 120 + strlen(hote) + strlen(chemin));   /* 1.0d19 : la place du User-Agent comptée */
     if (!r->entete) { erreur(r, L("Mémoire insuffisante.", "Not enough memory.")); return -1; }
     strcpy(r->entete, "GET ");
     strcat(r->entete, chemin);
     strcat(r->entete, " HTTP/1.1\r\nHost: ");
     strcat(r->entete, hote);
-    strcat(r->entete, "\r\nUser-Agent: Plume/" PLUME_VERSION " (Mac OS 9; +https://www.espacelollini.com/) Certainly/BearSSL\r\n"
+    strcat(r->entete, "\r\nUser-Agent: " PLUME_UA "\r\n"
                       "Accept-Encoding: identity\r\nConnection: close\r\n\r\n");
     r->entete_n = strlen(r->entete);
     return connecter(r, hote);
@@ -157,10 +232,15 @@ static int connecter(Requete *r, const char *hote)
     r->t0 = journal_us();
     r->actif = 1;
     r->etape = L("Connexion au serveur…", "Connecting to the server…");
-    r->tls = MacTLS_Create(hote, 443);
-    if (r->tls && !req_tls13) MacTLS_ForceTLS12(r->tls);
-    if (!r->tls) { erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); return -1; }
-    if (MacTLS_GetState(r->tls) == kMacTLS_Error) {
+    if (r->clair) {
+        r->tcp = ot_transport_create(hote, 80);
+        if (!r->tcp) { erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); return -1; }
+    } else {
+        r->tls = MacTLS_Create(hote, 443);
+        if (r->tls && !req_tls13) MacTLS_ForceTLS12(r->tls);
+        if (!r->tls) { erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); return -1; }
+    }
+    if (l_etat(r) == kMacTLS_Error) {
         erreur_reseau(r, L("Connexion impossible : le réseau (TCP/IP) est-il actif ?", "Cannot connect: is the network (TCP/IP) active?"), 1);
         return -1;
     }
@@ -237,6 +317,7 @@ static void bilan(Requete *r)
     strcat(m, " ; octets envoyés "); entier(m + strlen(m), (unsigned long)(r->entete_n + r->json_n));
     strcat(m, ", reçus ");        entier(m + strlen(m), (unsigned long)r->recu_n);
     if (r->tls && MacTLS_Resumed(r->tls)) strcat(m, " ; session reprise");
+    if (r->clair) strcat(m, " ; en clair (http)");
     journal(m);
 }
 
@@ -248,7 +329,7 @@ static int envoyer_morceau(Requete *r)
     int w;
     if (r->envoye < r->entete_n) { src = r->entete + r->envoye; reste = r->entete_n - r->envoye; }
     else { src = r->json + (r->envoye - r->entete_n); reste = r->entete_n + r->json_n - r->envoye; }
-    w = MacTLS_Write(r->tls, src, reste > MORCEAU ? MORCEAU : reste);
+    w = l_ecrire(r, src, reste > MORCEAU ? MORCEAU : reste);
     if (w > 0) r->envoye += (size_t)w;
     return w;
 }
@@ -262,7 +343,7 @@ EtatReq req_pomper(Requete *r)
 
     r->actif = 0;
     if (r->etat != REQ_EN_COURS) return r->etat;
-    if (MacTLS_GetState(r->tls) == kMacTLS_Connecting && TickCount() - r->debut > DELAI_CNX) {
+    if (l_etat(r) == kMacTLS_Connecting && TickCount() - r->debut > DELAI_CNX) {
         journal("Délai de connexion dépassé");     /* réseau coupé : inutile d'attendre 150 s */
         erreur_reseau(r, L("Le serveur ne répond pas : le réseau est-il actif ?",
                            "The server does not answer: is the network active?"), 1);
@@ -272,7 +353,7 @@ EtatReq req_pomper(Requete *r)
         erreur_reseau(r, L("Délai dépassé : pas de réponse du serveur.", "Timed out: no reply from the server."), 0);
         return r->etat;
     }
-    s = MacTLS_Pump(r->tls);
+    s = l_pomper(r);
     {   /* chaque changement d'état est noté dans le détail */
         static int precedent = -1;
         if ((int)s != precedent) { journal_detail("État TLS :", (long)s); precedent = (int)s; }
@@ -281,7 +362,7 @@ EtatReq req_pomper(Requete *r)
     /* connexion et chiffrement : courts, on ne cède pas la main */
     if (s == kMacTLS_Connecting) { r->etape = L("Connexion au serveur…", "Connecting to the server…"); r->actif = 1; return r->etat; }
     if (!r->t_tcp) r->t_tcp = journal_us();
-    if (s == kMacTLS_Handshaking) { r->etape = L("Chiffrement de la liaison…", "Securing the connection…"); r->actif = 1; return r->etat; }
+    if (s == kMacTLS_Handshaking && r->tls) { r->etape = L("Chiffrement de la liaison…", "Securing the connection…"); r->actif = 1; return r->etat; }
     if (!r->t_tls) r->t_tls = journal_us();
 
     if (s == kMacTLS_Connected && r->envoye < total) {
@@ -294,7 +375,7 @@ EtatReq req_pomper(Requete *r)
     }
 
     /* lecture de tout ce qui est disponible */
-    while ((k = MacTLS_Read(r->tls, tampon, sizeof tampon)) > 0) {
+    while ((k = l_lire(r, tampon, sizeof tampon)) > 0) {
         if (!r->t_premier) r->t_premier = journal_us();
         r->debut = TickCount();           /* délai compté depuis la dernière réception */
         ajouter(r, tampon, (size_t)k);
@@ -303,6 +384,7 @@ EtatReq req_pomper(Requete *r)
     }
     if (r->envoye >= total) r->etape = r->recu_n ? L("Réception…", "Receiving…") : L("Attente de la réponse…", "Waiting for the reply…");
 
+    if (r->fin_tcp) s = kMacTLS_Closed;
     fin = (s == kMacTLS_Closed || s == kMacTLS_Error);
     if (r->recu_n) {
         int c = complete(r, fin);
@@ -310,14 +392,14 @@ EtatReq req_pomper(Requete *r)
             journal_memoire();
             bilan(r);
             if (r->statut != 200) journal_detail_ecrire();
-            MacTLS_Close(r->tls); r->tls = NULL;
+            fermer(r);
             r->etat = REQ_FINIE;
             return r->etat;
         }
         if (c < 0) { erreur(r, L("Réponse incomplète du serveur.", "Incomplete reply from the server.")); return r->etat; }
     }
     if (s == kMacTLS_Error) {
-        switch (MacTLS_GetError(r->tls)) {
+        switch (l_erreur(r)) {
         case kMacTLS_ErrDNS:         erreur_reseau(r, L("Serveur introuvable : le réseau (DNS) est-il actif ?", "Server not found: is the network (DNS) active?"), 1); break;
         case kMacTLS_ErrConnect:     erreur_reseau(r, L("Connexion refusée ou impossible.", "Connection refused or impossible."), 1); break;
         case kMacTLS_ErrOT:          erreur_reseau(r, L("Erreur réseau (Open Transport).", "Network error (Open Transport)."), 1); break;
@@ -363,7 +445,7 @@ int req_entete(const Requete *r, const char *nom, char *out, size_t cap)
 
 void req_liberer(Requete *r)
 {
-    if (r->tls) MacTLS_Close(r->tls);
+    fermer(r);
     free(r->entete);
     free(r->json);
     cv_mem_free(r->recu);

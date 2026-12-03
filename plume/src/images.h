@@ -31,7 +31,13 @@ void    img_fin(void);
  * (demandés à Commons) ; sinon grand[] = adresses des images, petit[] = leurs
  * vignettes (ou NULL). Remplace la grille, sauf pendant un téléchargement
  * (elle suit après). n = 0 : rien ne change. */
-void    img_page(const char *nom_u8, Boolean wiki, const char *const *grand, const char *const *petit, int n);
+/* 1.0d19 : drapeaux. IMG_FILTRE : seules les images assez grandes sont
+ * gardées (petit côté > 123 pixels et grand côté > 219) ; IMG_TOUT : toutes
+ * les images de la liste sont demandées, pas seulement celles de la page
+ * montrée (visite complète d'espacelollini.com). larg : voir WebImage (ou NULL). */
+enum { IMG_WIKI = 1, IMG_FILTRE = 2, IMG_TOUT = 4 };
+void    img_page(const char *nom_u8, int drapeaux, const char *const *grand, const char *const *petit,
+                 const long *larg, int n);
 /* L'onglet Images est montré (oui) ou caché : la ligne d'état lui revient */
 void    img_visible(Boolean oui);
 

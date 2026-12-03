@@ -21,6 +21,12 @@
  * Réseau : une demande à la fois pour l'onglet (gR), indépendante de celle
  * du chat, menée pas à pas depuis la boucle d'événements.
  *
+ * d19 : images de la page web filtrées par leur taille réelle (petit côté
+ * > 123 pixels, grand côté > 219) : une image trop petite quitte la grille
+ * et la suivante de la liste prend sa place ; chaque page compte 12 images
+ * assez grandes. Taille connue par Commons (Wikipédia), par srcset (largeur
+ * de l'original), ou par l'en-tête de l'image reçue. Visite complète
+ * (espacelollini.com) : toutes les images de la liste sont demandées.
  * d15 : images de la page affichée dans l'onglet Web (img_page). Wikipédia :
  * ses fichiers sont demandés à Commons par leur titre (licence et auteur
  * compris ; un fichier propre à un seul Wikipédia, absent de Commons, est
@@ -81,9 +87,10 @@ typedef struct {
     short tw, th;
     signed char etat;           /* 0 à charger, 1 prête, -1 échec */
     signed char essais;
+    int   li;                   /* page web : rang dans la liste (gListe) */
 } Img;
 
-enum { E_LIBRE = 0, E_RECHERCHE, E_VIGNETTE, E_RENDU, E_ORIGINAL };
+enum { E_LIBRE = 0, E_RECHERCHE, E_VIGNETTE, E_RENDU, E_ORIGINAL, E_SONDE };
 enum { M_COMMONS = 0, M_WIKI, M_DIRECT };     /* recherche ; images d'une page web */
 
 static Img   gI[PAR_PAGE];
@@ -106,6 +113,16 @@ static char **gListe;                     /* page web : titres (M_WIKI) ; grand,
 static int   gLN, gListeM;                /* nombre d'images de la page ; chaînes par image */
 static char  gNomPage[100];               /* titre de la page web, UTF-8 */
 static Boolean gVisible, gEnAttente;      /* onglet montré ; liste arrivée pendant un téléchargement */
+/* d19 : tri par la taille (images d'une page web) */
+#define PAGES_LISTE 301
+static int   gDrap;                       /* IMG_FILTRE, IMG_TOUT */
+static long *gLarg;                       /* largeur de l'original par entrée (voir WebImage) */
+static signed char *gVu;                  /* par entrée : 0 pas encore vue, 1 assez grande, -1 trop petite,
+                                             2 taille inconnue (échec), -2 absente de Commons */
+static int   gDebP[PAGES_LISTE + 1];      /* début de chaque page dans la liste */
+static int   gCur;                        /* prochaine entrée de la liste à examiner */
+static int   gEcartees;                   /* entrées vues trop petites */
+static int   gSondeK = -1;                /* IMG_TOUT : entrée demandée hors de la page montrée */
 static const unsigned char VIDE[1] = { 0 };
 
 /* --- Petits outils ------------------------------------------------------- */
@@ -142,6 +159,28 @@ static void dimensions(char *d, long w, long h)
     nombre(d + strlen(d), (unsigned long)h);
 }
 
+/* d19 : assez grande pour être utile ? petit côté > 123 pixels, grand > 219 */
+static Boolean assez_grande(long w, long h)
+{
+    long a = w < h ? w : h, b = w < h ? h : w;
+    return a > 123 && b > 219;
+}
+
+/* Largeur et hauteur d'après l'en-tête (JPEG, PNG, GIF, WebP) ; 0 si lues */
+static int taille_entete(const unsigned char *buf, size_t n, int *w, int *h)
+{
+    int type = cv_detect(buf, n);
+    *w = *h = 0;
+    if (type == CV_WEBP) {
+        cv_infos inf;
+        if (cv_webp_infos(buf, n, &inf)) return -1;
+        *w = inf.w; *h = inf.h;
+        return 0;
+    }
+    if (type != CV_JPEG && type != CV_PNG && type != CV_GIF) return -1;
+    return cv_dimensions(buf, n, w, h) || *w <= 0 || *h <= 0 ? -1 : 0;
+}
+
 /* Encodage pour l'URL (UTF-8) : tout sauf A-Z a-z 0-9 - _ . ~ ; d : 3 octets par octet */
 static char *encoder(char *d, const char *s)
 {
@@ -170,6 +209,24 @@ static void titre_bouton(ControlHandle b, const char *u8)
 }
 
 static void etat(const char *u8) { if (gRap.etat) gRap.etat(u8); }
+
+/* d19 : images d'une page web triées par leur taille */
+static Boolean filtre(void) { return (gDrap & IMG_FILTRE) && gMode != M_COMMONS && gVu; }
+/* reste-t-il, à partir de i, des entrées pas encore jugées trop petites ? */
+static Boolean reste_apres(int i)
+{
+    for (; i < gLN; i++) if (!gVu || gVu[i] >= 0) return true;
+    return false;
+}
+/* nombre d'images assez grandes de la liste, ou -1 tant qu'il n'est pas sûr */
+static int total_sur(void)
+{
+    int i, n = 0;
+    if (!filtre()) return gLN;
+    for (i = 0; i < gLN; i++) { if (gVu[i] == 0) return -1; n += gVu[i] > 0; }
+    return n;
+}
+
 /* Chargement d'une page d'images : la ligne d'état n'est prise que si
  * l'onglet est montré (sinon elle appartient à l'onglet Web). */
 static Boolean a_moi(void) { return gVisible || gMode == M_COMMONS; }
@@ -419,7 +476,12 @@ static pascal void dessin_grille(ControlHandle c, SInt16 part)
         texte_theme(true);
         TextFont(kFontIDGeneva); TextSize(10); TextFace(0);
         TextMode(srcOr);
-        texte_centre(gAucune && gMode != M_COMMONS ? L("Aucune image utilisable sur cette page.",
+        texte_centre(gAucune && gMode != M_COMMONS && filtre() ?
+                         L("Aucune image assez grande sur cette page : celles de moins de 124 pixels "
+                           "sur leur petit côté, ou de 220 sur leur grand côté, sont écartées.",
+                           "No image large enough on this page: images under 124 pixels on their short "
+                           "side, or under 220 on their long side, are left out.") :
+                     gAucune && gMode != M_COMMONS ? L("Aucune image utilisable sur cette page.",
                                                        "No usable image on this page.") :
                      gAucune ? L("Aucune image trouvée. Essayez d'autres mots, de préférence en anglais.",
                                  "No image found. Try other words.")
@@ -437,7 +499,7 @@ static pascal void dessin_grille(ControlHandle c, SInt16 part)
 static pascal void dessin_note(ControlHandle c, SInt16 part)
 {
     Rect r = (**c).contrlRect;
-    char u[120];
+    char u[180];
     unsigned char p[128];
     (void)part;
     if (gN) {
@@ -447,13 +509,17 @@ static pascal void dessin_note(ControlHandle c, SInt16 part)
         nombre(u + strlen(u), (unsigned long)gPage * PAR_PAGE + 1);
         strcat(u, L(" à ", " to "));
         nombre(u + strlen(u), (unsigned long)gPage * PAR_PAGE + (unsigned long)gN);
-        if (gMode != M_COMMONS) {
+        if (gMode != M_COMMONS && total_sur() >= 0) {
             strcat(u, L(" sur ", " of "));
-            nombre(u + strlen(u), (unsigned long)gLN);
+            nombre(u + strlen(u), (unsigned long)total_sur());
         }
         strcat(u, " \xC2\xB7 ");
         if (gMode != M_COMMONS) strncat(u, gNomPage, 40); else strcat(u, "Wikimedia Commons");
     } else strcpy(u, gMode != M_COMMONS ? gNomPage : "Wikimedia Commons");
+    if (gMode != M_COMMONS && filtre() && gEcartees) {
+        strcat(u, L(" \xC2\xB7 petites écartées : ", " \xC2\xB7 small ones left out: "));
+        nombre(u + strlen(u), (unsigned long)gEcartees);
+    }
     p[0] = (unsigned char)utf8_vers_mr(u, strlen(u), p + 1, 126);
     texte_theme(true);
     TextFont(kFontIDGeneva); TextSize(10); TextFace(0);
@@ -473,10 +539,14 @@ static void activer(ControlHandle c, Boolean oui)
     if (oui) ActivateControl(c); else DeactivateControl(c);
 }
 
+static int vignette_en_cours(void);
+/* d19 : page web finie (tri compris) : la suivante sait où commencer */
+static Boolean page_prete(void) { return gMode == M_COMMONS || (gEtape != E_RECHERCHE && vignette_en_cours() < 0); }
+
 static void boutons_maj(void)
 {
     activer(gBtnPrec, gPage > 0 && !telechargement());
-    activer(gBtnSuiv, gSuite && !telechargement());
+    activer(gBtnSuiv, gSuite && !telechargement() && page_prete() && gPage + 1 < PAGES_LISTE);
     activer(gBtnTelech, telechargement() || (gSel >= 0 && gSel < gN));
     titre_bouton(gBtnTelech, telechargement() ? L("Annuler", "Cancel") : L("Télécharger", "Download"));
 }
@@ -559,14 +629,17 @@ static int lancer_url(const char *url)
     const char *p;
     size_t n;
     if (!url) return -1;
+    int clair = 0;
     if (!strncmp(url, "https://", 8)) p = url + 8;
+    else if (!strncmp(url, "http://", 7)) { p = url + 7; clair = 1; }   /* d19 : sites en http */
     else if (!strncmp(url, "//", 2)) p = url + 2;
     else return -1;
     n = strcspn(p, "/");
     if (n == 0 || n >= sizeof hote || !p[n]) return -1;
     memcpy(hote, p, n);
     hote[n] = 0;
-    return req_demarrer_get(&gR, hote, p + n);
+    if (strchr(hote, ':') || strchr(hote, '@')) return -1;      /* autre port, identifiants : refusés */
+    return req_demarrer_http(&gR, hote, p + n, clair);
 }
 
 static int lancer_api(const char *requete)
@@ -590,11 +663,13 @@ static void message_page(void)
 }
 
 static void page_web(void);
+static void sonder(void);
 
 static void chercher_page(void)
 {
     char *chemin, *d, n[12];
     req_liberer(&gR);
+    gSondeK = -1;
     vider_page();
     gSuite = false;
     gAucune = false;
@@ -658,53 +733,92 @@ static char *nom_url(const char *url)
     return r;
 }
 
-/* Page d'images de la page web : titres demandés à Commons (Wikipédia), ou
- * adresses posées telles quelles (autres sites) */
-static void page_web(void)
+/* d19 : entrées de la liste posées dans la grille à partir de gCur (autres
+ * sites), jusqu'à 12, sans celles déjà vues trop petites */
+static void ajouter_direct(void)
 {
-    int a = gPage * PAR_PAGE, b = a + PAR_PAGE, k;
-    if (b > gLN) b = gLN;
-    gSuite = b < gLN;
-    gAnnonce = true;
-    if (gMode == M_DIRECT) {
-        for (k = a; k < b; k++) {
-            Img *im = &gI[gN];
-            memset(im, 0, sizeof *im);
-            im->url = (char *)malloc(strlen(gListe[2 * k]) + 1);
-            im->vign = (char *)malloc(strlen(gListe[2 * k + 1]) + 1);
-            im->titre = nom_url(gListe[2 * k]);
-            im->licence = (char *)malloc(40);
-            if (!im->url || !im->vign || !im->titre || !im->licence) { liberer(im); continue; }
-            strcpy(im->url, gListe[2 * k]);
-            strcpy(im->vign, gListe[2 * k + 1]);
-            strcpy(im->licence, L("droits : voir le site", "rights: see the site"));
-            mime_de(im->url, im->mime);
-            gN++;
-        }
+    while (gN < PAR_PAGE && gCur < gLN) {
+        int k = gCur++;
+        Img *im = &gI[gN];
+        if (gVu && gVu[k] < 0) continue;
+        memset(im, 0, sizeof *im);
+        im->li = k;
+        im->url = (char *)malloc(strlen(gListe[2 * k]) + 1);
+        im->vign = (char *)malloc(strlen(gListe[2 * k + 1]) + 1);
+        im->titre = nom_url(gListe[2 * k]);
+        im->licence = (char *)malloc(40);
+        if (!im->url || !im->vign || !im->titre || !im->licence) { liberer(im); continue; }
+        strcpy(im->url, gListe[2 * k]);
+        strcpy(im->vign, gListe[2 * k + 1]);
+        strcpy(im->licence, L("droits : voir le site", "rights: see the site"));
+        mime_de(im->url, im->mime);
+        gN++;
+    }
+}
+
+/* Page finie (tri compris) : la suivante commencera à gCur */
+static void page_finie(void)
+{
+    if (gMode == M_COMMONS) return;
+    if (gPage + 1 <= PAGES_LISTE) gDebP[gPage + 1] = gCur;
+    gSuite = reste_apres(gCur);
+    boutons_maj();
+    invalider_tout();
+}
+
+static int gLot0, gLotFin;                /* titres demandés à Commons : [gLot0, gLotFin) */
+
+/* Wikipédia : les 12 titres suivants (sans ceux déjà vus trop petits) demandés à Commons */
+static void lancer_titres(void)
+{
+    size_t l = 600;
+    int k, nb = 0;
+    char *chemin, *d;
+    for (k = gCur; k < gLN && nb < PAR_PAGE; k++) if (!gVu || gVu[k] >= 0) { l += 3 * strlen(gListe[k]) + 3; nb++; }
+    if (!nb) {                                   /* liste épuisée : la page est ce qu'elle est */
+        gCur = gLN;
         gAucune = (gN == 0);
         gEtape = gN ? E_VIGNETTE : E_LIBRE;
         gPause = 0;
-    } else {
-        size_t l = 600;
-        char *chemin, *d;
-        for (k = a; k < b; k++) l += 3 * strlen(gListe[k]) + 3;
-        chemin = (char *)malloc(l);
-        if (!chemin) { gEtape = E_LIBRE; return; }
-        strcpy(chemin, "/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo"
-                       "&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiextmetadatafilter=LicenseShortName%7CArtist"
-                       "&iiurlwidth=" LARG_VIGNETTE "&iiextmetadatalanguage=");
-        strcat(chemin, L("fr", "en"));
-        strcat(chemin, "&titles=");
-        d = chemin + strlen(chemin);
-        for (k = a; k < b; k++) {
-            if (k > a) { strcpy(d, "%7C"); d += 3; }
-            d = encoder(d, gListe[k]);
-        }
-        gEtape = E_RECHERCHE;
-        lancer_api(chemin);
-        free(chemin);
-        etat_page(L("Images de la page : demande à Wikimedia Commons…", "Page images: asking Wikimedia Commons…"));
+        page_finie();
+        return;
     }
+    chemin = (char *)malloc(l);
+    if (!chemin) { gEtape = E_LIBRE; return; }
+    strcpy(chemin, "/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo"
+                   "&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiextmetadatafilter=LicenseShortName%7CArtist"
+                   "&iiurlwidth=" LARG_VIGNETTE "&iiextmetadatalanguage=");
+    strcat(chemin, L("fr", "en"));
+    strcat(chemin, "&titles=");
+    d = chemin + strlen(chemin);
+    gLot0 = gCur;
+    for (k = gCur, nb = 0; k < gLN && nb < PAR_PAGE; k++) {
+        if (gVu && gVu[k] < 0) continue;
+        if (nb++) { strcpy(d, "%7C"); d += 3; }
+        d = encoder(d, gListe[k]);
+    }
+    gLotFin = k;
+    gEtape = E_RECHERCHE;
+    lancer_api(chemin);
+    free(chemin);
+    etat_page(L("Images de la page : demande à Wikimedia Commons…", "Page images: asking Wikimedia Commons…"));
+}
+
+/* Page d'images de la page web : titres demandés à Commons (Wikipédia), ou
+ * adresses posées telles quelles (autres sites) ; d19 : à partir du début
+ * de la page (gDebP), les trop petites remplacées par les suivantes */
+static void page_web(void)
+{
+    gAnnonce = true;
+    gSuite = false;                              /* connu quand la page est finie */
+    gCur = gDebP[gPage];
+    if (gMode == M_DIRECT) {
+        ajouter_direct();
+        gAucune = (gN == 0);
+        gEtape = gN ? E_VIGNETTE : E_LIBRE;
+        gPause = 0;
+        if (!gN) page_finie();
+    } else lancer_titres();
     invalider_tout();
     boutons_maj();
 }
@@ -714,17 +828,29 @@ static void liste_liberer(void)
     int k;
     for (k = 0; gListe && k < gLN * gListeM; k++) free(gListe[k]);
     free(gListe);
+    free(gLarg);
+    free(gVu);
     gListe = NULL;
+    gLarg = NULL;
+    gVu = NULL;
     gLN = 0;
+    gEcartees = 0;
+    gSondeK = -1;
 }
 
-void img_page(const char *nom_u8, Boolean wiki, const char *const *grand, const char *const *petit, int n)
+void img_page(const char *nom_u8, int drapeaux, const char *const *grand, const char *const *petit,
+              const long *larg, int n)
 {
-    int k, m = wiki ? 1 : 2;
+    int k, wiki = (drapeaux & IMG_WIKI) != 0, m = wiki ? 1 : 2;
     if (n <= 0) return;                          /* page sans image : la grille reste */
     liste_liberer();
     gListe = (char **)calloc((size_t)n * m, sizeof(char *));
-    if (!gListe) return;
+    gVu = (signed char *)calloc((size_t)n, 1);
+    if (!wiki && larg) gLarg = (long *)malloc((size_t)n * sizeof(long));
+    if (!gListe || !gVu) { free(gListe); free(gVu); free(gLarg); gListe = NULL; gVu = NULL; gLarg = NULL; return; }
+    if (gLarg) memcpy(gLarg, larg, (size_t)n * sizeof(long));
+    gDrap = drapeaux;
+    gDebP[0] = 0;
     gMode = wiki ? M_WIKI : M_DIRECT;
     gListeM = m;
     for (k = 0; k < n; k++) {
@@ -759,8 +885,9 @@ void img_visible(Boolean oui)
         char m[200];
         strcpy(m, L("Images de la page « ", "Images of the page “"));
         strncat(m, gNomPage, 60);
-        strcat(m, L(" » : ", "”: "));
-        nombre(m + strlen(m), (unsigned long)gLN);
+        strcat(m, L(" »", "”"));
+        if (total_sur() >= 0) { strcat(m, " : "); nombre(m + strlen(m), (unsigned long)total_sur()); }
+        if (filtre()) strcat(m, L(" (petites écartées)", " (small ones left out)"));
         strcat(m, L(". Double-clic ou Télécharger : l'image va sur le bureau.",
                     ". Double-click or Download: the image goes to the desktop."));
         etat(m);
@@ -899,7 +1026,7 @@ static void fin_recherche(EtatReq e)
                 if (gMode == M_WIKI && (x = json_cle(gR.corps, t, nt, i, "title")) >= 0) {
                     char *ti = json_texte(gR.corps, &t[x]);     /* page web : ordre de la page */
                     int j;
-                    for (j = gPage * PAR_PAGE; ti && j < gLN && j < (gPage + 1) * PAR_PAGE; j++)
+                    for (j = gLot0; ti && j < gLN && j < gLotFin; j++)
                         if (!strcmp(ti, gListe[j])) { ordre[m].index = j; break; }
                     free(ti);
                 }
@@ -914,10 +1041,33 @@ static void fin_recherche(EtatReq e)
         for (k = i - 1; k >= 0 && ordre[k].index > v; k--) ordre[k + 1] = ordre[k];
         ordre[k + 1].index = v; ordre[k + 1].tok = tk;
     }
-    for (i = 0; i < m; i++)
-        if (remplir(&gI[gN], gR.corps, t, nt, ordre[i].tok)) gN++;
+    for (i = 0; i < m; i++) {
+        long j = ordre[i].index;                 /* page web : rang dans la liste */
+        Img *im = &gI[gN];
+        if (gMode == M_WIKI && gN >= PAR_PAGE) { /* page pleine : la suivante reprend ici */
+            if (j >= gLot0 && j < gLotFin) gLotFin = (int)j;
+            break;
+        }
+        if (!remplir(im, gR.corps, t, nt, ordre[i].tok)) continue;
+        im->li = gMode == M_WIKI && j >= 0 && j < gLN ? (int)j : -1;
+        if (gMode == M_WIKI && filtre() && im->w > 0 && im->h > 0 && !assez_grande(im->w, im->h)) {
+            if (im->li >= 0) gVu[im->li] = -1;   /* d19 : trop petite (taille donnée par Commons) */
+            gEcartees++;
+            liberer(im);
+            continue;
+        }
+        if (gMode == M_WIKI && im->li >= 0 && gVu) gVu[im->li] = 1;
+        gN++;
+    }
     free(t);
     req_liberer(&gR);
+    if (gMode == M_WIKI) {
+        int k;
+        for (k = gLot0; gVu && k < gLotFin; k++) if (!gVu[k]) gVu[k] = -2;  /* absents de Commons : écartés */
+        gCur = gLotFin;
+        if (gN < PAR_PAGE && reste_apres(gCur)) { lancer_titres(); return; }   /* d19 : page à compléter */
+        page_finie();
+    }
     gAucune = (gN == 0);
     if (gN) {
         gEtape = E_VIGNETTE;                     /* img_tache lance les vignettes une à une */
@@ -989,11 +1139,33 @@ static int reduire(Img *im, const cv_image *s)
     return 1;
 }
 
+/* d19 : taille de l'original d'une entrée de page web, d'après l'en-tête de
+ * sa vignette reçue (w x h) : srcset donne la largeur de l'original ; un
+ * original lié à part (larg -1) reste inconnu (0) */
+static void taille_vraie(int li, int w, int h, long *W, long *H)
+{
+    long lg = gLarg && li >= 0 ? gLarg[li] : 0;
+    *W = *H = 0;
+    if (w <= 0 || h <= 0 || lg < 0) return;
+    *W = lg > 0 ? lg : w;
+    *H = lg > 0 ? (long)h * lg / w : h;
+}
+
+/* 1 : vignette prête ; 0 : illisible ; 2 (d19) : image trop petite, laissée */
 static int vignette_decodee(Img *im, const unsigned char *buf, size_t n)
 {
     cv_image img;
     int type = cv_detect(buf, n), ok;
     long lim = gMode == M_DIRECT ? PIXELS_PAGE : PIXELS_MAX;
+    if (gMode == M_DIRECT) {                     /* taille lue dans l'en-tête, avant de décoder */
+        int w, h;
+        long W, H;
+        if (!taille_entete(buf, n, &w, &h)) {
+            taille_vraie(im->li, w, h, &W, &H);
+            im->w = W; im->h = H;
+            if (W && filtre() && !assez_grande(W, H)) return 2;
+        }
+    }
     if (type == CV_WEBP) {
         cv_infos inf;
         if (cv_webp_infos(buf, n, &inf) || (long)inf.w * inf.h > lim) return 0;
@@ -1036,12 +1208,57 @@ static void vignette_suivante(void)
         return;                                  /* la vignette en cours : la première « 0 » */
     }
     gEtape = E_LIBRE;
+    if (gMode != M_COMMONS) page_finie();
     if (gAnnonce) {
         int ok = 0;
         for (k = 0; k < gN; k++) ok += (gI[k].etat == 1);
         gAnnonce = false;
-        if (a_moi()) { if (!ok && gErreurVign[0]) etat(gErreurVign); else message_page(); }
+        if (a_moi()) {
+            if (!ok && gErreurVign[0]) etat(gErreurVign);
+            else if (!gN && gMode != M_COMMONS && filtre())
+                etat(L("Aucune image assez grande sur cette page web.", "No image large enough on this web page."));
+            else message_page();
+        }
     }
+    sonder();                                    /* d19 : visite complète, le reste de la liste */
+}
+
+/* d19 : visite complète (IMG_TOUT) : les entrées pas encore vues sont
+ * demandées une à une, comme le ferait un navigateur, et jugées d'après leur
+ * en-tête ; rien n'est gardé. Le total des images assez grandes devient sûr. */
+static void sonder(void)
+{
+    int j;
+    if (!(gDrap & IMG_TOUT) || gMode != M_DIRECT || !gVu || telechargement()) return;
+    for (j = 0; j < gLN; j++) {
+        if (gVu[j] != 0) continue;
+        if (lancer_url(gListe[2 * j + 1])) { req_liberer(&gR); gVu[j] = 2; continue; }
+        gR.max = 8L * 1024 * 1024;
+        gSondeK = j;
+        gEtape = E_SONDE;
+        return;
+    }
+}
+
+static void fin_sonde(EtatReq e)
+{
+    int j = gSondeK;
+    gSondeK = -1;
+    if (j >= 0 && j < gLN && gVu) {
+        int w, h;
+        long W, H;
+        gVu[j] = 2;
+        if (e == REQ_FINIE && gR.statut == 200 &&
+            !taille_entete((const unsigned char *)gR.corps, gR.corps_n, &w, &h)) {
+            taille_vraie(j, w, h, &W, &H);
+            if (W && filtre() && !assez_grande(W, H)) { gVu[j] = -1; gEcartees++; }
+            else gVu[j] = 1;
+        }
+    }
+    req_liberer(&gR);
+    gEtape = E_VIGNETTE;                         /* vignette_suivante : rien en attente -> la suivante */
+    gPause = 0;
+    page_finie();
 }
 
 static int vignette_en_cours(void)
@@ -1051,13 +1268,36 @@ static int vignette_en_cours(void)
     return -1;
 }
 
+/* d19 : case k trop petite : rendue, les suivantes avancent, et la prochaine
+ * entrée de la liste vient en dernière place */
+static void ecarter(int k)
+{
+    if (gVu && gI[k].li >= 0) gVu[gI[k].li] = -1;
+    gEcartees++;
+    liberer(&gI[k]);
+    memmove(&gI[k], &gI[k + 1], (size_t)(gN - k - 1) * sizeof(Img));
+    memset(&gI[gN - 1], 0, sizeof(Img));
+    gN--;
+    if (gSel == k) gSel = -1; else if (gSel > k) gSel--;
+    if (gT > k) gT--;
+    if (gClicK == k) gClicK = -1; else if (gClicK > k) gClicK--;
+    ajouter_direct();
+    gAucune = (gN == 0);
+    invalider_tout();
+    boutons_maj();
+}
+
 static void fin_vignette(EtatReq e)
 {
     int k = vignette_en_cours();
     Img *im = k >= 0 ? &gI[k] : NULL;
     if (!im) { req_liberer(&gR); return; }
-    if (e == REQ_FINIE && gR.statut == 200)
-        im->etat = vignette_decodee(im, (const unsigned char *)gR.corps, gR.corps_n) ? 1 : -1;
+    if (e == REQ_FINIE && gR.statut == 200) {
+        int v = vignette_decodee(im, (const unsigned char *)gR.corps, gR.corps_n);
+        if (v == 2) { req_liberer(&gR); ecarter(k); return; }
+        im->etat = v ? 1 : -1;
+        if (gMode != M_COMMONS && gVu && im->li >= 0) gVu[im->li] = v ? 1 : 2;
+    }
     else if (e == REQ_FINIE && (gR.statut == 429 || gR.statut == 503) && im->essais < 3) {
         im->essais++;                            /* serveur chargé : on attend un peu, puis on réessaie */
         gPause = TickCount() + 120UL * (unsigned long)im->essais;
@@ -1092,7 +1332,11 @@ static void reprendre_vignettes(void)
         chercher_page();
         return;
     }
-    gEtape = vignette_en_cours() >= 0 ? E_VIGNETTE : E_LIBRE;
+    {   /* vignettes à finir, ou visite complète à poursuivre ; sinon rien */
+        int j = 0;
+        if ((gDrap & IMG_TOUT) && gMode == M_DIRECT && gVu) for (j = 0; j < gLN && gVu[j]; j++) ;
+        gEtape = vignette_en_cours() >= 0 || (gVu && j < gLN && (gDrap & IMG_TOUT) && gMode == M_DIRECT) ? E_VIGNETTE : E_LIBRE;
+    }
     gPause = 0;
     boutons_maj();
 }
@@ -1112,6 +1356,7 @@ static void telecharger(void)
     if (gSel < 0 || gSel >= gN || telechargement() || gEtape == E_RECHERCHE) return;
     im = &gI[gSel];
     req_liberer(&gR);                            /* vignette en cours : reprise après */
+    gSondeK = -1;                                /* d19 : visite complète, reprise après aussi */
     gT = gSel;
     gAnnonce = false;
     if (gMode == M_DIRECT || direct(im->mime)) {
@@ -1452,6 +1697,7 @@ void img_tache(void)
     case E_VIGNETTE:  fin_vignette(e); break;
     case E_RENDU:     fin_rendu(e); break;
     case E_ORIGINAL:  fin_original(e); break;
+    case E_SONDE:     fin_sonde(e); break;
     }
 }
 

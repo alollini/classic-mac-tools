@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "certainly.h"
 #include "OpenTransportProviders.h"
+#include "ot_transport.h"
 #include "requete.h"
 #include "api.h"
 static unsigned long ticks; unsigned long TickCount(void) { return ticks; }
@@ -46,6 +47,62 @@ static void essai(const char *titre, const char *rep, size_t m, int ferme) {
     printf("    pompages actifs %d, sans rien (le Mac cède la main) %d\n", actifs, inactifs);
     printf("%-34s état=%d statut=%d corps=[%.*s]%s\n", titre, r.etat, r.statut, (int)(r.corps_n > 60 ? 60 : r.corps_n), r.corps ? r.corps : "", r.etat == REQ_ERREUR ? (char*)r.erreur : "");
     req_liberer(&r); }
+/* 1.0d19 : http:// en clair, par la couche TCP de Certainly (simulée ici) */
+static OTTransport tcp; static int tcp_port, tcp_pompes, tcp_mode;   /* mode : 0 fin propre, 1 coupure, 2 nom introuvable */
+static const char *tcp_rep; static size_t tcp_pos; static char tcp_envoye[4096]; static size_t tcp_n;
+OTTransport *ot_transport_create(const char *h, unsigned short p) {
+    memset(&tcp, 0, sizeof tcp); tcp.state = kOTTransport_ResolvingDNS; tcp_port = p; tcp_pompes = 0; tcp_pos = 0; tcp_n = 0;
+    return &tcp; }
+OTTransportState ot_transport_pump(OTTransport *t) {
+    tcp_pompes++; ticks++;
+    if (t->state == kOTTransport_ResolvingDNS && tcp_pompes > 2) {
+        if (tcp_mode == 2) { t->state = kOTTransport_Error; t->lastError = -3201; }
+        else t->state = kOTTransport_Connected;
+    }
+    if (tcp_mode == 1 && t->state == kOTTransport_Connected && tcp_pos >= strlen(tcp_rep)) {
+        t->state = kOTTransport_Error; t->lastError = -3162; }        /* coupure brutale après la réponse */
+    return t->state; }
+int ot_transport_send(OTTransport *t, const void *b, size_t n) {
+    if (t->state != kOTTransport_Connected) return -1;
+    if (n > 300) n = 300; memcpy(tcp_envoye + tcp_n, b, n); tcp_n += n; tcp_envoye[tcp_n] = 0; return (int)n; }
+int ot_transport_recv(OTTransport *t, void *b, size_t n) {
+    size_t reste = strlen(tcp_rep) - tcp_pos;
+    if (t->state != kOTTransport_Connected) return -1;
+    if (!reste) return tcp_mode == 0 ? -1 : 0;          /* -1 : le serveur a fini (ordRel) */
+    if (n > 13) n = 13; if (n > reste) n = reste;
+    memcpy(b, tcp_rep + tcp_pos, n); tcp_pos += n; return (int)n; }
+void ot_transport_close(OTTransport *t) { if (t->state == kOTTransport_Connected) t->state = kOTTransport_Closing; }
+void ot_transport_destroy(OTTransport *t) { t->state = kOTTransport_Idle; }
+
+static int en_clair(void)
+{
+    int e = 0, m;
+    static const char *const nom[] = { "fin propre", "coupure brutale après la réponse", "nom introuvable" };
+    printf("\nhttp:// en clair (1.0d19) :\n");
+    for (m = 0; m < 3; m++) {
+        Requete r;
+        memset(&r, 0, sizeof r);
+        tcp_mode = m;
+        sous_classic = 0; a_ip = 1;
+        tcp_rep = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<p>Leap again!</p>";
+        req_demarrer_http(&r, "frogfind.com", "/?q=macintosh%20se", 1);
+        while (r.etat == REQ_EN_COURS) req_pomper(&r);
+        printf("  %-34s état=%d statut=%d corps=[%.*s] %s\n", nom[m], r.etat, r.statut,
+               (int)r.corps_n, r.corps ? r.corps : "", r.etat == REQ_ERREUR ? (char *)r.erreur : "");
+        if (tcp_port != 80) { printf("ÉCHEC : port %d au lieu de 80\n", tcp_port); e++; }
+        if (m < 2 && (r.etat != REQ_FINIE || r.statut != 200 || r.corps_n != 18)) { printf("ÉCHEC : réponse en clair\n"); e++; }
+        if (m == 2 && (r.etat != REQ_ERREUR || !strstr((char *)r.erreur, "introuvable"))) { printf("ÉCHEC : nom introuvable\n"); e++; }
+        if (r.tcp || r.tls) { printf("ÉCHEC : liaison pas refermée\n"); e++; }
+        req_liberer(&r);
+    }
+    if (strncmp(tcp_envoye, "GET /?q=macintosh%20se HTTP/1.1\r\nHost: frogfind.com\r\n", 52)) { printf("ÉCHEC : demande\n"); e++; }
+    if (!strstr(tcp_envoye, "\r\nUser-Agent: Plume/1.0d19 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; "
+                            "+https://www.espacelollini.com/) Certainly/BearSSL\r\n")) { printf("ÉCHEC : User-Agent\n"); e++; }
+    printf("  demande envoyée :\n%s", tcp_envoye);
+    printf(e ? "%d ÉCHEC(S) (http en clair)\n" : "http en clair : TOUT EST BON\n", e);
+    return e;
+}
+
 /* 1.0d18 : une panne réseau donne le bon conseil, et la demande suivante repart de zéro */
 static int panne(const char *titre, MacTLS_Error code, int classic, int ip, int bloquer, const char *attendu)
 {
@@ -115,6 +172,7 @@ int main(void) {
         req_liberer(&r);
         printf(e ? "\n%d ÉCHEC(S) (en-têtes)\n" : "\nen-têtes et code TLS : TOUT EST BON\n", e);
         e += pannes();
+        e += en_clair();
         return e != 0;
     }
 }

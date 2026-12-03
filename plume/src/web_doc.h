@@ -22,7 +22,10 @@ enum { WEB_PAGE = 1,                /* page entière : contenu principal et titr
        WEB_WIKI = 4 };              /* liens /wiki/ -> « wiki: », images -> titres de fichiers */
 
 typedef struct { long debut, fin, cible; } WebLien;      /* cible : décalage dans pool */
-typedef struct { long grand, petit; } WebImage;          /* original, vignette (décalages dans pool) */
+/* original, vignette (décalages dans pool) ; larg (1.0d19) : largeur de
+ * l'original si srcset la donne, 0 si l'original est la vignette elle-même,
+ * -1 si c'est un autre fichier (lien autour de l'image) de taille inconnue */
+typedef struct { long grand, petit, larg; } WebImage;
 
 typedef struct {
     unsigned char *t; long n, cap;          /* texte MacRoman */
@@ -80,5 +83,15 @@ int web_ajouter(WebDoc *v, const WebDoc *s, long a, long b);
 
 /* Adresse absolue (https:// ...) d'un lien relatif ; out : cap octets. */
 int web_absolu(const char *base, const char *href, size_t hn, char *out, size_t cap);
+
+/* 1.0d19 : ce qu'un navigateur demanderait en plus du HTML (visite complète
+ * d'espacelollini.com). f reçoit chaque adresse absolue avec son genre :
+ * 'c' feuille de style, 'f' police, 'i' autre image (icône, fond), 'g'
+ * image <img> de la page. Renvoie le nombre d'adresses données. */
+typedef void (*WebRessource)(void *ctx, char genre, const char *url);
+int web_ressources(const char *html, size_t n, const char *base, WebRessource f, void *ctx);
+/* Feuille de style : @import ('c'), première adresse de chaque @font-face
+ * ('f'), images des url(...) ('i'). */
+int web_css(const char *css, size_t n, const char *base, WebRessource f, void *ctx);
 
 #endif

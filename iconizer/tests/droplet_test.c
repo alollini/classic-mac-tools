@@ -89,12 +89,86 @@ static int icone(const Noeud *n)
 
 static int dates(const Noeud *n) { return n && n->cr == ANCIEN_CR && n->md == ANCIEN_MD; }
 
+/* d5 : fourches de ressources faites et relues ici, sans le code d'Iconizer
+ * (format d'Inside Macintosh : en-tête 16 octets, données, carte) */
+typedef struct { const char *type; int id, attr; const char *nom; const char *data; } ResT;
+static unsigned char *fourche_faite(const ResT *r, int n, long *lg)
+{
+    static unsigned char o[8192];
+    long d = 0, carte, ref, nm, noms = 0, t = 0;
+    int i, j;
+    memset(o, 0, sizeof o);
+    for (i = 0; i < n; i++) d += 4 + (long)strlen(r[i].data);
+    carte = 256 + d;
+    for (i = 0; i < n; i++) { for (j = 0; j < i && strcmp(r[j].type, r[i].type); j++) ; if (j == i) t++; }
+    ref = 28 + 2 + t * 8; nm = ref + n * 12;
+    {
+        long dd = 0, rr = ref, nn = 0, tt = 0;
+        o[carte + 25] = 28; o[carte + 26] = (unsigned char)(nm >> 8); o[carte + 27] = (unsigned char)nm;
+        o[carte + 29] = (unsigned char)(t - 1);
+        for (i = 0; i < n; i++) {
+            int nr = 0;
+            unsigned char *te;
+            for (j = 0; j < i && strcmp(r[j].type, r[i].type); j++) ;
+            if (j < i) continue;
+            te = o + carte + 30 + tt * 8; memcpy(te, r[i].type, 4);
+            te[6] = (unsigned char)((rr - 28) >> 8); te[7] = (unsigned char)(rr - 28);
+            for (j = i; j < n; j++) {
+                unsigned char *re = o + carte + rr; long l = (long)strlen(r[j].data);
+                if (strcmp(r[j].type, r[i].type)) continue;
+                re[0] = (unsigned char)((unsigned)r[j].id >> 8); re[1] = (unsigned char)r[j].id;
+                if (r[j].nom) { re[2] = (unsigned char)(nn >> 8); re[3] = (unsigned char)nn;
+                                o[carte + nm + nn] = (unsigned char)strlen(r[j].nom); memcpy(o + carte + nm + nn + 1, r[j].nom, strlen(r[j].nom));
+                                nn += 1 + (long)strlen(r[j].nom); }
+                else re[2] = re[3] = 0xFF;
+                re[4] = (unsigned char)r[j].attr; re[6] = (unsigned char)(dd >> 8); re[7] = (unsigned char)dd;
+                o[256 + dd + 2] = (unsigned char)(l >> 8); o[256 + dd + 3] = (unsigned char)l; memcpy(o + 256 + dd + 4, r[j].data, (size_t)l);
+                dd += 4 + l; rr += 12; nr++;
+            }
+            te[5] = (unsigned char)(nr - 1); tt++;
+        }
+        noms = nn;
+    }
+    o[0] = 0; o[1] = 0; o[2] = 1; o[3] = 0;                          /* données en 256 */
+    o[4] = (unsigned char)(carte >> 24); o[5] = (unsigned char)(carte >> 16); o[6] = (unsigned char)(carte >> 8); o[7] = (unsigned char)carte;
+    o[10] = (unsigned char)(d >> 8); o[11] = (unsigned char)d;
+    o[14] = (unsigned char)((nm + noms) >> 8); o[15] = (unsigned char)(nm + noms);
+    memcpy(o + carte, o, 16);
+    *lg = carte + nm + noms;
+    return o;
+}
+/* La ressource (type, id) de la fourche f : son nom, ses attributs, ses données */
+static int ressource(const unsigned char *f, long n, const char *type, int id, char *nom, int *attr, char *data, long *ld)
+{
+    long od = (f[0] << 24) | (f[1] << 16) | (f[2] << 8) | f[3], oc = (f[4] << 24) | (f[5] << 16) | (f[6] << 8) | f[7];
+    const unsigned char *c = f + oc, *tl = c + ((c[24] << 8) | c[25]), *nl = c + ((c[26] << 8) | c[27]);
+    int nt = ((tl[0] << 8) | tl[1]) + 1, i, j;
+    (void)n;
+    for (i = 0; i < nt; i++) {
+        const unsigned char *t = tl + 2 + i * 8;
+        int nr = ((t[4] << 8) | t[5]) + 1;
+        if (memcmp(t, type, 4)) continue;
+        for (j = 0; j < nr; j++) {
+            const unsigned char *r = tl + ((t[6] << 8) | t[7]) + j * 12;
+            long d = (r[5] << 16) | (r[6] << 8) | r[7], l;
+            if ((short)((r[0] << 8) | r[1]) != id) continue;
+            if (nom) { nom[0] = 0; if (((r[2] << 8) | r[3]) != 0xFFFF) { const unsigned char *p = nl + ((r[2] << 8) | r[3]); memcpy(nom, p + 1, p[0]); nom[p[0]] = 0; } }
+            if (attr) *attr = r[4];
+            l = (f[od + d] << 24) | (f[od + d + 1] << 16) | (f[od + d + 2] << 8) | f[od + d + 3];
+            if (data) { memcpy(data, f + od + d + 4, (size_t)l); data[l] = 0; }
+            if (ld) *ld = l;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void deposer(void)
 {
     static FSSpec l[1];
     FSMakeFSSpec(-1, SIM_RACINE, (const unsigned char *)"\006Images", &l[0]);
     liste = l; n_liste = 1;
-    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = 0; n_autres = 0;
+    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = 0; n_autres = 0;
     echecs_len = 0; n_total = n_fait = n_dossiers = 0; arreter = false; rap_utilise = false;
     tout_traiter();
     liste = NULL; n_liste = 0;
@@ -257,6 +331,76 @@ int main(int argc, char **argv)
             "copie fausse refusée : l'original WebP reste, aucun JPG laissé");
     VERIFIE(strstr((char *)sim_texte1 + 1, "nuages.webp (copie diff") != NULL, "signalé « copie différente, original gardé »");
     sim_gestalt_ppc = 0; panne_tardive = 0;
+
+    /* --- 6e passage (d5) : fourches de ressources -------------------------- */
+    printf("6e passage (d5 : JPG et PNG nettoyés, GIF gardés)\n");
+    {
+        static const ResT gif[3] = { { "PICT", 256, 0x20, "Aper\x8Du", "donnees du PICT d'apercu, 40 octets......" },
+                                     { "ckid", 128, 0, NULL, "Projector" },
+                                     { "icl8", -16455, 0, NULL, "ancienne icone en 256 couleurs" } };
+        static const ResT jpg[2] = { { "PICT", 256, 0, NULL, "apercu de Photoshop qui pese lourd" },
+                                     { "8BIM", 1000, 0, NULL, "reglages" } };
+        static unsigned char ic[CV_ICONE_MAX], carre[3072];
+        unsigned char *fg, *fm = NULL;
+        long lg, lj, nic;
+        size_t lm;
+        char nom[64], data[200];
+        int attr, k;
+        Noeud *g, *m, *c, *b;
+        int a = sim_ajouter(IMAGES, "vieux.gif", 0, 0);
+        sim_n[a].d[0] = charger("anim.gif", &sim_n[a].lg[0]);
+        fg = fourche_faite(gif, 3, &lg);
+        sim_n[a].d[1] = malloc((size_t)lg); memcpy(sim_n[a].d[1], fg, (size_t)lg); sim_n[a].lg[1] = lg;
+        sim_n[a].type = T("GIFf"); sim_n[a].cre = T("8BIM"); sim_n[a].cr = ANCIEN_CR; sim_n[a].md = ANCIEN_MD;
+        /* un JPG qui a déjà notre icône, plus d'autres ressources (fait par une autre voie) */
+        for (k = 0; k < 3072; k++) carre[k] = (unsigned char)(k * 7);
+        nic = (long)cv_icone_fourche(carre, ic);
+        fg = fourche_faite(jpg, 2, &lj);
+        lm = cv_fourche_fusion(fg, (size_t)lj, ic, (size_t)nic, &fm);
+        a = sim_ajouter(IMAGES, "melange.jpg", 0, 0);
+        sim_n[a].d[0] = charger("photo.jpg", &sim_n[a].lg[0]);
+        sim_n[a].d[1] = fm; sim_n[a].lg[1] = (long)lm;
+        sim_n[a].type = T("JPEG"); sim_n[a].cre = T("8BIM"); sim_n[a].drapeaux = kHasCustomIcon;
+        sim_n[a].cr = ANCIEN_CR; sim_n[a].md = ANCIEN_MD;
+        poser(IMAGES, "casse.gif", "anim.gif", "GIFf", "8BIM", "ceci n'est pas une fourche de ressources", 0);
+        poser(SOUS, "lourd.png", "grand.jpg", "JPEG", "8BIM", "8BIM aperçu Photoshop de 60 Ko, en vrai", 0);
+        sim_libre_ko = 20000;                   /* lourd.png (2000 x 2000) : pas d'icône possible */
+        deposer();
+        sim_libre_ko = 400000;
+        montrer("résumé :", sim_texte0);
+        montrer("à revoir :", sim_texte1);
+        g = f(IMAGES, "vieux.gif");
+        VERIFIE(g && ressource(g->d[1], g->lg[1], "PICT", 256, nom, &attr, data, NULL) && !strcmp(nom, "Aper\x8Du") &&
+                attr == 0x20 && !strcmp(data, gif[0].data) && ressource(g->d[1], g->lg[1], "ckid", 128, NULL, NULL, data, NULL) &&
+                !strcmp(data, "Projector"), "GIF : ses ressources gardées (nom, attributs, données)");
+        VERIFIE(g && !ressource(g->d[1], g->lg[1], "icl8", -16455, NULL, NULL, NULL, NULL) &&
+                cv_icone_presente(g->d[1], (size_t)g->lg[1]) && (g->drapeaux & kHasCustomIcon) && dates(g) &&
+                memes_donnees(g, "anim.gif"), "GIF : ancienne icône remplacée par la nôtre, données et dates intactes");
+        m = f(IMAGES, "melange.jpg");
+        VERIFIE(m && cv_icone_seule(m->d[1], (size_t)m->lg[1]) && m->lg[1] < 5000 && (m->drapeaux & kHasCustomIcon) &&
+                dates(m) && memes_donnees(m, "photo.jpg"), "JPG avec notre icône et d'autres ressources : l'icône seule reste");
+        c = f(IMAGES, "casse.gif");
+        VERIFIE(c && c->lg[1] == 40 && !memcmp(c->d[1], "ceci n'est pas", 14) && !(c->drapeaux & kHasCustomIcon) && dates(c),
+                "GIF à la fourche illisible : rien touché, signalé");
+        b = f(SOUS, "lourd.jpg");
+        VERIFIE(b && b->lg[1] == 0 && !(b->drapeaux & kHasCustomIcon) && dates(b) && memes_donnees(b, "grand.jpg"),
+                "JPG sans icône possible (mémoire) : la fourche vidée quand même, l'image seule");
+        rap = rapport_utf8();
+        VERIFIE(rap && strstr(rap, "icône, fourche nettoyée : melange.jpg") && strstr(rap, "icône : vieux.gif") &&
+                strstr(rap, "à revoir (fourche illisible, gardée) : casse.gif") && n_nettoye == 2,
+                "rapport : fourches nettoyées (2), GIF gardé, fourche illisible signalée");
+        {
+            long lgv = g->lg[1], lgm = m->lg[1];
+            unsigned char *av = malloc((size_t)lgv), *am = malloc((size_t)lgm);
+            memcpy(av, g->d[1], (size_t)lgv); memcpy(am, m->d[1], (size_t)lgm);
+            deposer();
+            g = f(IMAGES, "vieux.gif"); m = f(IMAGES, "melange.jpg");
+            VERIFIE(n_nettoye == 0 && g->lg[1] == lgv && !memcmp(g->d[1], av, (size_t)lgv) &&
+                    m->lg[1] == lgm && !memcmp(m->d[1], am, (size_t)lgm),
+                    "passage suivant : GIF et JPG reconnus, rien de réécrit");
+            free(av); free(am);
+        }
+    }
 
     rap = rapport_utf8();
     printf("\n--- rapport (fin) ---\n%s\n---\n", rap ? rap + (strlen(rap) > 1400 ? strlen(rap) - 1400 : 0) : "(aucun)");

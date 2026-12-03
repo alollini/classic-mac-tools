@@ -265,7 +265,11 @@ int web_absolu(const char *base, const char *href, size_t hn, char *out, size_t 
     if (!strncmp(p, "mailto:", 7) || !strncmp(p, "javascript:", 11) || !strncmp(p, "tel:", 4) || !strncmp(p, "data:", 5))
         return -1;
     if (!strncmp(p, "https://", 8) || !strncmp(p, "http://", 7)) { if (strlen(p) >= cap) return -1; strcpy(out, p); }
-    else if (!strncmp(p, "//", 2)) { if (strlen(p) + 7 >= cap) return -1; strcpy(out, "https:"); strcat(out, p); }
+    else if (!strncmp(p, "//", 2)) {                     /* même protocole que la page */
+        const char *sch = base && !strncmp(base, "http://", 7) ? "http:" : "https:";
+        if (strlen(p) + 7 >= cap) return -1;
+        strcpy(out, sch); strcat(out, p);
+    }
     else {
         if (!base || (strncmp(base, "https://", 8) && strncmp(base, "http://", 7))) return -1;
         q = strstr(base, "://") + 3;
@@ -332,7 +336,12 @@ static const Attr *attr(const Attr *a, int na, const char *nom)
 {
     int i;
     size_t l = strlen(nom);
-    for (i = 0; i < na; i++) if (a[i].n == l && !memcmp(a[i].nom, nom, l)) return &a[i];
+    for (i = 0; i < na; i++) {                           /* sans casse : <IMG SRC=...> (pages anciennes) */
+        size_t k;
+        if (a[i].n != l) continue;
+        for (k = 0; k < l && (a[i].nom[k] | 32) == nom[k]; k++) ;
+        if (k == l) return &a[i];
+    }
     return NULL;
 }
 
@@ -517,7 +526,35 @@ static int finit_par_image(const char *u)
     return 0;
 }
 
-static void image_ajout(WebDoc *d, const char *grand, const char *petit)
+/* 1.0d19 : FrogFind (frogfind.com) ne montre pas les images d'un article :
+ * il les liste en liens « [1] [2] » vers image.php?loc=US&i=<adresse>
+ * (i : dernier paramètre, adresse brute). Renvoie l'adresse de l'image, ou NULL. */
+static const char *image_frogfind(const char *u)
+{
+    const char *p = strstr(u, "://"), *q;
+    if (!p) return NULL;
+    p += 3;
+    if (!strncmp(p, "www.", 4)) p += 4;
+    if (strncmp(p, "frogfind.com/", 13)) return NULL;
+    p += 13;
+    if (strncmp(p, "image.php?", 10) && strncmp(p, "image_compressed.php?", 21)) return NULL;
+    for (q = strchr(p, '?'); q; q = strchr(q + 1, '&'))
+        if (q[1] == 'i' && q[2] == '=') {
+            q += 3;
+            return (!strncmp(q, "https://", 8) || !strncmp(q, "http://", 7)) && finit_par_image(q) ? q : NULL;
+        }
+    return NULL;
+}
+
+static void copier_c(char *d, const char *s, size_t cap)
+{
+    size_t n = strlen(s);
+    if (n >= cap) n = cap - 1;
+    memcpy(d, s, n);
+    d[n] = 0;
+}
+
+static void image_ajout(WebDoc *d, const char *grand, const char *petit, long larg)
 {
     int i;
     long g, p;
@@ -529,6 +566,7 @@ static void image_ajout(WebDoc *d, const char *grand, const char *petit)
     if (g < 0 || p < 0) return;
     d->img[d->ni].grand = g;
     d->img[d->ni].petit = p;
+    d->img[d->ni].larg = larg;
     d->ni++;
 }
 
@@ -538,7 +576,7 @@ static void balise_img(Lecteur *L, const Attr *a, int na)
     const Attr *s = attr(a, na, "src"), *ds = attr(a, na, "data-src"), *ss = attr(a, na, "srcset"),
                *w = attr(a, na, "width"), *h = attr(a, na, "height"), *alt = attr(a, na, "alt");
     char src[1024], grand[1024], petit[1024];
-    long lw = 0, lh = 0;
+    long lw = 0, lh = 0, larg = 0;
     size_t i;
     if (!ds) ds = attr(a, na, "data-lazy-src");
     if (ds) s = ds;
@@ -548,12 +586,13 @@ static void balise_img(Lecteur *L, const Attr *a, int na)
     if (!s || web_absolu(L->base, s->v, s->vn, src, sizeof src)) return;
     if (L->mode & WEB_WIKI) {
         char t[400];
-        if (!fichier_wiki(src, t, sizeof t)) image_ajout(L->d, t, NULL);
+        if (!fichier_wiki(src, t, sizeof t)) image_ajout(L->d, t, NULL, 0);
     } else {
         strcpy(grand, src);
         strcpy(petit, src);
         if (ss && !(L->mode & WEB_WIKI)) {               /* « a.jpg 300w, b.jpg 1024w » */
             long meilleur = 0, plus_petit = 1L << 30;
+            int en_w = 1;                                /* largeurs « w » (pas « 2x ») : celle du grand est sûre */
             size_t k = 0;
             while (k < ss->vn) {
                 size_t d0, d1;
@@ -565,16 +604,21 @@ static void balise_img(Lecteur *L, const Attr *a, int na)
                 d1 = k;
                 while (k < ss->vn && ss->v[k] == ' ') k++;
                 while (k < ss->vn && ss->v[k] >= '0' && ss->v[k] <= '9') v = v * 10 + (ss->v[k++] - '0');
+                if (k >= ss->vn || (ss->v[k] | 32) != 'w') en_w = 0;
                 while (k < ss->vn && ss->v[k] != ',') k++;
                 if (d1 > d0 && !web_absolu(L->base, ss->v + d0, d1 - d0, u, sizeof u)) {
                     if (v > meilleur) { meilleur = v; strcpy(grand, u); }
                     if (v >= 200 && v < plus_petit) { plus_petit = v; strcpy(petit, u); }
                 }
             }
+            larg = en_w && meilleur > 0 && strcmp(grand, petit) ? meilleur : 0;
         }
-        if (L->lien[0] && finit_par_image(L->lien)) strcpy(grand, L->lien);   /* <a href="grande.jpg"><img> */
+        if (L->lien[0] && finit_par_image(L->lien) && strcmp(L->lien, grand)) {   /* <a href="grande.jpg"><img> */
+            strcpy(grand, L->lien);
+            larg = -1;
+        }
         if (!strncmp(grand, "data:", 5) || strstr(grand, ".svg")) return;
-        image_ajout(L->d, grand, petit);
+        image_ajout(L->d, grand, petit, larg);
     }
     if (L->lien[0] && alt && alt->vn && L->d->n == L->pile[L->np - 1].debut_lien) {
         char t[200];                                     /* image seule dans un lien : son texte */
@@ -612,7 +656,13 @@ static void cible_lien(Lecteur *L, const Attr *a, int na)
         strcpy(L->lien, u);
         return;
     }
-    if (!web_absolu(L->base, h->v, h->vn, u, sizeof u)) strcpy(L->lien, u);
+    if (!web_absolu(L->base, h->v, h->vn, u, sizeof u)) {
+        const char *o = image_frogfind(u);
+        if (o) {                                         /* l'original, lu en direct ; et à l'onglet Images */
+            copier_c(L->lien, o, sizeof L->lien);
+            image_ajout(L->d, L->lien, L->lien, 0);
+        } else strcpy(L->lien, u);
+    }
 }
 
 static void ouvrir(Lecteur *L, const char *nom, const Attr *a, int na, int vide)
@@ -763,12 +813,7 @@ static const char *lire_attributs(const char *p, const char *fin, Attr *a, int *
                 if (*na < 16) { a[*na].v = v0; a[*na].vn = (size_t)(p - v0); }
             }
         }
-        if (*na < 16) {                                  /* noms d'attributs en minuscules : comparés tels quels */
-            size_t i;
-            int min = 1;
-            for (i = 0; i < a[*na].n; i++) if (a[*na].nom[i] >= 'A' && a[*na].nom[i] <= 'Z') min = 0;
-            if (min) (*na)++;
-        }
+        if (*na < 16) (*na)++;                           /* 1.0d19 : majuscules gardées (attr() compare sans casse) */
     }
     return p < fin ? p + 1 : fin;
 }
@@ -1355,4 +1400,173 @@ int web_tranche(const WebDoc *s, long a, long b, WebDoc *v)
 {
     web_init(v);
     return web_ajouter(v, s, a, b);
+}
+
+/* --- 1.0d19 : ressources d'une page (visite complète) ---------------------
+ * Ce qu'un navigateur demanderait après le HTML : feuilles de style, polices,
+ * icône, images de fond et images de la page. Rien n'est affiché : web.c
+ * les demande puis les oublie (espacelollini.com, dont le serveur distingue
+ * ainsi un lecteur d'un robot). */
+
+/* Extension de u (avant ? et #) dans liste « |a|b| » ? */
+static int ext_dans(const char *u, const char *liste)
+{
+    size_t n = strcspn(u, "?#"), d = n, i;
+    char e[12];
+    while (d > 0 && u[d - 1] != '.' && u[d - 1] != '/') d--;
+    if (d == 0 || u[d - 1] != '.' || n == d || n - d > 8) return 0;
+    e[0] = '|';
+    for (i = 0; i < n - d; i++) e[1 + i] = (char)(u[d + i] >= 'A' && u[d + i] <= 'Z' ? u[d + i] + 32 : u[d + i]);
+    e[1 + i] = '|';
+    e[2 + i] = 0;
+    return strstr(liste, e) != NULL;
+}
+
+#define EXT_IMAGES "|gif|jpg|jpeg|png|webp|ico|bmp|"
+#define EXT_POLICES "|woff2|woff|ttf|otf|eot|"
+
+/* url(a), url('a'), url("a") ou "a" : adresse brute dans o ; renvoie la fin */
+static const char *css_adresse(const char *p, const char *fin, char *o, size_t cap)
+{
+    const char *d;
+    size_t n;
+    int url = 0;
+    o[0] = 0;
+    while (p < fin && (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')) p++;
+    if (fin - p > 4 && (p[0] | 32) == 'u' && (p[1] | 32) == 'r' && (p[2] | 32) == 'l' && p[3] == '(') { p += 4; url = 1; }
+    while (p < fin && (*p == ' ' || *p == '\t')) p++;
+    if (p < fin && (*p == '"' || *p == '\'')) {
+        char q = *p++;
+        d = p;
+        while (p < fin && *p != q && *p != '\n') p++;
+        n = (size_t)(p - d);
+        if (p < fin) p++;
+    } else if (url) {
+        d = p;
+        while (p < fin && *p != ')' && *p != ' ' && *p != '\n') p++;
+        n = (size_t)(p - d);
+    } else return p;
+    if (url) { while (p < fin && *p != ')') p++; if (p < fin) p++; }
+    if (n && n < cap) { memcpy(o, d, n); o[n] = 0; }
+    return p;
+}
+
+static int donner(const char *base, const char *brute, char genre, WebRessource f, void *ctx)
+{
+    char u[1024];
+    if (!brute[0] || web_absolu(base, brute, strlen(brute), u, sizeof u)) return 0;
+    if (genre == 'i' && !ext_dans(u, EXT_IMAGES)) return 0;
+    f(ctx, genre, u);
+    return 1;
+}
+
+/* Police préférée d'un navigateur récent : woff2, puis woff, ttf/otf, eot */
+static int rang_police(const char *u)
+{
+    return ext_dans(u, "|woff2|") ? 4 : ext_dans(u, "|woff|") ? 3 : ext_dans(u, "|ttf|otf|") ? 2 :
+           ext_dans(u, "|eot|") ? 1 : 0;
+}
+
+int web_css(const char *css, size_t n, const char *base, WebRessource f, void *ctx)
+{
+    const char *p = css, *fin = css + n;
+    int k = 0, bloc_police = 0, prof = 0, rang = 0;
+    char a[1024], police[1024];
+    while (p < fin) {
+        if (p + 1 < fin && p[0] == '/' && p[1] == '*') {           /* commentaire */
+            p += 2;
+            while (p + 1 < fin && !(p[0] == '*' && p[1] == '/')) p++;
+            p += 2;
+            continue;
+        }
+        if (*p == '@') {
+            if (fin - p > 7 && !strncmp(p, "@import", 7)) {
+                p = css_adresse(p + 7, fin, a, sizeof a);
+                k += donner(base, a, 'c', f, ctx);
+                continue;
+            }
+            if (fin - p > 10 && !strncmp(p, "@font-face", 10)) { bloc_police = 1; rang = 0; police[0] = 0; p += 10; continue; }
+        }
+        if (*p == '{') prof++;
+        if (*p == '}') {                                        /* fin d'un @font-face : une police demandée, */
+            if (prof) prof--;                                   /* celle qu'un navigateur récent choisirait */
+            if (!prof && bloc_police) { if (rang) k += donner(base, police, 'f', f, ctx); bloc_police = 0; }
+        }
+        if (bloc_police && fin - p > 4 && (p[0] | 32) == 'u' && (p[1] | 32) == 'r' && (p[2] | 32) == 'l' && p[3] == '(') {
+            p = css_adresse(p, fin, a, sizeof a);
+            if (rang_police(a) > rang) { rang = rang_police(a); strcpy(police, a); }
+            continue;
+        }
+        if (!bloc_police && fin - p > 4 && (p[0] | 32) == 'u' && (p[1] | 32) == 'r' && (p[2] | 32) == 'l' && p[3] == '(') {
+            p = css_adresse(p, fin, a, sizeof a);
+            k += donner(base, a, 'i', f, ctx);
+            continue;
+        }
+        p++;
+    }
+    return k;
+}
+
+int web_ressources(const char *html, size_t n, const char *base, WebRessource f, void *ctx)
+{
+    const char *p = html, *fin = html + n;
+    int k = 0;
+    while (p < fin) {
+        const char *q;
+        char nom[12];
+        size_t l = 0;
+        Attr a[16];
+        int na, vide;
+        if (*p != '<') { p++; continue; }
+        q = p + 1;
+        if (fin - q > 3 && !strncmp(q, "!--", 3)) {                 /* commentaire : sauté entier */
+            for (q += 3; q + 2 < fin && !(q[0] == '-' && q[1] == '-' && q[2] == '>'); q++) ;
+            p = q + 3;
+            continue;
+        }
+        while (q < fin && l < sizeof nom - 1 && ((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9'))) {
+            nom[l++] = (char)(*q >= 'A' && *q <= 'Z' ? *q + 32 : *q);
+            q++;
+        }
+        nom[l] = 0;
+        if (!l) { p++; continue; }
+        p = lire_attributs(q, fin, a, &na, &vide);
+        if (!strcmp(nom, "script")) {                               /* son texte n'est pas du HTML */
+            p = jusque_fermeture(p, fin, "script");
+            continue;
+        }
+        if (!strcmp(nom, "style")) {
+            const char *e = jusque_fermeture(p, fin, "style");
+            k += web_css(p, (size_t)(e - p), base, f, ctx);
+            p = e;
+            continue;
+        }
+        if (!strcmp(nom, "link")) {
+            const Attr *rel = attr(a, na, "rel"), *h = attr(a, na, "href");
+            char r[64], b[1024];
+            size_t i;
+            if (!rel || !h || rel->vn >= sizeof r || h->vn >= sizeof b) continue;
+            for (i = 0; i < rel->vn; i++) r[i] = (char)(rel->v[i] >= 'A' && rel->v[i] <= 'Z' ? rel->v[i] + 32 : rel->v[i]);
+            r[i] = 0;
+            memcpy(b, h->v, h->vn); b[h->vn] = 0;
+            if (strstr(r, "stylesheet") && !strstr(r, "alternate")) k += donner(base, b, 'c', f, ctx);
+            else if (strstr(r, "icon")) k += donner(base, b, 'i', f, ctx);
+            continue;
+        }
+        {   /* images : <img src>, <input type=image src>, attribut background (tableaux anciens) */
+            const Attr *s = NULL, *bg = attr(a, na, "background");
+            char b[1024];
+            if (!strcmp(nom, "img")) { s = attr(a, na, "data-src"); if (!s) s = attr(a, na, "src"); }
+            else if (!strcmp(nom, "input")) { const Attr *t = attr(a, na, "type"); if (t && t->vn == 5 && !strncmp(t->v, "image", 5)) s = attr(a, na, "src"); }
+            if (s && s->vn && s->vn < sizeof b) {
+                memcpy(b, s->v, s->vn); b[s->vn] = 0;
+                k += donner(base, b, 'g', f, ctx);
+            }
+            if (bg && bg->vn && bg->vn < sizeof b) {
+                memcpy(b, bg->v, bg->vn); b[bg->vn] = 0;
+                k += donner(base, b, 'i', f, ctx);
+            }
+        }
+    }
+    return k;
 }

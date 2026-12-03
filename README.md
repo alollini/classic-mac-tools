@@ -7,8 +7,8 @@ macOS and Linux. Written for the daily work of Espace Lollini
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
-| **Plume** 1.0d18 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, ordinary pages, read as Lynx would) whose page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d18.sit`](downloads/) |
-| **Iconizer** d4 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types | [`downloads/Iconizer d4.sit`](downloads/) |
+| **Plume** 1.0d19 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, Espace Lollini, Action Retro's FrogFind, ordinary pages over https or http, read as Lynx would) whose large-enough page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d19.sit`](downloads/) |
+| **Iconizer** d5 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types. JPG and PNG keep only the image and the icon; GIF keep their other resources | [`downloads/Iconizer d5.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
 
 Development versions ("d" = development): tested on Mac OS 9.0.4 in
@@ -21,6 +21,21 @@ three tools, English too for Plume.
 Plume needs your own Claude API key (https://console.anthropic.com), billed
 by use. The key is stored in Plume's preferences file on the Mac and is sent
 only to Anthropic.
+
+Plume introduces itself the same way to every server, on Mac OS 9, in
+SheepShaver or under Classic: `Plume/1.0d19 (alollini's Plume browser;
+Macintosh; PPC Mac OS 9.0.4; +https://www.espacelollini.com/) Certainly/BearSSL`.
+
+## Releases
+
+Ready-made archives are also published as GitHub releases. The workflow
+`.github/workflows/publier.yml` (Actions tab, "Build and release", Run
+workflow) runs the Linux test suites on GitHub's servers and packages the
+tested archives from `downloads/`; with "publish" checked it creates the
+release. Plume and Iconizer are PowerPC applications built with Retro68 and
+Apple's Universal Interfaces, which cannot be redistributed, so they are not
+recompiled in the cloud: the published archives are the ones built and tried
+on the Macs.
 
 ## Note for SheepShaver users: AltiVec
 
@@ -96,6 +111,7 @@ cd iconizer && bash tests/fourche.sh
 cd iconizer && bash tests/droplet.sh  # whole droplet on a simulated Mac volume
 cd iconizer && bash tests/encodeur.sh # AltiVec merges in the Mac objects (Retro68 objdump in PATH)
 cd iconizer && bash tests/ecart.sh
+cd iconizer && bash tests/progressif.sh
 ```
 
 Plume's C tests run under AddressSanitizer and UndefinedBehaviorSanitizer.

@@ -8,6 +8,9 @@
  * encodeur contrôlé au démarrage, copie comparée à l'original avant que
  * le WebP soit effacé. d4 : JPEG progressifs lus en entier (stb_image
  * corrigé : certains étaient dits « illisibles », d'autres faussés en bas).
+ * d5 : JPG et PNG gardent leur image et notre icône, rien d'autre (fourche
+ * de ressources remplacée en entier, même si une icône y était déjà) ; GIF :
+ * fourche gardée, icône ajoutée.
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -64,7 +67,7 @@
 static Boolean quitter = false, a_traiter = false;
 static FSSpec *liste = NULL;
 static long n_liste = 0;
-static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0;
+static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0, n_nettoye = 0;
 static long n_autres = 0;
 static unsigned char echecs[256];            /* noms à revoir (échecs, sans icône), MacRoman */
 static size_t echecs_len = 0;
@@ -429,8 +432,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d4, 30/11/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d4, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d5, 3/12/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d5, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -498,10 +501,11 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
  * gros pour être lu : signalé, rien n'est touché. Puis nom et type, puis
  * icône. Mémoire trop juste pour décoder l'image : nom et type seulement. */
 /* Ligne du rapport : « icône, renommé, type : nouveau (était : ancien) » */
-static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, int r, Boolean icone)
+static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, int r, Boolean icone, Boolean nettoye)
 {
-    char q[48] = "";
+    char q[64] = "";
     if (icone) strcat(q, "icône, ");
+    if (nettoye) strcat(q, "fourche nettoyée, ");
     if (r > 0 && (r & 1)) strcat(q, "renommé, ");
     if (r > 0 && (r & 2)) strcat(q, "type, ");
     if (!q[0]) return;
@@ -509,21 +513,26 @@ static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, i
     rapport(fs, q, ancien);
 }
 
+/* d5 : JPG et PNG gardent l'image et notre icône, rien d'autre : leur
+ * fourche est remplacée en entier (aperçus, vignettes et réglages laissés
+ * par d'autres logiciels s'en vont ; ils pèsent parfois plus que l'image).
+ * GIF : fourche gardée, l'icône y est ajoutée (ou remplacée). */
 static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
 {
     static unsigned char f[CV_ICONE_MAX];
     unsigned char *buf = NULL;
-    long len = 0, nf = 0;
+    long len = 0, nf = 0, avant;
     cv_image img;
     int w, h, r;
     OSErr e;
     Str63 ancien;
+    Boolean garder = (type == CV_GIF), nettoye;
 
     memcpy(ancien, fs->name, fs->name[0] + 1);
-    if (cv_icone_deja(fs)) {                          /* déjà fait : le nom seul, au besoin */
+    if (garder ? cv_icone_deja(fs) : cv_icone_seule_mac(fs)) {   /* déjà fait : le nom seul, au besoin */
         r = renommer(fs, ext, tmac);
         if (r == 0) n_conf++;
-        rapport_changements(fs, ancien, r, false);
+        rapport_changements(fs, ancien, r, false, false);
         return;
     }
     e = lire(fs, &buf, &len, 0);
@@ -542,11 +551,25 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
         cv_free(&img);
     }
     if ((r = renommer(fs, ext, tmac)) < 0) return;
-    if (!nf) { rapport_changements(fs, ancien, r, false); noter(fs, "sans icône : mémoire"); return; }
-    if ((e = cv_icone_poser(fs, f, nf)) != noErr) {
-        rapport_changements(fs, ancien, r, false);
-        echec(fs, e == fLckdErr || e == permErr || e == wPrErr || e == vLckdErr ? "verrouillé" : "icône");
-    } else { n_icone++; rapport_changements(fs, ancien, r, true); }
+    avant = cv_fourche_longueur(fs);
+    nettoye = !garder && avant > 0;                   /* autre chose que notre icône : nettoyée */
+    if (!nf) {                                        /* pas d'icône (mémoire) : l'image seule pour un JPG, un PNG */
+        nettoye = nettoye && cv_fourche_vider(fs) == noErr;
+        if (nettoye) n_nettoye++;
+        rapport_changements(fs, ancien, r, false, nettoye);
+        noter(fs, "sans icône : mémoire");
+        return;
+    }
+    e = garder ? cv_icone_ajouter(fs, f, nf) : cv_icone_poser(fs, f, nf);
+    if (e != noErr) {
+        rapport_changements(fs, ancien, r, false, false);
+        echec(fs, e == fLckdErr || e == permErr || e == wPrErr || e == vLckdErr ? "verrouillé" :
+                  garder && e == paramErr ? "fourche illisible, gardée" : "icône");
+    } else {
+        n_icone++;
+        if (nettoye) n_nettoye++;
+        rapport_changements(fs, ancien, r, true, nettoye);
+    }
 }
 
 /* La copie relue montre-t-elle la même image que l'original ? Elle est
@@ -757,7 +780,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d4", t);
+    pstr("Iconizer d5", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1019,12 +1042,12 @@ static void tout_traiter(void)
 
     /* résumé, sans sprintf : quelques nombres suffisent */
     {
-        static const char *mots[6] = { " converti(s), ", " icône(s) posée(s), ", " renommé(s), ",
-                                       " type corrigé(s), ", " déjà conforme(s), ", " échec(s), " };
-        int vals[6], k;
-        vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_renom; vals[3] = n_type; vals[4] = n_conf;
-        vals[5] = n_echec;
-        for (k = 0; k < 6; k++) {
+        static const char *mots[7] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
+                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " échec(s), " };
+        int vals[7], k;
+        vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_nettoye; vals[3] = n_renom; vals[4] = n_type;
+        vals[5] = n_conf; vals[6] = n_echec;
+        for (k = 0; k < 7; k++) {
             char chiffres[12];
             int t = 0, v = vals[k];
             if (!v) continue;
@@ -1101,7 +1124,7 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d4 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d5 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
          "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "

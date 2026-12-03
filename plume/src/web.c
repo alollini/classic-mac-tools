@@ -37,7 +37,7 @@
 #include "cv_core.h"
 
 #define MENU_SOURCES 203
-enum { S_WIKI_FR = 1, S_WIKI_EN, S_RLL, S_SFN, NB_SOURCES = 4 };
+enum { S_WIKI_FR = 1, S_WIKI_EN, S_RLL, S_SFN, S_ESPACE, S_FROG, NB_SOURCES = 6 };
 enum { E_LIBRE = 0, E_WIKI, E_CHERCHE, E_CHERCHE2, E_RLL, E_FLUX, E_PAGE };
 
 #define HOTE_RLL    "fdo.rocketlaunch.live"
@@ -45,6 +45,9 @@ enum { E_LIBRE = 0, E_WIKI, E_CHERCHE, E_CHERCHE2, E_RLL, E_FLUX, E_PAGE };
 #define ACCUEIL_RLL "https://www.rocketlaunch.live/"
 #define HOTE_SFN    "spaceflightnow.com"
 #define ACCUEIL_SFN "https://spaceflightnow.com/"
+#define ACCUEIL_ESPACE "https://www.espacelollini.com/"
+#define ACCUEIL_FROG   "http://frogfind.com/"      /* FrogFind : en http seulement (fait pour les vieux Mac) */
+#define VISITE_MAX  40                     /* espacelollini.com : fichiers demandés en plus du HTML */
 #define FLUX_DUREE  (15UL * 60 * 60)       /* liste de Spaceflight Now : 15 min, puis relue */
 #define REPONSE_MAX (6L * 1024 * 1024)     /* gros article de Wikipédia : 2 à 4 Mo de JSON */
 #define HIST        16
@@ -83,6 +86,15 @@ static unsigned long gFluxT, gDernier;
 static char    gFluxSuite[ADR];            /* à montrer quand le flux arrive */
 static int     gPageAvant;                 /* Retour : page et défilement d'alors */
 static short   gDefilAvant;
+static Boolean gDocTout;                   /* images du document : toutes demandées (visite complète) */
+/* 1.0d19 : visite complète d'espacelollini.com (feuilles de style, polices,
+ * icône, images hors de la liste de l'onglet Images), une demande à la fois,
+ * à côté de la page ; rien n'est gardé */
+static Requete gRV;
+static char   *gVis[VISITE_MAX];
+static char    gVisGenre[VISITE_MAX];
+static int     gVisN, gVisK, gVisFaits;
+static WebDoc *gVisDoc;                    /* pendant la préparation : les images déjà prévues */
 static const unsigned char VIDE[1] = { 0 };
 
 static void router(const char *c0);
@@ -185,17 +197,20 @@ static void adresse_wiki(char *d, const char *hote, const char *titre)
     d[o] = 0;
 }
 
-/* « https://hote:443/chemin?x#y » -> hote (minuscules), chemin (« / » devant) */
-static int decouper(const char *u, char *hote, size_t hc, char *chemin, size_t cc)
+/* « https://hote:443/chemin?x#y » ou « http://hote:80/... » -> hote
+ * (minuscules), chemin (« / » devant), *clair = 1 pour http */
+static int decouper(const char *u, char *hote, size_t hc, char *chemin, size_t cc, int *clair)
 {
-    const char *p = u + 8, *f = p + strcspn(p, "/?#");
+    int h = !strncmp(u, "http://", 7);
+    const char *p = u + (h ? 7 : 8), *f = p + strcspn(p, "/?#");
     size_t n = (size_t)(f - p), i;
     char *dp;
     if (!n || n >= hc) return -1;
     for (i = 0; i < n; i++) hote[i] = minus(p[i]);
     hote[n] = 0;
     if (strchr(hote, '@')) return -1;
-    if ((dp = strchr(hote, ':')) != NULL) { if (strcmp(dp, ":443")) return -1; *dp = 0; }
+    if ((dp = strchr(hote, ':')) != NULL) { if (strcmp(dp, h ? ":80" : ":443")) return -1; *dp = 0; }
+    *clair = h;
     if (*f != '/') { if (cc < 2) return -1; strcpy(chemin, "/"); return encoder_chemin(chemin + 1, cc - 1, f); }
     return encoder_chemin(chemin, cc, f);
 }
@@ -297,9 +312,11 @@ static void boutons_maj(void)
 void web_langue(void)
 {
     static const char *const fr[NB_SOURCES] = { "Wikipédia (français)", "Wikipédia (anglais)",
-                                                "RocketLaunch.Live", "Spaceflight Now" };
+                                                "RocketLaunch.Live", "Spaceflight Now", "Espace Lollini",
+                                                "FrogFind (recherche)" };
     static const char *const en[NB_SOURCES] = { "Wikipedia (French)", "Wikipedia (English)",
-                                                "RocketLaunch.Live", "Spaceflight Now" };
+                                                "RocketLaunch.Live", "Spaceflight Now", "Espace Lollini",
+                                                "FrogFind (search)" };
     unsigned char p[64];
     int k;
     for (k = 0; k < NB_SOURCES; k++) {
@@ -378,12 +395,15 @@ static void montrer_page(short defil)
 static void passer_images(const char *nom)
 {
     static const char *g[300], *p[300];
+    static long l[300];
     int i, n = gDoc.ni > 300 ? 300 : (int)gDoc.ni;
     for (i = 0; i < n; i++) {
         g[i] = gDoc.pool + gDoc.img[i].grand;
         p[i] = gDoc.pool + gDoc.img[i].petit;
+        l[i] = gDoc.img[i].larg;
     }
-    if (n) img_page(nom, gDocWiki, g, p, n);
+    /* 1.0d19 : seules les images assez grandes vont à l'onglet Images */
+    if (n) img_page(nom, (gDocWiki ? IMG_WIKI : 0) | IMG_FILTRE | (gDocTout ? IMG_TOUT : 0), g, p, l, n);
 }
 
 /* Nouveau document prêt (d est repris, pas copié) : il devient la page montrée */
@@ -424,6 +444,7 @@ static void installer(WebDoc *d, Boolean wiki, const char *cible, const char *vi
     if (gNote[0]) { strcpy(m, gNote); strcat(m, " "); gNote[0] = 0; }
     if (gDoc.titre[0]) { strcat(m, "\xC2\xAB "); strncat(m, gDoc.titre, 120); strcat(m, " \xC2\xBB"); }
     else strncat(m, visible, 120);
+    if (!strncmp(cible, "http://", 7)) strcat(m, L(" (liaison non chiffrée)", " (unencrypted link)"));
     if (gNP > 1) {
         strcat(m, L(" \xE2\x80\x94 ", " \xE2\x80\x94 "));
         nombre(m + strlen(m), (unsigned long)gNP);
@@ -432,8 +453,9 @@ static void installer(WebDoc *d, Boolean wiki, const char *cible, const char *vi
     if (gDoc.ni) {
         strcat(m, L(" \xE2\x80\x94 ", " \xE2\x80\x94 "));
         nombre(m + strlen(m), (unsigned long)gDoc.ni);
-        strcat(m, gDoc.ni > 1 ? L(" images dans l'onglet Images", " images in the Images tab")
-                              : L(" image dans l'onglet Images", " image in the Images tab"));
+        strcat(m, gDoc.ni > 1 ? L(" images pour l'onglet Images (les petites écartées)",
+                                  " images for the Images tab (small ones left out)")
+                              : L(" image pour l'onglet Images", " image for the Images tab"));
     }
     strcat(m, ".");
     etat(m);
@@ -451,9 +473,11 @@ void web_accueil(void)
     web_texte(&gVue, "Web", ST_GRAND);
     web_ligne(&gVue, 2);
     web_texte(&gVue, L("Tapez en haut un titre d'article (« Falcon 9 »), des mots à chercher ou une adresse "
-                       "https://, puis Aller. Les images de la page vont dans l'onglet Images.",
-                       "Type an article title at the top (“Falcon 9”), words to search for or an https:// "
-                       "address, then Go. The page's images go to the Images tab."), ST_TEXTE);
+                       "(https:// ou http://), puis Aller. Les images de la page assez grandes pour être utiles "
+                       "vont dans l'onglet Images.",
+                       "Type an article title at the top (“Falcon 9”), words to search for or an address "
+                       "(https:// or http://), then Go. The page's images that are large enough to be useful "
+                       "go to the Images tab."), ST_TEXTE);
     web_ligne(&gVue, 2);
     web_texte(&gVue, L("Pour commencer :", "To start:"), ST_GRAS);
     web_ligne(&gVue, 1);
@@ -466,6 +490,13 @@ void web_accueil(void)
     web_ligne(&gVue, 1);
     web_texte(&gVue, "\xE2\x80\xA2 ", ST_TEXTE);
     web_lien_texte(&gVue, L("Derniers articles de Spaceflight Now", "Latest Spaceflight Now articles"), "sfn:liste");
+    web_ligne(&gVue, 1);
+    web_texte(&gVue, "\xE2\x80\xA2 ", ST_TEXTE);
+    web_lien_texte(&gVue, L("Espace Lollini (astrophilatélie)", "Espace Lollini (space stamps)"), ACCUEIL_ESPACE);
+    web_ligne(&gVue, 1);
+    web_texte(&gVue, "\xE2\x80\xA2 ", ST_TEXTE);
+    web_lien_texte(&gVue, L("FrogFind, le moteur de recherche d'Action Retro pour les vieux ordinateurs",
+                            "FrogFind, Action Retro's search engine for vintage computers"), ACCUEIL_FROG);
     web_ligne(&gVue, 2);
     web_texte(&gVue, L("Lu comme le ferait Lynx : texte, liens et images, sans JavaScript ni formulaires. "
                        "Cmd-flèche gauche : page précédente. Espace : descendre d'un écran. Cmd-point : arrêter.",
@@ -527,17 +558,93 @@ static void echec_http(void)
     echec(m);
 }
 
+/* --- Visite complète (1.0d19) --------------------------------------------
+ * Le serveur d'espacelollini.com sépare les lecteurs des robots : un
+ * navigateur demande aussi les feuilles de style, les polices et les images.
+ * Plume fait de même pour ce site : les images de la liste passent par
+ * l'onglet Images (IMG_TOUT), le reste est demandé ici, puis oublié. */
+static void visite_arreter(void)
+{
+    int k;
+    req_liberer(&gRV);
+    for (k = 0; k < gVisN; k++) { free(gVis[k]); gVis[k] = NULL; }
+    gVisN = gVisK = gVisFaits = 0;
+}
+
+static void visite_ajout(void *ctx, char genre, const char *url)
+{
+    int k;
+    char *c;
+    (void)ctx;
+    if (gVisN >= VISITE_MAX) return;
+    if (genre == 'g' && gVisDoc) {                /* déjà dans la liste de l'onglet Images : demandée par lui */
+        long i;
+        for (i = 0; i < gVisDoc->ni; i++)
+            if (!strcmp(gVisDoc->pool + gVisDoc->img[i].petit, url) || !strcmp(gVisDoc->pool + gVisDoc->img[i].grand, url))
+                return;
+    }
+    for (k = 0; k < gVisN; k++) if (!strcmp(gVis[k], url)) return;     /* une fois chacune */
+    c = (char *)malloc(strlen(url) + 1);
+    if (!c) return;
+    strcpy(c, url);
+    k = gVisN;
+    if (genre == 'c') {                           /* feuilles de style d'abord, comme un navigateur, */
+        int j, debut = gVisK + (gRV.etat != REQ_LIBRE ? 1 : 0);    /* jamais devant celle en cours */
+        for (k = debut; k < gVisN && gVisGenre[k] == 'c'; k++) ;
+        for (j = gVisN; j > k; j--) { gVis[j] = gVis[j - 1]; gVisGenre[j] = gVisGenre[j - 1]; }
+    }
+    gVis[k] = c;
+    gVisGenre[k] = genre;
+    gVisN++;
+}
+
+static void visite_preparer(const char *html, size_t n, const char *base, WebDoc *d)
+{
+    visite_arreter();
+    gVisDoc = d;
+    web_ressources(html, n, base, visite_ajout, NULL);
+    gVisDoc = NULL;
+    if (gVisN) journal_n("Web : visite complète, fichiers à demander :", (long)gVisN);
+}
+
+static void visite_tache(void)
+{
+    EtatReq e;
+    if (gVisK >= gVisN) return;
+    if (gRV.etat == REQ_LIBRE) {                  /* la suivante */
+        char h[96], ch[ADR + 256];
+        int cl;
+        while (gVisK < gVisN && decouper(gVis[gVisK], h, sizeof h, ch, sizeof ch, &cl)) gVisK++;
+        if (gVisK >= gVisN) return;
+        req_demarrer_http(&gRV, h, ch, cl);
+        gRV.max = 4L * 1024 * 1024;
+        return;
+    }
+    e = req_pomper(&gRV);
+    if (e == REQ_EN_COURS) return;
+    if (e == REQ_FINIE && gRV.statut == 200 && gVisGenre[gVisK] == 'c')
+        web_css(gRV.corps, gRV.corps_n, gVis[gVisK], visite_ajout, NULL);   /* polices, images de fond */
+    gVisFaits++;
+    req_liberer(&gRV);
+    if (++gVisK >= gVisN) {
+        journal_n("Web : visite complète faite, fichiers demandés :", (long)gVisFaits);
+        visite_arreter();
+    }
+}
+
 /* --- Demandes ------------------------------------------------------------ */
 
-static void lancer(const char *hote, const char *chemin, int etape)
+static void lancer_c(const char *hote, const char *chemin, int etape, int clair)
 {
     copier(gHoteReq, hote, sizeof gHoteReq);
-    req_demarrer_get(&gR, hote, chemin);         /* un échec immédiat est vu par web_tache */
+    req_demarrer_http(&gR, hote, chemin, clair); /* un échec immédiat est vu par web_tache */
     gR.max = REPONSE_MAX;
     gEtape = etape;
     gDernier = 0;
     boutons_maj();
 }
+
+static void lancer(const char *hote, const char *chemin, int etape) { lancer_c(hote, chemin, etape, 0); }
 
 /* fr <-> en (une autre langue : l'anglais) */
 static const char *hote_autre(const char *h) { return !strcmp(h, "en.wikipedia.org") ? "fr.wikipedia.org" : "en.wikipedia.org"; }
@@ -625,6 +732,7 @@ static void router(const char *c0)
 {
     char c[ADR], hote[96], ch[ADR + 256];
     size_t n;
+    int clair = 0;
     copier(c, c0, sizeof c);
     while (c[0] == ' ') memmove(c, c + 1, strlen(c));
     n = strlen(c);
@@ -655,20 +763,29 @@ static void router(const char *c0)
         article_wiki(gHoteWiki[0] ? gHoteWiki : hote_source(), t);
         return;
     }
-    if (!strncmp(c, "http://", 7)) {
-        if (strlen(c) + 2 > sizeof c) { echec(L("Adresse trop longue.", "Address too long.")); return; }
-        memmove(c + 8, c + 7, strlen(c + 7) + 1);
-        memcpy(c, "https://", 8);
-    }
-    if (strncmp(c, "https://", 8)) {
+    /* 1.0d19 : http:// gardé tel quel (FrogFind, sites anciens) ; https:// sinon */
+    if (strncmp(c, "https://", 8) && strncmp(c, "http://", 7)) {
         if (!strstr(c, "://") && domaine(c) && strlen(c) + 8 < sizeof c) {
             memmove(c + 8, c, strlen(c) + 1); memcpy(c, "https://", 8);
         } else if (strstr(c, "://")) {
-            echec(L("Seules les adresses https:// (et http://) sont lues.", "Only https:// (and http://) addresses can be read."));
+            echec(L("Seules les adresses https:// et http:// sont lues.", "Only https:// and http:// addresses can be read."));
+            return;
+        } else if (GetControlValue(gPop) == S_FROG) {     /* des mots, FrogFind choisi : sa recherche */
+            char *u = (char *)malloc(40 + 3 * strlen(c));
+            if (!u) { echec(L("Mémoire insuffisante.", "Not enough memory.")); return; }
+            strcpy(u, ACCUEIL_FROG "?q=");
+            encoder(u + strlen(u), c);
+            if (strlen(u) < ADR) router(u); else echec(L("Recherche trop longue.", "Search too long."));
+            free(u);
             return;
         } else { article_wiki(hote_source(), c); return; }   /* des mots : un article, sinon une recherche */
     }
-    if (decouper(c, hote, sizeof hote, ch, sizeof ch)) { echec(L("Adresse illisible.", "Unreadable address.")); return; }
+    if (decouper(c, hote, sizeof hote, ch, sizeof ch, &clair)) { echec(L("Adresse illisible.", "Unreadable address.")); return; }
+    if (meme_hote(hote, "frogfind.com") && !clair) {     /* FrogFind : son certificat https ne vaut rien ; */
+        clair = 1;                                       /* le site est fait pour être lu en http */
+        memmove(c + 7, c + 8, strlen(c + 8) + 1);
+        memcpy(c, "http://", 7);
+    }
 
     if (wikipedia(hote)) {
         char t[300];
@@ -692,7 +809,7 @@ static void router(const char *c0)
     if (chemin_image(ch)) {                      /* une image : à l'onglet Images */
         const char *g[1];
         g[0] = c;
-        img_page(c + 8, false, g, NULL, 1);
+        img_page(c + (clair ? 7 : 8), 0, g, NULL, NULL, 1);   /* image demandée : jamais écartée */
         req_liberer(&gR);
         gEtape = E_LIBRE;
         rendre_dem();
@@ -702,12 +819,14 @@ static void router(const char *c0)
         return;
     }
     copier(gCible, c, sizeof gCible);
-    lancer(hote, ch, E_PAGE);
+    lancer_c(hote, ch, E_PAGE, clair);
 }
 
 /* Nouvelle demande (clic, Aller, Retour) : la précédente est abandonnée */
 static void demander(const char *cible, Boolean retour)
 {
+    visite_arreter();                            /* la visite de la page précédente s'arrête */
+    gDocTout = false;
     req_liberer(&gR);
     gEtape = E_LIBRE;
     if (!retour) rendre_dem();                   /* un Retour interrompu par un clic : rendu */
@@ -840,7 +959,7 @@ static void fin_page(void)
         const char *g[1];
         g[0] = v;
         req_liberer(&gR);
-        img_page(v + 8, false, g, NULL, 1);
+        img_page(v + (strncmp(v, "http://", 7) ? 8 : 7), 0, g, NULL, NULL, 1);
         gEtape = E_LIBRE;
         rendre_dem();
         gRetour = false;
@@ -868,7 +987,18 @@ static void fin_page(void)
         echec(m);
         return;
     }
-    installer(&d, false, v, v, NULL, 0);
+    {   /* 1.0d19 : la liste des sites suit la page ; espacelollini.com : visite complète */
+        char h[96], c2[ADR + 256];
+        int cl, src = 0;
+        if (!decouper(v, h, sizeof h, c2, sizeof c2, &cl)) {
+            if (meme_hote(h, "frogfind.com")) src = S_FROG;
+            else if (meme_hote(h, "espacelollini.com")) {
+                src = S_ESPACE;
+                if (!ct[0] || strstr(ct, "html")) { gDocTout = true; visite_preparer(gR.corps, gR.corps_n, v, &d); }
+            }
+        }
+        installer(&d, false, v, v, NULL, src);
+    }
 }
 
 /* --- Boucle -------------------------------------------------------------- */
@@ -894,6 +1024,7 @@ static void avancement(void)
 void web_tache(void)
 {
     EtatReq e;
+    visite_tache();
     if (gEtape == E_LIBRE) return;
     e = req_pomper(&gR);
     if (e == REQ_EN_COURS) { avancement(); return; }
@@ -909,11 +1040,12 @@ void web_tache(void)
     }
 }
 
-Boolean web_occupe(void) { return gEtape != E_LIBRE; }
-Boolean web_actif(void) { return gR.etat == REQ_EN_COURS && gR.actif; }
+Boolean web_occupe(void) { return gEtape != E_LIBRE || gVisK < gVisN; }
+Boolean web_actif(void) { return (gR.etat == REQ_EN_COURS && gR.actif) || (gRV.etat == REQ_EN_COURS && gRV.actif); }
 
 void web_annuler(void)
 {
+    visite_arreter();
     if (gEtape == E_LIBRE) return;
     req_liberer(&gR);
     gEtape = E_LIBRE;
@@ -960,8 +1092,10 @@ void web_aller(void)
     if (n) { demander(u, false); return; }
     if (s == S_RLL) demander(ACCUEIL_RLL, false);
     else if (s == S_SFN) demander("sfn:liste", false);
-    else etat(L("Tapez un titre d'article, des mots à chercher ou une adresse https://, puis Aller.",
-                "Type an article title, words to search for or an https:// address, then Go."));
+    else if (s == S_ESPACE) demander(ACCUEIL_ESPACE, false);
+    else if (s == S_FROG) demander(ACCUEIL_FROG, false);
+    else etat(L("Tapez un titre d'article, des mots à chercher ou une adresse, puis Aller.",
+                "Type an article title, words to search for or an address, then Go."));
 }
 
 void web_retour(void)
@@ -1000,7 +1134,12 @@ Boolean web_controle(ControlHandle c, Point pt)
         gDefilAvant = 0;
         if (s == S_RLL) demander(ACCUEIL_RLL, false);
         else if (s == S_SFN) { gFluxT = TickCount() - FLUX_DUREE - 1; demander("sfn:liste", false); }   /* choisi : relue */
-        else {
+        else if (s == S_ESPACE) demander(ACCUEIL_ESPACE, false);
+        else if (s == S_FROG) {                  /* des mots tapés : cherchés ; sinon l'accueil de FrogFind */
+            n = gRap.texte ? gRap.texte(u, sizeof u) : 0;
+            if (n && strncmp(u, "https://", 8) && strncmp(u, "http://", 7) && !domaine(u)) demander(u, false);
+            else demander(ACCUEIL_FROG, false);
+        } else {
             n = gRap.texte ? gRap.texte(u, sizeof u) : 0;
             if (n && strncmp(u, "https://", 8) && strncmp(u, "http://", 7) && !domaine(u)) demander(u, false);
             else etat(s == S_WIKI_FR ? L("Wikipédia en français : tapez un titre ou des mots, puis Aller.",
@@ -1024,6 +1163,7 @@ Boolean web_controle(ControlHandle c, Point pt)
 void web_fin(void)
 {
     int k;
+    visite_arreter();
     req_liberer(&gR);
     web_liberer(&gDoc);
     web_liberer(&gVue);

@@ -1,4 +1,4 @@
-ICONIZER d4 - mode d'emploi                        30 novembre 2026
+ICONIZER d5 - mode d'emploi                        3 décembre 2026
 =====================================================================
 Mac OS 9.0.4 à 9.2.2, SheepShaver, Classic sous Tiger (PowerPC).
 Suite de « Convertir WebP » 1.3 pour PowerPC, qu'il remplace.
@@ -7,7 +7,25 @@ personnalisée, vignette 32 x 32 de l'image, celle choisie après les
 essais du kit (A2 : icône complète, B1 : masque plein, C3 : Lanczos et
 netteté légère).
 
-NOUVEAU EN d4 : JPEG PROGRESSIFS
+NOUVEAU EN d5 : JPG ET PNG ALLÉGÉS, GIF RESPECTÉS
+  Un JPG ou un PNG passé par d'autres logiciels (Photoshop, logiciels
+  de catalogue...) porte souvent une fourche de ressources chargée :
+  aperçu PICT, vignettes, icônes 8 bits, réglages ; parfois plus de
+  60 Ko, plus lourde que l'image, et d'allure suspecte quand on l'envoie
+  par courriel. Après Iconizer d5, un JPG ou un PNG ne contient plus que
+  deux choses : l'image elle-même (fichier de données, jamais touché) et
+  notre icône 32 x 32. C'est vrai même s'il portait déjà notre icône
+  parmi d'autres ressources : il est repris. Le rapport dit « fourche
+  nettoyée », le résumé compte les fourches nettoyées. Si la mémoire
+  manque pour faire l'icône, la fourche est vidée quand même : l'image
+  seule reste.
+  Les GIF, eux, gardent leur fourche : l'icône y est ajoutée (ou
+  remplace une ancienne icône personnalisée), toutes leurs autres
+  ressources restent telles quelles. Une fourche illisible n'est pas
+  touchée (« fourche illisible, gardée »). TIFF et EPS : rien ne change
+  (type et créateur seulement, comme avant).
+
+DEPUIS d4 : JPEG PROGRESSIFS
   Certains JPEG « progressifs » (ceux qui apparaissent flous puis nets en
   se chargeant sur le web) étaient dits « illisibles » par Iconizer d3,
   alors que Photoshop les ouvre : ces fichiers sont justes. La faute était
@@ -32,7 +50,7 @@ DEPUIS d3 : JPEG JUSTES SOUS SHEEPSHAVER
 
 ATTENTION, VERSION D'ESSAI
   Essayez d'abord sur une COPIE d'un dossier, jamais sur l'archive
-  originale. Le nom « Iconizer d4 » permet de garder l'ancienne version
+  originale. Le nom « Iconizer d5 » permet de garder l'ancienne version
   à côté (mais ne plus se servir de d1, d2 ni de Convertir WebP 1.3
   sous SheepShaver).
 
@@ -77,16 +95,21 @@ CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
        le nom ;
      - nom : 31 caractères MacRoman, extension en accord avec le contenu ;
        type et créateur Photoshop ;
-     - icône : la fourche de ressources est REMPLACÉE par une fourche
-       minimale (une seule ressource, l'icône, environ 3 Ko : un bloc de
-       4 Ko sur un disque Mac OS étendu). Une ancienne fourche (aperçu ou
-       icônes 8 bits de Photoshop) disparaît ; l'image elle-même, dans le
-       fichier de données, n'est jamais ouverte en écriture ;
+     - icône, JPG et PNG : la fourche de ressources est REMPLACÉE par une
+       fourche minimale (une seule ressource, l'icône, environ 3 Ko : un
+       bloc de 4 Ko sur un disque Mac OS étendu). Une ancienne fourche
+       (aperçu ou icônes 8 bits de Photoshop) disparaît, même si notre
+       icône y était déjà (d5) ; l'image elle-même, dans le fichier de
+       données, n'est jamais ouverte en écriture ;
+     - icône, GIF (d5) : ajoutée à la fourche existante, dont les autres
+       ressources sont gardées (une ancienne icône personnalisée est
+       remplacée) ; écriture ratée : l'ancienne fourche est remise ;
      - l'icône est relue après écriture ; si elle diffère, elle est
        effacée et le fichier reste sans icône (signalé) ;
      - la date de modification du fichier est remise telle qu'elle était ;
      - mémoire trop juste pour décoder l'image : nom et type corrigés,
-       pas d'icône, signalé « sans icône : mémoire ».
+       pas d'icône, signalé « sans icône : mémoire » ; un JPG ou un PNG
+       perd quand même sa fourche (d5).
 
   3. TIFF, EPS : NOM JAMAIS CHANGÉ, PAS D'ICÔNE. Quark XPress retrouve
      ces images par leur chemin. Seuls le type et le créateur Photoshop
@@ -149,8 +172,8 @@ MÉMOIRE ET LIMITES (Mac OS 9, SheepShaver, Classic)
   Limites fixes : 16383 x 16383 pixels, fichier de 1 Go au plus.
 
 INSTALLER
-  Déposer « Iconizer d4.sit » sur StuffIt Expander (Tiger : double-clic).
-  Le dossier « Iconizer d4 » contient l'application et ce mode d'emploi.
+  Déposer « Iconizer d5.sit » sur StuffIt Expander (Tiger : double-clic).
+  Le dossier « Iconizer d5 » contient l'application et ce mode d'emploi.
 
 SOURCES
   Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul

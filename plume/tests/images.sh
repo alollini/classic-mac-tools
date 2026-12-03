@@ -21,6 +21,16 @@ motif(200, 200, 'RGBA').save('original_alpha.webp', quality=85)
 motif(640, 480).save('original.jpg', quality=90)
 motif(480, 480).save('rendu.png')
 open('vide.json', 'w').write('{"batchcomplete":true}')
+# d19 : tailles autour de la règle (petit côté > 123, grand côté > 219)
+motif(100, 100).save('p100.jpg', quality=85)
+motif(600, 100).save('bande.jpg', quality=85)
+motif(300, 150).save('large.jpg', quality=85)
+motif(220, 220).save('c220.png')
+motif(219, 219).convert('P').save('c219.gif')
+motif(124, 220).save('l124.png')
+motif(123, 300).save('l123.jpg', quality=85)
+motif(150, 100).save('vign150.jpg', quality=85)
+motif(80, 60).save('mini.webp', quality=80)
 U = 'https:\\/\\/upload.wikimedia.org\\/wikipedia\\/commons\\/'
 def page(pid, idx, titre, mime, w, h, octets, nom, vign, lic, art):
     return ('{"pageid":%d,"ns":6,"title":"%s","index":%d,"imagerepository":"local","imageinfo":[{'

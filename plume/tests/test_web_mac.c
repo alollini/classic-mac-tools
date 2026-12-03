@@ -46,16 +46,23 @@ void AppendMenu(MenuHandle m, ConstStr255Param t) { (void)t; (**m).n++; }
 void InsertMenu(MenuHandle m, short a) { (void)m; (void)a; }
 void SetMenuItemText(MenuHandle m, short i, ConstStr255Param t) { if (i >= 1 && i <= 8) memcpy((**m).art[i - 1], t, (size_t)t[0] + 1); }
 void journal(const char *u8) { (void)u8; }
+void journal_n(const char *u8, long n) { (void)u8; (void)n; }
 
 /* --- Onglet Images simulé ----------------------------------------------------- */
-static int img_appels, img_n;
+static int img_appels, img_n, img_drapeaux;
 static Boolean img_wiki;
-static char img_premier[300], img_petit[300], img_nom[200];
-void img_page(const char *nom, Boolean wiki, const char *const *grand, const char *const *petit, int n)
+static long img_larg0;
+static char img_premier[300], img_petit[300], img_nom[200], img_tous[4000];
+void img_page(const char *nom, int drapeaux, const char *const *grand, const char *const *petit, const long *larg, int n)
 {
+    int k;
     img_appels++;
     img_n = n;
-    img_wiki = wiki;
+    img_wiki = (drapeaux & IMG_WIKI) != 0;
+    img_drapeaux = drapeaux;
+    img_larg0 = larg ? larg[0] : 0;
+    img_tous[0] = 0;
+    for (k = 0; k < n && strlen(img_tous) + strlen(grand[k]) + 2 < sizeof img_tous; k++) { strcat(img_tous, grand[k]); strcat(img_tous, "\n"); }
     strncpy(img_nom, nom ? nom : "", sizeof img_nom - 1);
     strncpy(img_premier, grand[0], sizeof img_premier - 1);
     strncpy(img_petit, petit && petit[0] ? petit[0] : "", sizeof img_petit - 1);
@@ -63,7 +70,7 @@ void img_page(const char *nom, Boolean wiki, const char *const *grand, const cha
 
 /* --- Réseau simulé ------------------------------------------------------------ */
 static char rep_jeu[512], hote_dem[128], chemin_dem[4096], entetes[1024];
-static int nb_demandes;
+static int nb_demandes, clair_dem;
 static char demandes[60000];                    /* toutes les demandes, « hôte chemin » par ligne */
 static char *lire_jeu(const char *nom, size_t *n)
 {
@@ -79,19 +86,31 @@ static char *lire_jeu(const char *nom, size_t *n)
     *n = (size_t)t;
     return d;
 }
-int req_demarrer_get(Requete *r, const char *h, const char *c)
+/* 1.0d19 : chaque demande garde son hôte et son chemin (dans entete) : la
+ * page (gR) et la visite complète (gRV) avancent en même temps. Journal des
+ * demandes : « visite » devant celles de la visite, « http » devant celles en clair. */
+int req_demarrer_http(Requete *r, const char *h, const char *c, int clair)
 {
     req_liberer(r);
-    strncpy(hote_dem, h, sizeof hote_dem - 1);
-    strncpy(chemin_dem, c, sizeof chemin_dem - 1);
+    r->entete = malloc(strlen(h) + strlen(c) + 2);
+    sprintf(r->entete, "%s %s", h, c);
+    r->clair = clair;
+    if (r == &gR) {
+        strncpy(hote_dem, h, sizeof hote_dem - 1);
+        strncpy(chemin_dem, c, sizeof chemin_dem - 1);
+        clair_dem = clair;
+    }
     nb_demandes++;
-    if (strlen(demandes) + strlen(h) + strlen(c) + 3 < sizeof demandes) {
+    if (strlen(demandes) + strlen(h) + strlen(c) + 20 < sizeof demandes) {
+        if (r == &gRV) strcat(demandes, "visite ");
+        if (clair) strcat(demandes, "http ");
         strcat(demandes, h); strcat(demandes, " "); strcat(demandes, c); strcat(demandes, "\n");
     } else demandes[0] = 0;
     r->etat = REQ_EN_COURS;
     r->actif = 1;
     return 0;
 }
+int req_demarrer_get(Requete *r, const char *h, const char *c) { return req_demarrer_http(r, h, c, 0); }
 static void repondre(Requete *r, int statut, const char *ent, char *corps, size_t n)
 {
     r->statut = statut;
@@ -106,8 +125,28 @@ EtatReq req_pomper(Requete *r)
 {
     const char *f = NULL;
     size_t n;
-    char *d;
+    char *d, hote_dem[128], chemin_dem[4096];   /* ceux de cette demande */
     if (r->etat != REQ_EN_COURS) return r->etat;
+    {
+        const char *sp = strchr(r->entete, ' ');
+        size_t l = (size_t)(sp - r->entete);
+        memcpy(hote_dem, r->entete, l); hote_dem[l] = 0;
+        strncpy(chemin_dem, sp + 1, sizeof chemin_dem - 1); chemin_dem[sizeof chemin_dem - 1] = 0;
+    }
+    if (!strcmp(hote_dem, "frogfind.com")) {                          /* en http seulement */
+        if (!r->clair) { r->err_tls = kMacTLS_ErrCertificate; strcpy((char *)r->erreur, "Certificat"); r->etat = REQ_ERREUR; return r->etat; }
+        if (!strncmp(chemin_dem, "/?q=", 4)) f = "frogfind_recherche.html";
+        else if (!strncmp(chemin_dem, "/read.php?a=", 12)) f = "frogfind_article.html";
+    } else if (!strcmp(hote_dem, "www.espacelollini.com") || !strcmp(hote_dem, "espacelollini.com")) {
+        if (!strcmp(chemin_dem, "/") || !strcmp(chemin_dem, "/cat/index.php")) f = "espace.html";
+        else if (!strcmp(chemin_dem, "/style.css")) {
+            d = texte_jeu("@import url('/print.css');\n/* @import url(/commentaire.css); */\n"
+                          "@font-face { font-family: Titre; src: url(/polices/titre.woff2) format('woff2'), url(/polices/titre.ttf); }\n"
+                          ".puce { list-style-image: url(puce.gif); } .logo { background: url(data:image/gif;base64,AAAA) }", &n);
+            repondre(r, 200, "Content-Type: text/css", d, n);
+            return r->etat;
+        } else { d = texte_jeu("GIF89a", &n); repondre(r, 200, "Content-Type: application/octet-stream", d, n); return r->etat; }
+    } else
     if (!strcmp(hote_dem, "lent.fr")) return r->etat;                  /* ne répond jamais */
     if (!strcmp(hote_dem, "mauvais.fr")) {                             /* autorité inconnue */
         r->err_tls = kMacTLS_ErrCertificate;
@@ -146,7 +185,7 @@ EtatReq req_pomper(Requete *r)
     repondre(r, 200, "Content-Type: text/html; charset=UTF-8", d, n);
     return r->etat;
 }
-void req_liberer(Requete *r) { free(r->recu); memset(r, 0, sizeof *r); }
+void req_liberer(Requete *r) { free(r->recu); free(r->entete); memset(r, 0, sizeof *r); }
 int req_entete(const Requete *r, const char *nom, char *out, size_t cap)
 {
     const char *p = entetes, *v;
@@ -185,7 +224,7 @@ static void r_images(void) { nb_images_montrees++; }
 static int echecs, essais;
 #define VERIFIE(c, m) do { essais++; if (c) printf("ok   : %s\n", m); else { printf("ÉCHEC : %s\n", m); echecs++; } } while (0)
 
-static void tourner(void) { int k = 0; while (web_occupe() && k++ < 50) { ticks += 30; web_tache(); } }
+static void tourner(void) { int k = 0; while (web_occupe() && k++ < 400) { ticks += 30; web_tache(); } }
 static void aller(const char *s) { saisie = s; web_aller(); tourner(); }
 /* Clic sur le texte s de la page montrée */
 static Boolean cliquer(const char *s)
@@ -197,6 +236,72 @@ static Boolean cliquer(const char *s)
     return false;
 }
 static void choisir(short source) { Point pt = { 0, 0 }; choix_menu = source; web_controle(gPop, pt); tourner(); }
+
+/* 1.0d19 : FrogFind (http), espacelollini.com (visite complète), pages anciennes */
+static void nouveaux_sites(void)
+{
+    int k;
+    printf("\n1.0d19 : FrogFind, Espace Lollini\n");
+    demandes[0] = 0;
+    saisie = "macintosh se/30";
+    choisir(S_FROG);
+    VERIFIE(!strcmp(hote_dem, "frogfind.com") && clair_dem && !strcmp(chemin_dem, "/?q=macintosh%20se%2F30") &&
+            strstr(vu, "Macintosh SE/30 - Wikipedia") && GetControlValue(gPop) == S_FROG,
+            "FrogFind choisi, mots tapés : sa recherche, en http (port 80)");
+    VERIFIE(strstr(dernier_etat, "non chiffrée") != NULL, "ligne d'état : liaison non chiffrée signalée");
+    cliquer("Macintosh SE/30 - Wikipedia");
+    VERIFIE(!strcmp(hote_dem, "frogfind.com") && clair_dem &&
+            !strcmp(chemin_dem, "/read.php?a=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FMacintosh_SE%2F30") &&
+            strstr(vu, "Motorola 68030"), "résultat : l'article simplifié par FrogFind (read.php), en http");
+    VERIFIE(img_n == 2 && strstr(img_tous, "https://upload.wikimedia.org/wikipedia/commons/a/aa/Macintosh_SE_30.jpg\n") &&
+            strstr(img_tous, "https://vintage.example/se30/logic-board.png\n") && (img_drapeaux & IMG_FILTRE) &&
+            !(img_drapeaux & IMG_TOUT), "liens « [1] [2] » de FrogFind : les images elles-mêmes à l'onglet Images");
+    k = nb_images_montrees;
+    cliquer("[1]");
+    VERIFIE(nb_images_montrees == k + 1 && !strcmp(img_premier, "https://upload.wikimedia.org/wikipedia/commons/a/aa/Macintosh_SE_30.jpg") &&
+            img_drapeaux == 0, "clic sur [1] : l'image originale, directement (pas la copie réduite de FrogFind)");
+    saisie = "https://frogfind.com/?q=plume";
+    web_aller(); tourner();
+    VERIFIE(!strcmp(hote_dem, "frogfind.com") && clair_dem && !strcmp(adr, "http://frogfind.com/?q=plume"),
+            "https://frogfind.com tapé : lu en http (son certificat ne vaut rien)");
+    saisie = "";
+    demandes[0] = 0;
+    choisir(S_ESPACE);
+    VERIFIE(!strcmp(hote_dem, "www.espacelollini.com") && !clair_dem && !strcmp(chemin_dem, "/") &&
+            GetControlValue(gPop) == S_ESPACE && strstr(vu, "Nouveautés"), "Espace Lollini : son accueil, en https");
+    VERIFIE(img_n == 2 && strstr(img_tous, "1/US.jpg") && strstr(img_tous, "20261128_080423_36212800.jpg") &&
+            (img_drapeaux & IMG_TOUT) && (img_drapeaux & IMG_FILTRE),
+            "<IMG SRC=...> en majuscules lues ; toutes les images demandées par l'onglet Images");
+    VERIFIE(strstr(demandes, "visite www.espacelollini.com /style.css\n") &&
+            strstr(demandes, "visite www.espacelollini.com /print.css\n") &&
+            strstr(demandes, "visite www.espacelollini.com /polices/optima.woff2\n") &&
+            strstr(demandes, "visite www.espacelollini.com /polices/titre.woff2\n") &&
+            strstr(demandes, "visite www.espacelollini.com /1/fond.gif\n") &&
+            strstr(demandes, "visite www.espacelollini.com /1/bande.gif\n") &&
+            strstr(demandes, "visite www.espacelollini.com /favicon.ico\n") &&
+            strstr(demandes, "visite www.espacelollini.com /1/oeil.gif\n") &&
+            strstr(demandes, "visite espacelollini.com /fichiers_drapeaux/FRA.GIF\n") &&
+            strstr(demandes, "visite www.espacelollini.com /puce.gif\n"),
+            "visite complète : feuilles de style, polices, icône, fonds, petites images");
+    VERIFIE(!strstr(demandes, "piege.gif") && !strstr(demandes, "commente.gif") && !strstr(demandes, "optima.eot") &&
+            !strstr(demandes, "titre.ttf") && !strstr(demandes, "commentaire.css") && !strstr(demandes, "visite espacelollini.com /1/US.jpg"),
+            "ni scripts, ni commentaires, une police par @font-face (woff2), images de la liste laissées à l'onglet Images");
+    {
+        const char *a = strstr(demandes, "/style.css"), *b = strstr(demandes, "/polices/optima.woff2");
+        VERIFIE(a && b && a < b, "feuille de style demandée avant le reste");
+    }
+    VERIFIE(gVisN == 0 && !web_occupe(), "visite finie : rien de gardé");
+    cliquer("Timbres personnalis");            /* texte MacRoman : sans le « é » */
+    VERIFIE(!strcmp(chemin_dem, "/prod/produit.php"), "<A HREF=...> en majuscules : lien suivi");
+    demandes[0] = 0;
+    saisie = "";
+    choisir(S_ESPACE);
+    k = 0;
+    while (web_occupe() && gVisN == 0 && k++ < 3) web_tache();
+    saisie = "Falcon 9";
+    choisir(S_WIKI_FR);
+    VERIFIE(gVisN == 0 && gRV.etat == REQ_LIBRE && !gDocTout, "autre page demandée : la visite s'arrête");
+}
 
 int main(int argc, char **argv)
 {
@@ -211,8 +316,8 @@ int main(int argc, char **argv)
     r.defil = r_defil; r.images = r_images;
     web_creer(NULL, NULL, &r);
     web_placer(&c);
-    VERIFIE(GetControlValue(gPop) == S_WIKI_FR && menu_rec.n == 4 && !IsControlActive(gBtnRetour),
-            "départ : Wikipédia en français, 4 sources, pas de Retour");
+    VERIFIE(GetControlValue(gPop) == S_WIKI_FR && menu_rec.n == 6 && !IsControlActive(gBtnRetour),
+            "départ : Wikipédia en français, 6 sources, pas de Retour");
     web_accueil();
     VERIFIE(strstr(vu, "Pour commencer") && strstr(vu, "Spaceflight Now"), "page d'accueil");
     cliquer("Prochains lancements");
@@ -402,6 +507,7 @@ int main(int argc, char **argv)
 
     web_fin();
     VERIFIE(gNH == 0 && !gFlux && !gDoc.t, "fin : tout est rendu");
+    nouveaux_sites();
     printf("\n%d essais, %d échec(s)\n", essais, echecs);
     return echecs != 0;
 }

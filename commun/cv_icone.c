@@ -434,3 +434,178 @@ int cv_complet(const unsigned char *b, size_t n, int type)
     if (type == CV_GIF) return gif_complet(b, n);
     return 1;
 }
+
+/* --- d5 : lecture d'une fourche quelconque, fusion --------------------------
+ * Format : Inside Macintosh, More Macintosh Toolbox, 1-121 (en-tête de 16
+ * octets, données « longueur + octets », carte : en-tête recopié, attributs,
+ * liste des types (nombre - 1), listes de références de 12 octets, noms). */
+static unsigned long u16(const unsigned char *p) { return ((unsigned long)p[0] << 8) | p[1]; }
+
+typedef struct {
+    unsigned char type[4];
+    int id, attr;
+    const unsigned char *nom;               /* chaîne Pascal, ou NULL */
+    const unsigned char *data;
+    unsigned long n;
+} CvRes;
+
+/* Chaque ressource de f passée à cb (qui renvoie 0 pour continuer) ;
+ * 0 si la carte est cohérente de bout en bout, -1 sinon. Fourche vide : 0. */
+static int parcourir_fourche(const unsigned char *f, size_t n, int (*cb)(void *, const CvRes *), void *ctx)
+{
+    unsigned long od, oc, ld, lc, ot, on, nt, k;
+    const unsigned char *carte, *tl;
+    if (n == 0) return 0;
+    if (n < 16) return -1;
+    od = lire_mot(f); oc = lire_mot(f + 4); ld = lire_mot(f + 8); lc = lire_mot(f + 12);
+    if (od > n || ld > n - od || oc > n || lc > n - oc || lc < 28) return -1;
+    carte = f + oc;
+    ot = u16(carte + 24); on = u16(carte + 26);
+    if (ot + 2 > lc || on > lc) return -1;
+    tl = carte + ot;
+    nt = (u16(tl) + 1) & 0xFFFF;                           /* 0xFFFF : aucun type */
+    if (ot + 2 + nt * 8 > lc) return -1;
+    for (k = 0; k < nt; k++) {
+        const unsigned char *t = tl + 2 + k * 8;
+        unsigned long nr = u16(t + 4) + 1, orl = u16(t + 6), j;
+        if (ot + orl + nr * 12 > lc) return -1;
+        for (j = 0; j < nr; j++) {
+            const unsigned char *r = tl + orl + j * 12;
+            unsigned long no = u16(r + 2), d = ((unsigned long)r[5] << 16) | ((unsigned long)r[6] << 8) | r[7];
+            CvRes x;
+            if (d + 4 > ld) return -1;
+            memcpy(x.type, t, 4);
+            x.id = (int)(short)u16(r);
+            x.attr = r[4];
+            x.n = lire_mot(f + od + d);
+            if (x.n > ld - d - 4) return -1;
+            x.data = f + od + d + 4;
+            x.nom = NULL;
+            if (no != 0xFFFF) {
+                if (on + no >= lc || on + no + 1 + carte[on + no] > lc) return -1;
+                x.nom = carte + on + no;
+            }
+            if (cb(ctx, &x)) return -1;
+        }
+    }
+    return 0;
+}
+
+/* Ressource de l'icône personnalisée d'un fichier (toutes ses formes) ? */
+static int icone_perso(const CvRes *r)
+{
+    static const char *const t[] = { "icns", "ICN#", "icl4", "icl8", "ics#", "ics4", "ics8", "icm#", "icm4", "icm8" };
+    int k;
+    if (r->id != CV_ICONE_ID) return 0;
+    for (k = 0; k < 10; k++) if (!memcmp(r->type, t[k], 4)) return 1;
+    return 0;
+}
+
+static int compter_res(void *c, const CvRes *r) { (void)r; ++*(long *)c; return 0; }
+
+int cv_icone_seule(const unsigned char *f, size_t n)
+{
+    long nb = 0;
+    if (!cv_icone_presente(f, n) || parcourir_fourche(f, n, compter_res, &nb)) return 0;
+    return nb == 1;                                       /* rien d'autre que l'icns de l'icône */
+}
+
+typedef struct { CvRes *r; long n, cap; } CvListe;
+
+static int garder_res(void *c, const CvRes *r)
+{
+    CvListe *l = (CvListe *)c;
+    if (icone_perso(r)) return 0;                         /* l'ancienne icône s'en va */
+    if (l->n >= l->cap) return 1;
+    l->r[l->n++] = *r;
+    return 0;
+}
+
+static int notre_icns(void *c, const CvRes *r)
+{
+    CvListe *l = (CvListe *)c;
+    if (!memcmp(r->type, "icns", 4) && r->id == CV_ICONE_ID && l->n < l->cap) l->r[l->n++] = *r;
+    return 0;
+}
+
+size_t cv_fourche_fusion(const unsigned char *a, size_t na, const unsigned char *ic, size_t ni, unsigned char **out)
+{
+    long total = 0, i, j, nt = 0;
+    CvListe l;
+    CvRes nous;
+    CvListe ln;
+    unsigned char *o;
+    unsigned long data = 0, noms = 0, carte, ofs, tl, refs, nm;
+    *out = NULL;
+    if (parcourir_fourche(a, na, compter_res, &total)) return 0;          /* incohérente : rien */
+    ln.r = &nous; ln.n = 0; ln.cap = 1;
+    if (parcourir_fourche(ic, ni, notre_icns, &ln) || ln.n != 1) return 0;
+    l.cap = total + 1; l.n = 0;
+    l.r = (CvRes *)cv_mem_malloc((size_t)l.cap * sizeof(CvRes));
+    if (!l.r) return 0;
+    parcourir_fourche(a, na, garder_res, &l);
+    l.r[l.n++] = nous;
+    /* types dans l'ordre de leur première apparition ; ressources groupées par type */
+    for (i = 0; i < l.n; i++) {
+        for (j = 0; j < i && memcmp(l.r[j].type, l.r[i].type, 4); j++) ;
+        if (j == i) nt++;
+        data += 4 + l.r[i].n;
+        if (l.r[i].nom) noms += 1 + l.r[i].nom[0];
+    }
+    carte = 256 + data;
+    tl = 28;                                              /* liste des types : à 28 dans la carte */
+    refs = tl + 2 + (unsigned long)nt * 8;
+    nm = refs + (unsigned long)l.n * 12;
+    if (data > 0xFFFFFFUL || refs + (unsigned long)l.n * 12 - tl > 0xFFFF || noms > 0xFFFF || nm + noms > 0xFFFF) {
+        cv_mem_free(l.r); return 0;                       /* hors des limites du format */
+    }
+    o = (unsigned char *)cv_mem_malloc((size_t)(carte + nm + noms));
+    if (!o) { cv_mem_free(l.r); return 0; }
+    memset(o, 0, 256);
+    if (na >= 256 && lire_mot(a) >= 256) memcpy(o + 16, a + 16, 240);   /* zone libre de l'en-tête : gardée */
+    mot(o, 256); mot(o + 4, carte); mot(o + 8, data); mot(o + 12, nm + noms);
+    memcpy(o + carte, o, 16);
+    memset(o + carte + 16, 0, 12);
+    o[carte + 24] = 0; o[carte + 25] = (unsigned char)tl;
+    o[carte + 26] = (unsigned char)(nm >> 8); o[carte + 27] = (unsigned char)nm;
+    o[carte + tl] = (unsigned char)((nt - 1) >> 8); o[carte + tl + 1] = (unsigned char)(nt - 1);
+    {
+        unsigned long d = 0, nn = 0, r = refs;
+        long t = 0;
+        for (i = 0; i < l.n; i++) {                       /* un type à la fois, dans l'ordre */
+            long nr = 0;
+            unsigned char *te;
+            for (j = 0; j < i && memcmp(l.r[j].type, l.r[i].type, 4); j++) ;
+            if (j < i) continue;                          /* type déjà écrit */
+            te = o + carte + tl + 2 + t * 8;
+            memcpy(te, l.r[i].type, 4);
+            te[6] = (unsigned char)((r - tl) >> 8); te[7] = (unsigned char)(r - tl);
+            for (j = i; j < l.n; j++) {
+                unsigned char *re;
+                if (memcmp(l.r[j].type, l.r[i].type, 4)) continue;
+                re = o + carte + r;
+                re[0] = (unsigned char)((unsigned)l.r[j].id >> 8); re[1] = (unsigned char)l.r[j].id;
+                if (l.r[j].nom) {
+                    re[2] = (unsigned char)(nn >> 8); re[3] = (unsigned char)nn;
+                    memcpy(o + carte + nm + nn, l.r[j].nom, (size_t)l.r[j].nom[0] + 1);
+                    nn += 1 + l.r[j].nom[0];
+                } else re[2] = re[3] = 0xFF;
+                re[4] = (unsigned char)l.r[j].attr;
+                re[5] = (unsigned char)(d >> 16); re[6] = (unsigned char)(d >> 8); re[7] = (unsigned char)d;
+                memset(re + 8, 0, 4);
+                mot(o + 256 + d, l.r[j].n);
+                memcpy(o + 256 + d + 4, l.r[j].data, (size_t)l.r[j].n);
+                d += 4 + l.r[j].n;
+                r += 12;
+                nr++;
+            }
+            te[4] = (unsigned char)((nr - 1) >> 8); te[5] = (unsigned char)(nr - 1);
+            t++;
+        }
+        ofs = carte + nm + noms;
+    }
+    cv_mem_free(l.r);
+    if (!cv_icone_presente(o, (size_t)ofs)) { cv_mem_free(o); return 0; }   /* relue avant d'être rendue */
+    *out = o;
+    return (size_t)ofs;
+}

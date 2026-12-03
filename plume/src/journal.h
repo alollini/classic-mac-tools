@@ -8,7 +8,11 @@
 #ifndef JOURNAL_H
 #define JOURNAL_H
 
-#define PLUME_VERSION "1.0d18"
+#define PLUME_VERSION "1.0d19"
+/* 1.0d19 : la même présentation partout (API Claude, Wikimedia, sites, en
+ * https comme en http), qu'il tourne sous Mac OS 9, SheepShaver ou Classic */
+#define PLUME_UA "Plume/" PLUME_VERSION " (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; " \
+                 "+https://www.espacelollini.com/) Certainly/BearSSL"
 
 extern int journal_complet;                      /* 1 : tout le détail sur le disque */
 
