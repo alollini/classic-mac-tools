@@ -1602,6 +1602,12 @@ static void enregistrer(void)
         req_liberer(&gR);
         etat(L("Format d'image non pris en charge.", "Image format not supported."));
         return;
+    } else if (!cv_complet(buf, n, type)) {     /* 1.0d20 : JPEG sans sa fin, PNG sans IEND, GIF coupé */
+        journal_n("Images : image incomplète, octets reçus", (long)n);
+        req_liberer(&gR);
+        etat(L("Image incomplète (liaison coupée ?) : rien n'est enregistré. Réessayez.",
+               "Incomplete image (connection cut?): nothing saved. Try again."));
+        return;
     }
     if (nom_libre(im->titre, ext, &fs)) {
         req_liberer(&gR); cv_free(&img);

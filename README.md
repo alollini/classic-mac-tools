@@ -7,7 +7,7 @@ macOS and Linux. Written for the daily work of Espace Lollini
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
-| **Plume** 1.0d19 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, Espace Lollini, Action Retro's FrogFind, ordinary pages over https or http, read as Lynx would) whose large-enough page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d19.sit`](downloads/) |
+| **Plume** 1.0d20 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, Espace Lollini, Action Retro's FrogFind, ordinary pages over https or http, read as Lynx would) whose large-enough page images fill the Images tab; Wikimedia Commons image search | [`downloads/Plume d20.sit`](downloads/) |
 | **Iconizer** d5 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types. JPG and PNG keep only the image and the icon; GIF keep their other resources | [`downloads/Iconizer d5.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
 
@@ -23,7 +23,7 @@ by use. The key is stored in Plume's preferences file on the Mac and is sent
 only to Anthropic.
 
 Plume introduces itself the same way to every server, on Mac OS 9, in
-SheepShaver or under Classic: `Plume/1.0d19 (alollini's Plume browser;
+SheepShaver or under Classic: `Plume/1.0d20 (alollini's Plume browser;
 Macintosh; PPC Mac OS 9.0.4; +https://www.espacelollini.com/) Certainly/BearSSL`.
 
 ## Releases

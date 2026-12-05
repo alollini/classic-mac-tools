@@ -288,7 +288,15 @@ static int complete(Requete *r, int ferme)
             p = eol;
             while (p < fin && (*p == '\r' || *p == '\n')) p++;
         }
-        if (annonce >= 0 && (long)con < annonce && !ferme) return 0;
+        /* 1.0d20 : liaison fermée avant la longueur annoncée : réponse
+         * incomplète, refusée (avant : acceptée telle quelle ; une image de
+         * 2,5 Mo enregistrée avec 1,6 Mo, sans message) */
+        if (annonce >= 0 && (long)con < annonce) {
+            if (!ferme) return 0;
+            journal_n("  corps reçu, octets :", (long)con);
+            journal_n("  longueur annoncée (Content-Length) :", annonce);
+            return -1;
+        }
         if (annonce < 0 && !ferme) return 0;
         r->corps = (char *)co;
         r->corps_n = (annonce >= 0 && (long)con > annonce) ? (size_t)annonce : con;

@@ -103,6 +103,40 @@ static int en_clair(void)
     return e;
 }
 
+/* 1.0d20 : liaison fermée avant la longueur annoncée (Content-Length) :
+ * réponse refusée, rien n'est rendu comme complet (avant : 1,6 Mo d'une
+ * image de 2,5 Mo enregistrés sans message). En https et en http. */
+static int coupees(void)
+{
+    int e = 0, m;
+    static const char rep[] = "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: 100\r\n\r\n"
+                              "0123456789012345678901234567890123456789012345678901234567890";   /* 61 sur 100 */
+    static const char juste[] = "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n0123456789";
+    printf("\nréponse coupée avant sa longueur (1.0d20) :\n");
+    for (m = 0; m < 4; m++) {
+        Requete r;
+        int coupe = m < 2;
+        memset(&r, 0, sizeof r);
+        sous_classic = 0; a_ip = 1; bloque = 0;
+        if (m == 0 || m == 2) {                          /* https */
+            reponse = coupe ? rep : juste; morceau = 13; ferme_apres = 1; pos = 0;
+            req_demarrer_get(&r, "upload.wikimedia.org", "/x.jpg");
+        } else {                                         /* http, fermeture propre (ordRel) */
+            tcp_mode = 0; tcp_rep = coupe ? rep : juste;
+            req_demarrer_http(&r, "frogfind.com", "/x.jpg", 1);
+        }
+        while (r.etat == REQ_EN_COURS) req_pomper(&r);
+        printf("  %-5s %-8s état=%d %s\n", m == 0 || m == 2 ? "https" : "http", coupe ? "coupée" : "entière",
+               r.etat, r.etat == REQ_ERREUR ? (char *)r.erreur : "");
+        if (coupe && (r.etat != REQ_ERREUR || !strstr((char *)r.erreur, "incompl"))) { printf("ÉCHEC : réponse coupée acceptée\n"); e++; }
+        if (!coupe && (r.etat != REQ_FINIE || r.corps_n != 10)) { printf("ÉCHEC : réponse entière refusée\n"); e++; }
+        req_liberer(&r);
+    }
+    reponse = NULL;
+    printf(e ? "%d ÉCHEC(S) (réponses coupées)\n" : "réponses coupées : TOUT EST BON\n", e);
+    return e;
+}
+
 /* 1.0d18 : une panne réseau donne le bon conseil, et la demande suivante repart de zéro */
 static int panne(const char *titre, MacTLS_Error code, int classic, int ip, int bloquer, const char *attendu)
 {
@@ -173,6 +207,7 @@ int main(void) {
         printf(e ? "\n%d ÉCHEC(S) (en-têtes)\n" : "\nen-têtes et code TLS : TOUT EST BON\n", e);
         e += pannes();
         e += en_clair();
+        e += coupees();
         return e != 0;
     }
 }

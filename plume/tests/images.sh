@@ -31,6 +31,8 @@ motif(124, 220).save('l124.png')
 motif(123, 300).save('l123.jpg', quality=85)
 motif(150, 100).save('vign150.jpg', quality=85)
 motif(80, 60).save('mini.webp', quality=80)
+# d20 : JPEG coupé (liaison fermée en route) : sa fin FFD9 manque
+open('coupe.jpg', 'wb').write(open('large.jpg', 'rb').read()[:-300])
 U = 'https:\\/\\/upload.wikimedia.org\\/wikipedia\\/commons\\/'
 def page(pid, idx, titre, mime, w, h, octets, nom, vign, lic, art):
     return ('{"pageid":%d,"ns":6,"title":"%s","index":%d,"imagerepository":"local","imageinfo":[{'

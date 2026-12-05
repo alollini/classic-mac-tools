@@ -240,12 +240,12 @@ EtatReq req_pomper(Requete *r)
         return r->etat;
     }
     if (!strcmp(hote_dem, "petites.fr")) {                          /* d19 : tailles autour de la règle */
-        static const char *const f[] = { "p100", "bande", "large", "c220", "c219", "l124", "l123", "vign150", "mini", "ok-" };
+        static const char *const f[] = { "p100", "bande", "large", "c220", "c219", "l124", "l123", "vign150", "mini", "ok-", "coupe" };
         static const char *const j[] = { "p100.jpg", "bande.jpg", "large.jpg", "c220.png", "c219.gif", "l124.png",
-                                          "l123.jpg", "vign150.jpg", "mini.webp", "large.jpg" };
+                                          "l123.jpg", "vign150.jpg", "mini.webp", "large.jpg", "coupe.jpg" };
         int q;
-        for (q = 0; q < 10 && !strstr(chemin_dem, f[q]); q++) ;
-        if (q < 10) nom = j[q];
+        for (q = 0; q < 11 && !strstr(chemin_dem, f[q]); q++) ;
+        if (q < 11) nom = j[q];
     } else
     if (!strcmp(hote_dem, "commons.wikimedia.org")) {
         if (strstr(chemin_dem, "iiurlwidth=1920")) nom = "rendu.json";
@@ -541,6 +541,15 @@ int main(int argc, char **argv)
         tourner();
         VERIFIE(gN == 2 && gI[0].w == 600 && gI[0].h == 400 && gI[1].w == 0 && gEcartees == 1,
                 "vignette 150x100 d'un original de 600 px : gardée (600x400) ; original lié : gardé ; 100x100 seule : écartée");
+    }
+    {   /* d20 : original reçu coupé (JPEG sans sa fin) : rien d'enregistré, dit */
+        const char *g[1] = { "https://petites.fr/coupe-1.jpg" }, *pt[1] = { "https://petites.fr/large-1.jpg" };
+        long lg[1] = { 0 };
+        img_page("Coupée", IMG_FILTRE, g, pt, lg, 1);
+        tourner();
+        gSel = 0; telecharger(); tourner();
+        VERIFIE(gN == 1 && fichier("coupe-1.jpg") == NULL && strstr(dernier_etat, "incompl") != NULL,
+                "image reçue coupée : rien sur le bureau, « Image incomplète » dans la ligne d'état");
     }
     {   /* visite complète : toute la liste demandée, total sûr */
         static char u[20][80];

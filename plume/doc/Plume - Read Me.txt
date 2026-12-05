@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d19, December 2026
+PLUME - user guide                                    version 1.0d20, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -36,10 +36,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d19.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d19" folder, with the application and its two
+  Drop "Plume d20.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d20" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d19"); the old one can stay
+  Updating: the version is in the name ("Plume d20"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -277,7 +277,7 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d19 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d20 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 
@@ -334,6 +334,10 @@ IF SOMETHING GOES WRONG
                                          relaunch Plume
   "The server does not answer"           network cut while connecting
                                          (Plume gives up after 45 s)
+  "Incomplete reply from the server"     connection cut before the end:
+  "Incomplete image"                     nothing is saved; try again
+                                         (1.0d20: before, a cut image
+                                         could be saved without a word)
   "Too many requests" / "overloaded"     try again in a moment
   Images: "HTTP 429"                     Wikimedia is slowing down: try
                                          again in a minute (refused

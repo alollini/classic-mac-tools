@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d19, décembre 2026
+PLUME - mode d'emploi                                 version 1.0d20, décembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -36,10 +36,10 @@ CE QU'IL FAUT
     Conseil : une clé réservée à Plume, avec un plafond de dépenses.
 
 INSTALLER
-  Déposer « Plume d19.sit » sur StuffIt Expander (sous Tiger : double-
-  clic) : il crée le dossier « Plume d19 », avec l'application et ses
+  Déposer « Plume d20.sit » sur StuffIt Expander (sous Tiger : double-
+  clic) : il crée le dossier « Plume d20 », avec l'application et ses
   deux modes d'emploi (français, anglais).
-  Mise à jour : la version est dans le nom (« Plume d19 ») ; l'ancienne
+  Mise à jour : la version est dans le nom (« Plume d20 ») ; l'ancienne
   peut rester à côté le temps des essais. Réglages et conversations sont
   communs à toutes les versions. Si le Finder garde l'ancienne icône :
   reconstruire le bureau (Cmd-Option au démarrage).
@@ -284,7 +284,7 @@ IMAGES (Wikimedia Commons)
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
   - Plume se présente partout de la même façon, honnêtement, qu'il
     tourne sous Mac OS 9, dans SheepShaver ou sous Classic (1.0d19) :
-    « Plume/1.0d19 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    « Plume/1.0d20 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL ». Wikimedia le
     demande à chaque programme ; les sites voient ainsi ce qui les lit.
 
@@ -341,6 +341,11 @@ EN CAS DE PROBLÈME
                                          retour, sans relancer Plume
   « Le serveur ne répond pas »           réseau coupé pendant la connexion
                                          (Plume abandonne au bout de 45 s)
+  « Réponse incomplète du serveur »      liaison coupée avant la fin : rien
+  « Image incomplète »                   n'est enregistré ; réessayer
+                                         (1.0d20 : avant, une image coupée
+                                         pouvait être enregistrée sans
+                                         message)
   « Trop de requêtes » / « surchargé »   réessayer dans un instant
   Images : « HTTP 429 »                  Wikimedia freine : réessayer dans
                                          une minute (les vignettes refusées
