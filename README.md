@@ -65,6 +65,7 @@ outils/           packaging (StuffIt "SIT!" archives, MacBinary), icon test
 third_party/      included: stb (public domain / MIT), altivec.h (from GCC)
 downloads/        ready-made archives
 LISEZMOI.txt      detailed technical overview (French)
+UX guidelines.txt the UX rules every tool here follows (English)
 ```
 
 Comments in the code are in French.

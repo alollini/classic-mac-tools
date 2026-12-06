@@ -1,0 +1,287 @@
+======================================================================
+  UX GUIDELINES  -  "the features that must always be there"
+  Alex Lollini  -  draft 3  -  6 December 2026
+======================================================================
+
+PURPOSE
+  A fixed reference for every software decision, today and later:
+    - now      : UX fixer (a Mac OS 9 control panel), ShapeShiftShaver,
+                 Plume, Iconizer, Tiger-for-TDE, small tools
+    - later    : an "OS 9 / OS X style" Finder + WM + Dashboard
+                 for Linux (Plasma, Wayland, Qt) with an Aqua look
+    - far away : an operating system of my own
+  Not a procedure to memorise. A list to check a choice against.
+
+  Draft 2: corner layout, return delay, middle button, Expose order
+  and sizes, pop-up windows, scroll bars, styling, Option-click,
+  Cmd-Tab, my way of working with windows (1.5).
+  Draft 3: dialogs and buttons, the classic Mac rules (new section 9).
+
+
+----------------------------------------------------------------------
+ 1. CORE PRINCIPLES   (from the classic Apple HIG, 1987-2000s)
+----------------------------------------------------------------------
+  1.1 PERCEIVED STABILITY
+      Things stay where I put them and behave the same every time.
+      No update may move, rename or reset them.
+  1.2 USER CONTROL
+      The machine acts when I ask. Never on its own initiative.
+  1.3 SPATIAL MEMORY
+      I find things by WHERE they are, not by searching.
+  1.4 HUMAN-READABLE
+      Any person opening a folder understands it just by looking.
+  1.5 A STACK OF WINDOWS, NOT TILES
+      I work with overlapping windows, stacked, leaving a margin at
+      the bottom and on the right to reach desktop icons, the Dock and
+      the menu bar. So:
+        - no multiple Spaces / virtual desktops needed;
+        - full screen only for video, or to focus on one window;
+        - NO automatic snapping to half or quarter screen (most of my
+          apps have left and right columns and are unusable at half
+          width);
+        - windows open at their last position and size, never
+          maximised by default; the zoom box means "best size";
+        - EXPOSE and SHOW DESKTOP are therefore essential, not
+          gadgets: without them this way of working breaks down.
+
+
+----------------------------------------------------------------------
+ 2. HOT CORNERS  +  MIDDLE BUTTON
+----------------------------------------------------------------------
+  My layout (fixed; moved only by me):
+
+      +--------------------------+--------------------------+
+      | TOP-LEFT                 |                TOP-RIGHT |
+      | Screen saver             |   Expose: all windows    |
+      | (start now, OR prevent   |                          |
+      |  while the pointer rests |                          |
+      |  here - a setting)       |                          |
+      |                          |                          |
+      | BOTTOM-LEFT              |             BOTTOM-RIGHT |
+      | Dashboard                |   Show desktop           |
+      +--------------------------+--------------------------+
+
+      MIDDLE MOUSE BUTTON = Dashboard as well (same as bottom-left).
+
+  Delays
+    - FIRST activation: short delay to avoid accidents (approx.
+      0.2-0.3 s, adjustable).
+    - SECOND activation of the same corner (to go back): much shorter,
+      near instant, as long as I return within a few seconds.
+  Rules
+    - Same corner again, a click, or Esc = back to exactly as before.
+    - One owner per corner: when an emulator runs full screen, either
+      the host OR the emulated system handles a corner, never both.
+    - Settings in ONE plain text file, easy to back up.
+
+
+----------------------------------------------------------------------
+ 3. EXPOSE  (all windows)
+----------------------------------------------------------------------
+    - All windows of all applications, NOT grouped by application.
+    - Size by recency: the last used window is reduced the least;
+      the older or deeper a window is in the stack, the more it is
+      reduced.
+    - Order by recency, as a bias (not a rigid grid): oldest / deepest
+      on the LEFT, newest / active on the RIGHT, while staying roughly
+      near each window's real place on screen.
+    - No overlap. Click a thumbnail = that window comes to the front.
+    - Drag a file onto a thumbnail = that window comes forward
+      (same idea as spring-loaded folders).
+    - Animation short and smooth, can be turned off. Drawn by the
+      graphics card where possible, so the processor is not slowed.
+    - SHOW DESKTOP: all windows move away (or hide); the desktop is
+      clear; same corner again = everything back where it was.
+
+
+----------------------------------------------------------------------
+ 4. DASHBOARD  (a LAYER above the desktop, not a separate space)
+----------------------------------------------------------------------
+  Behaviour
+    - Appears instantly over a dimmed desktop, disappears the same.
+    - Widgets keep their position (spatial memory again).
+    - Works offline. Small, light, nothing running when hidden.
+
+  Widgets, minimum set
+    - CALCULATOR   : simple, big keys, keyboard input, copy result.
+    - CALENDAR     : month view, today marked, week numbers.
+    - STICKIES     : several notes, colours, text kept in plain files.
+    - WORLD CLOCKS : several timezones, each with a label (to choose).
+
+
+----------------------------------------------------------------------
+ 5. FINDER  (spatial, compact, the OS 9 way)
+----------------------------------------------------------------------
+  Spatial behaviour
+    - Icon positions placed by hand are kept per folder, forever.
+    - Each folder window reopens at the same place, size and view.
+    - Option (optional): one folder = one window (true spatial).
+
+  Gestures that must work
+    - SPRING-LOADED FOLDERS : drag over a folder, short delay, it
+      pops open; continue deeper; drop. Delay adjustable.
+    - OPTION + DOUBLE-CLICK : opens the folder AND closes the parent.
+    - OPTION + CLICK close box : closes all Finder windows.
+    - WINDOW SHADE : double-click the title bar = rolls up to the
+      title bar; again = rolls down.
+    - POP-UP WINDOW : the SECOND title-bar button from the left
+      (Aqua: the yellow one, which on Mac OS X sends the window to
+      the Dock) turns the window into an OS 9 pop-up window: a tab
+      at the bottom of the screen. Click the tab = it opens upward.
+    - Colour LABELS on files and folders.
+
+  Compactness
+    - USABLE at 1024 x 768. That is the test.
+    - No permanent sidebars, no toolbars on all four sides.
+      Anything extra is hidden by default and shown on demand.
+    - Compact pixel metrics, close to Platinum / Tiger.
+
+
+----------------------------------------------------------------------
+ 6. WINDOW MANAGER, KEYBOARD, MOUSE
+----------------------------------------------------------------------
+    - OPTION-CLICK on another application's window, or on the desktop,
+      HIDES the current application. Used all day long: must always
+      work, everywhere.
+    - CMD-TAB (or Alt-Tab, depending on the system): switches
+      application with a visible list of icons; setting "hide the
+      previous application" (my default: ON), so switching does not
+      pile up every application on screen.
+    - Window shade, pop-up windows (see 5).
+    - Live (solid) window dragging, smooth; contents visible while
+      moving, as Power Windows does on OS 9.
+    - Keyboard shortcuts identical everywhere, never redefined by an
+      update.
+
+
+----------------------------------------------------------------------
+ 7. SCROLL BARS  ("elevators")
+----------------------------------------------------------------------
+    - ALWAYS VISIBLE. Never auto-hidden: a hidden scroll bar gives no
+      clue about where I am in the page.
+    - WIDE ENOUGH to see and grab without eagle eyes (classic 16 px;
+      never thinner than about 11 px).
+    - PROPORTIONAL THUMB: its length shows what one screen represents
+      in the whole document, down to a minimum size.
+    - Endless page (infinite scroll): a small fixed thumb (pill, ball
+      or square, according to the style) instead of a vanishing one.
+    - Arrows at both ends available (double arrows), as an option.
+    - Thumb drawn as a plain block (no grip stripes) in my style.
+
+
+----------------------------------------------------------------------
+ 8. STYLE: KEEP SKEUOMORPHISM
+----------------------------------------------------------------------
+    - Two references:
+        a) a modified Platinum: greyscale, NO stripes in title bars
+           or scroll thumbs (my Kaleidoscope setup, "Alex grey");
+        b) Aqua, from Tiger to Snow Leopard.
+    - Depth, bevels, light and shadow show what can be pressed,
+      dragged or typed into. NO flat design.
+    - The peak years: Mac OS 9 to Snow Leopard. After Snow Leopard the
+      foundations started to crack; computers began to look like
+      phones with a large screen. The reference is before that.
+
+
+----------------------------------------------------------------------
+ 9. DIALOGS AND BUTTONS  (the classic Mac rules)
+----------------------------------------------------------------------
+    - The button that does the job (OK, Save, Print, Go...) is at the
+      bottom RIGHT. It is the default button: thick outline around
+      it, activated by Return or Enter.
+    - Cancel / Back is just to its LEFT, or just ABOVE it when the
+      buttons are stacked. Activated by Esc and Cmd-period.
+    - A button that throws work away ("Don't Save") stands at the far
+      left, apart from the others, so it is never hit by mistake.
+    - A dangerous action (Delete, Erase, Replace) is never the default
+      button.
+    - Buttons say what they do, with a verb ("Save", "Replace"),
+      rather than "Yes" / "No" when a verb fits.
+    - Three dots "..." after a command: a dialog will ask for more
+      before anything happens. No dots: the command acts at once.
+    - Tab moves from field to field. The standard shortcuts never
+      change: Cmd-W close, Cmd-S save, Cmd-Q quit, Cmd-Z undo...
+
+
+----------------------------------------------------------------------
+ 10. DOCUMENTS: SAVE ONLY WHEN I WANT
+----------------------------------------------------------------------
+    - Explicit SAVE. My file is written only when I choose Save.
+    - SAVE AS and DUPLICATE always available, in plain sight.
+    - Two versions = I duplicate or Save As. Nothing automatic.
+    - NO auto-save into my file. NO hidden version history.
+    - Allowed: CRASH RECOVERY kept in a SEPARATE area (the BBEdit
+      way). After a crash it offers the unsaved text back; my real
+      file is never touched.
+    - No cloud by default. Local folder first.
+
+
+----------------------------------------------------------------------
+ 11. FILES AND LIBRARIES A HUMAN CAN READ
+----------------------------------------------------------------------
+  Photo library model (as in Photos up to Mojave):
+      Originals/2026/12/06/IMG_4821.JPG     <- original name kept
+                          /IMG_4821-1.JPG   <- only if name conflict
+    - A database may exist, but only as an INDEX that can be rebuilt
+      from the folders. The folders are the truth.
+    - No UUID names, no hexadecimal folders, no opaque bundles.
+    - Same rule for any app storing my data, settings included
+      (plain text preference files).
+
+
+----------------------------------------------------------------------
+ 12. DESKTOP IS NOT A PHONE  /  THE WEB
+----------------------------------------------------------------------
+    - Desktop and phone do different jobs. No shared design forced on
+      both (no giant touch-sized controls on a desktop).
+    - Phone = reading and quick actions; desktop = making things.
+    - WEB: zoom always allowed; desktop version always reachable;
+      the original iPhone (double-tap fits a text column to the
+      screen) is the reference.
+
+
+----------------------------------------------------------------------
+ 13. WHERE THESE GUIDELINES APPLY
+----------------------------------------------------------------------
+  13.1 MAC OS 9 (emulated and real): UX FIXER
+      One open-source control panel, in this repository, bringing
+      these rules to Mac OS 9.0.4 step by step: hot corners, middle
+      button, Dashboard, Cmd-Tab hiding, my Appearance settings in one
+      go; later Expose, and in the end what Kaleidoscope, Power
+      Windows and the cursor extension do today.
+  13.2 SHAPESHIFTSHAVER
+      Middle button to Dashboard, corner ownership in full screen,
+      drawing helped by the host (graphics card) where it matters.
+      Long-term wish: OS 9 windows side by side with the host's
+      windows, as equals, not shut inside an emulator window.
+  13.3 LINUX (Plasma, Wayland, Qt)
+      Configure what exists (screen edges, Overview, Show Desktop,
+      decorations); build what is missing: Dashboard layer, spatial
+      Finder, Expose ordering of section 3, pop-up windows.
+      Order: Dashboard -> corners + Expose -> Aqua / Platinum look
+      -> spatial Finder.
+  13.4 FAR FUTURE: own operating system
+      This file becomes its specification.
+
+
+----------------------------------------------------------------------
+ 14. THE 6-QUESTION TEST  (check any new feature or choice)
+----------------------------------------------------------------------
+  1. Does it stay where I put it, even after an update?
+  2. Does it act only when I ask?
+  3. Can I find things by place, without searching?
+  4. Could a human understand the files just by looking?
+  5. Is it usable at 1024 x 768, light and fast?
+  6. Does it respect a stack of windows (no forced tiling, no
+     hidden controls, Expose and Show desktop at hand)?
+  One "no" = rethink before building.
+
+
+----------------------------------------------------------------------
+ CONFIDENCE NOTES
+----------------------------------------------------------------------
+  - Everything above is my stated preference: no uncertainty.
+  - Section 9 follows Apple's classic Human Interface Guidelines.
+  - Delay values in section 2 and pixel sizes in section 7 are
+    starting points, to be tuned by trying.
+======================================================================
