@@ -20,6 +20,8 @@ typedef struct {
     short mode;            /* reformulation : 1 raccourcir, 2 mieux exprimer, 3 corriger */
     short onglet;          /* onglet ouvert au lancement : 1 Chat, 2 Traduction, 3 Reformuler, 4 Images */
     short langue;          /* interface : 0 français, 1 anglais (clé « langue=fr|en ») */
+    short images;          /* 1.0d22 : taille des images de Commons : 1 max (l'original), 2 grande
+                              (3840 px au plus), 3 moyenne (1920) ; clé « images=max|grande|moyenne » */
 } Prefs;
 
 void prefs_defaut(Prefs *p);

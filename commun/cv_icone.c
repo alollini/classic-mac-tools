@@ -139,19 +139,31 @@ static void nettete(unsigned char *im, int w, int h, float sigma, int pourcent)
 
 int cv_icone_reduire(const unsigned char *px, int w, int h, int comp, unsigned char carre[32 * 32 * 3])
 {
+    return cv_icone_reduire_forme(px, w, h, comp, w, h, carre);
+}
+
+/* tw x th : la place de l'image dans le carré, d'après sa vraie forme fw x fh */
+static void place(int fw, int fh, int *tw, int *th)
+{
+    int fg = fw > fh ? fw : fh;
+    *tw = (int)(((long)fw * 64 + fg) / (2L * fg));
+    *th = (int)(((long)fh * 64 + fg) / (2L * fg));
+    if (*tw < 1) *tw = 1;
+    if (*th < 1) *th = 1;
+}
+
+int cv_icone_reduire_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh, unsigned char carre[32 * 32 * 3])
+{
     int k, iw, ih, tw, th, x, y, bx, by, r = -1, grand = w > h ? w : h;
     unsigned char *inter = NULL, *tmp = NULL, fin[32 * 32 * 3];
     unsigned long *acc = NULL;
 
-    if (w < 1 || h < 1) return -1;
+    if (w < 1 || h < 1 || fw < 1 || fh < 1) return -1;
     k = grand / INTER;
     if (k < 1) k = 1;
     iw = (w + k - 1) / k;
     ih = (h + k - 1) / k;
-    tw = (int)(((long)w * 64 + grand) / (2L * grand));     /* image entière dans 32 x 32 */
-    th = (int)(((long)h * 64 + grand) / (2L * grand));
-    if (tw < 1) tw = 1;
-    if (th < 1) th = 1;
+    place(fw, fh, &tw, &th);                          /* image entière dans 32 x 32 */
 
     /* 1. moyenne de blocs k x k, transparence posée sur du blanc */
     inter = (unsigned char *)cv_mem_malloc((size_t)iw * ih * 3);
@@ -300,20 +312,28 @@ size_t cv_icone_fourche(const unsigned char carre[32 * 32 * 3], unsigned char *o
 
 size_t cv_icone(const unsigned char *px, int w, int h, int comp, unsigned char *out)
 {
+    return cv_icone_forme(px, w, h, comp, w, h, out);
+}
+
+size_t cv_icone_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh, unsigned char *out)
+{
     unsigned char carre[32 * 32 * 3];
-    if (cv_icone_reduire(px, w, h, comp, carre)) return 0;
+    if (cv_icone_reduire_forme(px, w, h, comp, fw, fh, carre)) return 0;
     return cv_icone_fourche(carre, out);
 }
 
 size_t cv_icone_incomplete(const unsigned char *px, int w, int h, int comp, long rouge_y, unsigned char *out)
 {
+    return cv_icone_incomplete_forme(px, w, h, comp, w, h, rouge_y, out);
+}
+
+size_t cv_icone_incomplete_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh,
+                                 long rouge_y, unsigned char *out)
+{
     unsigned char carre[32 * 32 * 3];
-    int grand = w > h ? w : h, tw, th, x0, y0, x, y, debut;
-    if (w < 1 || h < 1 || cv_icone_reduire(px, w, h, comp, carre)) return 0;
-    tw = (int)(((long)w * 64 + grand) / (2L * grand));     /* même place que cv_icone_reduire */
-    th = (int)(((long)h * 64 + grand) / (2L * grand));
-    if (tw < 1) tw = 1;
-    if (th < 1) th = 1;
+    int tw, th, x0, y0, x, y, debut;
+    if (w < 1 || h < 1 || cv_icone_reduire_forme(px, w, h, comp, fw, fh, carre)) return 0;
+    place(fw, fh, &tw, &th);                          /* même place que cv_icone_reduire_forme */
     x0 = (32 - tw) / 2; y0 = (32 - th) / 2;
     if (rouge_y < 0) rouge_y = h;
     debut = (int)(rouge_y * th / h);
@@ -399,22 +419,21 @@ int cv_icone_bas_rouge(const unsigned char *f, size_t n)
 {
     unsigned char px[3][1024];
     const unsigned char *p = NULL, *fin = f + n;
-    size_t i;
-    int c, o, y, x, vues = 0;
+    size_t i, o, m;
+    int c, y, x, vues = 0;
     if (!cv_icone_presente(f, n)) return 0;
     for (i = 0; i + 8 < n; i++) if (!memcmp(f + i, "il32", 4)) { p = f + i + 8; break; }
     if (!p) return 0;
     for (c = 0; c < 3; c++)                              /* RLE des icns, plan par plan */
         for (o = 0; o < 1024; ) {
-            int m;
             if (p >= fin) return 0;
             m = *p++;
-            if (m < 0x80) {
-                if (o + m + 1 > 1024 || p + m + 1 > fin) return 0;
-                memcpy(px[c] + o, p, (size_t)m + 1); o += m + 1; p += m + 1;
-            } else {
-                if (o + m - 125 > 1024 || p >= fin) return 0;
-                memset(px[c] + o, *p++, (size_t)m - 125); o += m - 125;
+            if (m < 0x80) {                              /* m + 1 octets tels quels */
+                if (m + 1 > 1024 - o || m + 1 > (size_t)(fin - p)) return 0;
+                memcpy(px[c] + o, p, m + 1); o += m + 1; p += m + 1;
+            } else {                                     /* l'octet suivant, m - 125 fois */
+                if (m - 125 > 1024 - o || p >= fin) return 0;
+                memset(px[c] + o, *p++, m - 125); o += m - 125;
             }
         }
     for (y = 31; y >= 0 && vues < 2; y--) {

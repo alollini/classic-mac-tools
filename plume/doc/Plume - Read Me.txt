@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d21, December 2026
+PLUME - user guide                                    version 1.0d22, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -36,10 +36,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d21.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d21" folder, with the application and its two
+  Drop "Plume d22.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d22" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d21"); the old one can stay
+  Updating: the version is in the name ("Plume d22"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -233,9 +233,23 @@ IMAGES (Wikimedia Commons)
       JPG, PNG, GIF, TIFF   as they are, byte for byte
       WebP                  converted the way Iconizer does: JPG at
                             quality 99, or PNG if it has transparency
-      SVG                   Commons draws it as a PNG 1920 px wide
+      SVG                   Commons draws it as a PNG (3840 px wide in
+                            Max, 1920 in Medium)
     The file is read back after writing. While downloading, the status
     line follows the MB received and the button becomes "Cancel" (or Cmd-.).
+  - Size (1.0d22), left of Download: Max, Large 3840, Medium 1920.
+    Commons keeps each image at its original size, often 4000 to 10,000
+    pixels and 5 to 50 MB, and can make reduced versions of it, at a few
+    fixed widths (960, 1280, 1920, 3840...). Max: the original, as before.
+    Large, Medium: the image reduced by Commons so that its long side is
+    3840 or 1920 pixels at most (a tall image becomes narrower: 4000 x
+    6000 in Medium gives 1280 x 1920). An image already smaller arrives as
+    it is. The reduced version of a JPEG is recompressed by Commons, a
+    TIFF becomes a JPEG, a PNG stays a PNG: for print, Max stays the best
+    choice. The choice
+    is kept in the settings; the status line says "reduced by Commons;
+    original 6000 x 4000". Images from other sites (Web tab): the original
+    only, the list is greyed out.
   - partly received image (1.0d21): when the connection is cut on the way,
     what arrived is saved anyway, and Plume says so: an alert ("Incomplete
     image saved on the desktop... Received 1.6 MB of 2.5 MB"), the status
@@ -291,7 +305,7 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d21 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d22 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 

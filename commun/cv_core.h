@@ -75,6 +75,16 @@ int  cv_decode(const unsigned char *buf, size_t len, int type, cv_image *img);
  * marque de fin : voir cv_complet). Vu aussi quand une marque de fin a été
  * ajoutée après la coupure. Autres formats : CV_ERREUR. */
 int  cv_decode_tronque(const unsigned char *buf, size_t len, int type, cv_image *img, long *manque);
+/* Iconizer d7 : décodage pour une icône. Un JPEG d'au moins CV_HUITIEME_MIN
+ * pixels sur son grand côté est décodé au 1/8 (moyenne de chaque bloc 8 x 8,
+ * sans le détail) : 64 fois moins de mémoire, plus rapide, et une icône 32 x 32
+ * aussi juste (mesuré : écart au Lanczos idéal pas plus grand qu'en décodage
+ * entier, à 0,6 niveau sur 255 près, dès 1024 px). Sinon comme
+ * cv_decode_tronque. *manque : en lignes de l'image rendue. */
+#define CV_HUITIEME_MIN 1024
+int  cv_huitieme(int type, int w, int h);
+int  cv_decode_icone(const unsigned char *buf, size_t len, int type, cv_image *img, long *manque);
+unsigned long cv_besoin_icone(int type, int w, int h, size_t len);   /* Ko, fichier compris */
 
 /* --- Encodage au fil de l'eau ---------------------------------------------
  * L'enveloppe fournit ecrire() ; le coeur y envoie le fichier dans l'ordre,

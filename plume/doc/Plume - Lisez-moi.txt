@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d21, décembre 2026
+PLUME - mode d'emploi                                 version 1.0d22, décembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -36,10 +36,10 @@ CE QU'IL FAUT
     Conseil : une clé réservée à Plume, avec un plafond de dépenses.
 
 INSTALLER
-  Déposer « Plume d21.sit » sur StuffIt Expander (sous Tiger : double-
-  clic) : il crée le dossier « Plume d21 », avec l'application et ses
+  Déposer « Plume d22.sit » sur StuffIt Expander (sous Tiger : double-
+  clic) : il crée le dossier « Plume d22 », avec l'application et ses
   deux modes d'emploi (français, anglais).
-  Mise à jour : la version est dans le nom (« Plume d21 ») ; l'ancienne
+  Mise à jour : la version est dans le nom (« Plume d22 ») ; l'ancienne
   peut rester à côté le temps des essais. Réglages et conversations sont
   communs à toutes les versions. Si le Finder garde l'ancienne icône :
   reconstruire le bureau (Cmd-Option au démarrage).
@@ -241,9 +241,23 @@ IMAGES (Wikimedia Commons)
       JPG, PNG, GIF, TIFF   tels quels, octet pour octet
       WebP                  converti comme le fait Iconizer : JPG
                             qualité 99, ou PNG s'il a de la transparence
-      SVG                   Commons le dessine en PNG de 1920 px de large
+      SVG                   Commons le dessine en PNG (3840 px de large en
+                            Max, 1920 en Moyenne)
     Le fichier est relu après écriture. Pendant le téléchargement, la ligne
     d'état suit les Mo reçus et le bouton devient « Annuler » (ou Cmd-.).
+  - Taille (1.0d22), à gauche de Télécharger : Max, Grande 3840, Moyenne
+    1920. Commons garde chaque image à sa taille d'origine, souvent 4000 à
+    10 000 pixels et 5 à 50 Mo, et sait en faire des versions réduites, à
+    quelques largeurs fixes (960, 1280, 1920, 3840...). Max : l'original,
+    comme avant. Grande, Moyenne : l'image réduite par Commons pour que son
+    grand côté fasse 3840 ou 1920 pixels au plus (une image en hauteur
+    devient plus étroite : 4000 x 6000 en Moyenne donne 1280 x 1920). Une
+    image déjà plus petite arrive telle quelle. La version réduite d'un
+    JPEG est recompressée par Commons, un TIFF devient un JPEG, un PNG
+    reste un PNG : pour l'impression, Max reste le meilleur choix. Le choix est gardé dans les
+    réglages ; la ligne d'état dit « réduite par Commons ; originale 6000 x
+    4000 ». Images d'autres sites (onglet Web) : l'original seul, la liste
+    est grisée.
   - image reçue en partie (1.0d21) : quand la liaison est coupée en route,
     ce qui est arrivé est enregistré quand même, et Plume le dit : une
     alerte (« Image incomplète enregistrée sur le bureau... Reçu 1,6 Mo sur
@@ -301,7 +315,7 @@ IMAGES (Wikimedia Commons)
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
   - Plume se présente partout de la même façon, honnêtement, qu'il
     tourne sous Mac OS 9, dans SheepShaver ou sous Classic (1.0d19) :
-    « Plume/1.0d21 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    « Plume/1.0d22 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL ». Wikimedia le
     demande à chaque programme ; les sites voient ainsi ce qui les lit.
 

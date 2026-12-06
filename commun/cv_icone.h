@@ -21,17 +21,27 @@
 int cv_icone_reduire(const unsigned char *px, int w, int h, int comp,
                      unsigned char carre[32 * 32 * 3]);
 
+/* Iconizer d7 : px (w x h) est l'image réduite (au 1/8) d'une image de fw x fh :
+ * sa place dans le carré suit la vraie forme (sinon l'arrondi au 1/8 peut
+ * changer la hauteur de l'icône d'une rangée). Mêmes règles pour les deux
+ * fonctions « _forme » plus bas. */
+int cv_icone_reduire_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh,
+                           unsigned char carre[32 * 32 * 3]);
+
 /* Carré 32 x 32 RVB -> fourche de ressources complète (en-tête, données,
  * carte), prête à écrire telle quelle. out : CV_ICONE_MAX octets. */
 size_t cv_icone_fourche(const unsigned char carre[32 * 32 * 3], unsigned char *out);
 
 /* Les deux d'un coup ; 0 si la mémoire manque. */
 size_t cv_icone(const unsigned char *px, int w, int h, int comp, unsigned char *out);
+size_t cv_icone_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh, unsigned char *out);
 
 /* Iconizer d6, Plume 1.0d21 : icône d'une image incomplète. À partir de la
  * ligne rouge_y de l'image (0 à h), l'icône est rouge pur ; au moins ses deux
  * dernières lignes, pour qu'une image incomplète se voie toujours. */
 size_t cv_icone_incomplete(const unsigned char *px, int w, int h, int comp, long rouge_y, unsigned char *out);
+size_t cv_icone_incomplete_forme(const unsigned char *px, int w, int h, int comp, int fw, int fh,
+                                 long rouge_y, unsigned char *out);
 /* Rien de lisible (PNG, GIF coupés) : rectangle rouge aux proportions w x h */
 size_t cv_icone_rouge(int w, int h, unsigned char *out);
 /* Fourche f : son icône porte-t-elle cette marque rouge en bas ? */

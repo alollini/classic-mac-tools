@@ -74,7 +74,8 @@
 
 /* Largeurs : tailles standard de Commons (les autres sont freinées depuis 2026) */
 #define LARG_VIGNETTE "250"
-#define LARG_RENDU    "1920"
+#define MENU_TAILLE   204                 /* 1.0d22 : liste « Taille » (203 : sources de l'onglet Web) */
+static const long PAS_COMMONS[] = { 120, 250, 330, 500, 960, 1280, 1920, 3840 };   /* largeurs standard */
 
 typedef struct {
     char *titre;                /* UTF-8, sans « File: » */
@@ -104,7 +105,10 @@ static long  gRenduW, gRenduH;
 static int   gClicK = -1;
 static unsigned long gClicT;
 static WindowPtr gFen;
-static ControlHandle gGrille, gNote, gBtnChercher, gBtnPrec, gBtnSuiv, gBtnTelech;
+static ControlHandle gGrille, gNote, gBtnChercher, gBtnPrec, gBtnSuiv, gBtnTelech, gPopTaille;
+static MenuHandle gMenuTaille;
+static short gTaille = IMG_MAX;           /* 1.0d22 : taille choisie */
+static int   gReduite;                    /* 1.0d22 : téléchargement en cours : version réduite par Commons */
 static Rect  gZone;
 static ImgRappels gRap;
 static char  gErreurVign[160];            /* dernière vignette refusée : pourquoi */
@@ -549,6 +553,14 @@ static void boutons_maj(void)
     activer(gBtnSuiv, gSuite && !telechargement() && page_prete() && gPage + 1 < PAGES_LISTE);
     activer(gBtnTelech, telechargement() || (gSel >= 0 && gSel < gN));
     titre_bouton(gBtnTelech, telechargement() ? L("Annuler", "Cancel") : L("Télécharger", "Download"));
+    activer(gPopTaille, gMode != M_DIRECT && !telechargement());   /* autres sites : l'original seul */
+}
+
+static void article_taille(short i, const char *u8)
+{
+    unsigned char p[64];
+    p[0] = (unsigned char)utf8_vers_mr(u8, strlen(u8), p + 1, 62);
+    SetMenuItemText(gMenuTaille, i, p);
 }
 
 void img_langue(void)
@@ -556,7 +568,18 @@ void img_langue(void)
     titre_bouton(gBtnChercher, L("Chercher", "Search"));
     titre_bouton(gBtnPrec, L("< Précédente", "< Previous"));
     titre_bouton(gBtnSuiv, L("Suivante >", "Next >"));
+    titre_bouton(gPopTaille, L("Taille :", "Size:"));
+    article_taille(IMG_MAX, "Max");
+    article_taille(IMG_GRANDE, L("Grande 3840", "Large 3840"));
+    article_taille(IMG_MOYENNE, L("Moyenne 1920", "Medium 1920"));
+    SetControlValue(gPopTaille, gTaille);         /* le texte affiché suit le menu */
     boutons_maj();
+}
+
+void img_taille(short t)
+{
+    gTaille = t >= IMG_MAX && t <= IMG_MOYENNE ? t : IMG_MAX;
+    if (gPopTaille) SetControlValue(gPopTaille, gTaille);
 }
 
 void img_creer(WindowPtr fen, ControlHandle panneau, const ImgRappels *r)
@@ -575,6 +598,12 @@ void img_creer(WindowPtr fen, ControlHandle panneau, const ImgRappels *r)
     gBtnPrec = NewControl(fen, &zero, VIDE, true, 0, 0, 1, kControlPushButtonProc, 0);
     gBtnSuiv = NewControl(fen, &zero, VIDE, true, 0, 0, 1, kControlPushButtonProc, 0);
     gBtnTelech = NewControl(fen, &zero, VIDE, true, 0, 0, 1, kControlPushButtonProc, 0);
+    gMenuTaille = NewMenu(MENU_TAILLE, VIDE);    /* 1.0d22 : textes posés par img_langue */
+    AppendMenu(gMenuTaille, (ConstStr255Param)"\001x");
+    AppendMenu(gMenuTaille, (ConstStr255Param)"\001x");
+    AppendMenu(gMenuTaille, (ConstStr255Param)"\001x");
+    InsertMenu(gMenuTaille, -1);                 /* liste déroulante, hors barre des menus */
+    gPopTaille = NewControl(fen, &zero, VIDE, true, popupTitleLeftJust, MENU_TAILLE, 46, kControlPopupButtonProc, 0);
     SetControlData(gBtnChercher, kControlEntireControl, kControlPushButtonDefaultTag, sizeof oui, (Ptr)&oui);
     EmbedControl(gGrille, panneau);
     EmbedControl(gNote, panneau);
@@ -582,6 +611,7 @@ void img_creer(WindowPtr fen, ControlHandle panneau, const ImgRappels *r)
     EmbedControl(gBtnPrec, panneau);
     EmbedControl(gBtnSuiv, panneau);
     EmbedControl(gBtnTelech, panneau);
+    EmbedControl(gPopTaille, panneau);
     img_langue();
 }
 
@@ -596,8 +626,9 @@ void img_placer(const Rect *c)
     MoveControl(gBtnPrec, c->left, y);         SizeControl(gBtnPrec, 120, 20);
     MoveControl(gBtnSuiv, c->left + 128, y);   SizeControl(gBtnSuiv, 120, 20);
     MoveControl(gBtnTelech, c->right - 130, y); SizeControl(gBtnTelech, 130, 20);
+    MoveControl(gPopTaille, c->right - 130 - 8 - IMG_LARG_TAILLE, y); SizeControl(gPopTaille, IMG_LARG_TAILLE, 20);
     MoveControl(gNote, c->left + 256, y + 3);
-    SizeControl(gNote, c->right - 130 - 8 - (c->left + 256), 16);
+    SizeControl(gNote, c->right - 130 - 8 - IMG_LARG_TAILLE - 8 - (c->left + 256), 16);
 }
 
 /* --- Page : données et mémoire ------------------------------------------ */
@@ -1350,31 +1381,65 @@ static void memoire_manque(unsigned long ko)
     if (gRap.alerte) gRap.alerte(L("Pas assez de mémoire pour cette image.", "Not enough memory for this image."), m);
 }
 
+/* 1.0d22 : largeur standard de Commons pour un grand côté de cote pixels au
+ * plus (la plus grande qui tient ; une image très haute peut être plus
+ * étroite). Commons ne fait que des largeurs : pour une image en hauteur, la
+ * largeur se déduit de ses proportions. */
+static long largeur_pas(long w, long h, long cote)
+{
+    long cible = w >= h ? cote : (long)((double)cote * (double)w / (double)h), l = PAS_COMMONS[0];
+    unsigned k;
+    for (k = 0; k < sizeof PAS_COMMONS / sizeof PAS_COMMONS[0]; k++) if (PAS_COMMONS[k] <= cible) l = PAS_COMMONS[k];
+    return l;
+}
+
+/* Version réduite d'une image de w x h pour la taille t : sa largeur, ou 0
+ * pour l'original (Max, ou image déjà assez petite). */
+static long largeur_reduite(long w, long h, short t)
+{
+    long cote = t == IMG_MOYENNE ? 1920 : t == IMG_GRANDE ? 3840 : 0, l;
+    if (!cote || w <= 0 || h <= 0 || (w > h ? w : h) <= cote) return 0;
+    l = largeur_pas(w, h, cote);
+    return l < w ? l : 0;
+}
+
 static void telecharger(void)
 {
     Img *im;
+    long lr = 0;
     if (gSel < 0 || gSel >= gN || telechargement() || gEtape == E_RECHERCHE) return;
     im = &gI[gSel];
     req_liberer(&gR);                            /* vignette en cours : reprise après */
     gSondeK = -1;                                /* d19 : visite complète, reprise après aussi */
     gT = gSel;
     gAnnonce = false;
-    if (gMode == M_DIRECT || direct(im->mime)) {
+    if (gMode != M_DIRECT && direct(im->mime)) lr = largeur_reduite(im->w, im->h, gTaille);
+    gReduite = lr > 0;
+    if (gReduite) {                              /* 1.0d22 : mémoire pour la version réduite (1 octet par pixel, large) */
+        unsigned long besoin = (unsigned long)((double)lr * ((double)lr * im->h / im->w) / 1024.0) + 1024;
+        if (besoin > cv_mem_libre_ko()) { memoire_manque(besoin); reprendre_vignettes(); return; }
+        journal_n("Images : version reduite par Commons, largeur", lr);
+    }
+    if (gMode == M_DIRECT || (direct(im->mime) && !gReduite)) {
         unsigned long besoin = (unsigned long)im->octets / 1024 + 1024;
         if (besoin > cv_mem_libre_ko()) { memoire_manque(besoin); reprendre_vignettes(); return; }
         gEtape = E_ORIGINAL;
         gRenduW = gRenduH = 0;
         if (lancer_url(im->url)) { etat(L("Adresse de l'image illisible.", "Unreadable image address.")); req_liberer(&gR); reprendre_vignettes(); return; }
         if (im->octets > 0) { gR.prevu = (size_t)im->octets; gR.max = (size_t)im->octets + 262144UL; }
-    } else {                                     /* SVG et autres : rendu PNG de 1920 px par Commons */
+    } else {                                     /* SVG et autres : rendu PNG par Commons ; 1.0d22 : ou version
+                                                    réduite d'une image, à une largeur standard */
         char *chemin = (char *)malloc(300 + 3 * strlen(im->titre)), *d, *t;
+        long l = gReduite ? lr : largeur_pas(im->w > 0 ? im->w : 1, im->h > 0 ? im->h : 1, gTaille == IMG_MOYENNE ? 1920 : 3840);
         if (!chemin) return;
         t = (char *)malloc(strlen(im->titre) + 6);
         if (!t) { free(chemin); return; }
         strcpy(t, "File:");
         strcat(t, im->titre);
         strcpy(chemin, "/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo"
-                       "&iiprop=url&iiurlwidth=" LARG_RENDU "&titles=");
+                       "&iiprop=url&iiurlwidth=");
+        nombre(chemin + strlen(chemin), (unsigned long)l);
+        strcat(chemin, "&titles=");
         d = encoder(chemin + strlen(chemin), t);
         (void)d;
         gEtape = E_RENDU;
@@ -1386,6 +1451,17 @@ static void telecharger(void)
     boutons_maj();
 }
 
+static void pas_de_rendu(void)
+{
+    etat(gReduite ? L("Commons n'a pas fourni de version réduite de cette image. Taille « Max » : l'original.",
+                      "Commons gave no reduced version of this image. Size \"Max\": the original.")
+                  : L("Commons n'a pas fourni de version PNG de cette image.", "Commons gave no PNG version of this image."));
+    gT = -1;
+    gRenduW = gRenduH = 0;
+    gReduite = 0;
+    reprendre_vignettes();
+}
+
 static void fin_rendu(EtatReq e)
 {
     jsmntok_t *t;
@@ -1393,12 +1469,13 @@ static void fin_rendu(EtatReq e)
     char *url = NULL, msg[200];
     if (e != REQ_FINIE || gR.statut != 200 || !(nt = analyser(gR.corps, gR.corps_n, &t))) {
         req_liberer(&gR);
-        etat(L("Commons n'a pas fourni de version PNG de cette image.", "Commons gave no PNG version of this image."));
-        reprendre_vignettes();
+        pas_de_rendu();
         return;
     }
     if (erreur_api(gR.corps, t, nt, msg, sizeof msg)) {
-        free(t); req_liberer(&gR); etat(msg); reprendre_vignettes(); return;
+        free(t); req_liberer(&gR); etat(msg);
+        gT = -1; gRenduW = gRenduH = 0; gReduite = 0;
+        reprendre_vignettes(); return;
     }
     q = json_cle(gR.corps, t, nt, 0, "query");
     p = q >= 0 ? json_cle(gR.corps, t, nt, q, "pages") : -1;
@@ -1416,8 +1493,7 @@ static void fin_rendu(EtatReq e)
     if (!url || lancer_url(url)) {
         free(url);
         req_liberer(&gR);
-        etat(L("Commons n'a pas fourni de version PNG de cette image.", "Commons gave no PNG version of this image."));
-        reprendre_vignettes();
+        pas_de_rendu();
         return;
     }
     free(url);
@@ -1693,6 +1769,10 @@ static void enregistrer(void)
         if (w && h) { dimensions(t, w, h); strcat(m, t); strcat(m, ", "); }
         if (converti == 1) strcat(m, L("WebP converti en JPG", "WebP converted to JPG"));
         else if (converti == 2) strcat(m, L("WebP converti en PNG", "WebP converted to PNG"));
+        else if (gReduite && im->w > 0) {        /* 1.0d22 */
+            strcat(m, L("réduite par Commons ; originale ", "reduced by Commons; original "));
+            dimensions(t, im->w, im->h); strcat(m, t);
+        }
         else if (gRenduW) strcat(m, L("PNG rendu par Commons", "PNG rendered by Commons"));
         else strcat(m, "original");
         strcat(m, ")");
@@ -1729,15 +1809,17 @@ static void fin_original(EtatReq e)
     else {
         char m[160];
         if (e == REQ_FINIE) {
-            strcpy(m, L("Téléchargement refusé : HTTP ", "Download refused: HTTP "));
+            strcpy(m, gReduite ? L("Version réduite refusée par Commons : HTTP ", "Reduced version refused by Commons: HTTP ")
+                               : L("Téléchargement refusé : HTTP ", "Download refused: HTTP "));
             nombre(m + strlen(m), (unsigned long)gR.statut);
-            strcat(m, ".");
+            strcat(m, gReduite ? L(". Taille « Max » : l'original.", ". Size \"Max\": the original.") : ".");
         } else mr_vers_utf8(gR.erreur, strlen((const char *)gR.erreur), m, sizeof m);
         etat(m);
     }
     req_liberer(&gR);
     gT = -1;
     gRenduW = gRenduH = 0;
+    gReduite = 0;
     reprendre_vignettes();
 }
 
@@ -1789,6 +1871,7 @@ void img_annuler(void)
     if (etape == E_ORIGINAL || etape == E_RENDU) {
         gT = -1;
         gRenduW = gRenduH = 0;
+        gReduite = 0;
         etat(L("Téléchargement annulé.", "Download cancelled."));
         reprendre_vignettes();
     } else if (etape != E_LIBRE) {
@@ -1859,6 +1942,12 @@ Boolean img_bouton(ControlHandle c)
     }
     if (c == gBtnTelech) {
         if (telechargement()) img_annuler(); else telecharger();
+        return true;
+    }
+    if (c == gPopTaille) {                       /* 1.0d22 : vaut pour les téléchargements suivants */
+        gTaille = GetControlValue(c);
+        if (gTaille < IMG_MAX || gTaille > IMG_MOYENNE) gTaille = IMG_MAX;
+        if (gRap.taille) gRap.taille(gTaille);
         return true;
     }
     return false;

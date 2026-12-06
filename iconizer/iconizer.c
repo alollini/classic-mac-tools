@@ -13,6 +13,11 @@
  * fourche gardée, icône ajoutée. d6 : image incomplète (téléchargement
  * coupé) dite comme telle, même si elle porte déjà une icône (avant : « déjà
  * conforme ») ; son icône montre la partie manquante en rouge pur.
+ * d7 : un JPEG d'au moins 1024 px sur son grand côté est lu au 1/8 (la
+ * moyenne de chaque bloc 8 x 8, sans le détail) : 64 fois moins de mémoire,
+ * 2 à 3 fois plus vite (JPEG progressif : 9 à 18 fois), icône aussi juste
+ * (mesuré : écart à une réduction idéale pas plus grand qu'en lecture
+ * entière). Les très grands JPEG, refusés faute de mémoire, ont leur icône.
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -436,8 +441,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d6, 6/12/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d6, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d7, 6/12/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d7, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -573,17 +578,19 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     if (e) { echec(fs, "lecture"); return; }
     if (!cv_complet(buf, (size_t)len, type)) incomplet = true;
     if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, incomplet ? "incomplet, illisible" : "illisible"); return; }
-    r = CV_MEMOIRE;                                   /* au-delà de 16383 px : calcul en 32 bits impossible */
-    if (w <= 16383 && h <= 16383 && cv_besoin_verification(w, h, type != CV_JPEG, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko()) {
-        if (type == CV_JPEG) r = cv_decode_tronque(buf, (size_t)len, type, &img, &manque);   /* d6 : jusqu'où il va */
+    r = CV_MEMOIRE;                                   /* au-delà de 16383 px : calcul en 32 bits impossible (sauf au 1/8) */
+    if ((cv_huitieme(type, w, h) || (w <= 16383 && h <= 16383)) &&
+        cv_besoin_icone(type, w, h, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko()) {
+        if (type == CV_JPEG) r = cv_decode_icone(buf, (size_t)len, type, &img, &manque);   /* d6 : jusqu'où il va ;
+                                                                                           d7 : au 1/8 dès 1024 px */
         else r = incomplet ? CV_ERREUR : cv_decode(buf, (size_t)len, type, &img);
     }
     cv_mem_free(buf);
     if (manque >= 0) incomplet = true;               /* coupé, même refermé par une marque de fin */
     if (r == CV_ERREUR && !incomplet) { echec(fs, "illisible"); return; }
     if (r == 0) {
-        nf = (long)(incomplet ? cv_icone_incomplete(img.px, img.w, img.h, img.comp, manque >= 0 ? manque : img.h, f)
-                              : cv_icone(img.px, img.w, img.h, img.comp, f));
+        nf = (long)(incomplet ? cv_icone_incomplete_forme(img.px, img.w, img.h, img.comp, w, h, manque >= 0 ? manque : img.h, f)
+                              : cv_icone_forme(img.px, img.w, img.h, img.comp, w, h, f));   /* d7 : forme vraie (1/8) */
         cv_free(&img);
     } else if (incomplet) nf = (long)cv_icone_rouge(w, h, f);   /* rien de lisible : rectangle rouge */
     if ((r = renommer(fs, ext, tmac)) < 0) return;
@@ -822,7 +829,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d6", t);
+    pstr("Iconizer d7", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1166,7 +1173,7 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d6 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d7 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
          "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "

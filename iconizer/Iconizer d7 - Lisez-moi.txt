@@ -1,4 +1,4 @@
-ICONIZER d6 - mode d'emploi                        6 décembre 2026
+ICONIZER d7 - mode d'emploi                        6 décembre 2026
 =====================================================================
 Mac OS 9.0.4 à 9.2.2, SheepShaver, Classic sous Tiger (PowerPC).
 Suite de « Convertir WebP » 1.3 pour PowerPC, qu'il remplace.
@@ -7,7 +7,28 @@ personnalisée, vignette 32 x 32 de l'image, celle choisie après les
 essais du kit (A2 : icône complète, B1 : masque plein, C3 : Lanczos et
 netteté légère).
 
-NOUVEAU EN d6 : IMAGES INCOMPLÈTES DITES, ET MONTRÉES EN ROUGE
+NOUVEAU EN d7 : GRANDS JPEG LUS AU 1/8, PLUS VITE, SANS MANQUER DE MÉMOIRE
+  Pour une icône de 32 x 32, le détail fin d'une grande photo ne sert à
+  rien : il disparaît dans la réduction. Un JPEG se lit naturellement au
+  1/8 : un pixel par bloc de 8 x 8, sa couleur moyenne, déjà rangée dans
+  le fichier ; le détail n'est plus recalculé.
+  Iconizer d7 lit ainsi tout JPEG d'au moins 1024 pixels sur son grand
+  côté. Pourquoi 1024 : au 1/8, il reste au moins 128 pixels, l'étape où
+  Iconizer réduisait déjà l'image avant le lissage final. Mesuré sur des
+  photos, du texte, des timbres et des hachures fines, de 512 à 4096
+  pixels : dès 1024, l'icône n'est pas plus loin d'une réduction idéale
+  qu'avec la lecture entière (0,6 niveau sur 255 au plus, invisible) ; en
+  dessous, l'écart grandit (jusqu'à 2,5 niveaux à 640, 17 à 512) : ces
+  images-là sont lues en entier, comme avant.
+  Gains, mesurés (4000 x 3000) :
+  - mémoire : 64 fois moins pour l'image (moins de 1 Mo au lieu de 44 à
+    78 Mo) : les très grands JPEG, laissés « sans icône : mémoire »
+    jusqu'ici, ont maintenant leur icône ;
+  - vitesse : 2 à 3 fois plus vite pour un JPEG ordinaire, 9 à 18 fois
+    pour un JPEG progressif (ses passages de détail sont sautés).
+  Les images incomplètes (d6) sont reconnues de la même façon.
+
+DEPUIS d6 : IMAGES INCOMPLÈTES DITES, ET MONTRÉES EN ROUGE
   Une image dont le téléchargement a été coupé (il manque la fin du
   fichier, donc en général le bas de l'image) n'est plus jamais dite
   « déjà conforme ». Avant, si elle portait déjà une icône (celle de
@@ -78,7 +99,7 @@ DEPUIS d3 : JPEG JUSTES SOUS SHEEPSHAVER
 
 ATTENTION, VERSION D'ESSAI
   Essayez d'abord sur une COPIE d'un dossier, jamais sur l'archive
-  originale. Le nom « Iconizer d6 » permet de garder l'ancienne version
+  originale. Le nom « Iconizer d7 » permet de garder l'ancienne version
   à côté (mais ne plus se servir de d1, d2 ni de Convertir WebP 1.3
   sous SheepShaver).
 
@@ -123,7 +144,7 @@ CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
        sa marque de fin. Fichier illisible, ou trop gros pour être lu :
        signalé, et RIEN n'est changé, pas même le nom. Fichier coupé
        (« incomplet », d6) : nom, type et icône comme les autres, la
-       partie manquante en rouge sur l'icône (voir NOUVEAU EN d6) ;
+       partie manquante en rouge sur l'icône (voir DEPUIS d6) ;
      - nom : 31 caractères MacRoman, extension en accord avec le contenu ;
        type et créateur Photoshop ;
      - icône, JPG et PNG : la fourche de ressources est REMPLACÉE par une
@@ -140,7 +161,8 @@ CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
      - la date de modification du fichier est remise telle qu'elle était ;
      - mémoire trop juste pour décoder l'image : nom et type corrigés,
        pas d'icône, signalé « sans icône : mémoire » ; un JPG ou un PNG
-       perd quand même sa fourche (d5).
+       perd quand même sa fourche (d5). Depuis d7, rare pour un JPEG
+       (lu au 1/8 dès 1024 pixels).
 
   3. TIFF, EPS : NOM JAMAIS CHANGÉ, PAS D'ICÔNE. Quark XPress retrouve
      ces images par leur chemin. Seuls le type et le créateur Photoshop
@@ -196,15 +218,18 @@ MÉMOIRE ET LIMITES (Mac OS 9, SheepShaver, Classic)
       (4000 x 3000, soit 12 millions de pixels : 40 Mo) ;
     - image avec transparence (PNG) : 9 à 12 octets par pixel ;
     - icône d'un JPG : l'image est décodée une fois, environ 6 octets
-      par pixel (PNG, GIF : 9) ; la réduction elle-même prend moins de
-      300 Ko, quelle que soit la taille de l'image.
+      par pixel (PNG, GIF : 9) ; d7 : JPG d'au moins 1024 pixels lu au
+      1/8, environ 0,2 octet par pixel (4000 x 3000 : moins de 1 Mo) ;
+      la réduction elle-même prend moins de 300 Ko, quelle que soit la
+      taille de l'image.
   Échec marqué « mémoire : il faut N Mo » : quitter d'autres
   applications, ou donner plus de mémoire à SheepShaver.
-  Limites fixes : 16383 x 16383 pixels, fichier de 1 Go au plus.
+  Limites fixes : 16383 x 16383 pixels (JPEG lu au 1/8 : bien au-delà),
+  fichier de 1 Go au plus.
 
 INSTALLER
-  Déposer « Iconizer d6.sit » sur StuffIt Expander (Tiger : double-clic).
-  Le dossier « Iconizer d6 » contient l'application et ce mode d'emploi.
+  Déposer « Iconizer d7.sit » sur StuffIt Expander (Tiger : double-clic).
+  Le dossier « Iconizer d7 » contient l'application et ce mode d'emploi.
 
 SOURCES
   Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul

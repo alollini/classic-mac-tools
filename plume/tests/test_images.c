@@ -82,6 +82,15 @@ Boolean IsControlActive(ControlHandle c) { return (Boolean)(**c).actif; }
 OSErr ActivateControl(ControlHandle c) { (**c).actif = 1; return 0; }
 OSErr DeactivateControl(ControlHandle c) { (**c).actif = 0; return 0; }
 void SetControlTitle(ControlHandle c, ConstStr255Param t) { memcpy((**c).titre, t, (size_t)t[0] + 1); }
+short GetControlValue(ControlHandle c) { return (**c).valeur; }                       /* 1.0d22 : liste « Taille » */
+void SetControlValue(ControlHandle c, short v) { (**c).valeur = v; }
+static MenuRec menu_taille, *menu_taille_ptr = &menu_taille;
+MenuHandle NewMenu(short id, ConstStr255Param t) { (void)id; (void)t; return &menu_taille_ptr; }
+void AppendMenu(MenuHandle m, ConstStr255Param t) { (void)t; (**m).n++; }
+void InsertMenu(MenuHandle m, short a) { (void)m; (void)a; }
+void SetMenuItemText(MenuHandle m, short i, ConstStr255Param t) { if (i >= 1 && i <= 8) memcpy((**m).art[i - 1], t, (size_t)t[0] + 1); }
+static short taille_gardee;
+static void r_taille(short t) { taille_gardee = t; }
 
 /* --- Bureau en mémoire ------------------------------------------------------ */
 typedef struct { unsigned char nom[64]; OSType type, cre; unsigned char *d; long n, pos; int pris;
@@ -248,6 +257,18 @@ EtatReq req_pomper(Requete *r)
         for (q = 0; q < 13 && !strstr(chemin_dem, f[q]); q++) ;
         if (q < 13) nom = j[q];
     } else
+    if (!strcmp(hote_dem, "commons.wikimedia.org") && strstr(chemin_dem, "iiurlwidth=") && !strstr(chemin_dem, "iiurlwidth=250&")
+        && !(strstr(chemin_dem, "iiurlwidth=1920") && strstr(chemin_dem, "insignia"))) {   /* 1.0d22 : version réduite */
+        long l = atol(strstr(chemin_dem, "iiurlwidth=") + 11);
+        char *o = malloc(600);
+        n = (size_t)sprintf(o, "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"ns\":6,\"title\":\"File:X\",\"imageinfo\":[{"
+                            "\"thumburl\":\"https://upload.wikimedia.org/wikipedia/commons/thumb/e/eq/Equipage.jpg/%ldpx-Equipage.jpg\","
+                            "\"thumbwidth\":%ld,\"thumbheight\":%ld,\"url\":\"https://upload.wikimedia.org/wikipedia/commons/e/eq/Equipage.jpg\"}]}]}}",
+                            l, l, l * 2 / 3);
+        r->recu = o; r->recu_n = n; r->corps = r->recu; r->corps_n = n;
+        r->etat = REQ_FINIE; r->actif = 0;
+        return r->etat;
+    }
     if (!strcmp(hote_dem, "commons.wikimedia.org")) {
         if (strstr(chemin_dem, "iiurlwidth=1920")) nom = "rendu.json";
         else if (strstr(chemin_dem, "&titles=")) nom = "titres.json";
@@ -268,6 +289,7 @@ EtatReq req_pomper(Requete *r)
         else if (suffixe(chemin_dem, "/Equipage.jpg")) nom = "original.jpg";
         else if (suffixe(chemin_dem, "/Logo_transparent.webp")) nom = "original_alpha.webp";
         else if (suffixe(chemin_dem, "1920px-Crew-12_insignia.svg.png")) nom = "rendu.png";
+        else if (strstr(chemin_dem, "/thumb/") && suffixe(chemin_dem, "px-Equipage.jpg")) nom = "original.jpg";
         else if (suffixe(chemin_dem, "250px-taille.jpg")) nom = "vign.jpg";
     }
     else if (!strcmp(hote_dem, "spaceflightnow.com")) {        /* images d'une page web */
@@ -334,11 +356,23 @@ int main(int argc, char **argv)
     if (argc < 2) return 2;
     strcpy(dir_jeu, argv[1]);
     g_langue = LANGUE_FR;
-    r.etat = r_etat; r.alerte = r_alerte; r.texte = r_texte;
+    r.etat = r_etat; r.alerte = r_alerte; r.texte = r_texte; r.taille = r_taille;
     fenetre.hilited = 1;
     img_creer((WindowPtr)&fenetre, NULL, &r);
     img_placer(&zone);
-    VERIFIE(nb_controles == 6, "six contrôles créés (grille, note, quatre boutons)");
+    VERIFIE(nb_controles == 7, "sept contrôles créés (grille, note, quatre boutons, liste « Taille »)");
+    VERIFIE(GetControlValue(gPopTaille) == IMG_MAX && menu_taille.n == 3 && !memcmp(menu_taille.art[2], "\014Moyenne 1920", 13) &&
+            !memcmp((**gPopTaille).titre, "\010Taille :", 9) && (**gPopTaille).contrlRect.right == 1000 - 138 &&
+            (**gNote).contrlRect.right <= (**gPopTaille).contrlRect.left - 8,
+            "liste « Taille » : Max au départ, trois tailles, juste à gauche de Télécharger, la note avant elle");
+    {   /* largeurs standard de Commons (1.0d22) : grand côté au plus 1920 ou 3840 */
+        VERIFIE(largeur_reduite(6000, 4000, IMG_MOYENNE) == 1920 && largeur_reduite(4000, 6000, IMG_MOYENNE) == 1280 &&
+                largeur_reduite(3000, 4000, IMG_MOYENNE) == 1280 && largeur_reduite(6000, 4000, IMG_GRANDE) == 3840 &&
+                largeur_reduite(1800, 1200, IMG_MOYENNE) == 0 && largeur_reduite(2000, 1000, IMG_GRANDE) == 0 &&
+                largeur_reduite(9000, 6000, IMG_MAX) == 0 && largeur_reduite(1000, 30000, IMG_MOYENNE) == 120 &&
+                largeur_reduite(1930, 1000, IMG_MOYENNE) == 1920,
+                "largeur demandée : 1920 / 3840 en paysage, la largeur standard qui tient en hauteur, 0 si rien à réduire");
+    }
     VERIFIE(!IsControlActive(gBtnTelech) && !IsControlActive(gBtnPrec), "Télécharger et Précédente inactifs au départ");
 
     /* recherche */
@@ -411,14 +445,48 @@ int main(int argc, char **argv)
     gSel = 0; telecharger(); tourner();
     VERIFIE(fichier("SpaceX Crew-12 mission pa-2.png") != NULL, "deuxième téléchargement : « -2 », toujours 31 caractères");
 
-    /* SVG : version PNG de 1920 px demandée à Commons */
+    /* SVG : version PNG demandée à Commons ; 1.0d22 : 3840 px en Max, 1920 en Moyenne */
+    gSel = 2; telecharger();
+    VERIFIE(strstr(chemin_dem, "iiurlwidth=3840&titles=File%3ACrew-12%20insignia.svg") != NULL, "SVG en Max : rendu PNG de 3840 px");
+    img_annuler();
+    SetControlValue(gPopTaille, IMG_MOYENNE);
+    VERIFIE(img_bouton(gPopTaille) && gTaille == IMG_MOYENNE && taille_gardee == IMG_MOYENNE,
+            "liste « Taille » : Moyenne choisie, gardée dans les réglages");
     gSel = 2; telecharger();
     VERIFIE(strstr(chemin_dem, "iiurlwidth=1920&titles=File%3ACrew-12%20insignia.svg") != NULL,
-            "SVG : rendu PNG demandé (1920 px)");
+            "SVG en Moyenne : rendu PNG demandé (1920 px)");
     tourner();
     f = fichier("Crew-12 insignia.png");
     VERIFIE(f && f->type == 'PNGf', "SVG -> « Crew-12 insignia.png »");
     VERIFIE(f && cv_icone_presente(f->rsrc, (size_t)f->nr), "SVG : icône posée");
+
+    {   /* 1.0d22 : JPEG de 6000 x 4000 en Moyenne : version de 1920 px demandée à Commons */
+        long w0 = gI[3].w, h0 = gI[3].h;
+        gI[3].w = 6000; gI[3].h = 4000;
+        gSel = 3; telecharger();
+        VERIFIE(strstr(chemin_dem, "iiurlwidth=1920&titles=File%3A%C3%89quipage") != NULL, "6000 x 4000 en Moyenne : largeur 1920 demandée");
+        tourner();
+        VERIFIE(strstr(demandes, "/thumb/e/eq/Equipage.jpg/1920px-Equipage.jpg") != NULL && strstr(dernier_etat, "1920 x 1280") &&
+                strstr(dernier_etat, "réduite par Commons ; originale 6000 x 4000"),
+                "version réduite reçue et enregistrée ; la ligne d'état le dit, avec la taille de l'original");
+        gI[3].w = 4000; gI[3].h = 6000;          /* en hauteur : 1280 de large (1920 de haut) */
+        gSel = 3; telecharger();
+        VERIFIE(strstr(chemin_dem, "iiurlwidth=1280&") != NULL, "4000 x 6000 en Moyenne : largeur 1280 demandée");
+        img_annuler();
+        SetControlValue(gPopTaille, IMG_GRANDE); img_bouton(gPopTaille);
+        gI[3].w = 6000; gI[3].h = 4000;
+        gSel = 3; telecharger();
+        VERIFIE(strstr(chemin_dem, "iiurlwidth=3840&") != NULL, "6000 x 4000 en Grande : largeur 3840 demandée");
+        img_annuler();
+        gI[3].w = 1800; gI[3].h = 1200;          /* déjà sous 3840 : l'original */
+        gSel = 3; telecharger();
+        VERIFIE(gEtape == E_ORIGINAL && suffixe(chemin_dem, "/Equipage.jpg") && !gReduite, "1800 x 1200 en Grande : l'original, rien à réduire");
+        img_annuler();
+        SetControlValue(gPopTaille, IMG_MAX); img_bouton(gPopTaille);
+        gI[3].w = w0; gI[3].h = h0;
+        for (k = 0; k < 32; k++)                 /* place nette pour le test suivant */
+            if (bureau[k].pris && bureau[k].nom[1] == 0x83) { free(bureau[k].d); free(bureau[k].rsrc); bureau[k].pris = 0; }
+    }
 
     /* titre long accentué : 31 caractères MacRoman */
     gSel = 3; telecharger(); tourner();

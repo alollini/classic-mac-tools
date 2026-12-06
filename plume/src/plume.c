@@ -2247,6 +2247,7 @@ static pascal OSErr ae_ouvrir(const AppleEvent *ae, AppleEvent *rep, long refcon
 /* --- Onglet Images : ce dont images.c a besoin ------------------------- */
 
 static void img_alerte(const char *l1, const char *l2) { alerte_u8(rAlerteErreur, l1, l2); }
+static void img_taille_choisie(short t) { gP.images = t; prefs_ecrire(&gP); }   /* 1.0d22 */
 
 /* Texte du champ de recherche, UTF-8, sur une ligne, sans blancs autour */
 static size_t img_texte(char *u8, size_t cap)
@@ -2462,7 +2463,9 @@ static void creer_fenetre(void)
         r.etat = etat;
         r.alerte = img_alerte;
         r.texte = img_texte;
+        r.taille = img_taille_choisie;
         img_creer(gFen, gPanneau[ongletImages], &r);
+        img_taille(gP.images);
     }
     {   /* onglet Web : sources et boutons (web.c) ; la page est le champ cWeb */
         WebRappels w;

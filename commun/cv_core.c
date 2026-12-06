@@ -309,6 +309,29 @@ int cv_decode_tronque(const unsigned char *buf, size_t len, int type, cv_image *
     return 0;
 }
 
+int cv_huitieme(int type, int w, int h)
+{
+    return type == CV_JPEG && (w > h ? w : h) >= CV_HUITIEME_MIN;
+}
+
+int cv_decode_icone(const unsigned char *buf, size_t len, int type, cv_image *img, long *manque)
+{
+    int w = 0, h = 0, r, huit;
+    huit = !cv_dimensions(buf, len, &w, &h) && cv_huitieme(type, w, h);
+    stbi_jpeg_huitieme = huit;
+    r = cv_decode_tronque(buf, len, type, img, manque);
+    stbi_jpeg_huitieme = 0;
+    if (!r && huit && *manque >= 0) *manque = *manque >= h ? img->h : *manque / 8;   /* lignes de l'image au 1/8 */
+    return r;
+}
+
+unsigned long cv_besoin_icone(int type, int w, int h, size_t len)
+{
+    /* au 1/8 : composantes, coefficients (progressif), image : 12 octets par pixel réduit */
+    if (cv_huitieme(type, w, h)) return ko((w + 7) / 8, (h + 7) / 8, 12, len);
+    return cv_besoin_verification(w, h, type != CV_JPEG, len);
+}
+
 int cv_dimensions(const unsigned char *buf, size_t len, int *w, int *h)
 {
     int comp;

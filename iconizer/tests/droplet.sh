@@ -22,6 +22,8 @@ motif(100, 80).save(d + "/logo.eps")
 open(d + "/notes.txt", "w").write("Liste des timbres\n")
 motif(180, 260).save(d + "/timbre.png")
 motif(2000, 2000).save(d + "/grand.jpg", quality=80)
+g = bytearray(open(d + "/grand.jpg", "rb").read()); i = g.find(b"\xff\xc0")   # d7 : 20000 x 20000 annoncés (en-tête
+g[i + 5:i + 9] = (20000).to_bytes(2, "big") * 2; open(d + "/geant.jpg", "wb").write(g)   # seul) : trop grand même au 1/8
 # d6 : images incomplètes (téléchargements coupés)
 open(d + "/coupe_ff.jpg", "wb").write(open(d + "/photo.jpg", "rb").read()[:9000] + b"\xff\xd9")   # refermé par FF D9
 open(d + "/coupe.png", "wb").write(open(d + "/png.png", "rb").read()[:-200])

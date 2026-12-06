@@ -51,11 +51,11 @@ jobs:
           bash tests/tls_long.sh 2>&1 | tee -a ../essais-plume.txt
           ! grep -q "ÉCHEC" ../essais-plume.txt
 
-      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG)
+      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG, 1/8 JPEG)
         run: |
           set -o pipefail
           cd iconizer
-          for t in droplet fourche progressif coupe icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
+          for t in droplet fourche progressif coupe huitieme icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
           ! grep -q "ÉCHEC" ../essais-iconizer.txt
 
       - name: Tests - Convertir WebP (x86, PowerPC, PowerPC with AltiVec)

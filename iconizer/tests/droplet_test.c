@@ -315,7 +315,7 @@ int main(int argc, char **argv)
     /* --- 3e passage : mémoire trop juste pour décoder --------------------- */
     printf("3e passage (mémoire juste)\n");
     poser(SOUS, "grand.jpg", "grand.jpg", "JPEG", "ogle", NULL, 0);
-    sim_libre_ko = 20000;                       /* 20 Mo : moins que les 2000 x 2000 x 6 octets */
+    sim_libre_ko = 1000;                        /* 1 Mo : moins que l'image au 1/8 (d7 ; d6 : 20 Mo < 2000 x 2000 x 6) */
     deposer();
     montrer("résumé :", sim_texte0);
     montrer("à revoir :", sim_texte1);
@@ -391,8 +391,8 @@ int main(int argc, char **argv)
         sim_n[a].type = T("JPEG"); sim_n[a].cre = T("8BIM"); sim_n[a].drapeaux = kHasCustomIcon;
         sim_n[a].cr = ANCIEN_CR; sim_n[a].md = ANCIEN_MD;
         poser(IMAGES, "casse.gif", "anim.gif", "GIFf", "8BIM", "ceci n'est pas une fourche de ressources", 0);
-        poser(SOUS, "lourd.png", "grand.jpg", "JPEG", "8BIM", "8BIM aperçu Photoshop de 60 Ko, en vrai", 0);
-        sim_libre_ko = 20000;                   /* lourd.png (2000 x 2000) : pas d'icône possible */
+        poser(SOUS, "lourd.png", "geant.jpg", "JPEG", "8BIM", "8BIM aperçu Photoshop de 60 Ko, en vrai", 0);
+        sim_libre_ko = 20000;                   /* lourd.png (20000 x 20000) : pas d'icône possible, même au 1/8 */
         deposer();
         sim_libre_ko = 400000;
         montrer("résumé :", sim_texte0);
@@ -411,7 +411,7 @@ int main(int argc, char **argv)
         VERIFIE(c && c->lg[1] == 40 && !memcmp(c->d[1], "ceci n'est pas", 14) && !(c->drapeaux & kHasCustomIcon) && dates(c),
                 "GIF à la fourche illisible : rien touché, signalé");
         b = f(SOUS, "lourd.jpg");
-        VERIFIE(b && b->lg[1] == 0 && !(b->drapeaux & kHasCustomIcon) && dates(b) && memes_donnees(b, "grand.jpg"),
+        VERIFIE(b && b->lg[1] == 0 && !(b->drapeaux & kHasCustomIcon) && dates(b) && memes_donnees(b, "geant.jpg"),
                 "JPG sans icône possible (mémoire) : la fourche vidée quand même, l'image seule");
         rap = rapport_utf8();
         VERIFIE(rap && strstr(rap, "icône, fourche nettoyée : melange.jpg") && strstr(rap, "icône : vieux.gif") &&
@@ -485,6 +485,21 @@ int main(int argc, char **argv)
             free(av);
         }
         free(photo);
+    }
+
+    /* --- 8e passage (d7) : grand JPEG décodé au 1/8 ------------------------- */
+    printf("8e passage (d7 : grand JPEG au 1/8)\n");
+    {
+        Noeud *g;
+        sim_ajouter(SIM_RACINE, "Grandes", 1, 13);
+        poser(13, "grand.jpg", "grand.jpg", "JPEG", "ogle", NULL, 0);
+        sim_libre_ko = 20000;                       /* d6 : trop peu (2000 x 2000 x 6 = 23 Mo) ; au 1/8 : 2 Mo */
+        deposer_dossier("\007Grandes");
+        sim_libre_ko = 400000;
+        montrer("résumé :", sim_texte0);
+        g = f(13, "grand.jpg");
+        VERIFIE(g && icone(g) && n_icone == 1 && n_echec == 0 && memes_donnees(g, "grand.jpg") && dates(g),
+                "JPEG de 2000 x 2000 avec 20 Mo libres : icône faite au 1/8 (d6 : « sans icône : mémoire »)");
     }
 
     rap = rapport_utf8();

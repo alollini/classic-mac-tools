@@ -51,6 +51,7 @@ void prefs_defaut(Prefs *p)
     p->langue = langue_du_systeme();
     p->mode = 3;
     p->onglet = 1;
+    p->images = 1;                               /* l'original, comme avant 1.0d22 */
     p->source = 0; p->cible = 2;                 /* auto -> English */
     p->haut = 60; p->gauche = 30; p->bas = 420; p->droite = 650;
 }
@@ -113,6 +114,7 @@ void prefs_lire(Prefs *p)
             else if (!strcmp(l, "mode"))     p->mode = (short)entier_de(v);
             else if (!strcmp(l, "onglet"))   p->onglet = (short)entier_de(v);
             else if (!strcmp(l, "langue"))   p->langue = !strcmp(v, "en") ? LANGUE_EN : LANGUE_FR;
+            else if (!strcmp(l, "images"))   p->images = !strcmp(v, "moyenne") ? 3 : !strcmp(v, "grande") ? 2 : 1;
             else if (!strcmp(l, "nom")) {    /* MacRoman dans le fichier, UTF-8 en mémoire */
                 avec_nom = 1;
                 if (vn) mr_vers_utf8((const unsigned char *)v, vn > 24 ? 24 : vn, p->nom, sizeof p->nom);
@@ -136,6 +138,7 @@ void prefs_lire(Prefs *p)
     if (p->cible < 1 || p->cible >= NB_LANGUES) p->cible = 2;
     if (p->mode < 1 || p->mode > NB_MODES) p->mode = 3;
     if (p->onglet < 1 || p->onglet > 5) p->onglet = 1;        /* 1.0d15 : Web (4), Images (5) */
+    if (p->images < 1 || p->images > 3) p->images = 1;
     if (!p->nom[0]) nom_par_defaut(p);
     if (!p->modele_web[0]) strcpy(p->modele_web, MODELE_WEB);
 }
@@ -191,6 +194,7 @@ void prefs_ecrire(const Prefs *p)
     nombre(n, p->mode);   ligne(buf, &o, "mode", n);
     nombre(n, p->onglet); ligne(buf, &o, "onglet", n);
     ligne(buf, &o, "langue", p->langue == LANGUE_EN ? "en" : "fr");
+    ligne(buf, &o, "images", p->images == 3 ? "moyenne" : p->images == 2 ? "grande" : "max");
     len = (long)o;
     SetFPos(ref, fsFromStart, 0);
     FSWrite(ref, &len, buf);

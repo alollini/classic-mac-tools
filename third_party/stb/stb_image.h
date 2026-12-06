@@ -540,6 +540,12 @@ STBIDEF const char *stbi_failure_reason  (void);
 // stbi_jpeg_tolerant = 1 : la fin des données vaut fin d'image (le reste à
 // partir de zéros, comme libjpeg), au lieu d'un refus.
 extern int stbi_jpeg_tolerant, stbi_jpeg_eof_ligne, stbi_jpeg_eof_scan;
+// Iconizer d7 (ajout local) : stbi_jpeg_huitieme = 1 : JPEG décodé au 1/8
+// (un pixel par bloc 8 x 8 : sa moyenne, le coefficient continu seul, comme
+// libjpeg en scale 1/8). Image rendue de (w+7)/8 x (h+7)/8 ; 64 fois moins
+// de mémoire ; les balayages de détail d'un JPEG progressif sont sautés.
+// stbi_jpeg_eof_ligne reste compté en lignes de l'image entière.
+extern int stbi_jpeg_huitieme;
 
 // free the loaded image -- this is just free()
 STBIDEF void     stbi_image_free      (void *retval_from_stbi_load);
@@ -2063,6 +2069,7 @@ typedef struct
    int            nomore;      // flag if we saw a marker so must stop
    int            pad_bits;    // zero bits appended to code_buffer after the marker (not real data)
    int            ligne_px, scan_numero, eof_ligne, eof_scan;   // ajout local : JPEG coupé
+   int            huitieme;                                     // ajout local : 1/8
 
    int            progressive;
    int            spec_start;
@@ -2155,13 +2162,23 @@ static void stbi__build_fast_ac(stbi__int16 *fast_ac, stbi__huffman *h)
    }
 }
 
-int stbi_jpeg_tolerant = 0, stbi_jpeg_eof_ligne = -1, stbi_jpeg_eof_scan = 0;
+int stbi_jpeg_tolerant = 0, stbi_jpeg_eof_ligne = -1, stbi_jpeg_eof_scan = 0, stbi_jpeg_huitieme = 0;
 
 // ajout local : plus un seul bit réel au début d'un bloc ou d'une MCU (après
 // une marque ou la fin des données, seuls des zéros de remplissage) alors
 // qu'il en faut au moins un, ou des zéros de remplissage lus pour finir la
 // MCU : données finies ici. La ligne d'avant aussi si la
 // chrominance est lissée verticalement avec la suivante.
+// ajout local (Iconizer d7) : décodage au 1/8. Bloc décodé : son pixel moyen
+// (ce que donne l'IDCT entière d'un bloc sans détail : (d+4)>>3 + 128), ou
+// l'IDCT entière. Coefficients d'un JPEG progressif : 1 par bloc au lieu de 64.
+#define STBI__D(z) ((z)->huitieme ? 8 : 1)
+#define STBI__NCOEF(z) ((z)->huitieme ? 1 : 64)
+#define STBI__POSER_BLOC(z, n, bx, by, d) do { if ((z)->huitieme) \
+      (z)->img_comp[n].data[(z)->img_comp[n].w2 / 8 * (by) + (bx)] = stbi__clamp((((d)[0] + 4) >> 3) + 128); \
+   else (z)->idct_block_kernel((z)->img_comp[n].data + (z)->img_comp[n].w2 * (by) * 8 + (bx) * 8, (z)->img_comp[n].w2, d); } while (0)
+static stbi_uc stbi__skip_jpeg_junk_at_end(stbi__jpeg *j);
+
 #define STBI__SANS_DONNEES(z) ((z)->nomore && (z)->code_bits <= (z)->pad_bits && !(z)->eob_run)
 #define STBI__DONNEES_FINIES(z) do { if ((z)->eof_ligne < 0) { \
       (z)->eof_ligne = (z)->ligne_px - ((z)->img_v_max > 1 && (z)->ligne_px > 0); \
@@ -3066,7 +3083,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
                int ha = z->img_comp[n].ha;
                if (!stbi__jpeg_decode_block(z, data, z->huff_dc+z->img_comp[n].hd, z->huff_ac+ha, z->fast_ac[ha], n, z->dequant[z->img_comp[n].tq])) return 0;
-               z->idct_block_kernel(z->img_comp[n].data+z->img_comp[n].w2*j*8+i*8, z->img_comp[n].w2, data);
+               STBI__POSER_BLOC(z, n, i, j, data);   // ajout local : 1/8
                // every data block is an MCU, so countdown the restart interval
                if (z->nomore && z->code_bits < z->pad_bits) STBI__DONNEES_FINIES(z);   // ajout local : remplissage lu
                if (--z->todo <= 0) {
@@ -3100,7 +3117,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                         int y2 = (j*z->img_comp[n].v + y)*8;
                         int ha = z->img_comp[n].ha;
                         if (!stbi__jpeg_decode_block(z, data, z->huff_dc+z->img_comp[n].hd, z->huff_ac+ha, z->fast_ac[ha], n, z->dequant[z->img_comp[n].tq])) return 0;
-                        z->idct_block_kernel(z->img_comp[n].data+z->img_comp[n].w2*y2+x2, z->img_comp[n].w2, data);
+                        STBI__POSER_BLOC(z, n, x2 / 8, y2 / 8, data);   // ajout local : 1/8
                      }
                   }
                }
@@ -3120,6 +3137,12 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
          return 1;
       }
    } else {
+      if (z->huitieme && z->spec_start != 0) {   // ajout local : 1/8, balayage de détail sauté jusqu'à la marque suivante
+         stbi_uc m;
+         do m = stbi__skip_jpeg_junk_at_end(z); while (STBI__RESTART(m));
+         z->marker = m;                          // STBI__MARKER_none à la fin des données
+         return 1;
+      }
       if (z->scan_n == 1) {
          int i,j;
          int n = z->order[0];
@@ -3133,7 +3156,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
             z->ligne_px = j * 8 * z->img_v_max / z->img_comp[n].v;
             for (i=0; i < w; ++i) {
                if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
-               short *data = z->img_comp[n].coeff + 64 * (i + j * z->img_comp[n].coeff_w);
+               short *data = z->img_comp[n].coeff + STBI__NCOEF(z) * (i + j * z->img_comp[n].coeff_w);
                // if we're out of data, just skip decoding this MCU
                // progressive coeffs got initialized at setup so this is fine.
                // seeing the marker is not enough: the bit buffer reads ahead, so it may
@@ -3176,7 +3199,7 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                      for (x=0; x < z->img_comp[n].h; ++x) {
                         int x2 = (i*z->img_comp[n].h + x);
                         int y2 = (j*z->img_comp[n].v + y);
-                        short *data = z->img_comp[n].coeff + 64 * (x2 + y2 * z->img_comp[n].coeff_w);
+                        short *data = z->img_comp[n].coeff + STBI__NCOEF(z) * (x2 + y2 * z->img_comp[n].coeff_w);
                         if (!stbi__jpeg_decode_block_prog_dc(z, data, &z->huff_dc[z->img_comp[n].hd], n))
                            return 0;
                      }
@@ -3217,7 +3240,13 @@ static void stbi__jpeg_finish(stbi__jpeg *z)
          int h = (z->img_comp[n].y+7) >> 3;
          for (j=0; j < h; ++j) {
             for (i=0; i < w; ++i) {
-               short *data = z->img_comp[n].coeff + 64 * (i + j * z->img_comp[n].coeff_w);
+               short *data = z->img_comp[n].coeff + STBI__NCOEF(z) * (i + j * z->img_comp[n].coeff_w);
+               if (z->huitieme) {                 // ajout local : 1/8, le coefficient continu seul
+                  short d0[1];
+                  d0[0] = (short)(data[0] * z->dequant[z->img_comp[n].tq][0]);
+                  STBI__POSER_BLOC(z, n, i, j, d0);
+                  continue;
+               }
                stbi__jpeg_dequantize(data, z->dequant[z->img_comp[n].tq]);
                z->idct_block_kernel(z->img_comp[n].data+z->img_comp[n].w2*j*8+i*8, z->img_comp[n].w2, data);
             }
@@ -3465,21 +3494,23 @@ static int stbi__process_frame_header(stbi__jpeg *z, int scan)
       z->img_comp[i].coeff = 0;
       z->img_comp[i].raw_coeff = 0;
       z->img_comp[i].linebuf = NULL;
-      z->img_comp[i].raw_data = stbi__malloc_mad2(z->img_comp[i].w2, z->img_comp[i].h2, 15);
+      // ajout local : au 1/8, un octet (et un coefficient) par bloc au lieu de 64
+      z->img_comp[i].raw_data = stbi__malloc_mad2(z->img_comp[i].w2 / STBI__D(z), z->img_comp[i].h2 / STBI__D(z), 15);
       if (z->img_comp[i].raw_data == NULL)
          return stbi__free_jpeg_components(z, i+1, stbi__err("outofmem", "Out of memory"));
       // align blocks for idct using mmx/sse
       z->img_comp[i].data = (stbi_uc*) (((size_t) z->img_comp[i].raw_data + 15) & ~15);
+      if (z->huitieme) memset(z->img_comp[i].data, 0, (size_t)(z->img_comp[i].w2 / 8) * (z->img_comp[i].h2 / 8));
       if (z->progressive) {
          // w2, h2 are multiples of 8 (see above)
          z->img_comp[i].coeff_w = z->img_comp[i].w2 / 8;
          z->img_comp[i].coeff_h = z->img_comp[i].h2 / 8;
-         z->img_comp[i].raw_coeff = stbi__malloc_mad3(z->img_comp[i].w2, z->img_comp[i].h2, sizeof(short), 15);
+         z->img_comp[i].raw_coeff = stbi__malloc_mad3(z->img_comp[i].w2 / STBI__D(z), z->img_comp[i].h2 / STBI__D(z), sizeof(short), 15);
          if (z->img_comp[i].raw_coeff == NULL)
             return stbi__free_jpeg_components(z, i+1, stbi__err("outofmem", "Out of memory"));
          z->img_comp[i].coeff = (short*) (((size_t) z->img_comp[i].raw_coeff + 15) & ~15);
          // 0 all the coeffs now so they're guaranteed to be initialized
-         memset(z->img_comp[i].coeff,0,z->img_comp[i].w2 * z->img_comp[i].h2 * sizeof(short));
+         memset(z->img_comp[i].coeff,0,(z->img_comp[i].w2 / STBI__D(z)) * (z->img_comp[i].h2 / STBI__D(z)) * sizeof(short));
       }
    }
 
@@ -3558,6 +3589,7 @@ static int stbi__decode_jpeg_image(stbi__jpeg *j)
    }
    j->restart_interval = 0;
    j->ligne_px = 0; j->scan_numero = 0; j->eof_ligne = -1; j->eof_scan = 0;   // ajout local : JPEG coupé
+   j->huitieme = stbi_jpeg_huitieme;                                          // ajout local : 1/8
    stbi_jpeg_eof_ligne = -1; stbi_jpeg_eof_scan = 0;
    if (!stbi__decode_jpeg_header(j, STBI__SCAN_load)) return 0;
    m = stbi__get_marker(j);
@@ -4018,6 +4050,18 @@ static stbi_uc *load_jpeg_image(stbi__jpeg *z, int *out_x, int *out_y, int *comp
 
    // load a jpeg image from whichever source, but leave in YCbCr format
    if (!stbi__decode_jpeg_image(z)) { stbi__cleanup_jpeg(z); return NULL; }
+
+   if (z->huitieme) {                            // ajout local : la suite travaille sur l'image au 1/8
+      int k8;
+      z->s->img_x = (z->s->img_x + 7) >> 3;
+      z->s->img_y = (z->s->img_y + 7) >> 3;
+      for (k8 = 0; k8 < z->s->img_n; ++k8) {
+         z->img_comp[k8].x = (z->img_comp[k8].x + 7) >> 3;
+         z->img_comp[k8].y = (z->img_comp[k8].y + 7) >> 3;
+         z->img_comp[k8].w2 >>= 3;
+         z->img_comp[k8].h2 >>= 3;
+      }
+   }
 
    // determine actual number of components to generate
    n = req_comp ? req_comp : z->s->img_n >= 3 ? 3 : 1;
