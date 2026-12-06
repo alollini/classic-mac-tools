@@ -163,15 +163,40 @@ static int ressource(const unsigned char *f, long n, const char *type, int id, c
     return 0;
 }
 
-static void deposer(void)
+static void deposer_dossier(const char *pnom)
 {
     static FSSpec l[1];
-    FSMakeFSSpec(-1, SIM_RACINE, (const unsigned char *)"\006Images", &l[0]);
+    FSMakeFSSpec(-1, SIM_RACINE, (const unsigned char *)pnom, &l[0]);
     liste = l; n_liste = 1;
-    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = 0; n_autres = 0;
+    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = n_incomplet = 0; n_autres = 0;
     echecs_len = 0; n_total = n_fait = n_dossiers = 0; arreter = false; rap_utilise = false;
     tout_traiter();
     liste = NULL; n_liste = 0;
+}
+static void deposer(void) { deposer_dossier("\006Images"); }
+
+/* d6 : pixel (x, y) de l'il32 de l'icône, couche c (0 rouge, 1 vert, 2 bleu) ; -1 si absente */
+static int pixel_icone(const Noeud *n, int x, int y, int c)
+{
+    unsigned char plan[1024];
+    const unsigned char *p = NULL, *fin;
+    long i;
+    int k, o = 0;
+    if (!n || !n->d[1] || !cv_icone_presente(n->d[1], (size_t)n->lg[1])) return -1;
+    for (i = 0; i + 8 < n->lg[1]; i++) if (!memcmp(n->d[1] + i, "il32", 4)) { p = n->d[1] + i + 8; break; }
+    if (!p) return -1;
+    fin = n->d[1] + n->lg[1];
+    for (k = 0; k <= c; k++)
+        for (o = 0; o < 1024 && p < fin; ) {
+            int m = *p++;
+            if (m < 0x80) { memcpy(plan + o, p, (size_t)m + 1); o += m + 1; p += m + 1; }
+            else { memset(plan + o, *p++, (size_t)m - 125); o += m - 125; }
+        }
+    return plan[y * 32 + x];
+}
+static int rouge_pur(const Noeud *n, int x, int y)
+{
+    return pixel_icone(n, x, y, 0) == 255 && pixel_icone(n, x, y, 1) == 0 && pixel_icone(n, x, y, 2) == 0;
 }
 
 static void montrer(const char *titre, const unsigned char *p)
@@ -230,8 +255,9 @@ int main(int argc, char **argv)
     VERIFIE(n && icone(n) && n->type == T("PNGf") && memes_donnees(n, "png.png") && dates(n),
             "PNG nommé .jpg -> « vraiment png.png », PNGf, icône, données et dates intactes");
     n = f(IMAGES, "coup\x8E.jpg");
-    VERIFIE(n && n->lg[1] == 0 && n->drapeaux == 0x0100 && n->type == T("JPEG") && n->cre == T("ogle") &&
-            memes_donnees(n, "coupe.jpg") && dates(n), "JPEG coupé : rien touché (nom, type, créateur, drapeaux, dates)");
+    VERIFIE(n && icone(n) && n->drapeaux == (0x0100 | kHasCustomIcon) && n->type == T("JPEG") && n->cre == T("8BIM") &&
+            memes_donnees(n, "coupe.jpg") && dates(n) && rouge_pur(n, 1, 26) && !rouge_pur(n, 1, 6) && pixel_icone(n, 1, 6, 2) > 150,
+            "JPEG coupé (d6) : icône, le bas manquant en rouge pur, le haut intact ; données et dates intactes");
     n = f(IMAGES, "anim.gif");
     VERIFIE(icone(n) && memes_donnees(n, "anim.gif") && n->cre == T("8BIM"), "GIF : icône, données intactes");
     n = f(IMAGES, "logo.jpg");
@@ -254,13 +280,15 @@ int main(int argc, char **argv)
     VERIFIE(n && n->lg[1] == 0 && !(n->drapeaux & kHasCustomIcon) && dates(n), "fichier verrouillé : pas d'icône, signalé");
     n = f(SOUS, "timbre.png");
     VERIFIE(icone(n) && dates(n), "sous-dossier parcouru : timbre.png a son icône");
-    VERIFIE(n_icone == 7 && n_conv == 2 && n_echec == 2 && n_autres == 1, "compteurs : 7 icônes, 2 convertis, 2 échecs, 1 ignoré");
+    VERIFIE(n_icone == 8 && n_conv == 2 && n_echec == 1 && n_incomplet == 1 && n_autres == 1,
+            "compteurs : 8 icônes, 2 convertis, 1 incomplet, 1 échec, 1 ignoré");
+    VERIFIE(strstr((char *)sim_texte0 + 1, "1 incomplet(s)") != NULL, "résumé : « 1 incomplet(s) »");
     VERIFIE(f(IMAGES, "webpconv-tmp01") == NULL, "aucun fichier temporaire laissé");
     rap = rapport_utf8();
     VERIFIE(rap && strstr(rap, "Disque:Images\n") && strstr(rap, "Disque:Images:Sous-dossier\n") &&
             strstr(rap, "icône, renommé, type : photo.jpg (était : photo.JPG)") &&
             strstr(rap, "converti, icône : logo.jpg (était : logo.webp)") &&
-            strstr(rap, "à revoir (incomplet) : coupé.jpg") && strstr(rap, "type : scan.tif") &&
+            strstr(rap, "à revoir (incomplet, bas en rouge) : coupé.jpg") && strstr(rap, "type : scan.tif") &&
             strstr(rap, "à revoir (verrouillé) : verrou.jpg") &&
             !strstr(rap, "notes.txt"), "rapport : chemins, changements, fichiers à revoir ; rien sur le texte");
     VERIFIE(f(SIM_BUREAU, "Iconizer - rapport")->type == T("TEXT"), "rapport : fichier TEXT (SimpleText)");
@@ -278,8 +306,8 @@ int main(int argc, char **argv)
         deposer();
         montrer("résumé :", sim_texte0);
         VERIFIE(p->lg[1] == la && !memcmp(p->d[1], avant, (size_t)la) && dates(p), "photo.jpg : rien réécrit");
-        VERIFIE(n_icone == 0 && n_renom == 0 && n_type == 0 && n_conf == 9 && n_echec == 2,
-                "9 déjà conformes (7 images, TIFF, EPS), aucune écriture ; les 2 échecs reviennent");
+        VERIFIE(n_icone == 0 && n_renom == 0 && n_type == 0 && n_conf == 9 && n_echec == 1 && n_incomplet == 1,
+                "9 déjà conformes (7 images, TIFF, EPS), aucune écriture ; l'échec et l'incomplet sont redits");
         VERIFIE(sim_n[sim_trouver(SIM_RACINE, (const unsigned char *)"\006Images")].md == md_dossier,
                 "dossier non redaté (rien de changé)");
     }
@@ -400,6 +428,63 @@ int main(int argc, char **argv)
                     "passage suivant : GIF et JPG reconnus, rien de réécrit");
             free(av); free(am);
         }
+    }
+
+    /* --- 7e passage (d6) : images incomplètes ----------------------------- */
+    printf("7e passage (d6 : images incomplètes)\n");
+    {
+        static unsigned char plein[CV_ICONE_MAX], note[CV_NOTE_MAX];
+        cv_image im;
+        long lp, lc, nplein;
+        size_t nn;
+        unsigned char *photo = charger("photo.jpg", &lp), *d21;
+        Noeud *a, *b, *c, *e2, *g;
+        int k;
+        sim_ajouter(SIM_RACINE, "Coupees", 1, 12);
+        cv_decode(photo, (size_t)lp, CV_JPEG, &im);       /* icône de l'image entière, comme Plume d19 la faisait */
+        nplein = (long)cv_icone(im.px, im.w, im.h, im.comp, plein);
+        cv_free(&im);
+        k = poser(12, "d19.jpg", "coupe.jpg", "JPEG", "8BIM", NULL, kHasCustomIcon);
+        sim_n[k].d[1] = malloc((size_t)nplein); memcpy(sim_n[k].d[1], plein, (size_t)nplein); sim_n[k].lg[1] = nplein;
+        k = poser(12, "d21.jpg", "coupe.jpg", "JPEG", "8BIM", NULL, kHasCustomIcon);   /* refermé par Plume 1.0d21 */
+        nn = cv_note_incomplet(9000, (unsigned long)lp, note);
+        lc = sim_n[k].lg[0];
+        d21 = malloc((size_t)lc + nn); memcpy(d21, sim_n[k].d[0], (size_t)lc); memcpy(d21 + lc, note, nn);
+        free(sim_n[k].d[0]); sim_n[k].d[0] = d21; sim_n[k].lg[0] = lc + (long)nn;
+        sim_n[k].d[1] = malloc((size_t)nplein); memcpy(sim_n[k].d[1], plein, (size_t)nplein); sim_n[k].lg[1] = nplein;
+        poser(12, "referme.jpg", "coupe_ff.jpg", "JPEG", "ogle", NULL, 0);
+        poser(12, "coupe.png", "coupe.png", "PNGf", "ogle", NULL, 0);
+        poser(12, "prog.jpg", "prog.jpg", "JPEG", "ogle", NULL, 0);
+        deposer_dossier("\007Coupees");
+        montrer("résumé :", sim_texte0);
+        montrer("à revoir :", sim_texte1);
+        a = f(12, "d19.jpg"); b = f(12, "d21.jpg"); c = f(12, "referme.jpg"); e2 = f(12, "coupe.png"); g = f(12, "prog.jpg");
+        VERIFIE(a && icone(a) && rouge_pur(a, 1, 26) && !rouge_pur(a, 1, 6) && memes_donnees(a, "coupe.jpg") && dates(a),
+                "icône d'image entière posée par Plume d19 sur un JPEG coupé : vue, remplacée (bas en rouge) ; avant : « déjà conforme »");
+        VERIFIE(b && icone(b) && rouge_pur(b, 1, 26) && !rouge_pur(b, 1, 6) && b->lg[0] == lc + (long)nn && dates(b),
+                "JPEG refermé par Plume 1.0d21 (note et FF D9) : vu incomplet, bas en rouge, données intactes");
+        VERIFIE(c && icone(c) && rouge_pur(c, 1, 26) && !rouge_pur(c, 1, 6) && memes_donnees(c, "coupe_ff.jpg"),
+                "JPEG coupé puis refermé par FF D9 (autre logiciel) : vu au décodage, bas en rouge");
+        VERIFIE(e2 && icone(e2) && rouge_pur(e2, 16, 16) && rouge_pur(e2, 1, 7) && !rouge_pur(e2, 16, 2) && memes_donnees(e2, "coupe.png"),
+                "PNG coupé : rectangle rouge aux proportions de l'image");
+        VERIFIE(g && icone(g) && rouge_pur(g, 1, 27) && rouge_pur(g, 1, 26) && !rouge_pur(g, 1, 25) && !rouge_pur(g, 1, 6),
+                "JPEG progressif, 1er balayage entier : tout est là (moins net), deux dernières lignes en rouge seulement");
+        VERIFIE(n_incomplet == 5 && n_icone == 5 && n_echec == 0 && n_conf == 0, "compteurs : 5 incomplets, 5 icônes");
+        rap = rapport_utf8();
+        VERIFIE(rap && strstr(rap, "à revoir (incomplet, bas en rouge) : d19.jpg") && strstr(rap, "à revoir (incomplet) : coupe.png") &&
+                strstr(rap, "à revoir (incomplet) : prog.jpg") && strstr((char *)sim_texte1 + 1, "d21.jpg (incomplet"),
+                "rapport et liste « À revoir » : chaque incomplet nommé");
+        {
+            long la = a->lg[1];
+            unsigned char *av = malloc((size_t)la);
+            memcpy(av, a->d[1], (size_t)la);
+            deposer_dossier("\007Coupees");
+            a = f(12, "d19.jpg");
+            VERIFIE(n_incomplet == 5 && n_icone == 0 && a->lg[1] == la && !memcmp(a->d[1], av, (size_t)la),
+                    "passage suivant : toujours dits incomplets, rien de réécrit (même icône)");
+            free(av);
+        }
+        free(photo);
     }
 
     rap = rapport_utf8();

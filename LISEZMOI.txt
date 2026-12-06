@@ -1,17 +1,18 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP                    5 décembre 2026
-(Plume d20, Iconizer d5, Convertir WebP v3)
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP                    6 décembre 2026
+(Plume d21, Iconizer d6, Convertir WebP v3)
 =========================================================================
 Un seul dossier pour les trois outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
-  Plume d20        Mac OS 9 / Classic : chat, traduction, reformulation,
+  Plume d21        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
                    Espace Lollini, FrogFind, pages en texte comme Lynx,
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée                             plume/
-  Iconizer d5      Mac OS 9 / Classic : droplet, toute la hiérarchie,
-                   icônes 32 x 32, WebP convertis, noms, types, rapport
+  Iconizer d6      Mac OS 9 / Classic : droplet, toute la hiérarchie,
+                   icônes 32 x 32, WebP convertis, noms, types, rapport,
+                   images incomplètes signalées (partie manquante en rouge)
                    (suite de Convertir WebP 1.3 PowerPC)         iconizer/
   Convertir WebP   macOS moderne (droplet, v3) et Linux (Téléchargements,
                    v3)                                           convertir-webp/
@@ -20,7 +21,9 @@ ARBORESCENCE
 commun/          coeur partagé, C99 sans Toolbox
   cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
                    PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
-                   l'eau ; noms MacRoman de 31 caractères ; CRC-32
+                   l'eau ; noms MacRoman de 31 caractères ; CRC-32 ;
+                   d21/d6 : cv_decode_tronque, JPEG coupé lu jusqu'où il va
+                   (première rangée manquante), même refermé par FF D9
   cv_jpeg.c/h      encodeur JPEG (identique à stb_image_write, octet pour
                    octet), sortie par paquets de 4 Ko
   cv_altivec.c     couleurs, DCT et quantification en AltiVec (G4/G5)
@@ -34,11 +37,14 @@ commun/          coeur partagé, C99 sans Toolbox
                    fichier complet ou coupé (JPEG, PNG, GIF) ; C99
                    d5 : fourche quelconque lue avec méfiance, « notre
                    icône seule ? », fusion (ressources gardées, ancienne
-                   icône personnalisée remplacée)
+                   icône personnalisée remplacée) ; d6 : icône d'image
+                   incomplète (bas en rouge pur), icône marquée ?, fin de
+                   fichier coupée ?, note « Plume: incomplete download »
   cv_icone_mac.c/h pose de l'icône (Toolbox) : fourche écrite, relue,
                    drapeau, date de modification rendue ; d5 : ajout à une
                    fourche gardée (GIF, ancienne remise si l'écriture
-                   rate), fourche vidée
+                   rate), fourche vidée ; d6 : fourche identique ?, icône
+                   marquée ?
   LICENCE-Pillow.txt  licence des calculs repris de Pillow
   cv_macroman_tab.h  tables MacRoman (outils/gen_macroman.py)
 plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
@@ -57,8 +63,12 @@ plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
   requete.c        d19 : https (Certainly) ou http (sa couche TCP,
                    ot_transport.c, sans TLS) ; User-Agent unique (journal.h) ;
                    d20 : réponse plus courte que sa longueur annoncée
-                   (Content-Length) refusée, « Réponse incomplète »
-  images.c         d19 : images de la page triées par leur taille réelle
+                   (Content-Length) refusée, « Réponse incomplète » ;
+                   d21 : la partie reçue gardée (incomplet, attendu)
+  images.c         d19 : images de la page triées par leur taille réelle ;
+                   d21 : image reçue en partie enregistrée et dite
+                   (alerte, icône au bas rouge, JPEG refermé)
+  journal.c        d21 : texte en ASCII pur, « Plume Journal precedent »
   ca_racines.c     29 racines de confiance (outils/gen_racines.py : les 10
                    de Certainly, plus 19 de la liste de Mozilla)
 iconizer/        Iconizer : iconizer.c, iconizer.r, icone.r ; mode d'emploi ;
@@ -81,7 +91,10 @@ outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  (racines de confiance de Plume, d'après la liste de
                  Mozilla de Debian : /usr/share/ca-certificates/mozilla)
 third_party/     inclus : stb (stb_image 2.34 avec la correction f602184 des
-                 JPEG progressifs, 26/11/2026 ; stb_image_write ; domaine public),
+                 JPEG progressifs, 26/11/2026 ; ajouts locaux d21/d6 marqués
+                 « ajout local » : JPEG coupé lu jusqu'où il va, coupure
+                 vue même après une marque de fin ajoutée ; stb_image_write ;
+                 domaine public),
                  altivec/altivec.h (en-tête de GCC, absent de Retro68)
                  à récupérer :
                    libwebp v1.6.0  git clone --depth 1 --branch v1.6.0
@@ -89,6 +102,9 @@ third_party/     inclus : stb (stb_image 2.34 avec la correction f602184 des
                    certainly       github.com/minorbug/Certainly, commit
                                    1cb5848, puis dans third_party/certainly :
                                    git apply ../../plume/patches/certainly-plume.diff
+                                   (d21 : la minuterie de 30 s de la poignée
+                                   de main ne coupe plus un long
+                                   téléchargement)
                    jsmn            github.com/zserge/jsmn
 
 COMPILER (depuis atelier/)
@@ -104,14 +120,14 @@ COMPILER (depuis atelier/)
               bash convertir-webp/make_mac_installer.sh
 
 EMPAQUETER (une seule pièce jointe par application)
-  python3 -I outils/paquet_sit.py "dist/Plume d20.sit" "Plume d20" \
-      "app:build/plume/Plume.bin:Plume d20:Plum" \
+  python3 -I outils/paquet_sit.py "dist/Plume d21.sit" "Plume d21" \
+      "app:build/plume/Plume.bin:Plume d21:Plum" \
       "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
-  python3 -I outils/paquet_sit.py "dist/Iconizer d5.sit" "Iconizer d5" \
-      "app:build/iconizer/Iconizer.bin:Iconizer d5:WbCv" \
-      "texte:iconizer/Iconizer d5 - Lisez-moi.txt:Iconizer d5 - Lisez-moi.txt"
+  python3 -I outils/paquet_sit.py "dist/Iconizer d6.sit" "Iconizer d6" \
+      "app:build/iconizer/Iconizer.bin:Iconizer d6:WbCv" \
+      "texte:iconizer/Iconizer d6 - Lisez-moi.txt:Iconizer d6 - Lisez-moi.txt"
   Archives vérifiées à la fabrication (verifier_sauts : longueurs de
   dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
   Kit d'essais des icônes :
@@ -121,7 +137,12 @@ ESSAIS (Linux)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP)
   cd plume && bash tests/web.sh              (pages types, pages abîmées,
-                                             onglet Web simulé, en-têtes)
+                                             onglet Web simulé, en-têtes,
+                                             journal ASCII)
+  cd plume && bash tests/tls_long.sh         (d21 : téléchargement https de
+                                             plus de 30 s, vrai Certainly et
+                                             BearSSL, serveur en mémoire ;
+                                             openssl)
   cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
   cd iconizer && bash tests/fourche.sh
   cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)
@@ -130,6 +151,9 @@ ESSAIS (Linux)
                                              SheepShaver rejoué)
   cd iconizer && bash tests/ecart.sh         (seuils « copie = original »)
   cd iconizer && bash tests/progressif.sh    (JPEG progressifs contre libjpeg)
+  cd iconizer && bash tests/coupe.sh         (d6 : JPEG coupés, refermés ou
+                                             non, ordinaires, RST,
+                                             progressifs)
 
 PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   .github/workflows/publier.yml : onglet Actions > « Build and release »

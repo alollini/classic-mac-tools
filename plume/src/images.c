@@ -1470,10 +1470,11 @@ static OSErr relire_crc(FSSpec *fs, unsigned long *crc, unsigned long *total)
     return e == eofErr ? noErr : e;
 }
 
-/* Crée le fichier et y écrit : l'image encodée (img) ou les octets reçus (buf).
- * Puis relit tout : mêmes octets, sinon le fichier est effacé. */
+/* Crée le fichier et y écrit : l'image encodée (img) ou les octets reçus (buf),
+ * suivis de suite (ns octets, 0 : rien). Puis relit tout : mêmes octets,
+ * sinon le fichier est effacé. */
 static int ecrire(FSSpec *fs, OSType type, const cv_image *img, int png,
-                  const unsigned char *buf, size_t n)
+                  const unsigned char *buf, size_t n, const unsigned char *suite, size_t ns)
 {
     SortieFichier o;
     unsigned long crc = 0, total = 0, crc2, total2;
@@ -1494,10 +1495,11 @@ static int ecrire(FSSpec *fs, OSType type, const cv_image *img, int png,
             crc = o.s.crc; total = o.s.total;
         }
     } else {
-        long c = (long)n;
+        long c = (long)n, c2 = (long)ns;
         e = FSWrite(o.ref, &c, buf);
         if (e || c != (long)n) r = CV_ERREUR;
-        crc = cv_crc32(CV_CRC_DEPART, buf, n); total = (unsigned long)n;
+        else if (ns && (FSWrite(o.ref, &c2, suite) || c2 != (long)ns)) r = CV_ERREUR;   /* 1.0d21 : fin ajoutée */
+        crc = cv_crc32(cv_crc32(CV_CRC_DEPART, buf, n), suite, ns); total = (unsigned long)(n + ns);
     }
     if (!r && SetEOF(o.ref, (long)total)) r = CV_ERREUR;
     FSClose(o.ref);
@@ -1542,9 +1544,12 @@ static OSErr nom_libre(const char *titre, const char *ext, FSSpec *fs)
 }
 
 /* Icône d'après la vignette (GWorld 32 bits xRVB, 160 px au plus) ; sinon
- * d'après l'image décodée (WebP converti). Renvoie la taille de la fourche,
- * 0 si rien n'a pu être fait. */
-static long icone_pour(Img *im, const cv_image *img, unsigned char *f)
+ * d'après l'image décodée (WebP converti). 1.0d21 : image incomplète
+ * (rouge >= 0) : rouge pur à partir de rouge millièmes de la hauteur (1000 :
+ * les deux dernières lignes de l'icône seulement) ; sans vignette, un
+ * rectangle rouge. Renvoie la taille de la fourche, 0 si rien n'a pu être
+ * fait. */
+static long icone_pour(Img *im, const cv_image *img, unsigned char *f, long rouge, long w, long h)
 {
     long n = 0;
     if (im->gw) {
@@ -1560,12 +1565,44 @@ static long icone_pour(Img *im, const cv_image *img, unsigned char *f)
                     d[0] = p[1]; d[1] = p[2]; d[2] = p[3];
                 }
             UnlockPixels(pm);
-            n = (long)cv_icone(rvb, im->tw, im->th, 3, f);
+            n = (long)(rouge < 0 ? cv_icone(rvb, im->tw, im->th, 3, f)
+                                 : cv_icone_incomplete(rvb, im->tw, im->th, 3, rouge * im->th / 1000, f));
         }
         cv_mem_free(rvb);
     }
     if (!n && img && img->px) n = (long)cv_icone(img->px, img->w, img->h, img->comp, f);
+    if (!n && rouge >= 0 && w > 0 && h > 0 && w < 100000L && h < 100000L) n = (long)cv_icone_rouge((int)w, (int)h, f);
     return n;
+}
+
+/* 1.0d21 : où commence la partie manquante d'une image reçue en partie, en
+ * millièmes de sa hauteur ; 1000 : rien ne manque visiblement (fin seule).
+ * JPEG ordinaire, PNG, GIF : les octets vont à peu près ligne par ligne ;
+ * JPEG progressif : son premier balayage (couleurs moyennes de toute
+ * l'image) est-il entier ? Sans longueur annoncée : 1000. */
+static long rouge_millieme(const unsigned char *b, size_t n, int type, long attendu)
+{
+    if (type == CV_JPEG) {
+        size_t i = 2;
+        int prog = 0;
+        while (i + 4 <= n && b[i] == 0xFF) {             /* segments jusqu'au premier balayage */
+            unsigned m = b[i + 1];
+            if (m == 0xFF) { i++; continue; }
+            if (m == 0xC2) prog = 1;
+            if (m == 0xDA) {
+                const unsigned char *q = b + i + 2, *fin = b + n - 1;
+                if (!prog) break;
+                while (q < fin && (q = (const unsigned char *)memchr(q, 0xFF, (size_t)(fin - q))) != NULL) {
+                    if (q[1] == 0xDA) return 1000;       /* 2e balayage commencé : toutes les lignes sont là */
+                    q++;
+                }
+                return 0;                                /* 1er balayage coupé : presque tout manque */
+            }
+            i += 2 + (((size_t)b[i + 2] << 8) | b[i + 3]);
+        }
+    }
+    if (attendu <= 0 || (long)n >= attendu) return 1000;
+    return (long)((double)n * 1000.0 / (double)attendu);
 }
 
 /* Le fichier reçu (dans gR) va sur le bureau ; gR est libérée ici */
@@ -1582,8 +1619,19 @@ static void enregistrer(void)
     cv_image img;
     FSSpec fs;
     char m[300], t[40];
+    int incomplet = gR.incomplet, coupee = gR.incomplet;   /* 1.0d21 : liaison coupée avant la longueur annoncée */
+    long attendu = gR.attendu, rouge = -1;
+    unsigned char note[CV_NOTE_MAX];
+    size_t nn = 0;
 
     memset(&img, 0, sizeof img);
+    if (incomplet && (type == CV_WEBP || type == CV_NONE || n < 64)) {   /* rien d'utilisable */
+        journal_n("Images : image incomplete, octets recus", (long)n);
+        req_liberer(&gR);
+        etat(L("Image incomplète (liaison coupée) : rien n'est enregistré. Réessayez.",
+               "Incomplete image (connection cut): nothing saved. Try again."));
+        return;
+    }
     if (type == CV_WEBP) {                       /* comme Convertir WebP : JPG 99 ou PNG */
         cv_infos inf;
         unsigned long besoin;
@@ -1602,27 +1650,31 @@ static void enregistrer(void)
         req_liberer(&gR);
         etat(L("Format d'image non pris en charge.", "Image format not supported."));
         return;
-    } else if (!cv_complet(buf, n, type)) {     /* 1.0d20 : JPEG sans sa fin, PNG sans IEND, GIF coupé */
-        journal_n("Images : image incomplète, octets reçus", (long)n);
-        req_liberer(&gR);
-        etat(L("Image incomplète (liaison coupée ?) : rien n'est enregistré. Réessayez.",
-               "Incomplete image (connection cut?): nothing saved. Try again."));
-        return;
+    } else if (incomplet || !cv_complet(buf, n, type)) {
+        /* 1.0d21 : JPEG sans sa fin, PNG sans IEND, GIF coupé : enregistré
+         * quand même, et dit (1.0d20 : refusé) ; icône rouge en bas ; JPEG
+         * refermé par une note et sa marque de fin (cv_note_incomplet) */
+        incomplet = 1;
+        rouge = rouge_millieme(buf, n, type, attendu);
+        if (type == CV_JPEG && !(n >= 2 && buf[n - 2] == 0xFF && buf[n - 1] == 0xD9))
+            nn = cv_note_incomplet((unsigned long)n, attendu > 0 ? (unsigned long)attendu : 0, note);
+        journal_n("Images : image incomplete, octets recus", (long)n);
+        if (attendu > 0) journal_n("  octets annonces", attendu);
     }
     if (nom_libre(im->titre, ext, &fs)) {
         req_liberer(&gR); cv_free(&img);
         etat(L("Bureau introuvable ou nom impossible.", "Desktop not found, or no usable name."));
         return;
     }
-    if (type != CV_TIFF) ni = icone_pour(im, converti ? &img : NULL, icone);
+    if (type != CV_TIFF) ni = icone_pour(im, converti ? &img : NULL, icone, rouge, w, h);
     if (converti) {
         unsigned long t0 = TickCount();
-        r = ecrire(&fs, ostype(tmac), &img, converti == 2, NULL, 0);
+        r = ecrire(&fs, ostype(tmac), &img, converti == 2, NULL, 0, NULL, 0);
         journal_n("Images : WebP converti, ms", (long)((TickCount() - t0) * 1000 / 60));
         if (r == CV_MEMOIRE) memoire_manque(cv_besoin_encodage(img.w, img.h, converti == 2));
         cv_free(&img);
     } else {
-        r = ecrire(&fs, ostype(tmac), NULL, 0, buf, n);
+        r = ecrire(&fs, ostype(tmac), NULL, 0, buf, n, note, nn);
         req_liberer(&gR);
     }
     if (r) {
@@ -1646,14 +1698,34 @@ static void enregistrer(void)
         strcat(m, ")");
         if (im->licence) { strcat(m, " \xE2\x80\x94 "); strncat(m, im->licence, 60); }
         if (im->auteur) { strcat(m, ", "); strncat(m, im->auteur, 60); }
-        etat(m);
+        if (incomplet) {                         /* 1.0d21 : dit, et redit par une alerte */
+            char l1[200], l2[400];
+            strcpy(m, L("INCOMPLÈTE, sur le bureau : ", "INCOMPLETE, on the desktop: "));
+            strcat(m, nom);
+            strcpy(l1, L("Image incomplète enregistrée sur le bureau : ", "Incomplete image saved on the desktop: "));
+            strcat(l1, nom);
+            strcpy(l2, L("Reçu ", "Received "));
+            poids(t, (unsigned long)n); strcat(l2, t);
+            if (attendu > 0) { strcat(l2, L(" sur ", " of ")); poids(t, (unsigned long)attendu); strcat(l2, t); }
+            strcat(l2, coupee ? L(" : liaison coupée. ", ": connection cut. ")
+                              : L(" : fichier coupé (sur le serveur ?). ", ": file cut short (on the server?). "));
+            strcat(l2, rouge < 1000 ? L("Le bas de l'image manque (en rouge sur son icône). ",
+                                        "The bottom of the picture is missing (red on its icon). ")
+                     : attendu > 0 ? L("L'image est là, mais moins nette (JPEG progressif). ",
+                                       "The picture is there, but less sharp (progressive JPEG). ")
+                     : L("La fin manque, on ne sait pas combien. ", "The end is missing, how much is unknown. "));
+            strcat(l2, L("Téléchargez-la de nouveau.", "Download it again."));
+            etat(m);
+            if (gRap.alerte) gRap.alerte(l1, l2);
+        } else etat(m);
     }
-    journal("Images : image enregistrée sur le bureau.");
+    journal(incomplet ? "Images : image INCOMPLETE enregistree sur le bureau." : "Images : image enregistrée sur le bureau.");
 }
 
 static void fin_original(EtatReq e)
 {
-    if (e == REQ_FINIE && gR.statut == 200 && gT >= 0 && gT < gN) enregistrer();
+    if ((e == REQ_FINIE || (e == REQ_ERREUR && gR.incomplet)) && gR.statut == 200 && gT >= 0 && gT < gN)
+        enregistrer();                           /* 1.0d21 : reçue en partie : enregistrée, et dit */
     else {
         char m[160];
         if (e == REQ_FINIE) {

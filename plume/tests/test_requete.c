@@ -7,6 +7,7 @@
 #include "ot_transport.h"
 #include "requete.h"
 #include "api.h"
+#include "journal.h"          /* PLUME_VERSION */
 static unsigned long ticks; unsigned long TickCount(void) { return ticks; }
 struct MacTLS_Context { int x; };
 static struct MacTLS_Context ctx;
@@ -96,7 +97,7 @@ static int en_clair(void)
         req_liberer(&r);
     }
     if (strncmp(tcp_envoye, "GET /?q=macintosh%20se HTTP/1.1\r\nHost: frogfind.com\r\n", 52)) { printf("ÉCHEC : demande\n"); e++; }
-    if (!strstr(tcp_envoye, "\r\nUser-Agent: Plume/1.0d19 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; "
+    if (!strstr(tcp_envoye, "\r\nUser-Agent: Plume/" PLUME_VERSION " (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; "
                             "+https://www.espacelollini.com/) Certainly/BearSSL\r\n")) { printf("ÉCHEC : User-Agent\n"); e++; }
     printf("  demande envoyée :\n%s", tcp_envoye);
     printf(e ? "%d ÉCHEC(S) (http en clair)\n" : "http en clair : TOUT EST BON\n", e);
@@ -105,7 +106,8 @@ static int en_clair(void)
 
 /* 1.0d20 : liaison fermée avant la longueur annoncée (Content-Length) :
  * réponse refusée, rien n'est rendu comme complet (avant : 1,6 Mo d'une
- * image de 2,5 Mo enregistrés sans message). En https et en http. */
+ * image de 2,5 Mo enregistrés sans message). En https et en http.
+ * 1.0d21 : la partie reçue reste dans corps, marquée incomplet. */
 static int coupees(void)
 {
     int e = 0, m;
@@ -129,6 +131,10 @@ static int coupees(void)
         printf("  %-5s %-8s état=%d %s\n", m == 0 || m == 2 ? "https" : "http", coupe ? "coupée" : "entière",
                r.etat, r.etat == REQ_ERREUR ? (char *)r.erreur : "");
         if (coupe && (r.etat != REQ_ERREUR || !strstr((char *)r.erreur, "incompl"))) { printf("ÉCHEC : réponse coupée acceptée\n"); e++; }
+        /* 1.0d21 : ce qui est arrivé reste lisible, marqué incomplet */
+        if (coupe && (!r.incomplet || r.attendu != 100 || r.corps_n != 61 || r.statut != 200 || !r.corps
+                      || memcmp(r.corps, rep + strlen(rep) - 61, 61) != 0 || r.corps[61] != 0)) { printf("ÉCHEC : partie reçue perdue\n"); e++; }
+        if (!coupe && r.incomplet) { printf("ÉCHEC : réponse entière dite incomplète\n"); e++; }
         if (!coupe && (r.etat != REQ_FINIE || r.corps_n != 10)) { printf("ÉCHEC : réponse entière refusée\n"); e++; }
         req_liberer(&r);
     }

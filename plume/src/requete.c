@@ -295,6 +295,9 @@ static int complete(Requete *r, int ferme)
             if (!ferme) return 0;
             journal_n("  corps reçu, octets :", (long)con);
             journal_n("  longueur annoncée (Content-Length) :", annonce);
+            r->corps = (char *)co; r->corps_n = con;      /* 1.0d21 : gardé, marqué incomplet */
+            r->corps[con] = 0;
+            r->incomplet = 1; r->attendu = annonce;
             return -1;
         }
         if (annonce < 0 && !ferme) return 0;

@@ -67,6 +67,14 @@ unsigned long cv_besoin_verification(int w, int h, int as_png, size_t len);
  * Image fixe : décodée directement dans un seul tampon, en RGB si elle n'a
  * pas de couche alpha. Renvoie 0, CV_ERREUR ou CV_MEMOIRE. */
 int  cv_decode(const unsigned char *buf, size_t len, int type, cv_image *img);
+/* Iconizer d6, Plume 1.0d21 : JPEG coupé (données finies avant la fin),
+ * décodé jusqu'où il va (le reste à partir de zéros, comme libjpeg).
+ * *manque : première ligne manquante (0 à h-1) ; h si toutes les lignes ont
+ * quelque chose mais pas tout (JPEG progressif coupé après son premier
+ * balayage) ; -1 si les balayages sont entiers (il peut ne manquer que la
+ * marque de fin : voir cv_complet). Vu aussi quand une marque de fin a été
+ * ajoutée après la coupure. Autres formats : CV_ERREUR. */
+int  cv_decode_tronque(const unsigned char *buf, size_t len, int type, cv_image *img, long *manque);
 
 /* --- Encodage au fil de l'eau ---------------------------------------------
  * L'enveloppe fournit ecrire() ; le coeur y envoie le fichier dans l'ordre,

@@ -240,12 +240,13 @@ EtatReq req_pomper(Requete *r)
         return r->etat;
     }
     if (!strcmp(hote_dem, "petites.fr")) {                          /* d19 : tailles autour de la règle */
-        static const char *const f[] = { "p100", "bande", "large", "c220", "c219", "l124", "l123", "vign150", "mini", "ok-", "coupe" };
+        static const char *const f[] = { "p100", "bande", "large", "c220", "c219", "l124", "l123", "vign150", "mini", "ok-", "coupe",
+                                          "coupure", "coupweb" };
         static const char *const j[] = { "p100.jpg", "bande.jpg", "large.jpg", "c220.png", "c219.gif", "l124.png",
-                                          "l123.jpg", "vign150.jpg", "mini.webp", "large.jpg", "coupe.jpg" };
+                                          "l123.jpg", "vign150.jpg", "mini.webp", "large.jpg", "coupe.jpg", "large.jpg", "mini.webp" };
         int q;
-        for (q = 0; q < 11 && !strstr(chemin_dem, f[q]); q++) ;
-        if (q < 11) nom = j[q];
+        for (q = 0; q < 13 && !strstr(chemin_dem, f[q]); q++) ;
+        if (q < 13) nom = j[q];
     } else
     if (!strcmp(hote_dem, "commons.wikimedia.org")) {
         if (strstr(chemin_dem, "iiurlwidth=1920")) nom = "rendu.json";
@@ -279,6 +280,12 @@ EtatReq req_pomper(Requete *r)
     r->corps = r->recu; r->corps_n = n;
     r->etat = REQ_FINIE;
     r->actif = 0;
+    if (strstr(chemin_dem, "coupure") || strstr(chemin_dem, "coupweb")) {   /* 1.0d21 : liaison coupée à 60 % */
+        r->attendu = (long)n; r->incomplet = 1;
+        r->corps_n = r->recu_n = n * 6 / 10; r->recu[r->recu_n] = 0;
+        strcpy((char *)r->erreur, "Reponse incomplete du serveur.");
+        r->etat = REQ_ERREUR;
+    }
     return r->etat;
 }
 void req_liberer(Requete *r) { free(r->recu); memset(r, 0, sizeof *r); }
@@ -286,7 +293,12 @@ void req_liberer(Requete *r) { free(r->recu); memset(r, 0, sizeof *r); }
 /* --- Rappels -------------------------------------------------------------- */
 static char dernier_etat[400];
 static void r_etat(const char *u8) { strncpy(dernier_etat, u8, sizeof dernier_etat - 1); }
-static void r_alerte(const char *a, const char *b) { printf("    alerte : %s / %s\n", a, b ? b : ""); }
+static char derniere_alerte[700];
+static void r_alerte(const char *a, const char *b)
+{
+    printf("    alerte : %s / %s\n", a, b ? b : "");
+    snprintf(derniere_alerte, sizeof derniere_alerte, "%s / %s", a, b ? b : "");
+}
 static const char *saisie = "crew-12 SpaceX patch";
 static size_t r_texte(char *u8, size_t cap) { strncpy(u8, saisie, cap - 1); return strlen(saisie); }
 
@@ -542,14 +554,60 @@ int main(int argc, char **argv)
         VERIFIE(gN == 2 && gI[0].w == 600 && gI[0].h == 400 && gI[1].w == 0 && gEcartees == 1,
                 "vignette 150x100 d'un original de 600 px : gardée (600x400) ; original lié : gardé ; 100x100 seule : écartée");
     }
-    {   /* d20 : original reçu coupé (JPEG sans sa fin) : rien d'enregistré, dit */
+    {   /* 1.0d21 : original coupé (JPEG sans sa fin), reçu en entier : enregistré
+         * quand même, dit (ligne d'état, alerte), refermé par la note de Plume
+         * et FF D9 ; icône : ses deux dernières lignes en rouge pur (on ne sait
+         * pas où la coupure commence) ; d20 : rien n'était enregistré */
         const char *g[1] = { "https://petites.fr/coupe-1.jpg" }, *pt[1] = { "https://petites.fr/large-1.jpg" };
         long lg[1] = { 0 };
+        Fichier *f;
         img_page("Coupée", IMG_FILTRE, g, pt, lg, 1);
         tourner();
+        derniere_alerte[0] = 0;
         gSel = 0; telecharger(); tourner();
-        VERIFIE(gN == 1 && fichier("coupe-1.jpg") == NULL && strstr(dernier_etat, "incompl") != NULL,
-                "image reçue coupée : rien sur le bureau, « Image incomplète » dans la ligne d'état");
+        f = fichier("coupe-1.jpg");
+        VERIFIE(gN == 1 && f && strstr(dernier_etat, "INCOMPL") && strstr(derniere_alerte, "Image incompl") &&
+                strstr(derniere_alerte, "La fin manque"), "JPEG coupé à la source : enregistré, dit (ligne d'état, alerte)");
+        VERIFIE(f && f->n > 10 && f->d[f->n - 2] == 0xFF && f->d[f->n - 1] == 0xD9 &&
+                cv_queue_incomplete(f->d + f->n - 60, 60, CV_JPEG) && !cv_complet(f->d, (size_t)f->n - 70, CV_JPEG),
+                "refermé : note « Plume: incomplete download » et marque de fin ; vu incomplet par Iconizer");
+        VERIFIE(f && pixel_icone(f, 2, 23, 0) == 255 && pixel_icone(f, 2, 23, 1) == 0 && pixel_icone(f, 2, 22, 0) == 255 &&
+                pixel_icone(f, 2, 21, 2) > 150 && pixel_icone(f, 2, 21, 0) < 100,
+                "icône : les deux dernières lignes de l'image en rouge pur, le reste intact");
+    }
+    {   /* 1.0d21 : liaison coupée à 60 % (Content-Length non atteint) : la partie
+         * reçue enregistrée, dite ; icône rouge à partir d'environ 60 % */
+        const char *g[2] = { "https://petites.fr/coupure-1.jpg", "https://petites.fr/coupweb-2.webp" };
+        const char *pt[2] = { "https://petites.fr/large-1.jpg", "https://petites.fr/large-2.jpg" };
+        long lg[2] = { 0, 0 };
+        Fichier *f;
+        size_t n0;
+        unsigned char *orig = lire_jeu("large.jpg", &n0);
+        img_page("Coupure", IMG_FILTRE, g, pt, lg, 2);
+        tourner();
+        derniere_alerte[0] = 0;
+        gSel = 0; telecharger(); tourner();
+        f = fichier("coupure-1.jpg");
+        VERIFIE(f && f->n > (long)(n0 * 6 / 10) && !memcmp(f->d, orig, n0 * 6 / 10) && f->d[f->n - 1] == 0xD9 &&
+                strstr(derniere_alerte, "liaison coup") && strstr(derniere_alerte, " sur ") && strstr(derniere_alerte, "rouge"),
+                "liaison coupée : les octets reçus enregistrés, refermés ; alerte « Reçu ... sur ... », bas en rouge");
+        VERIFIE(f && pixel_icone(f, 2, 23, 0) == 255 && pixel_icone(f, 2, 23, 1) == 0 && pixel_icone(f, 2, 18, 0) == 255 &&
+                pixel_icone(f, 2, 18, 1) == 0 && pixel_icone(f, 2, 15, 2) > 150 && pixel_icone(f, 2, 15, 0) < 100,
+                "icône : rouge pur à partir d'environ 60 % de la hauteur, le haut intact");
+        {   /* JPEG progressif : son 1er balayage (couleurs moyennes) entier -> tout est là, moins net */
+            size_t np, k2, sos2 = 0;
+            unsigned char *pg = lire_jeu("prog.jpg", &np);
+            for (k2 = 0; k2 + 1 < np; k2++) if (pg[k2] == 0xFF && pg[k2 + 1] == 0xDA) { if (sos2) { sos2 = k2; break; } sos2 = 1; }
+            VERIFIE(sos2 > 1 && rouge_millieme(pg, sos2 + 40, CV_JPEG, (long)np) == 1000 &&
+                    rouge_millieme(pg, sos2 - 40, CV_JPEG, (long)np) == 0 &&
+                    labs(rouge_millieme(orig, n0 / 2, CV_JPEG, (long)n0) - 500) <= 1,
+                    "partie manquante : JPEG progressif, 2e balayage commencé : rien en rouge (fin seule) ; 1er coupé : tout ; ordinaire : à 50 %");
+            free(pg);
+        }
+        gSel = 1; telecharger(); tourner();
+        VERIFIE(fichier("coupweb-2.jpg") == NULL && fichier("coupweb-2.png") == NULL && fichier("coupweb-2.webp") == NULL &&
+                strstr(dernier_etat, "incompl"), "WebP reçu en partie : rien d'enregistré (illisible), dit");
+        free(orig);
     }
     {   /* visite complète : toute la liste demandée, total sûr */
         static char u[20][80];

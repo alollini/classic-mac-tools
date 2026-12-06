@@ -28,6 +28,15 @@ size_t cv_icone_fourche(const unsigned char carre[32 * 32 * 3], unsigned char *o
 /* Les deux d'un coup ; 0 si la mémoire manque. */
 size_t cv_icone(const unsigned char *px, int w, int h, int comp, unsigned char *out);
 
+/* Iconizer d6, Plume 1.0d21 : icône d'une image incomplète. À partir de la
+ * ligne rouge_y de l'image (0 à h), l'icône est rouge pur ; au moins ses deux
+ * dernières lignes, pour qu'une image incomplète se voie toujours. */
+size_t cv_icone_incomplete(const unsigned char *px, int w, int h, int comp, long rouge_y, unsigned char *out);
+/* Rien de lisible (PNG, GIF coupés) : rectangle rouge aux proportions w x h */
+size_t cv_icone_rouge(int w, int h, unsigned char *out);
+/* Fourche f : son icône porte-t-elle cette marque rouge en bas ? */
+int cv_icone_bas_rouge(const unsigned char *f, size_t n);
+
 /* Écart entre deux carrés 32 x 32 RVB : moyen, en centièmes de niveau
  * (100 : un niveau sur 255 en moyenne), et le plus grand (en niveaux) dans
  * *max. Sert à vérifier qu'une copie montre bien la même image. */
@@ -52,5 +61,19 @@ size_t cv_fourche_fusion(const unsigned char *a, size_t na, const unsigned char 
 /* Fichier image complet ? (fin de JPEG FFD9, bloc IEND du PNG, fin du GIF)
  * Un fichier tronqué n'est jamais touché. */
 int cv_complet(const unsigned char *buf, size_t n, int type);
+
+/* Plume 1.0d21, Iconizer d6 : JPEG enregistré incomplet. Plume referme le
+ * fichier reçu par un commentaire JPEG (FF FE) « Plume: incomplete download,
+ * 1612345 of 2512345 bytes » et la marque de fin FF D9 : plus de logiciels
+ * l'ouvrent, et Iconizer le reconnaît sans le décoder. cv_note_incomplet
+ * écrit ces octets dans out (CV_NOTE_MAX au plus) et renvoie leur nombre. */
+#define CV_NOTE_MAX 80
+size_t cv_note_incomplet(unsigned long recus, unsigned long attendus, unsigned char *out);
+/* Les derniers octets d'un fichier (CV_QUEUE au plus) montrent-ils une image
+ * coupée ? JPEG sans FF D9 final ou avec la note de Plume, PNG sans bloc
+ * IEND final, GIF sans 3B final (zéros de fin ignorés). Lecture rapide,
+ * avant le contrôle complet (cv_complet, décodage). */
+#define CV_QUEUE 128
+int cv_queue_incomplete(const unsigned char *queue, size_t n, int type);
 
 #endif

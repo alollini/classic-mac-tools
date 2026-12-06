@@ -295,6 +295,20 @@ int cv_decode(const unsigned char *buf, size_t len, int type, cv_image *img)
     return 0;
 }
 
+int cv_decode_tronque(const unsigned char *buf, size_t len, int type, cv_image *img, long *manque)
+{
+    int r;
+    *manque = -1;
+    memset(img, 0, sizeof *img);
+    if (type != CV_JPEG) return CV_ERREUR;
+    stbi_jpeg_tolerant = 1;
+    r = cv_decode(buf, len, type, img);
+    stbi_jpeg_tolerant = 0;
+    if (r) return r;
+    *manque = stbi_jpeg_eof_ligne;
+    return 0;
+}
+
 int cv_dimensions(const unsigned char *buf, size_t len, int *w, int *h)
 {
     int comp;

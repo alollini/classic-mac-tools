@@ -10,14 +10,18 @@
  * corrigé : certains étaient dits « illisibles », d'autres faussés en bas).
  * d5 : JPG et PNG gardent leur image et notre icône, rien d'autre (fourche
  * de ressources remplacée en entier, même si une icône y était déjà) ; GIF :
- * fourche gardée, icône ajoutée.
+ * fourche gardée, icône ajoutée. d6 : image incomplète (téléchargement
+ * coupé) dite comme telle, même si elle porte déjà une icône (avant : « déjà
+ * conforme ») ; son icône montre la partie manquante en rouge pur.
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
  *           original effacé après relecture de la copie (CRC de tout le
  *           fichier, plus décodage complet si la mémoire le permet) ;
  *   JPG, GIF, PNG -> nom corrigé (31 caractères au plus), icône ; un fichier
- *           coupé ou illisible est signalé et laissé tel quel ;
+ *           illisible est signalé et laissé tel quel ; un fichier coupé
+ *           (d6) : signalé, icône avec la partie manquante en rouge, ses
+ *           données jamais réécrites ;
  *   TIFF, EPS -> type et créateur seulement (liés par leur chemin dans XPress) ;
  *   type et créateur Photoshop (8BIM).
  * L'AVIF n'est pas lu ici (décodeur trop lourd pour ces machines).
@@ -67,7 +71,7 @@
 static Boolean quitter = false, a_traiter = false;
 static FSSpec *liste = NULL;
 static long n_liste = 0;
-static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0, n_nettoye = 0;
+static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0, n_nettoye = 0, n_incomplet = 0;
 static long n_autres = 0;
 static unsigned char echecs[256];            /* noms à revoir (échecs, sans icône), MacRoman */
 static size_t echecs_len = 0;
@@ -432,8 +436,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d5, 3/12/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d5, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d6, 6/12/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d6, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -497,9 +501,13 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
 }
 
 /* JPG, PNG, GIF : le fichier est lu en entier et vérifié (structure complète
- * jusqu'à sa marque de fin) avant tout changement ; coupé, illisible ou trop
- * gros pour être lu : signalé, rien n'est touché. Puis nom et type, puis
- * icône. Mémoire trop juste pour décoder l'image : nom et type seulement. */
+ * jusqu'à sa marque de fin) avant tout changement ; illisible ou trop gros
+ * pour être lu : signalé, rien n'est touché. Puis nom et type, puis icône.
+ * Mémoire trop juste pour décoder l'image : nom et type seulement.
+ * d6 : coupé (téléchargement interrompu) : nom, type et icône quand même,
+ * la partie manquante de l'image en rouge pur (JPEG : décodé jusqu'où il va ;
+ * PNG, GIF, ou JPEG trop grand pour la mémoire : rectangle rouge) ; signalé
+ * « incomplet ». Ses données ne sont jamais réécrites. */
 /* Ligne du rapport : « icône, renommé, type : nouveau (était : ancien) » */
 static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, int r, Boolean icone, Boolean nettoye)
 {
@@ -517,19 +525,43 @@ static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, i
  * fourche est remplacée en entier (aperçus, vignettes et réglages laissés
  * par d'autres logiciels s'en vont ; ils pèsent parfois plus que l'image).
  * GIF : fourche gardée, l'icône y est ajoutée (ou remplacée). */
+/* d6 : les derniers octets du fichier montrent-ils une image coupée ? (lus
+ * seuls : rapide, avant le raccourci « déjà fait ») */
+static Boolean queue_incomplete(FSSpec *fs, int type)
+{
+    unsigned char q[CV_QUEUE];
+    short ref;
+    long eof = 0, n;
+    OSErr e;
+    Boolean r = false;
+    if (FSpOpenDF(fs, fsRdPerm, &ref)) return false;
+    if (GetEOF(ref, &eof) == noErr) {
+        n = eof < (long)sizeof q ? eof : (long)sizeof q;
+        if (SetFPos(ref, fsFromStart, eof - n) == noErr) {
+            e = FSRead(ref, &n, q);
+            if (e == noErr || e == eofErr) r = cv_queue_incomplete(q, (size_t)n, type) != 0;
+        }
+    }
+    FSClose(ref);
+    return r;
+}
+
 static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
 {
     static unsigned char f[CV_ICONE_MAX];
     unsigned char *buf = NULL;
-    long len = 0, nf = 0, avant;
+    long len = 0, nf = 0, avant, manque = -1;
     cv_image img;
     int w, h, r;
     OSErr e;
     Str63 ancien;
-    Boolean garder = (type == CV_GIF), nettoye;
+    Boolean garder = (type == CV_GIF), nettoye, incomplet;
 
     memcpy(ancien, fs->name, fs->name[0] + 1);
-    if (garder ? cv_icone_deja(fs) : cv_icone_seule_mac(fs)) {   /* déjà fait : le nom seul, au besoin */
+    incomplet = queue_incomplete(fs, type);          /* d6 : coupé -> jamais « déjà conforme » */
+    if (!incomplet && (garder ? cv_icone_deja(fs) : cv_icone_seule_mac(fs)) &&
+        !cv_icone_marquee_mac(fs)) {                  /* déjà fait : le nom seul, au besoin (d6 : sauf icône
+                                                         marquée incomplète : relu, redit) */
         r = renommer(fs, ext, tmac);
         if (r == 0) n_conf++;
         rapport_changements(fs, ancien, r, false, false);
@@ -539,20 +571,24 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     if (e == memFullErr) { echec_memoire(fs, (unsigned long)len / 1024 + 1024); return; }
     if (e == fileBoundsErr) { echec(fs, "plus de 1 Go"); return; }
     if (e) { echec(fs, "lecture"); return; }
-    if (!cv_complet(buf, (size_t)len, type)) { cv_mem_free(buf); echec(fs, "incomplet"); return; }
-    if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, "illisible"); return; }
+    if (!cv_complet(buf, (size_t)len, type)) incomplet = true;
+    if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, incomplet ? "incomplet, illisible" : "illisible"); return; }
     r = CV_MEMOIRE;                                   /* au-delà de 16383 px : calcul en 32 bits impossible */
-    if (w <= 16383 && h <= 16383 && cv_besoin_verification(w, h, type != CV_JPEG, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko())
-        r = cv_decode(buf, (size_t)len, type, &img);
-    cv_mem_free(buf);
-    if (r == CV_ERREUR) { echec(fs, "illisible"); return; }
-    if (r == 0) {
-        nf = (long)cv_icone(img.px, img.w, img.h, img.comp, f);
-        cv_free(&img);
+    if (w <= 16383 && h <= 16383 && cv_besoin_verification(w, h, type != CV_JPEG, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko()) {
+        if (type == CV_JPEG) r = cv_decode_tronque(buf, (size_t)len, type, &img, &manque);   /* d6 : jusqu'où il va */
+        else r = incomplet ? CV_ERREUR : cv_decode(buf, (size_t)len, type, &img);
     }
+    cv_mem_free(buf);
+    if (manque >= 0) incomplet = true;               /* coupé, même refermé par une marque de fin */
+    if (r == CV_ERREUR && !incomplet) { echec(fs, "illisible"); return; }
+    if (r == 0) {
+        nf = (long)(incomplet ? cv_icone_incomplete(img.px, img.w, img.h, img.comp, manque >= 0 ? manque : img.h, f)
+                              : cv_icone(img.px, img.w, img.h, img.comp, f));
+        cv_free(&img);
+    } else if (incomplet) nf = (long)cv_icone_rouge(w, h, f);   /* rien de lisible : rectangle rouge */
     if ((r = renommer(fs, ext, tmac)) < 0) return;
     avant = cv_fourche_longueur(fs);
-    nettoye = !garder && avant > 0;                   /* autre chose que notre icône : nettoyée */
+    nettoye = !garder && avant > 0 && !cv_icone_seule_mac(fs);   /* autre chose que notre icône : nettoyée */
     if (!nf) {                                        /* pas d'icône (mémoire) : l'image seule pour un JPG, un PNG */
         nettoye = nettoye && cv_fourche_vider(fs) == noErr;
         if (nettoye) n_nettoye++;
@@ -560,8 +596,10 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
         noter(fs, "sans icône : mémoire");
         return;
     }
-    e = garder ? cv_icone_ajouter(fs, f, nf) : cv_icone_poser(fs, f, nf);
-    if (e != noErr) {
+    if (!garder && cv_fourche_egale(fs, f, nf)) {    /* d6 : même icône déjà là (coupé, 2e passage) : rien à écrire */
+        if (r == 0 && !incomplet) n_conf++;
+        rapport_changements(fs, ancien, r, false, false);
+    } else if ((e = garder ? cv_icone_ajouter(fs, f, nf) : cv_icone_poser(fs, f, nf)) != noErr) {
         rapport_changements(fs, ancien, r, false, false);
         echec(fs, e == fLckdErr || e == permErr || e == wPrErr || e == vLckdErr ? "verrouillé" :
                   garder && e == paramErr ? "fourche illisible, gardée" : "icône");
@@ -569,6 +607,10 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
         n_icone++;
         if (nettoye) n_nettoye++;
         rapport_changements(fs, ancien, r, true, nettoye);
+    }
+    if (incomplet) {                                  /* d6 : dit, au rapport et dans la liste à revoir */
+        n_incomplet++;
+        noter(fs, manque >= 0 && manque < h ? "incomplet, bas en rouge" : "incomplet");
     }
 }
 
@@ -780,7 +822,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d5", t);
+    pstr("Iconizer d6", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1042,12 +1084,12 @@ static void tout_traiter(void)
 
     /* résumé, sans sprintf : quelques nombres suffisent */
     {
-        static const char *mots[7] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
-                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " échec(s), " };
-        int vals[7], k;
+        static const char *mots[8] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
+                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " incomplet(s), ", " échec(s), " };
+        int vals[8], k;
         vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_nettoye; vals[3] = n_renom; vals[4] = n_type;
-        vals[5] = n_conf; vals[6] = n_echec;
-        for (k = 0; k < 7; k++) {
+        vals[5] = n_conf; vals[6] = n_incomplet; vals[7] = n_echec;
+        for (k = 0; k < 8; k++) {
             char chiffres[12];
             int t = 0, v = vals[k];
             if (!v) continue;
@@ -1124,7 +1166,7 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d5 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d6 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
          "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "

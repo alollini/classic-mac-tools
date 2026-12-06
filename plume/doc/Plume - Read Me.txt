@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d20, December 2026
+PLUME - user guide                                    version 1.0d21, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -36,10 +36,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d20.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d20" folder, with the application and its two
+  Drop "Plume d21.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d21" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d20"); the old one can stay
+  Updating: the version is in the name ("Plume d21"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -125,7 +125,9 @@ TRANSLATING
   - type or paste the text on the left, then Translate (or Cmd-Return)
   - the translation appears on the right: Cmd-A, Cmd-C, then paste it
     where you need it
-  - Swap: exchanges the two languages and moves the translation to the left
+  - "From:" sits above the left field, "To:" above the right one, whatever
+    the width of the window; Translate stays on the right. The Swap button
+    is gone (1.0d21): it was not really useful.
 
 REWRITING
   - "Mode:"  Shorten (about half as long)
@@ -234,6 +236,18 @@ IMAGES (Wikimedia Commons)
       SVG                   Commons draws it as a PNG 1920 px wide
     The file is read back after writing. While downloading, the status
     line follows the MB received and the button becomes "Cancel" (or Cmd-.).
+  - partly received image (1.0d21): when the connection is cut on the way,
+    what arrived is saved anyway, and Plume says so: an alert ("Incomplete
+    image saved on the desktop... Received 1.6 MB of 2.5 MB"), the status
+    line ("INCOMPLETE, on the desktop: ...") and the log. Its icon shows the
+    missing part (usually the bottom) in pure red. A JPEG is closed with a
+    short note ("Plume: incomplete download, ...") and its end marker, so
+    that more programs open it up to the cut; Photoshop may still refuse
+    it. Iconizer d6 recognises it. An incomplete WebP cannot be read:
+    nothing is saved. To get the whole image: download it again.
+  - 1.0d21: an https download longer than 30 seconds was cut dead at 30 s
+    (a timer in the encryption library still counted it as "connecting"):
+    fixed. That is what cut large images, not the network.
   - icon (new in 1.0d13): each downloaded image gets the same 32 x 32
     icon as Iconizer's (a millions-of-colours thumbnail of the image),
     made from the thumbnail already on screen: instant, even for a 50 MB
@@ -277,7 +291,7 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d20 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d21 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 
@@ -335,9 +349,11 @@ IF SOMETHING GOES WRONG
   "The server does not answer"           network cut while connecting
                                          (Plume gives up after 45 s)
   "Incomplete reply from the server"     connection cut before the end:
-  "Incomplete image"                     nothing is saved; try again
-                                         (1.0d20: before, a cut image
-                                         could be saved without a word)
+                                         try again
+  "Incomplete image saved"               image cut on the way: the part
+                                         received is on the desktop, the
+                                         bottom red on its icon; download
+                                         it again (1.0d21)
   "Too many requests" / "overloaded"     try again in a moment
   Images: "HTTP 429"                     Wikimedia is slowing down: try
                                          again in a minute (refused
@@ -366,10 +382,13 @@ IF SOMETHING GOES WRONG
   Claude, reception); if a request fails, the connection details follow,
   with the Mac's IP address at that moment and whether it runs under
   Classic. When Plume quits: the memory summary. At each launch it starts
-  afresh and the old one becomes "Plume Journal précédent" (1.0d18): after a
+  afresh and the old one becomes "Plume Journal precedent" (1.0d18; no
+  accent since 1.0d21): after a
   failure, even if Plume was relaunched, the faulty session is still there.
-  In case of trouble, send both. (MacRoman text, Mac line endings: open it with
-  SimpleText, BBEdit or TextEdit on Tiger. It is written in French.)
+  In case of trouble, send both. (Plain ASCII text since 1.0d21: accents
+  are dropped, "é" becomes "e", so it reads cleanly anywhere, even opened
+  as Latin-1. Mac line endings: open it with SimpleText, BBEdit or
+  TextEdit. It is written in French.)
   The log is for development: it will disappear from the final version.
 
 SECURITY

@@ -1,4 +1,4 @@
-ICONIZER d5 - mode d'emploi                        3 décembre 2026
+ICONIZER d6 - mode d'emploi                        6 décembre 2026
 =====================================================================
 Mac OS 9.0.4 à 9.2.2, SheepShaver, Classic sous Tiger (PowerPC).
 Suite de « Convertir WebP » 1.3 pour PowerPC, qu'il remplace.
@@ -7,7 +7,35 @@ personnalisée, vignette 32 x 32 de l'image, celle choisie après les
 essais du kit (A2 : icône complète, B1 : masque plein, C3 : Lanczos et
 netteté légère).
 
-NOUVEAU EN d5 : JPG ET PNG ALLÉGÉS, GIF RESPECTÉS
+NOUVEAU EN d6 : IMAGES INCOMPLÈTES DITES, ET MONTRÉES EN ROUGE
+  Une image dont le téléchargement a été coupé (il manque la fin du
+  fichier, donc en général le bas de l'image) n'est plus jamais dite
+  « déjà conforme ». Avant, si elle portait déjà une icône (celle de
+  Plume, faite d'après la vignette de l'image entière), Iconizer d5 ne
+  la lisait pas et la comptait conforme ; sans icône, il la laissait
+  de côté avec « incomplet » au seul rapport.
+  Désormais, chaque fichier coupé :
+  - est signalé « incomplet » : dans le résumé (« 3 incomplet(s) »),
+    dans la liste « À revoir » et dans le rapport ;
+  - reçoit une icône qui montre l'image jusqu'où elle va, et la partie
+    manquante en ROUGE PUR : JPEG, décodé jusqu'à la coupure (le rouge
+    commence à la rangée où les données s'arrêtent) ; JPEG progressif
+    dont tout le premier passage est là (image entière mais moins
+    nette) : les deux dernières rangées seulement ; PNG, GIF coupés, ou
+    JPEG trop grand pour la mémoire : un rectangle tout rouge, aux
+    proportions de l'image. Au moins deux rangées sont toujours rouges ;
+  - garde ses données telles quelles : Iconizer ne réécrit jamais une
+    image, il n'essaie pas de la réparer.
+  Comment il les reconnaît : il lit d'abord les derniers octets de
+  chaque JPG, PNG, GIF (rapide) : fin absente, ou note « Plume:
+  incomplete download » laissée par Plume 1.0d21, ou icône déjà marquée
+  de rouge ; puis la structure du fichier ; puis, pour un JPEG, le
+  décodage lui-même (un JPEG coupé puis refermé par un autre logiciel
+  se voit là). Redéposé, un fichier incomplet est redit « incomplet »
+  à chaque passage, sans rien réécrire si son icône est déjà juste.
+  La seule façon d'avoir l'image entière : la télécharger de nouveau.
+
+DEPUIS d5 : JPG ET PNG ALLÉGÉS, GIF RESPECTÉS
   Un JPG ou un PNG passé par d'autres logiciels (Photoshop, logiciels
   de catalogue...) porte souvent une fourche de ressources chargée :
   aperçu PICT, vignettes, icônes 8 bits, réglages ; parfois plus de
@@ -50,7 +78,7 @@ DEPUIS d3 : JPEG JUSTES SOUS SHEEPSHAVER
 
 ATTENTION, VERSION D'ESSAI
   Essayez d'abord sur une COPIE d'un dossier, jamais sur l'archive
-  originale. Le nom « Iconizer d5 » permet de garder l'ancienne version
+  originale. Le nom « Iconizer d6 » permet de garder l'ancienne version
   à côté (mais ne plus se servir de d1, d2 ni de Convertir WebP 1.3
   sous SheepShaver).
 
@@ -66,14 +94,16 @@ UTILISATION
   - Arrêter : le bouton Arrêter, ou Cmd-point. Le fichier en cours est
     terminé proprement, rien n'est laissé à moitié fait.
   - À la fin, une fenêtre résume : convertis, icônes posées, renommés,
-    types corrigés, déjà conformes, échecs, durée ; puis « À revoir : »
-    avec les noms concernés et la raison entre parenthèses.
+    types corrigés, déjà conformes, incomplets, échecs, durée ; puis
+    « À revoir : » avec les noms concernés et la raison entre
+    parenthèses.
   - Le détail, une ligne par fichier changé ou à revoir, rangé par
     dossier, s'ajoute à chaque passage au document « Iconizer -
     rapport », sur le bureau (SimpleText) ; rien n'y est écrit pour les
     fichiers déjà conformes.
   - Redéposer le même dossier ne refait rien : une image qui a déjà son
-    icône Iconizer compte comme « déjà conforme ».
+    icône Iconizer compte comme « déjà conforme » (sauf une image
+    incomplète, redite à chaque passage : d6).
 
 CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
 
@@ -90,9 +120,10 @@ CE QU'IL FAIT, SELON LE FICHIER (reconnu par son CONTENU, pas son nom)
 
   2. JPG, GIF, PNG : VÉRIFIÉ, NOM CORRIGÉ si besoin, ICÔNE
      - le fichier est d'abord lu en entier et sa structure suivie jusqu'à
-       sa marque de fin. Fichier coupé (« incomplet »), illisible, ou trop
-       gros pour être lu : signalé, et RIEN n'est changé, pas même
-       le nom ;
+       sa marque de fin. Fichier illisible, ou trop gros pour être lu :
+       signalé, et RIEN n'est changé, pas même le nom. Fichier coupé
+       (« incomplet », d6) : nom, type et icône comme les autres, la
+       partie manquante en rouge sur l'icône (voir NOUVEAU EN d6) ;
      - nom : 31 caractères MacRoman, extension en accord avec le contenu ;
        type et créateur Photoshop ;
      - icône, JPG et PNG : la fourche de ressources est REMPLACÉE par une
@@ -172,8 +203,8 @@ MÉMOIRE ET LIMITES (Mac OS 9, SheepShaver, Classic)
   Limites fixes : 16383 x 16383 pixels, fichier de 1 Go au plus.
 
 INSTALLER
-  Déposer « Iconizer d5.sit » sur StuffIt Expander (Tiger : double-clic).
-  Le dossier « Iconizer d5 » contient l'application et ce mode d'emploi.
+  Déposer « Iconizer d6.sit » sur StuffIt Expander (Tiger : double-clic).
+  Le dossier « Iconizer d6 » contient l'application et ce mode d'emploi.
 
 SOURCES
   Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul

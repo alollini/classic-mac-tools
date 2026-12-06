@@ -33,6 +33,7 @@ motif(150, 100).save('vign150.jpg', quality=85)
 motif(80, 60).save('mini.webp', quality=80)
 # d20 : JPEG coupé (liaison fermée en route) : sa fin FFD9 manque
 open('coupe.jpg', 'wb').write(open('large.jpg', 'rb').read()[:-300])
+motif(400, 300).save('prog.jpg', quality=85, progressive=True)   # 1.0d21 : JPEG progressif reçu en partie
 U = 'https:\\/\\/upload.wikimedia.org\\/wikipedia\\/commons\\/'
 def page(pid, idx, titre, mime, w, h, octets, nom, vign, lic, art):
     return ('{"pageid":%d,"ns":6,"title":"%s","index":%d,"imagerepository":"local","imageinfo":[{'

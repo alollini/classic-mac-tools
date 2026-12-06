@@ -22,6 +22,13 @@ motif(100, 80).save(d + "/logo.eps")
 open(d + "/notes.txt", "w").write("Liste des timbres\n")
 motif(180, 260).save(d + "/timbre.png")
 motif(2000, 2000).save(d + "/grand.jpg", quality=80)
+# d6 : images incomplètes (téléchargements coupés)
+open(d + "/coupe_ff.jpg", "wb").write(open(d + "/photo.jpg", "rb").read()[:9000] + b"\xff\xd9")   # refermé par FF D9
+open(d + "/coupe.png", "wb").write(open(d + "/png.png", "rb").read()[:-200])
+motif(640, 480).save(d + "/prog_plein.jpg", quality=90, progressive=True)
+p = open(d + "/prog_plein.jpg", "rb").read()
+s2 = p.find(b"\xff\xda", p.find(b"\xff\xda") + 2)          # 2e balayage commencé : tout est là, moins net
+open(d + "/prog.jpg", "wb").write(p[:s2 + 30])
 PY
 SRC=$(cd $W && sed -n '/^\(DEC\|DSP_DEC\|UTILS_DEC\|DEMUX\)_OBJS/,/^$/p' makefile.unix | grep -o 'src/[a-z_/0-9]*\.o' | sed 's/\.o$/.c/')
 WEBP=$(for s in $SRC; do echo $W/$s; done)

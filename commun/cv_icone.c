@@ -305,6 +305,40 @@ size_t cv_icone(const unsigned char *px, int w, int h, int comp, unsigned char *
     return cv_icone_fourche(carre, out);
 }
 
+size_t cv_icone_incomplete(const unsigned char *px, int w, int h, int comp, long rouge_y, unsigned char *out)
+{
+    unsigned char carre[32 * 32 * 3];
+    int grand = w > h ? w : h, tw, th, x0, y0, x, y, debut;
+    if (w < 1 || h < 1 || cv_icone_reduire(px, w, h, comp, carre)) return 0;
+    tw = (int)(((long)w * 64 + grand) / (2L * grand));     /* même place que cv_icone_reduire */
+    th = (int)(((long)h * 64 + grand) / (2L * grand));
+    if (tw < 1) tw = 1;
+    if (th < 1) th = 1;
+    x0 = (32 - tw) / 2; y0 = (32 - th) / 2;
+    if (rouge_y < 0) rouge_y = h;
+    debut = (int)(rouge_y * th / h);
+    if (debut > th - 2) debut = th - 2;
+    if (debut < 0) debut = 0;
+    for (y = debut; y < th; y++)
+        for (x = 0; x < tw; x++) {
+            unsigned char *p = carre + ((y0 + y) * 32 + x0 + x) * 3;
+            p[0] = 255; p[1] = 0; p[2] = 0;
+        }
+    return cv_icone_fourche(carre, out);
+}
+
+size_t cv_icone_rouge(int w, int h, unsigned char *out)
+{
+    unsigned char px[32 * 32 * 3];
+    int grand = w > h ? w : h, rw, rh;
+    if (w < 1 || h < 1) w = h = grand = 1;
+    rw = (int)((long)w * 32 / grand); rh = (int)((long)h * 32 / grand);
+    if (rw < 1) rw = 1;
+    if (rh < 1) rh = 1;
+    memset(px, 128, sizeof px);
+    return cv_icone_incomplete(px, rw, rh, 3, 0, out);
+}
+
 int cv_icone_ecart(const unsigned char a[32 * 32 * 3], const unsigned char b[32 * 32 * 3], int *max)
 {
     long somme = 0;
@@ -356,6 +390,44 @@ int cv_icone_presente(const unsigned char *f, size_t n)
         }
     }
     return 0;
+}
+
+/* d6 : icône marquée « incomplète » (cv_icone_incomplete, cv_icone_rouge) ?
+ * Ses deux lignes les plus basses qui ne sont pas toutes blanches sont rouge
+ * pur partout où elles ne sont pas blanches. */
+int cv_icone_bas_rouge(const unsigned char *f, size_t n)
+{
+    unsigned char px[3][1024];
+    const unsigned char *p = NULL, *fin = f + n;
+    size_t i;
+    int c, o, y, x, vues = 0;
+    if (!cv_icone_presente(f, n)) return 0;
+    for (i = 0; i + 8 < n; i++) if (!memcmp(f + i, "il32", 4)) { p = f + i + 8; break; }
+    if (!p) return 0;
+    for (c = 0; c < 3; c++)                              /* RLE des icns, plan par plan */
+        for (o = 0; o < 1024; ) {
+            int m;
+            if (p >= fin) return 0;
+            m = *p++;
+            if (m < 0x80) {
+                if (o + m + 1 > 1024 || p + m + 1 > fin) return 0;
+                memcpy(px[c] + o, p, (size_t)m + 1); o += m + 1; p += m + 1;
+            } else {
+                if (o + m - 125 > 1024 || p >= fin) return 0;
+                memset(px[c] + o, *p++, (size_t)m - 125); o += m - 125;
+            }
+        }
+    for (y = 31; y >= 0 && vues < 2; y--) {
+        int blanche = 1;
+        for (x = 0; x < 32; x++) {
+            int k = y * 32 + x;
+            if (px[0][k] == 255 && px[1][k] == 255 && px[2][k] == 255) continue;
+            blanche = 0;
+            if (px[0][k] != 255 || px[1][k] || px[2][k]) return 0;
+        }
+        if (!blanche) vues++;
+    }
+    return vues == 2;
 }
 
 /* --- Fichier complet ? Parcours de la structure, pas une simple recherche
@@ -433,6 +505,47 @@ int cv_complet(const unsigned char *b, size_t n, int type)
     if (type == CV_PNG) return png_complet(b, n);
     if (type == CV_GIF) return gif_complet(b, n);
     return 1;
+}
+
+static const char NOTE[] = "Plume: incomplete download";
+
+static unsigned char *chiffres(unsigned char *d, unsigned long v)
+{
+    unsigned char c[12];
+    int t = 0;
+    do { c[t++] = (unsigned char)('0' + v % 10); v /= 10; } while (v && t < 11);
+    while (t) *d++ = c[--t];
+    return d;
+}
+
+size_t cv_note_incomplet(unsigned long recus, unsigned long attendus, unsigned char *out)
+{
+    unsigned char *d = out + 4;
+    size_t lg;
+    memcpy(d, NOTE, sizeof NOTE - 1); d += sizeof NOTE - 1;
+    if (attendus) {                                  /* « , 1612345 of 2512345 bytes » */
+        memcpy(d, ", ", 2); d = chiffres(d + 2, recus);
+        memcpy(d, " of ", 4); d = chiffres(d + 4, attendus);
+        memcpy(d, " bytes", 6); d += 6;
+    }
+    lg = (size_t)(d - out) - 2;                      /* longueur du segment : elle-même + texte */
+    out[0] = 0xFF; out[1] = 0xFE; out[2] = (unsigned char)(lg >> 8); out[3] = (unsigned char)lg;
+    *d++ = 0xFF; *d++ = 0xD9;
+    return (size_t)(d - out);
+}
+
+int cv_queue_incomplete(const unsigned char *q, size_t n, int type)
+{
+    static const unsigned char iend[12] = { 0, 0, 0, 0, 'I', 'E', 'N', 'D', 0xAE, 0x42, 0x60, 0x82 };
+    size_t k;
+    if (type == CV_PNG) return n < 12 || memcmp(q + n - 12, iend, 12) != 0;
+    if (type != CV_JPEG && type != CV_GIF) return 0;
+    while (n && q[n - 1] == 0) n--;                  /* zéros de remplissage après la fin */
+    if (type == CV_GIF) return !n || q[n - 1] != 0x3B;
+    if (n < 2 || q[n - 2] != 0xFF || q[n - 1] != 0xD9) return 1;
+    for (k = 0; k + sizeof NOTE - 1 <= n; k++)        /* note de Plume */
+        if (q[k] == 'P' && !memcmp(q + k, NOTE, sizeof NOTE - 1)) return 1;
+    return 0;
 }
 
 /* --- d5 : lecture d'une fourche quelconque, fusion --------------------------

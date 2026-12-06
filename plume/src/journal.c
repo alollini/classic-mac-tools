@@ -16,7 +16,7 @@ static short gRef = 0;
 static long  gTaille = 0;
 #define TAILLE_MAX (64L * 1024)          /* au-delà, on n'écrit plus */
 
-static unsigned char gDetail[6144];      /* détail de la demande en cours, MacRoman */
+static unsigned char gDetail[6144];      /* détail de la demande en cours, ASCII */
 static long gDetailN;
 static long gMemMin = 0x7FFFFFFFL;
 
@@ -30,12 +30,18 @@ void journal_ouvrir(void)
     if (FindFolder(kOnSystemDisk, kPreferencesFolderType, kCreateFolder, &vref, &dir)) return;
     nom[0] = (unsigned char)utf8_vers_mr("Plume Journal", 13, nom + 1, sizeof nom - 1);
     e = FSMakeFSSpec(vref, dir, nom, &fs);
-    if (e == noErr) {           /* 1.0d18 : la séance d'avant est gardée (une seule) ;
-                                   relancer Plume après une panne ne l'efface plus */
-        static const char prec[] = "Plume Journal précédent";
-        unsigned char nav[64];
+    {   /* 1.0d21 : l'ancien nom accentué (1.0d18 à d20) s'efface */
+        static const char ancien[] = "Plume Journal précédent";
+        unsigned char na[64];
         FSSpec av;
-        nav[0] = (unsigned char)utf8_vers_mr(prec, sizeof prec - 1, nav + 1, sizeof nav - 1);
+        na[0] = (unsigned char)utf8_vers_mr(ancien, sizeof ancien - 1, na + 1, sizeof na - 1);
+        if (FSMakeFSSpec(vref, dir, na, &av) == noErr) FSpDelete(&av);
+    }
+    if (e == noErr) {           /* 1.0d18 : la séance d'avant est gardée (une seule) ;
+                                   relancer Plume après une panne ne l'efface plus.
+                                   1.0d21 : nom en ASCII pur */
+        static const unsigned char nav[] = "\pPlume Journal precedent";
+        FSSpec av;
         if (FSMakeFSSpec(vref, dir, nav, &av) == noErr) FSpDelete(&av);
         if (FSpRename(&fs, nav) == noErr) e = FSMakeFSSpec(vref, dir, nom, &fs);
     }
@@ -55,7 +61,41 @@ static void ecrire(const unsigned char *p, long n)
     gTaille += c;
 }
 
-/* « hh:mm:ss texte nombre » + CR, en MacRoman */
+/* 1.0d21 : le journal en ASCII pur. Il est lu sur d'autres machines (et
+ * par Claude) où le MacRoman, pris pour du Latin-1, devient illisible :
+ * lettres accentuées sans accent, guillemets et tirets simples. */
+static size_t utf8_vers_ascii(const char *s, size_t n, unsigned char *o, size_t cap)
+{
+    /* C3 80 à C3 BF : À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Ü Ý Þ ß, puis minuscules */
+    static const char *const l1[64] = {
+        "A","A","A","A","A","A","AE","C","E","E","E","E","I","I","I","I",
+        "D","N","O","O","O","O","O","x","O","U","U","U","U","Y","Th","ss",
+        "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i",
+        "d","n","o","o","o","o","o","/","o","u","u","u","u","y","th","y" };
+    const unsigned char *p = (const unsigned char *)s, *f = p + n;
+    size_t k = 0;
+    while (p < f && k + 4 < cap) {
+        const char *r = "?";
+        unsigned c = *p;
+        int lg = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        if (c < 0x80) { o[k++] = (unsigned char)(c < 0x20 ? ' ' : c); p++; continue; }
+        if (p + lg > f) break;
+        if (c == 0xC3) r = l1[p[1] & 0x3F];
+        else if (c == 0xC2) r = p[1] == 0xAB || p[1] == 0xBB ? "\"" : p[1] == 0xB7 ? "." : p[1] == 0xA0 ? " " :
+                                p[1] == 0xB0 ? "o" : "?";
+        else if (c == 0xC5 && (p[1] == 0x92 || p[1] == 0x93)) r = p[1] == 0x92 ? "OE" : "oe";
+        else if (c == 0xE2 && p[1] == 0x80) {
+            unsigned d = p[2];
+            r = d == 0x93 || d == 0x94 ? "-" : d == 0x98 || d == 0x99 ? "'" : d == 0x9C || d == 0x9D ? "\"" :
+                d == 0xA6 ? "..." : d == 0xA2 ? "*" : d == 0xAF ? " " : "?";
+        }
+        while (*r && k + 1 < cap) o[k++] = (unsigned char)*r++;
+        p += lg;
+    }
+    return k;
+}
+
+/* « hh:mm:ss texte nombre » + CR, en ASCII (1.0d21 ; MacRoman avant) */
 static long former(unsigned char *ligne, size_t cap, const char *u8, long nombre)
 {
     unsigned long s;
@@ -69,7 +109,7 @@ static long former(unsigned char *ligne, size_t cap, const char *u8, long nombre
     ligne[5] = ':';
     ligne[6] = (unsigned char)('0' + (s % 60) / 10);        ligne[7] = (unsigned char)('0' + (s % 60) % 10);
     ligne[8] = ' ';
-    o = 9 + utf8_vers_mr(u8, strlen(u8), ligne + 9, cap - 40);
+    o = 9 + utf8_vers_ascii(u8, strlen(u8), ligne + 9, cap - 40);
     if (nombre != -999999) {
         long v = nombre;
         if (v < 0) { neg = 1; v = -v; }

@@ -531,6 +531,16 @@ STBIDEF int      stbi_is_hdr_from_file(FILE *f);
 // on most compilers (and ALL modern mainstream compilers) this is threadsafe
 STBIDEF const char *stbi_failure_reason  (void);
 
+// Iconizer d6 / Plume 1.0d21 (ajout local) : JPEG coupé. Après chaque lecture
+// d'un JPEG, stbi_jpeg_eof_ligne = -1 si les données des balayages allaient
+// jusqu'au bout ; sinon la première ligne (pixels) dont il manque tout, ou la
+// hauteur si toutes les lignes ont quelque chose (JPEG progressif coupé après
+// son premier balayage). Vu aussi quand la marque de fin a été ajoutée après
+// la coupure. stbi_jpeg_eof_scan : le balayage (1, 2...) où elles ont manqué.
+// stbi_jpeg_tolerant = 1 : la fin des données vaut fin d'image (le reste à
+// partir de zéros, comme libjpeg), au lieu d'un refus.
+extern int stbi_jpeg_tolerant, stbi_jpeg_eof_ligne, stbi_jpeg_eof_scan;
+
 // free the loaded image -- this is just free()
 STBIDEF void     stbi_image_free      (void *retval_from_stbi_load);
 
@@ -2052,6 +2062,7 @@ typedef struct
    unsigned char  marker;      // marker seen while filling entropy buffer
    int            nomore;      // flag if we saw a marker so must stop
    int            pad_bits;    // zero bits appended to code_buffer after the marker (not real data)
+   int            ligne_px, scan_numero, eof_ligne, eof_scan;   // ajout local : JPEG coupé
 
    int            progressive;
    int            spec_start;
@@ -2144,10 +2155,26 @@ static void stbi__build_fast_ac(stbi__int16 *fast_ac, stbi__huffman *h)
    }
 }
 
+int stbi_jpeg_tolerant = 0, stbi_jpeg_eof_ligne = -1, stbi_jpeg_eof_scan = 0;
+
+// ajout local : plus un seul bit réel au début d'un bloc ou d'une MCU (après
+// une marque ou la fin des données, seuls des zéros de remplissage) alors
+// qu'il en faut au moins un, ou des zéros de remplissage lus pour finir la
+// MCU : données finies ici. La ligne d'avant aussi si la
+// chrominance est lissée verticalement avec la suivante.
+#define STBI__SANS_DONNEES(z) ((z)->nomore && (z)->code_bits <= (z)->pad_bits && !(z)->eob_run)
+#define STBI__DONNEES_FINIES(z) do { if ((z)->eof_ligne < 0) { \
+      (z)->eof_ligne = (z)->ligne_px - ((z)->img_v_max > 1 && (z)->ligne_px > 0); \
+      (z)->eof_scan = (z)->scan_numero; } } while (0)
+
 static void stbi__grow_buffer_unsafe(stbi__jpeg *j)
 {
    do {
-      unsigned int b = j->nomore ? 0 : stbi__get8(j->s);
+      unsigned int b;
+      if (!j->nomore && stbi_jpeg_tolerant && stbi__at_eof(j->s)) {   // ajout local : fin des données = fin d'image
+         j->marker = 0xd9; j->nomore = 1;
+      }
+      b = j->nomore ? 0 : stbi__get8(j->s);
       if (j->nomore) j->pad_bits += 8;
       if (b == 0xff) {
          int c = stbi__get8(j->s);
@@ -2155,8 +2182,8 @@ static void stbi__grow_buffer_unsafe(stbi__jpeg *j)
          if (c != 0) {
             j->marker = (unsigned char) c;
             j->nomore = 1;
-            return;
-         }
+            continue;   // ajout local : la suite en zéros, comme libjpeg (avant : « return », moins de
+         }              // 16 bits parfois, et « bad huffman code » sur un JPEG coupé puis refermé)
       }
       j->code_buffer |= b << (24 - j->code_bits);
       j->code_bits += 8;
@@ -3034,16 +3061,22 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
          int w = (z->img_comp[n].x+7) >> 3;
          int h = (z->img_comp[n].y+7) >> 3;
          for (j=0; j < h; ++j) {
+            z->ligne_px = j * 8 * z->img_v_max / z->img_comp[n].v;
             for (i=0; i < w; ++i) {
+               if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
                int ha = z->img_comp[n].ha;
                if (!stbi__jpeg_decode_block(z, data, z->huff_dc+z->img_comp[n].hd, z->huff_ac+ha, z->fast_ac[ha], n, z->dequant[z->img_comp[n].tq])) return 0;
                z->idct_block_kernel(z->img_comp[n].data+z->img_comp[n].w2*j*8+i*8, z->img_comp[n].w2, data);
                // every data block is an MCU, so countdown the restart interval
+               if (z->nomore && z->code_bits < z->pad_bits) STBI__DONNEES_FINIES(z);   // ajout local : remplissage lu
                if (--z->todo <= 0) {
                   if (z->code_bits < 24) stbi__grow_buffer_unsafe(z);
                   // if it's NOT a restart, then just bail, so we get corrupt data
                   // rather than no data
-                  if (!STBI__RESTART(z->marker)) return 1;
+                  if (!STBI__RESTART(z->marker)) {   // ajout local : fin avant la dernière MCU
+                     if (j < h - 1 || i < w - 1) STBI__DONNEES_FINIES(z);
+                     return 1;
+                  }
                   stbi__jpeg_reset(z);
                }
             }
@@ -3053,7 +3086,9 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
          int i,j,k,x,y;
          STBI__SIMD_ALIGN(short, data[64]);
          for (j=0; j < z->img_mcu_y; ++j) {
+            z->ligne_px = j * z->img_mcu_h;
             for (i=0; i < z->img_mcu_x; ++i) {
+               if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
                // scan an interleaved mcu... process scan_n components in order
                for (k=0; k < z->scan_n; ++k) {
                   int n = z->order[k];
@@ -3071,9 +3106,13 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                }
                // after all interleaved components, that's an interleaved MCU,
                // so now count down the restart interval
+               if (z->nomore && z->code_bits < z->pad_bits) STBI__DONNEES_FINIES(z);   // ajout local : remplissage lu
                if (--z->todo <= 0) {
                   if (z->code_bits < 24) stbi__grow_buffer_unsafe(z);
-                  if (!STBI__RESTART(z->marker)) return 1;
+                  if (!STBI__RESTART(z->marker)) {   // ajout local : fin avant la dernière MCU
+                     if (j < z->img_mcu_y - 1 || i < z->img_mcu_x - 1) STBI__DONNEES_FINIES(z);
+                     return 1;
+                  }
                   stbi__jpeg_reset(z);
                }
             }
@@ -3091,7 +3130,9 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
          int w = (z->img_comp[n].x+7) >> 3;
          int h = (z->img_comp[n].y+7) >> 3;
          for (j=0; j < h; ++j) {
+            z->ligne_px = j * 8 * z->img_v_max / z->img_comp[n].v;
             for (i=0; i < w; ++i) {
+               if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
                short *data = z->img_comp[n].coeff + 64 * (i + j * z->img_comp[n].coeff_w);
                // if we're out of data, just skip decoding this MCU
                // progressive coeffs got initialized at setup so this is fine.
@@ -3108,9 +3149,13 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                   }
                }
                // every data block is an MCU, so countdown the restart interval
+               if (z->nomore && z->code_bits < z->pad_bits) STBI__DONNEES_FINIES(z);   // ajout local : remplissage lu
                if (--z->todo <= 0) {
                   if (z->code_bits < 24) stbi__grow_buffer_unsafe(z);
-                  if (!STBI__RESTART(z->marker)) return 1;
+                  if (!STBI__RESTART(z->marker)) {   // ajout local : fin avant la dernière MCU
+                     if (j < h - 1 || i < w - 1) STBI__DONNEES_FINIES(z);
+                     return 1;
+                  }
                   stbi__jpeg_reset(z);
                }
             }
@@ -3119,7 +3164,9 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
       } else { // interleaved
          int i,j,k,x,y;
          for (j=0; j < z->img_mcu_y; ++j) {
+            z->ligne_px = j * z->img_mcu_h;
             for (i=0; i < z->img_mcu_x; ++i) {
+               if (STBI__SANS_DONNEES(z)) STBI__DONNEES_FINIES(z);
                // scan an interleaved mcu... process scan_n components in order
                for (k=0; k < z->scan_n; ++k) {
                   int n = z->order[k];
@@ -3137,9 +3184,13 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                }
                // after all interleaved components, that's an interleaved MCU,
                // so now count down the restart interval
+               if (z->nomore && z->code_bits < z->pad_bits) STBI__DONNEES_FINIES(z);   // ajout local : remplissage lu
                if (--z->todo <= 0) {
                   if (z->code_bits < 24) stbi__grow_buffer_unsafe(z);
-                  if (!STBI__RESTART(z->marker)) return 1;
+                  if (!STBI__RESTART(z->marker)) {   // ajout local : fin avant la dernière MCU
+                     if (j < z->img_mcu_y - 1 || i < z->img_mcu_x - 1) STBI__DONNEES_FINIES(z);
+                     return 1;
+                  }
                   stbi__jpeg_reset(z);
                }
             }
@@ -3281,6 +3332,7 @@ static int stbi__process_marker(stbi__jpeg *z, int m)
 // after we see SOS
 static int stbi__process_scan_header(stbi__jpeg *z)
 {
+   z->scan_numero++;                               // ajout local : JPEG coupé
    int i;
    int Ls = stbi__get16be(z->s);
    z->scan_n = stbi__get8(z->s);
@@ -3490,6 +3542,12 @@ static stbi_uc stbi__skip_jpeg_junk_at_end(stbi__jpeg *j)
 }
 
 // decode image to YCbCr format
+// ajout local : données finies entre deux balayages (ou dans une en-tête) d'un
+// JPEG coupé : en mode tolérant, on garde ce qui a été lu ; toutes les lignes
+// sont là mais pas tous les balayages
+#define STBI__FIN_TOLEREE(j) (stbi_jpeg_tolerant && got_data && stbi__at_eof((j)->s) && \
+   ((j)->eof_ligne >= 0 || ((j)->eof_ligne = (j)->s->img_y, (j)->eof_scan = (j)->scan_numero + 1)))
+
 static int stbi__decode_jpeg_image(stbi__jpeg *j)
 {
    int m;
@@ -3499,12 +3557,14 @@ static int stbi__decode_jpeg_image(stbi__jpeg *j)
       j->img_comp[m].raw_coeff = NULL;
    }
    j->restart_interval = 0;
+   j->ligne_px = 0; j->scan_numero = 0; j->eof_ligne = -1; j->eof_scan = 0;   // ajout local : JPEG coupé
+   stbi_jpeg_eof_ligne = -1; stbi_jpeg_eof_scan = 0;
    if (!stbi__decode_jpeg_header(j, STBI__SCAN_load)) return 0;
    m = stbi__get_marker(j);
    while (!stbi__EOI(m)) {
       if (stbi__SOS(m)) {
          got_data = 1;
-         if (!stbi__process_scan_header(j)) return 0;
+         if (!stbi__process_scan_header(j)) { if (STBI__FIN_TOLEREE(j)) break; return 0; }
          if (!stbi__parse_entropy_coded_data(j)) return 0;
          if (j->marker == STBI__MARKER_none ) {
             j->marker = stbi__skip_jpeg_junk_at_end(j);
@@ -3520,12 +3580,15 @@ static int stbi__decode_jpeg_image(stbi__jpeg *j)
          if (NL != j->s->img_y) return stbi__err("bad DNL height", "Corrupt JPEG");
          m = stbi__get_marker(j);
       } else {
-         if (!stbi__process_marker(j, m)) return 0;
+         if (!stbi__process_marker(j, m)) { if (STBI__FIN_TOLEREE(j)) break; return 0; }
          m = stbi__get_marker(j);
       }
    }
    if (j->progressive)
       stbi__jpeg_finish(j);
+   if (j->eof_ligne >= 0 && (j->eof_ligne > (int)j->s->img_y || (j->progressive && j->eof_scan > 1)))
+      j->eof_ligne = j->s->img_y;                                          // ajout local
+   stbi_jpeg_eof_ligne = j->eof_ligne; stbi_jpeg_eof_scan = j->eof_scan;
    return got_data;
 }
 

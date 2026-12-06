@@ -42,19 +42,20 @@ jobs:
           git clone -q https://github.com/zserge/jsmn.git third_party/jsmn
           (cd third_party/jsmn && git checkout -q 25647e6)
 
-      - name: Tests - Plume (Web tab, Images tab, requests)
+      - name: Tests - Plume (Web tab, Images tab, requests, long https download)
         run: |
           set -o pipefail
           cd plume
           bash tests/web.sh 2>&1 | tee ../essais-plume.txt
           bash tests/images.sh 2>&1 | tee -a ../essais-plume.txt
+          bash tests/tls_long.sh 2>&1 | tee -a ../essais-plume.txt
           ! grep -q "ÉCHEC" ../essais-plume.txt
 
-      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG)
+      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG)
         run: |
           set -o pipefail
           cd iconizer
-          for t in droplet fourche progressif icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
+          for t in droplet fourche progressif coupe icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
           ! grep -q "ÉCHEC" ../essais-iconizer.txt
 
       - name: Tests - Convertir WebP (x86, PowerPC, PowerPC with AltiVec)

@@ -176,6 +176,38 @@ Boolean cv_icone_seule_mac(const FSSpec *fs)
     return oui;
 }
 
+Boolean cv_fourche_egale(const FSSpec *fs, const unsigned char *f, long n)
+{
+    CInfoPBRec pb;
+    Str63 nom;
+    unsigned char *b;
+    Boolean oui = false;
+    if (infos(fs, &pb, nom) || !(pb.hFileInfo.ioFlFndrInfo.fdFlags & kHasCustomIcon)) return false;
+    if (n <= 0 || pb.hFileInfo.ioFlRLgLen != n) return false;
+    b = (unsigned char *)cv_mem_malloc((size_t)n);
+    if (!b) return false;
+    if (lire_fourche(fs, b, n) == noErr) oui = memcmp(b, f, (size_t)n) == 0;
+    cv_mem_free(b);
+    return oui;
+}
+
+Boolean cv_icone_marquee_mac(const FSSpec *fs)
+{
+    CInfoPBRec pb;
+    Str63 nom;
+    unsigned char *b;
+    long n;
+    Boolean oui = false;
+    if (infos(fs, &pb, nom) || !(pb.hFileInfo.ioFlFndrInfo.fdFlags & kHasCustomIcon)) return false;
+    n = pb.hFileInfo.ioFlRLgLen;
+    if (n < 16 || n > FOURCHE_MAX) return false;
+    b = (unsigned char *)cv_mem_malloc((size_t)n);
+    if (!b) return false;
+    if (lire_fourche(fs, b, n) == noErr) oui = cv_icone_bas_rouge(b, (size_t)n) != 0;
+    cv_mem_free(b);
+    return oui;
+}
+
 Boolean cv_icone_deja(const FSSpec *fs)
 {
     CInfoPBRec pb;

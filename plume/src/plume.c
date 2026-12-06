@@ -86,7 +86,7 @@ static Champ gC[NB_CHAMPS];
 
 /* --- État -------------------------------------------------------------- */
 static WindowPtr     gFen;
-static ControlHandle gRacine, gOnglets, gPopSrc, gPopDst, gBtnInverser, gBtnTraduire;
+static ControlHandle gRacine, gOnglets, gPopSrc, gPopDst, gBtnTraduire;   /* 1.0d21 : sans Inverser */
 static ControlHandle gPopMode, gBtnReform, gBtnNouvelle, gBtnEnvoyer;
 static ListHandle    gListe;
 static Rect          gListeCadre, gEtatR;
@@ -1233,30 +1233,6 @@ static void suivre_requete(void)
     fin_requete(e);
 }
 
-static void inverser(void)
-{
-    TEHandle td = gC[cTradDst].te;
-    CharsHandle h = TEGetText(td);
-    long lg = (**td).teLength;
-    short s = gP.source, c = gP.cible;
-    if (gReq.etat == REQ_EN_COURS && gReqType == RQ_TRAD) return;
-    gP.source = c;
-    gP.cible = (s == 0) ? (c == 1 ? 2 : 1) : s;
-    SetControlValue(gPopSrc, gP.source + 1);
-    SetControlValue(gPopDst, gP.cible);
-    if (lg > 0) {
-        Ptr copie = NewPtr(lg);
-        if (copie) {
-            BlockMoveData(*h, copie, lg);
-            SetPort((GrafPtr)gFen);
-            te_texte(&gC[cTradSrc], (unsigned char *)copie, (size_t)lg);
-            te_texte(&gC[cTradDst], (unsigned char *)"", 0);
-            DisposePtr(copie);
-        }
-    }
-    focus(gC[cTradSrc].te);
-}
-
 /* --- Disposition de la fenêtre ----------------------------------------- */
 
 /* Nouvelle zone d'affichage d'un champ, en gardant son défilement. */
@@ -1320,10 +1296,13 @@ static void placer(void)
         }
     }
 
-    /* Traduction : largeurs prévues pour « Détection automatique » et « Italiano (Lei) » */
-    MoveControl(gPopSrc, c.left, c.top);            SizeControl(gPopSrc, 198, 20);
-    MoveControl(gPopDst, c.left + 208, c.top);      SizeControl(gPopDst, 176, 20);
-    MoveControl(gBtnInverser, c.left + 394, c.top); SizeControl(gBtnInverser, 70, 20);
+    /* Traduction : largeurs prévues pour « Détection automatique » et « Italiano (Lei) ».
+     * 1.0d21 : « De : » au bord gauche du champ de gauche, « Vers : » au bord
+     * gauche du champ de droite (même calcul que placer_paire), quelle que
+     * soit la largeur de la fenêtre ; Traduire à droite. */
+    MoveControl(gPopSrc, c.left, c.top);            SizeControl(gPopSrc, 206, 20);
+    x0 = c.left + (c.right - c.left - MARGE) / 2 + MARGE;
+    MoveControl(gPopDst, x0, c.top);                SizeControl(gPopDst, 176, 20);
     MoveControl(gBtnTraduire, c.right - 92, c.top); SizeControl(gBtnTraduire, 92, 20);
     placer_paire(cTradSrc, cTradDst, c.top + 30, &c);
 
@@ -1699,7 +1678,6 @@ static void appliquer_langue(void)
     }
     bouton_titre(gPopSrc, L("De :", "From:"));
     bouton_titre(gPopDst, L("Vers :", "To:"));
-    bouton_titre(gBtnInverser, L("Inverser", "Swap"));
     bouton_titre(gPopMode, L("Mode :", "Mode:"));
     bouton_titre(gBtnNouvelle, L("Nouvelle conversation", "New Conversation"));
     bouton_titre(gCaseWeb, L("Sur Internet", "Web search"));
@@ -2036,7 +2014,6 @@ static void clic_contenu(EventRecord *ev)
         prefs_ecrire(&gP);
     } else if (TrackControl(c, pt, NULL)) {
         if (c == gBtnTraduire) traduire();
-        else if (c == gBtnInverser) inverser();
         else if (c == gBtnReform) reformuler();
         else if (c == gBtnEnvoyer) envoyer();
         else if (c == gBtnNouvelle) nouvelle_conversation();
@@ -2424,9 +2401,8 @@ static void creer_fenetre(void)
         }
     }
     /* largeur des titres des listes : celle du français, la plus longue */
-    gPopSrc  = controle(&zero, L("De :", "From:"), popupTitleLeftJust, mSource, 38, kControlPopupButtonProc);
+    gPopSrc  = controle(&zero, L("De :", "From:"), popupTitleLeftJust, mSource, 46, kControlPopupButtonProc);  /* 1.0d21 : un blanc après « From: » */
     gPopDst  = controle(&zero, L("Vers :", "To:"), popupTitleLeftJust, mCible, 50, kControlPopupButtonProc);
-    gBtnInverser = controle(&zero, L("Inverser", "Swap"), 0, 0, 1, kControlPushButtonProc);
     gBtnTraduire = controle(&zero, L("Traduire", "Translate"), 0, 0, 1, kControlPushButtonProc);
     gPopMode = controle(&zero, L("Mode :", "Mode:"), popupTitleLeftJust, mMode, 56, kControlPopupButtonProc);
     gBtnReform = controle(&zero, L("Reformuler", "Rewrite"), 0, 0, 1, kControlPushButtonProc);
@@ -2440,7 +2416,7 @@ static void creer_fenetre(void)
     SetControlValue(gPopDst, gP.cible);
     SetControlValue(gPopMode, gP.mode);
     EmbedControl(gPopSrc, gPanneau[ongletTrad]);   EmbedControl(gPopDst, gPanneau[ongletTrad]);
-    EmbedControl(gBtnInverser, gPanneau[ongletTrad]); EmbedControl(gBtnTraduire, gPanneau[ongletTrad]);
+    EmbedControl(gBtnTraduire, gPanneau[ongletTrad]);
     EmbedControl(gPopMode, gPanneau[ongletReform]); EmbedControl(gBtnReform, gPanneau[ongletReform]);
     EmbedControl(gBtnNouvelle, gPanneau[ongletChat]); EmbedControl(gBtnEnvoyer, gPanneau[ongletChat]);
     EmbedControl(gCaseWeb, gPanneau[ongletChat]);

@@ -30,6 +30,11 @@ typedef struct {
     size_t prevu;                 /* taille attendue : réservée d'un coup (pas de recopies) */
     unsigned long t0, t_tcp, t_tls, t_envoi, t_premier;   /* chronomètre (µs) */
     int    err_tls;               /* code Certainly de l'échec (kMacTLS_Err...), 0 sinon */
+    /* 1.0d21 : réponse coupée avant sa longueur annoncée (REQ_ERREUR) : ce
+     * qui est arrivé reste dans corps / corps_n (statut lu), attendu = la
+     * longueur annoncée ; l'onglet Images enregistre ainsi l'image partielle */
+    int    incomplet;
+    long   attendu;
 } Requete;
 
 /* 0 (défaut) : TLS 1.2 seul, moteur BearSSL ; 1 : essayer d'abord TLS 1.3 */

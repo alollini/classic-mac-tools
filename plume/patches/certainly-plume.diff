@@ -62,7 +62,7 @@ index 430ee3e..978e93c 100644
  void MacTLS_AddEntropy(const void *data, size_t len);
  
 diff --git a/src/certainly.c b/src/certainly.c
-index d6bbee2..06b5353 100644
+index d6bbee2..692a976 100644
 --- a/src/certainly.c
 +++ b/src/certainly.c
 @@ -52,6 +52,39 @@ void MacTLS_Shutdown(void)
@@ -146,7 +146,7 @@ index d6bbee2..06b5353 100644
              if (n > 0) {
                  br_ssl_engine_recvrec_ack(&ctx->sc.eng, n);
              } else if (n < 0) {
-@@ -761,6 +805,21 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -761,10 +805,31 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
  
      if (st & (BR_SSL_SENDAPP | BR_SSL_RECVAPP)) {
          /* Application data channels are open — handshake is done */
@@ -167,7 +167,19 @@ index d6bbee2..06b5353 100644
 +        }
          ctx->state = kMacTLS_Connected;
      } else if (st & (BR_SSL_SENDREC | BR_SSL_RECVREC)) {
-         /* Only record-level I/O — still handshaking */
+-        /* Only record-level I/O — still handshaking */
+-        ctx->state = kMacTLS_Handshaking;
++        /* Only record-level I/O — still handshaking, but only BEFORE the
++         * first application data. Plume (1.0d21): after the handshake,
++         * BearSSL shows only RECVREC between two records of a long reply;
++         * calling that "handshaking" re-armed the 30-second handshake
++         * timeout above, counted from the TCP connection: any download
++         * longer than 30 s was cut at the next record (seen 3 times in a
++         * row at 30-31 s, Certainly error 4). */
++        if (!ctx->session_notee) ctx->state = kMacTLS_Handshaking;
+     }
+ 
+     return ctx->state;
 diff --git a/src/certainly_internal.h b/src/certainly_internal.h
 index 58a0167..eb04859 100644
 --- a/src/certainly_internal.h
