@@ -64,6 +64,12 @@ jobs:
           bash convertir-webp/tests/lancer.sh 2>&1 | tee essais-webp.txt
           ! grep -q "ÉCHEC" essais-webp.txt
 
+      - name: Tests - Alex grey (the published schemes are exactly what the script makes)
+        run: |
+          set -o pipefail
+          bash alex-grey/tests/verifier.sh 2>&1 | tee essais-alexgrey.txt
+          ! grep -q "ÉCHEC" essais-alexgrey.txt
+
       - name: Package (the tested archives from downloads/)
         run: |
           for f in downloads/*.sit; do lsar "$f"; done
