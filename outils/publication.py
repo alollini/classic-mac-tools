@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # publication.py - prépare une publication GitHub (« release ») à partir des
 # archives testées du dossier downloads/ : Plume dNN.sit, Iconizer dN.sit,
-# Convertir-WebP-vN.zip, Alex grey vN.sit (thèmes Kaleidoscope).
+# Convertir-WebP-vN.zip, Alex grey.sit (thème Kaleidoscope, version finale :
+# pas de numéro).
 # Fabrique, dans le dossier de sortie :
 #   - ces quatre fichiers, tels quels (mêmes octets que ceux essayés sur les Mac) ;
 #   - un zip qui les réunit, avec un « Lisez-moi - Read me.txt » ;
@@ -26,13 +27,12 @@ def trouver(motif):
 plume = trouver(r'Plume d(\d+)\.sit')
 iconizer = trouver(r'Iconizer d(\d+)\.sit')
 webp = trouver(r'Convertir-WebP-v(\d+)\.zip')
-grey = trouver(r'Alex grey v(\d+)\.sit')
+grey = trouver(r'Alex grey\.sit')
 vp = re.match(r'Plume (d\d+)', plume).group(1)
 vi = re.match(r'Iconizer (d\d+)', iconizer).group(1)
 vw = re.match(r'Convertir-WebP-(v\d+)', webp).group(1)
-vg = re.match(r'Alex grey (v\d+)', grey).group(1)
-etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey-%s' % (vp, vi, vw, vg)
-titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey %s' % (vp, vi, vw, vg)
+etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey' % (vp, vi, vw)
+titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey' % (vp, vi, vw)
 
 def lire(n):
     with open(os.path.join(src, n), 'rb') as f:

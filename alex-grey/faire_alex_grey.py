@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# faire_alex_grey.py - fabrique « Alex grey v3 », thème Kaleidoscope 2, et son
+# faire_alex_grey.py - fabrique « Alex grey » (version finale), thème Kaleidoscope 2, et son
 # archive StuffIt prête à publier.
 #
 # Tout est dessiné ici, aucune icône n'est copiée de Kaleidoscope :
@@ -20,7 +20,7 @@
 #     du tableau de bord Kaleidoscope permet de garder la flèche habituelle.
 #
 # Python standard seulement. Usage, depuis la racine du dépôt :
-#   python3 -I alex-grey/faire_alex_grey.py "downloads/Alex grey v3.sit"
+#   python3 -I alex-grey/faire_alex_grey.py "downloads/Alex grey.sit"
 #   python3 -I alex-grey/faire_alex_grey.py --fourches <dossier>   (fourche seule, pour les essais)
 import os, struct, sys
 
@@ -213,7 +213,7 @@ def fourche(res):
     entete = struct.pack('>IIII', off_donnees, off_carte, len(donnees), 16 + len(carte_corps))
     return entete + bytes(240) + bytes(donnees) + entete + carte_corps
 
-NOM = 'Alex grey v3'
+NOM = 'Alex grey'
 
 def theme():
     fleche = open(os.path.join(ICI, 'fleche-verte.crsr'), 'rb').read()

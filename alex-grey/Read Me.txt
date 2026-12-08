@@ -1,4 +1,4 @@
-Alex grey v3
+Alex grey
 Kaleidoscope scheme for Mac OS 9 - December 2026
 by Alexandre Lollini (alollini)
 
@@ -18,7 +18,7 @@ WHAT IT FIXES
   "a greyscale kaleidoscope", carry no colours of their own. After
   a restart, Kaleidoscope can then draw dialogs and tabbed panels
   with white backgrounds and flat tabs, until the scheme is
-  selected again by hand. Alex grey v3 carries its own Platinum
+  selected again by hand. Alex grey carries its own Platinum
   colour tables (dialog, alert, tab and header colours), so the
   look is right from the first window after startup.
 
@@ -39,8 +39,9 @@ ARROW CURSOR
   Kaleidoscope control panel.
 
 INSTALL
-  Drop "Alex grey v3" into the "Kaleidoscope Schemes" folder,
-  inside the System Folder, then double-click it.
+  Drop "Alex grey" into the "Kaleidoscope Schemes" folder, inside
+  the System Folder, then double-click it. Older copies (Alex grey
+  v2, v3, Alex grey 2) can be thrown away.
   To go back, double-click your previous scheme.
 
 REQUIRES
@@ -54,6 +55,7 @@ KNOWN LIMIT
   that.
 
 VERSIONS
+  Final, named simply "Alex grey": the v3 scheme, unchanged.
   v3  Accent colours (18), grey Platinum menus; one scheme (the
       arrow is a checkbox in Kaleidoscope).
   v2  First public version: two schemes, with and without arrow.
