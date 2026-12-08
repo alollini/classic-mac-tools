@@ -18,6 +18,11 @@
  * 2 à 3 fois plus vite (JPEG progressif : 9 à 18 fois), icône aussi juste
  * (mesuré : écart à une réduction idéale pas plus grand qu'en lecture
  * entière). Les très grands JPEG, refusés faute de mémoire, ont leur icône.
+ * d8 : volume verrouillé (disque, image disque, CD-ROM) vu avant de
+ * commencer : rien n'y est tenté, et c'est dit tout de suite (alerte et
+ * rapport) ; partage où l'on ne peut rien changer : vu au premier fichier
+ * de chaque dossier, les suivants laissés. Avant : chaque fichier tenté en
+ * vain, sans rien dire (un type refusé passait en silence).
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -77,6 +82,7 @@ static Boolean quitter = false, a_traiter = false;
 static FSSpec *liste = NULL;
 static long n_liste = 0;
 static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0, n_nettoye = 0, n_incomplet = 0;
+static int n_laisse = 0;                  /* d8 : fichiers laissés, volume ou dossier en lecture seule */
 static long n_autres = 0;
 static unsigned char echecs[256];            /* noms à revoir (échecs, sans icône), MacRoman */
 static size_t echecs_len = 0;
@@ -92,6 +98,16 @@ static OSType ostype(const char *s)
 static void pstr(const char *utf8, unsigned char *p)
 {
     p[0] = (unsigned char)cv_utf8_to_macroman(utf8, p + 1, 255);
+}
+
+/* d8 : ajouter au texte Pascal p, du UTF-8 (u8) ou du MacRoman (mr, n) */
+static void pplus(unsigned char *p, const char *u8, const unsigned char *mr, size_t n)
+{
+    unsigned char t[256];
+    if (u8) { n = cv_utf8_to_macroman(u8, t, sizeof t); mr = t; }
+    if (n > (size_t)(255 - p[0])) n = (size_t)(255 - p[0]);
+    memcpy(p + 1 + p[0], mr, n);
+    p[0] = (unsigned char)(p[0] + n);
 }
 
 static void ajouter(const unsigned char *s, size_t n)
@@ -441,8 +457,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d7, 6/12/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d7, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d8, 8/12/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d8, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -461,15 +477,22 @@ static void rap_fermer(const char *resume_u8)
     FlushVol(NULL, 0);
 }
 
-/* Renvoie 1 si le type ou le créateur a changé */
+static Boolean refus_note(FSSpec *fs, OSErr e);
+
+/* Renvoie 1 si le type ou le créateur a changé, 0 si rien à faire, -1 si
+ * refusé (noté ; d8 : avant, un refus passait en silence) */
 static int type_createur(FSSpec *fs, OSType type)
 {
     FInfo fi;
+    OSErr e;
     if (FSpGetFInfo(fs, &fi)) return 0;
     if (fi.fdType == type && fi.fdCreator == CREATEUR) return 0;
     fi.fdType = type;
     fi.fdCreator = CREATEUR;
-    return FSpSetFInfo(fs, &fi) == noErr;
+    e = FSpSetFInfo(fs, &fi);
+    if (e == noErr) return 1;
+    if (!refus_note(fs, e)) echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : "type");
+    return -1;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -495,12 +518,16 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
         } else {
             e = FSpRename(fs, dest);
         }
-        if (e) { echec(fs, "renommage"); return -1; }
+        if (e) { if (!refus_note(fs, e)) echec(fs, "renommage"); return -1; }
         FSMakeFSSpec(fs->vRefNum, fs->parID, dest, &cible);
         n_renom++;
         r = 1;
     }
-    if (type_createur(&cible, ostype(tmac))) { n_type++; r |= 2; }
+    {
+        int t = type_createur(&cible, ostype(tmac));
+        if (t < 0) { *fs = cible; return -1; }       /* d8 : refus dit (avant : silence) */
+        if (t) { n_type++; r |= 2; }
+    }
     *fs = cible;
     return r;
 }
@@ -608,8 +635,8 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
         rapport_changements(fs, ancien, r, false, false);
     } else if ((e = garder ? cv_icone_ajouter(fs, f, nf) : cv_icone_poser(fs, f, nf)) != noErr) {
         rapport_changements(fs, ancien, r, false, false);
-        echec(fs, e == fLckdErr || e == permErr || e == wPrErr || e == vLckdErr ? "verrouillé" :
-                  garder && e == paramErr ? "fourche illisible, gardée" : "icône");
+        if (!refus_note(fs, e))
+            echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : garder && e == paramErr ? "fourche illisible, gardée" : "icône");
     } else {
         n_icone++;
         if (nettoye) n_nettoye++;
@@ -748,9 +775,98 @@ static void poser_type(FSSpec *fs, OSType type)
     if (fi.fdType == type && fi.fdCreator == CREATEUR) { n_conf++; return; }
     fi.fdType = type;
     fi.fdCreator = CREATEUR;
-    if (FSpSetFInfo(fs, &fi)) { echec(fs, "type"); return; }
+    {
+        OSErr e = FSpSetFInfo(fs, &fi);
+        if (e) { if (!refus_note(fs, e)) echec(fs, "type"); return; }
+    }
     n_type++;
     rapport(fs, "type", NULL);
+}
+
+/* --- d8 : lecture seule ------------------------------------------------ */
+/* Disque ou image disque verrouillé, CD-ROM, partage où l'on ne peut rien
+ * changer : Iconizer y changerait noms, types, créateurs et icônes, en vain.
+ * Un volume verrouillé se voit à ses attributs, avant de commencer
+ * (tout_traiter) ; sinon une sonde, au premier fichier de chaque dossier :
+ * l'ouvrir en écriture (rien n'est écrit). Refus du volume : tout le volume
+ * est laissé ; refus d'un partage (droits) : ce dossier seulement. */
+#define FERMES_MAX 32
+static struct { short v; long dir; } fermes[FERMES_MAX];   /* dir 0 : tout le volume */
+static int n_fermes = 0;
+static short sonde_v = 0;
+static long sonde_dir = 0;
+static unsigned char noms_verrous[120];          /* « CD Essai », « Partage » (MacRoman) */
+static int n_verrous = 0;                        /* volumes verrouillés vus avant de commencer */
+
+static Boolean volume_ferme(short v)
+{
+    int i;
+    for (i = 0; i < n_fermes; i++) if (fermes[i].v == v && fermes[i].dir == 0) return true;
+    return false;
+}
+
+static Boolean ferme(const FSSpec *fs)
+{
+    int i;
+    for (i = 0; i < n_fermes; i++)
+        if (fermes[i].v == fs->vRefNum && (fermes[i].dir == 0 || fermes[i].dir == fs->parID)) return true;
+    return false;
+}
+
+static void fermer(short v, long dir)
+{
+    if (n_fermes < FERMES_MAX) { fermes[n_fermes].v = v; fermes[n_fermes].dir = dir; n_fermes++; }
+}
+
+/* Nom du volume v (Pascal, 27 caractères au plus) ; 1 s'il est verrouillé
+ * (verrou matériel : disque protégé, CD-ROM ; ou logiciel : image disque
+ * verrouillée, volume monté en lecture seule) */
+static Boolean volume_verrouille(short v, unsigned char *nom)
+{
+    HParamBlockRec pb;
+    Str255 n;
+    memset(&pb, 0, sizeof pb);
+    n[0] = 0;
+    pb.volumeParam.ioNamePtr = n;
+    pb.volumeParam.ioVRefNum = v;
+    pb.volumeParam.ioVolIndex = 0;                 /* le volume v, son nom en retour */
+    if (nom) nom[0] = 0;
+    if (PBHGetVInfoSync(&pb) != noErr) return false;
+    if (nom) { nom[0] = n[0] > 27 ? 27 : n[0]; memcpy(nom + 1, n + 1, nom[0]); }
+    return (pb.volumeParam.ioVAtrb & (kioVAtrbHardwareLockedMask | kioVAtrbSoftwareLockedMask)) != 0;
+}
+
+/* Refus d'écrire venu du volume (et non du fichier : fLckdErr, permErr) */
+static int refus(OSErr e)
+{
+    if (e == vLckdErr || e == wPrErr || e == afpVolLocked) return 2;      /* tout le volume */
+    if (e == afpAccessDenied) return 1;                                    /* ce dossier (droits du partage) */
+    return 0;
+}
+
+/* Note un refus d'écrire ; vrai s'il venait du volume ou du dossier */
+static Boolean refus_note(FSSpec *fs, OSErr e)
+{
+    int r = refus(e);
+    if (!r) return false;
+    fermer(fs->vRefNum, r == 2 ? 0 : fs->parID);
+    echec(fs, r == 2 ? "volume verrouillé" : "dossier en lecture seule");
+    return true;
+}
+
+/* Laisser ce fichier ? (volume ou dossier en lecture seule) */
+static Boolean lecture_seule(FSSpec *fs)
+{
+    short ref;
+    OSErr e;
+    if (ferme(fs)) { n_laisse++; return true; }
+    if (fs->vRefNum == sonde_v && fs->parID == sonde_dir) return false;
+    e = FSpOpenDF(fs, fsWrPerm, &ref);               /* sonde : ouvert en écriture, rien d'écrit */
+    if (e == noErr) FSClose(ref);
+    if (refus_note(fs, e)) return true;
+    if (e == noErr) { sonde_v = fs->vRefNum; sonde_dir = fs->parID; }   /* sinon (fichier verrouillé,
+                                                                          ouvert ailleurs) : au suivant */
+    return false;
 }
 
 static void traiter(FSSpec *fs)
@@ -759,7 +875,9 @@ static void traiter(FSSpec *fs)
     long len = 0;
     int type;
     const char *ext, *tmac;
-    OSErr e = lire(fs, &buf, &len, ENTETE);
+    OSErr e;
+    if (lecture_seule(fs)) return;
+    e = lire(fs, &buf, &len, ENTETE);
     if (e) { echec(fs, "lecture"); return; }
     type = cv_detect(buf, (size_t)len);
     cv_mem_free(buf);
@@ -829,7 +947,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d7", t);
+    pstr("Iconizer d8", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -991,6 +1109,10 @@ static void parcourir(Boolean traiter_vraiment)
     long i, dir, k, n, cap = 0;
     FSSpec *l = NULL;
     for (i = 0; i < n_liste && !arreter; i++) {
+        if (n_verrous && volume_ferme(liste[i].vRefNum)) {     /* d8 : volume verrouillé, vu avant */
+            if (traiter_vraiment) noter(&liste[i], "volume verrouillé");
+            continue;
+        }
         if (!est_dossier(&liste[i], &dir)) {
             if (traiter_vraiment) { traiter(&liste[i]); avancer(); }
             else n_total++;
@@ -1063,12 +1185,53 @@ static Boolean confirmer(void)
     return CautionAlert(129, NULL) == 1;
 }
 
+/* d8 : tout ce qui a été déposé est sur un volume verrouillé : rien n'est
+ * fait, et c'est dit tout de suite (avant : chaque fichier tenté en vain) */
+
+static void tout_verrouille(void)
+{
+    unsigned char l1[256], l2[256];
+    long i;
+    rap_ouvrir();
+    for (i = 0; i < n_liste; i++) rapport(&liste[i], "laissé : volume verrouillé", NULL);
+    rap_fermer("Rien n'a été fait : volume verrouillé (lecture seule).");
+    pstr("Rien n'a été fait : ", l1);
+    pplus(l1, NULL, noms_verrous + 1, noms_verrous[0]);
+    pplus(l1, n_verrous > 1 ? " sont verrouillés (lecture seule)." : " est verrouillé (lecture seule).", NULL, 0);
+    pstr("Iconizer y changerait noms, types, créateurs et icônes : copiez les images sur un disque "
+         "modifiable, puis déposez-les de nouveau.", l2);
+    if (rap_utilise) pplus(l2, " Détail : « Iconizer - rapport », sur le bureau.", NULL, 0);
+    alerte(l1, l2);
+    n_verrous = 0;
+}
+
 static void tout_traiter(void)
 {
     unsigned char l1[256], l2[256];
     char resume[300];
     size_t o = 0;
     unsigned long debut;
+
+    /* d8 : volumes verrouillés, vus avant de commencer : rien n'y est tenté */
+    n_fermes = 0; sonde_v = 0; sonde_dir = 0; n_laisse = 0;
+    noms_verrous[0] = 0; n_verrous = 0;
+    {
+        long i, gardes = 0;
+        for (i = 0; i < n_liste; i++) {
+            unsigned char nv[28];
+            FSSpec vol;
+            if (!volume_verrouille(liste[i].vRefNum, nv)) { gardes++; continue; }
+            vol.vRefNum = liste[i].vRefNum; vol.parID = 0;
+            if (ferme(&vol)) continue;                 /* volume déjà noté */
+            fermer(liste[i].vRefNum, 0);
+            if (noms_verrous[0]) pplus(noms_verrous, ", ", NULL, 0);
+            pplus(noms_verrous, "« ", NULL, 0);
+            pplus(noms_verrous, NULL, nv + 1, nv[0]);
+            pplus(noms_verrous, " »", NULL, 0);
+            n_verrous++;
+        }
+        if (n_liste && !gardes) { tout_verrouille(); return; }
+    }
 
     choisir_altivec();
     FindFolder(kOnSystemDisk, kSystemFolderType, false, &vref_systeme, &dir_systeme);
@@ -1109,6 +1272,11 @@ static void tout_traiter(void)
     }
     if (o) resume[o - 2] = 0;
     else strcpy(resume, "Aucune image reconnue");
+    if (n_laisse) {                                /* d8 */
+        strcat(resume, " ; ");
+        ajouter_nombre(resume, (unsigned long)n_laisse);
+        strcat(resume, " laissé(s) : lecture seule");
+    }
     if (arreter) {
         strcat(resume, " ; arrêté après ");
         ajouter_nombre(resume, (unsigned long)n_fait);
@@ -1173,7 +1341,7 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d7 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d8 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
          "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "

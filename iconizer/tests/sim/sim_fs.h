@@ -20,6 +20,12 @@ extern unsigned long sim_horloge, sim_libre_ko;
 extern unsigned char sim_texte0[256], sim_texte1[256];
 extern int sim_alertes;
 extern long sim_gestalt_ppc;          /* bits de Gestalt('ppcf') : 1 << 4 = AltiVec */
+/* d8 : volumes en lecture seule. Le même catalogue, vu par un autre numéro de
+ * volume : SIM_VOL_VERROU (« CD Essai ») se dit verrouillé dans ses attributs
+ * et refuse toute écriture (vLckdErr) ; SIM_VOL_PARTAGE (« Partage ») se dit
+ * libre mais refuse d'écrire (afpAccessDenied, droits d'un partage). */
+#define SIM_VOL_VERROU  (-2)
+#define SIM_VOL_PARTAGE (-3)
 int sim_ajouter(long dir, const char *nom_mr, int dossier, long id);
 int sim_trouver(long dir, const unsigned char *nom);
 #endif

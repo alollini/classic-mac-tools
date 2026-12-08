@@ -1,4 +1,4 @@
-ICONIZER d7 - mode d'emploi                        6 décembre 2026
+ICONIZER d8 - mode d'emploi                        8 décembre 2026
 =====================================================================
 Mac OS 9.0.4 à 9.2.2, SheepShaver, Classic sous Tiger (PowerPC).
 Suite de « Convertir WebP » 1.3 pour PowerPC, qu'il remplace.
@@ -7,7 +7,28 @@ personnalisée, vignette 32 x 32 de l'image, celle choisie après les
 essais du kit (A2 : icône complète, B1 : masque plein, C3 : Lanczos et
 netteté légère).
 
-NOUVEAU EN d7 : GRANDS JPEG LUS AU 1/8, PLUS VITE, SANS MANQUER DE MÉMOIRE
+NOUVEAU EN d8 : VOLUME VERROUILLÉ VU AVANT DE COMMENCER
+  Iconizer change les noms, les types, les créateurs et les icônes : sur
+  un volume où l'on ne peut rien écrire, il n'y a rien à faire. Avant,
+  il essayait quand même chaque fichier, en vain, sans le dire (un type
+  refusé passait en silence), et pouvait ne laisser aucun rapport.
+  Désormais :
+  - volume verrouillé (disque ou image disque verrouillée, CD-ROM,
+    volume monté en lecture seule) : vu à ses attributs avant de
+    commencer. Si tout ce qui a été déposé y est, rien n'est fait et une
+    alerte le dit aussitôt : « Rien n'a été fait : « CD » est verrouillé
+    (lecture seule). », avec quoi faire : copier les images sur un disque
+    modifiable, puis les déposer de nouveau. Le rapport le garde aussi.
+    Si une partie seulement y est, le reste est traité, et la partie
+    verrouillée est nommée dans « À revoir (volume verrouillé) » ;
+  - partage où l'on ne peut rien changer (droits AppleShare), que ses
+    attributs ne montrent pas : au premier fichier de chaque dossier,
+    Iconizer l'ouvre en écriture, sans rien y écrire. Refusé : le
+    dossier est noté « dossier en lecture seule », et ses autres fichiers
+    sont laissés sans être lus ni décodés ; le résumé dit « 3 laissé(s) :
+    lecture seule ».
+
+DEPUIS d7 : GRANDS JPEG LUS AU 1/8, PLUS VITE, SANS MANQUER DE MÉMOIRE
   Pour une icône de 32 x 32, le détail fin d'une grande photo ne sert à
   rien : il disparaît dans la réduction. Un JPEG se lit naturellement au
   1/8 : un pixel par bloc de 8 x 8, sa couleur moyenne, déjà rangée dans
@@ -99,7 +120,7 @@ DEPUIS d3 : JPEG JUSTES SOUS SHEEPSHAVER
 
 ATTENTION, VERSION D'ESSAI
   Essayez d'abord sur une COPIE d'un dossier, jamais sur l'archive
-  originale. Le nom « Iconizer d7 » permet de garder l'ancienne version
+  originale. Le nom « Iconizer d8 » permet de garder l'ancienne version
   à côté (mais ne plus se servir de d1, d2 ni de Convertir WebP 1.3
   sous SheepShaver).
 
@@ -228,8 +249,8 @@ MÉMOIRE ET LIMITES (Mac OS 9, SheepShaver, Classic)
   fichier de 1 Go au plus.
 
 INSTALLER
-  Déposer « Iconizer d7.sit » sur StuffIt Expander (Tiger : double-clic).
-  Le dossier « Iconizer d7 » contient l'application et ce mode d'emploi.
+  Déposer « Iconizer d8.sit » sur StuffIt Expander (Tiger : double-clic).
+  Le dossier « Iconizer d8 » contient l'application et ce mode d'emploi.
 
 SOURCES
   Toutes les sources (Plume, Iconizer, Convertir WebP) sont dans un seul

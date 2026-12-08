@@ -13,9 +13,11 @@ typedef uint32_t OSType, DescType, AEKeyword; typedef long Size; typedef char *P
 typedef uint32_t KeyMap[4];
 #define FOUR(a) ((OSType)(a))
 enum { noErr = 0, dskFulErr = -34, ioErr = -36, eofErr = -39, fnfErr = -43, wPrErr = -44, fLckdErr = -45, vLckdErr = -46,
-       fBsyErr = -47, dupFNErr = -48, opWrErr = -49, paramErr = -50, permErr = -54, memFullErr = -108,
+       fBsyErr = -47, dupFNErr = -48, opWrErr = -49, paramErr = -50, permErr = -54, wrPermErr = -61, memFullErr = -108,
        fileBoundsErr = -1309 };
-enum { fsRdPerm = 1, fsRdWrPerm = 3, fsFromStart = 1, fsFromLEOF = 2, smSystemScript = -1 };
+enum { fsRdPerm = 1, fsWrPerm = 2, fsRdWrPerm = 3, fsFromStart = 1, fsFromLEOF = 2, smSystemScript = -1 };
+enum { afpAccessDenied = -5000, afpVolLocked = -5031,                        /* d8 : lecture seule */
+       kioVAtrbHardwareLockedMask = 0x0080, kioVAtrbSoftwareLockedMask = 0x8000 };
 #pragma pack(push, 2)
 typedef struct { OSType fdType, fdCreator; uint16_t fdFlags; int16_t v, h; int16_t fdFldr; } FInfo;
 typedef struct { int16_t r[4]; uint16_t frFlags; int16_t v, h, frView; } DInfo;
@@ -28,6 +30,10 @@ typedef struct { SIM_TETE DInfo ioDrUsrWds; int32_t ioDrDirID; uint16_t ioDrNmFl
                  uint32_t ioDrCrDat, ioDrMdDat, ioDrBkDat; char x[16]; int32_t ioDrParID; } DirInfo;
 #pragma pack(pop)
 typedef union { HFileInfo hFileInfo; DirInfo dirInfo; } CInfoPBRec;
+typedef struct { void *qLink; int16_t qType, ioTrap; void *ioCmdAddr, *ioCompletion; OSErr ioResult;
+                 StringPtr ioNamePtr; int16_t ioVRefNum; int32_t filler4; int16_t ioVolIndex;
+                 uint32_t ioVCrDate, ioVLsMod; int16_t ioVAtrb; } HVolumeParam;
+typedef union { HVolumeParam volumeParam; } HParamBlockRec;
 typedef struct { int16_t vRefNum; int32_t parID; Str63 name; } FSSpec;
 typedef struct { int16_t year, month, day, hour, minute, second, dayOfWeek; } DateTimeRec;
 
@@ -38,6 +44,7 @@ OSErr FSpCreate(const FSSpec *fs, OSType cre, OSType type, int16_t script);
 OSErr FSpDelete(const FSSpec *fs); OSErr FSpRename(const FSSpec *fs, ConstStr255Param n);
 OSErr FSpGetFInfo(const FSSpec *fs, FInfo *fi); OSErr FSpSetFInfo(const FSSpec *fs, const FInfo *fi);
 OSErr FSpOpenDF(const FSSpec *fs, int8_t perm, int16_t *ref); OSErr FSpOpenRF(const FSSpec *fs, int8_t perm, int16_t *ref);
+OSErr PBHGetVInfoSync(HParamBlockRec *pb);
 OSErr FSRead(int16_t ref, long *n, void *p); OSErr FSWrite(int16_t ref, long *n, const void *p);
 OSErr GetEOF(int16_t ref, long *n); OSErr SetEOF(int16_t ref, long n); OSErr SetFPos(int16_t ref, int16_t m, long p);
 OSErr FSClose(int16_t ref); OSErr FlushVol(void *n, int16_t v);

@@ -163,15 +163,23 @@ static int ressource(const unsigned char *f, long n, const char *type, int id, c
     return 0;
 }
 
-static void deposer_dossier(const char *pnom)
+/* dépôt de n dossiers de la racine, chacun vu par son volume (d8 : -1 le disque,
+ * SIM_VOL_VERROU, SIM_VOL_PARTAGE) */
+static void deposer_volumes(int n, const char *const *pnoms, const short *vols)
 {
-    static FSSpec l[1];
-    FSMakeFSSpec(-1, SIM_RACINE, (const unsigned char *)pnom, &l[0]);
-    liste = l; n_liste = 1;
+    static FSSpec l[4];
+    int i;
+    for (i = 0; i < n; i++) FSMakeFSSpec(vols[i], SIM_RACINE, (const unsigned char *)pnoms[i], &l[i]);
+    liste = l; n_liste = n;
     n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = n_incomplet = 0; n_autres = 0;
     echecs_len = 0; n_total = n_fait = n_dossiers = 0; arreter = false; rap_utilise = false;
     tout_traiter();
     liste = NULL; n_liste = 0;
+}
+static void deposer_dossier(const char *pnom)
+{
+    short v = -1;
+    deposer_volumes(1, &pnom, &v);
 }
 static void deposer(void) { deposer_dossier("\006Images"); }
 
@@ -500,6 +508,74 @@ int main(int argc, char **argv)
         g = f(13, "grand.jpg");
         VERIFIE(g && icone(g) && n_icone == 1 && n_echec == 0 && memes_donnees(g, "grand.jpg") && dates(g),
                 "JPEG de 2000 x 2000 avec 20 Mo libres : icône faite au 1/8 (d6 : « sans icône : mémoire »)");
+    }
+
+    /* --- 9e à 11e passages (d8) : volumes en lecture seule ------------------- */
+    printf("9e passage (d8 : volume verrouillé)\n");
+    {
+        const char *cd[1] = { "\002CD" };
+        short vcd[1] = { SIM_VOL_VERROU };
+        Noeud *a, *b;
+        int alertes0;
+        long lg_rap0 = f(SIM_BUREAU, "Iconizer - rapport") ? f(SIM_BUREAU, "Iconizer - rapport")->lg[0] : 0;
+        sim_ajouter(SIM_RACINE, "CD", 1, 15);
+        poser(15, "photo.jpeg", "photo.jpg", "JPEG", "ogle", NULL, 0);   /* nom, type, icône : tout serait à faire */
+        poser(15, "image.webp", "logo.webp", "WEBP", "ogle", NULL, 0);
+        alertes0 = sim_alertes;
+        deposer_volumes(1, cd, vcd);
+        montrer("alerte :", sim_texte0);
+        montrer("         ", sim_texte1);
+        a = f(15, "photo.jpeg"); b = f(15, "image.webp");
+        VERIFIE(a && b && a->lg[1] == 0 && a->type == T("JPEG") && a->cre == T("ogle") && dates(a) && memes_donnees(a, "photo.jpg") &&
+                b->type == T("WEBP") && !f(15, "image.jpg") && n_total == 0 && n_echec == 0,
+                "volume verrouillé : rien tenté (pas même compté), rien changé");
+        VERIFIE(sim_alertes == alertes0 + 1 && !memcmp(sim_texte0 + 1, "Rien n'a \x8Et\x8E fait : \xC7 CD Essai \xC8 est verrouill\x8E", 47) &&
+                memchr(sim_texte1 + 1, 'c', sim_texte1[0]) && strstr((char *)sim_texte1 + 1, "copiez les images"),
+                "dit tout de suite : « Rien n'a été fait : « CD Essai » est verrouillé (lecture seule). » et quoi faire");
+        rap = rapport_utf8();
+        VERIFIE(rap && (long)strlen(rap) > lg_rap0 && strstr(rap, "laissé : volume verrouillé : CD") &&
+                strstr(rap, "Rien n'a été fait : volume verrouillé (lecture seule)."),
+                "et le rapport le garde (avant : pas de rapport)");
+    }
+    printf("10e passage (d8 : un volume verrouillé, un disque normal)\n");
+    {
+        const char *deux[2] = { "\002CD", "\006Normal" };
+        short vdeux[2] = { SIM_VOL_VERROU, -1 };
+        Noeud *a, *c;
+        sim_ajouter(SIM_RACINE, "Normal", 1, 16);
+        poser(16, "fraiche.jpg", "photo.jpg", "JPEG", "ogle", NULL, 0);
+        deposer_volumes(2, deux, vdeux);
+        montrer("résumé :", sim_texte0);
+        montrer("à revoir :", sim_texte1);
+        a = f(15, "photo.jpeg"); c = f(16, "fraiche.jpg");
+        VERIFIE(c && icone(c) && a && a->lg[1] == 0 && a->cre == T("ogle") && n_icone == 1 && n_total == 1 &&
+                strstr((char *)sim_texte1 + 1, "CD (volume verrouill"),
+                "le disque normal traité ; le CD laissé, dit dans « À revoir »");
+    }
+    printf("11e passage (d8 : partage où l'on ne peut rien changer)\n");
+    {
+        const char *pa[1] = { "\007Partage" };
+        short vpa[1] = { SIM_VOL_PARTAGE };
+        Noeud *x;
+        int k2, intacts = 1;
+        sim_ajouter(SIM_RACINE, "Partage", 1, 17);
+        for (k2 = 0; k2 < 4; k2++) {
+            char nom[16];
+            sprintf(nom, "p%d.jpeg", k2);
+            poser(17, nom, "photo.jpg", "JPEG", "ogle", NULL, 0);
+        }
+        deposer_volumes(1, pa, vpa);
+        montrer("résumé :", sim_texte0);
+        montrer("à revoir :", sim_texte1);
+        for (k2 = 0; k2 < 4; k2++) {
+            char nom[16];
+            sprintf(nom, "p%d.jpeg", k2);
+            x = f(17, nom);
+            if (!x || x->lg[1] || x->cre != T("ogle") || !dates(x)) intacts = 0;
+        }
+        VERIFIE(intacts && n_echec == 1 && n_laisse == 3 && n_icone == 0 && strstr((char *)sim_texte0 + 1, "3 laiss") &&
+                strstr((char *)sim_texte1 + 1, "(dossier en lecture seule)"),
+                "refus vu dès le premier fichier (sonde, sans décoder) : un échec dit, les 3 autres laissés, rien changé");
     }
 
     rap = rapport_utf8();

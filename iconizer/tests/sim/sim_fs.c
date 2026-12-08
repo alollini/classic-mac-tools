@@ -49,6 +49,24 @@ static int par_id(long id)
 
 static void dater_dossier(long dir) { int k = par_id(dir); if (k >= 0) sim_n[k].md = (uint32_t)sim_horloge; }
 
+/* d8 : écriture refusée par le volume ? */
+static OSErr refus_vol(int16_t v)
+{
+    return v == SIM_VOL_VERROU ? vLckdErr : v == SIM_VOL_PARTAGE ? afpAccessDenied : noErr;
+}
+
+OSErr PBHGetVInfoSync(HParamBlockRec *pb)
+{
+    int16_t v = pb->volumeParam.ioVRefNum;
+    const char *nom = v == SIM_VOL_VERROU ? "CD Essai" : v == SIM_VOL_PARTAGE ? "Partage" : "Disque";
+    if (pb->volumeParam.ioNamePtr) {
+        pb->volumeParam.ioNamePtr[0] = (unsigned char)strlen(nom);
+        memcpy(pb->volumeParam.ioNamePtr + 1, nom, strlen(nom));
+    }
+    pb->volumeParam.ioVAtrb = v == SIM_VOL_VERROU ? kioVAtrbSoftwareLockedMask : 0;
+    return noErr;
+}
+
 int sim_ajouter(long dir, const char *nom_mr, int dossier, long id)
 {
     int i;
@@ -108,6 +126,7 @@ OSErr PBGetCatInfoSync(CInfoPBRec *pb)
 OSErr PBSetCatInfoSync(CInfoPBRec *pb)
 {
     int k;
+    if (refus_vol(pb->hFileInfo.ioVRefNum)) return refus_vol(pb->hFileInfo.ioVRefNum);
     if (!pb->hFileInfo.ioNamePtr || !pb->hFileInfo.ioNamePtr[0]) {
         k = par_id(pb->dirInfo.ioDrDirID);
         if (k < 0) return fnfErr;
@@ -138,6 +157,7 @@ OSErr FSpCreate(const FSSpec *fs, OSType cre, OSType type, int16_t s)
     int k;
     char nom[64];
     (void)s;
+    if (refus_vol(fs->vRefNum)) return refus_vol(fs->vRefNum);
     if (sim_trouver(fs->parID, fs->name) >= 0) return dupFNErr;
     memcpy(nom, fs->name + 1, fs->name[0]); nom[fs->name[0]] = 0;
     k = sim_ajouter(fs->parID, nom, 0, 0);
@@ -152,6 +172,7 @@ OSErr FSpDelete(const FSSpec *fs)
 {
     int k = sim_trouver(fs->parID, fs->name);
     if (k < 0) return fnfErr;
+    if (refus_vol(fs->vRefNum)) return refus_vol(fs->vRefNum);
     if (sim_n[k].verrou) return fLckdErr;
     if (ouvert(k)) return fBsyErr;
     free(sim_n[k].d[0]); free(sim_n[k].d[1]);
@@ -164,6 +185,7 @@ OSErr FSpRename(const FSSpec *fs, ConstStr255Param n)
 {
     int k = sim_trouver(fs->parID, fs->name), j = sim_trouver(fs->parID, n);
     if (k < 0) return fnfErr;
+    if (refus_vol(fs->vRefNum)) return refus_vol(fs->vRefNum);
     if (sim_n[k].verrou) return fLckdErr;
     if (j >= 0 && j != k) return dupFNErr;
     if (n[0] > 31) return paramErr;
@@ -185,6 +207,7 @@ OSErr FSpSetFInfo(const FSSpec *fs, const FInfo *fi)
 {
     int k = sim_trouver(fs->parID, fs->name);
     if (k < 0) return fnfErr;
+    if (refus_vol(fs->vRefNum)) return refus_vol(fs->vRefNum);
     sim_n[k].type = fi->fdType; sim_n[k].cre = fi->fdCreator; sim_n[k].drapeaux = fi->fdFlags;
     return noErr;
 }
@@ -193,6 +216,7 @@ static OSErr ouvrir(const FSSpec *fs, int fourche, int8_t perm, int16_t *ref)
 {
     int k = sim_trouver(fs->parID, fs->name), i;
     if (k < 0) return fnfErr;
+    if ((perm & 2) && refus_vol(fs->vRefNum)) return refus_vol(fs->vRefNum);
     if ((perm & 2) && sim_n[k].verrou) return permErr;
     for (i = 0; i < 64 && ouverts[i].n; i++) ;
     ouverts[i].n = k + 1; ouverts[i].fourche = fourche; ouverts[i].perm = perm; ouverts[i].pos = 0;
@@ -215,7 +239,7 @@ OSErr FSRead(int16_t ref, long *n, void *p)
 }
 OSErr FSWrite(int16_t ref, long *n, const void *p)
 {
-    if (!(O.perm & 2)) return wPrErr;
+    if (!(O.perm & 2)) return wrPermErr;      /* accès ouvert en lecture seule (le vrai Mac : -61) */
     if (O.pos + *n > N.lg[O.fourche]) {
         N.d[O.fourche] = realloc(N.d[O.fourche], (size_t)(O.pos + *n));
         N.lg[O.fourche] = O.pos + *n;
@@ -228,7 +252,7 @@ OSErr FSWrite(int16_t ref, long *n, const void *p)
 OSErr GetEOF(int16_t ref, long *n) { *n = N.lg[O.fourche]; return noErr; }
 OSErr SetEOF(int16_t ref, long n)
 {
-    if (!(O.perm & 2)) return wPrErr;
+    if (!(O.perm & 2)) return wrPermErr;      /* accès ouvert en lecture seule (le vrai Mac : -61) */
     if (n > N.lg[O.fourche]) { N.d[O.fourche] = realloc(N.d[O.fourche], (size_t)n); memset(N.d[O.fourche] + N.lg[O.fourche], 0, (size_t)(n - N.lg[O.fourche])); }
     N.lg[O.fourche] = n;
     N.md = (uint32_t)sim_horloge;

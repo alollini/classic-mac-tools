@@ -1,5 +1,5 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP                    6 décembre 2026
-(Plume d22, Iconizer d7, Convertir WebP v3)
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY         8 décembre 2026
+(Plume d22, Iconizer d8, Convertir WebP v3, Alex grey v2)
 =========================================================================
 Un seul dossier pour les quatre outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -10,10 +10,11 @@ fois (commun/). Livré en entier à chaque version.
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée                             plume/
-  Iconizer d7      Mac OS 9 / Classic : droplet, toute la hiérarchie,
+  Iconizer d8      Mac OS 9 / Classic : droplet, toute la hiérarchie,
                    icônes 32 x 32, WebP convertis, noms, types, rapport,
                    images incomplètes signalées (partie manquante en rouge),
-                   grands JPEG lus au 1/8
+                   grands JPEG lus au 1/8, volumes verrouillés vus avant de
+                   commencer
                    (suite de Convertir WebP 1.3 PowerPC)         iconizer/
   Convertir WebP   macOS moderne (droplet, v3) et Linux (Téléchargements,
                    v3)                                           convertir-webp/
@@ -134,9 +135,9 @@ EMPAQUETER (une seule pièce jointe par application)
       "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
-  python3 -I outils/paquet_sit.py "dist/Iconizer d7.sit" "Iconizer d7" \
-      "app:build/iconizer/Iconizer.bin:Iconizer d7:WbCv" \
-      "texte:iconizer/Iconizer d7 - Lisez-moi.txt:Iconizer d7 - Lisez-moi.txt"
+  python3 -I outils/paquet_sit.py "dist/Iconizer d8.sit" "Iconizer d8" \
+      "app:build/iconizer/Iconizer.bin:Iconizer d8:WbCv" \
+      "texte:iconizer/Iconizer d8 - Lisez-moi.txt:Iconizer d8 - Lisez-moi.txt"
   Archives vérifiées à la fabrication (verifier_sauts : longueurs de
   dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
   Kit d'essais des icônes :
