@@ -1,5 +1,5 @@
-Alex grey v2
-Kaleidoscope schemes for Mac OS 9 - December 2026
+Alex grey v3
+Kaleidoscope scheme for Mac OS 9 - December 2026
 by Alexandre Lollini (alollini)
 
 A quiet, greyscale Platinum: Kaleidoscope's own Platinum look,
@@ -9,46 +9,60 @@ minus the visual noise.
     floating palettes (Application Switcher, tool palettes...).
   - Plain scroll thumbs: no grip lines, normal and pressed; the
     ghost thumb too.
-  - "Alex grey v2" only: a green 3-D arrow cursor.
+  - All the accent colours: menu highlight, scroll thumbs and
+    progress bars follow the Accent Color you choose.
+  - A green 3-D arrow cursor (optional).
 
 WHAT IT FIXES
   Clean from startup. Near-empty schemes, such as the well-known
   "a greyscale kaleidoscope", carry no colours of their own. After
   a restart, Kaleidoscope can then draw dialogs and tabbed panels
   with white backgrounds and flat tabs, until the scheme is
-  selected again by hand. Alex grey v2 carries its own Platinum
+  selected again by hand. Alex grey v3 carries its own Platinum
   colour tables (dialog, alert, tab and header colours), so the
   look is right from the first window after startup.
 
-TWO SCHEMES
-  Alex grey v2              with the green arrow
-  Alex grey v2 no cursor    keeps your usual arrow
-  In the Kaleidoscope control panel, the "Arrow Cursor" checkbox
-  also turns the green arrow off.
+ACCENT COLOR
+  In the Kaleidoscope control panel, the Accent Color menu offers
+  the 18 Mac OS 8 colours, from Lavender to Teal. Each one sets the
+  menu highlight and the scroll thumbs (and the progress bars for
+  the first eight; the last ten use Lavender progress bars).
+  Recommended: Sapphire, which matches the Sapphire Variation of
+  the Appearance control panel. Choose it once: Kaleidoscope keeps
+  it. (A scheme cannot choose it for you; Kaleidoscope starts on
+  Lavender, its own classic highlight.)
+
+ARROW CURSOR
+  To keep your usual arrow, uncheck "Arrow Cursor" in the
+  Kaleidoscope control panel.
 
 INSTALL
-  Drop both schemes into the "Kaleidoscope Schemes" folder, inside
-  the System Folder, then double-click the one you want.
+  Drop "Alex grey v3" into the "Kaleidoscope Schemes" folder,
+  inside the System Folder, then double-click it.
   To go back, double-click your previous scheme.
 
 REQUIRES
   Kaleidoscope 2.x (made and tested with 2.3.1).
-  Tested on Mac OS 9.0.4 (SheepShaver, ShapeShiftShaver).
-  Should work from Mac OS 8.5 to 9.2.2 and in Classic: reports
-  are welcome.
+  Tested on Mac OS 9.0.4 (SheepShaver, ShapeShiftShaver) and on
+  real Macs. Should work from Mac OS 8.5 to 9.2.2 and in Classic.
 
 KNOWN LIMIT
   A few old applications draw their own menus (Omnis 7, for one)
   and may show white around the menu items. No scheme can change
   that.
 
+VERSIONS
+  v3  Accent colours (18), grey Platinum menus; one scheme (the
+      arrow is a checkbox in Kaleidoscope).
+  v2  First public version: two schemes, with and without arrow.
+
 CREDITS
   Thanks to Greg Landweber and Arlo Rose for Kaleidoscope, and to
   Lloyd Wood for "a greyscale kaleidoscope", the starting point of
-  this look. Every picture in these schemes was drawn anew, except
+  this look. Every picture in this scheme was drawn anew, except
   the green arrow: my 1999 recolour of the 3-D arrow of the "cool
   cursor" extension, itself based on Matthias Urlichs' Color
-  Cursor.
+  Cursor. The accent colours are the Mac OS 8 colour ramps.
 
 LICENCE
   Free. Use it, share it, change it. If you publish a changed
@@ -56,3 +70,4 @@ LICENCE
 
 CONTACT
   alollini, on the Mac OS 9 Lives and Emaculation forums.
+  Source: https://github.com/alollini/classic-mac-tools

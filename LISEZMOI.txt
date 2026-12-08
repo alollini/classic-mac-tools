@@ -17,10 +17,10 @@ fois (commun/). Livré en entier à chaque version.
                    (suite de Convertir WebP 1.3 PowerPC)         iconizer/
   Convertir WebP   macOS moderne (droplet, v3) et Linux (Téléchargements,
                    v3)                                           convertir-webp/
-  Alex grey v2     Kaleidoscope 2.x (Mac OS 9) : deux thèmes Platinum
-                   gris sans rayures, curseurs d'ascenseur unis, couleurs
-                   dans le thème (propre dès le démarrage), avec ou sans
-                   flèche verte                                  alex-grey/
+  Alex grey v3     Kaleidoscope 2.x (Mac OS 9) : thème Platinum gris sans
+                   rayures, curseurs d'ascenseur unis, couleurs dans le
+                   thème (propre dès le démarrage), 18 couleurs d'accent
+                   (Sapphire conseillée), flèche verte en option alex-grey/
 
 ARBORESCENCE
 commun/          coeur partagé, C99 sans Toolbox
@@ -174,7 +174,7 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   paquet (téléchargeable en bas de la page de l'exécution) ; cochée : la
   publication (« release ») avec les quatre archives et un zip qui les
   réunit (outils/publication.py). Alex grey : l'essai vérifie que
-  downloads/Alex grey v2.sit contient exactement ce que fabrique
+  downloads/Alex grey v3.sit contient exactement ce que fabrique
   alex-grey/faire_alex_grey.py (fourches, Read Me, types et créateurs).
   Les archives publiées sont celles de downloads/, compilées ici et
   essayées sur les Mac : Plume et Iconizer demandent les Universal

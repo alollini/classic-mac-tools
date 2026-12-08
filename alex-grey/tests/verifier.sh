@@ -1,14 +1,14 @@
 #!/bin/bash
-# verifier.sh - l'archive publiée « downloads/Alex grey v2.sit » contient-elle
+# verifier.sh - l'archive publiée « downloads/Alex grey v3.sit » contient-elle
 # exactement ce que fabrique alex-grey/faire_alex_grey.py ?
 #   - CRC de l'archive (lsar -t) ;
 #   - types et créateurs (Colr/Acid pour les thèmes, TEXT/ttxt pour le Read Me) ;
-#   - fourches de ressources des deux thèmes identiques octet pour octet ;
+#   - fourche de ressources du thème identique octet pour octet ;
 #   - Read Me identique au texte du dépôt.
 # Depuis la racine du dépôt ou depuis alex-grey/ : bash alex-grey/tests/verifier.sh
 # Demande : python3, unar/lsar (The Unarchiver).
 cd "$(dirname "$0")/../.." || exit 1
-SIT="downloads/Alex grey v2.sit"
+SIT="downloads/Alex grey v3.sit"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 echec() { echo "ÉCHEC : $*"; exit 1; }
 
@@ -21,7 +21,7 @@ python3 -I alex-grey/faire_alex_grey.py --fourches "$T" || echec "fabrication de
 
 python3 -I - "$T" <<'EOF' || exit 1
 import os, struct, subprocess, sys
-t = sys.argv[1]; d = os.path.join(t, 'x', 'Alex grey v2')
+t = sys.argv[1]; d = os.path.join(t, 'x', 'Alex grey v3')
 def fourche(chemin):
     """Fourche de ressources d'un fichier AppleDouble écrit par unar (-k visible)."""
     b = open(chemin, 'rb').read()
@@ -33,7 +33,7 @@ def fourche(chemin):
             return b[off:off + ln]
     return b''
 ok = True
-for nom in ('Alex grey v2', 'Alex grey v2 no cursor'):
+for nom in ('Alex grey v3',):
     attendu = open(os.path.join(t, nom + '.rsrc'), 'rb').read()
     if fourche(os.path.join(d, nom + '.rsrc')) == attendu:
         print('OK  %s : fourche de ressources identique (%d octets)' % (nom, len(attendu)))
@@ -44,11 +44,10 @@ if open(os.path.join(d, 'Read Me'), 'rb').read() == texte:
     print('OK  Read Me identique à alex-grey/Read Me.txt')
 else:
     print('ÉCHEC : Read Me différent de alex-grey/Read Me.txt'); ok = False
-liste = subprocess.run(['lsar', '-L', os.path.join(os.getcwd(), 'downloads', 'Alex grey v2.sit')],
+liste = subprocess.run(['lsar', '-L', os.path.join(os.getcwd(), 'downloads', 'Alex grey v3.sit')],
                        capture_output=True, text=True).stdout
-for nom, typ, cre in (('Read Me', 'TEXT', 'ttxt'), ('Alex grey v2', 'Colr', 'Acid'),
-                      ('Alex grey v2 no cursor', 'Colr', 'Acid')):
-    bloc = liste.split('Alex grey v2/' + nom + '\n')[-1].split('Name:')[0] if ('Alex grey v2/' + nom + '\n') in liste else ''
+for nom, typ, cre in (('Read Me', 'TEXT', 'ttxt'), ('Alex grey v3', 'Colr', 'Acid')):
+    bloc = liste.split('Alex grey v3/' + nom + '\n')[-1].split('Name:')[0] if ('Alex grey v3/' + nom + '\n') in liste else ''
     if ('type code:         ' in bloc or 'type code:' in bloc) and typ in bloc and cre in bloc:
         print('OK  %s : %s/%s' % (nom, typ, cre))
     else:
