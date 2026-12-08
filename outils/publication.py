@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # publication.py - prépare une publication GitHub (« release ») à partir des
 # archives testées du dossier downloads/ : Plume dNN.sit, Iconizer dN.sit,
-# Convertir-WebP-vN.zip, Alex grey vN.sit (thèmes Kaleidoscope).
+# Convertir-WebP-vN.zip, Alex grey.sit (thème Kaleidoscope, version finale :
+# pas de numéro).
 # Fabrique, dans le dossier de sortie :
 #   - ces quatre fichiers, tels quels (mêmes octets que ceux essayés sur les Mac) ;
 #   - un zip qui les réunit, avec un « Lisez-moi - Read me.txt » ;
@@ -26,13 +27,12 @@ def trouver(motif):
 plume = trouver(r'Plume d(\d+)\.sit')
 iconizer = trouver(r'Iconizer d(\d+)\.sit')
 webp = trouver(r'Convertir-WebP-v(\d+)\.zip')
-grey = trouver(r'Alex grey v(\d+)\.sit')
+grey = trouver(r'Alex grey\.sit')
 vp = re.match(r'Plume (d\d+)', plume).group(1)
 vi = re.match(r'Iconizer (d\d+)', iconizer).group(1)
 vw = re.match(r'Convertir-WebP-(v\d+)', webp).group(1)
-vg = re.match(r'Alex grey (v\d+)', grey).group(1)
-etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey-%s' % (vp, vi, vw, vg)
-titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey %s' % (vp, vi, vw, vg)
+etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey' % (vp, vi, vw)
+titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey' % (vp, vi, vw)
 
 def lire(n):
     with open(os.path.join(src, n), 'rb') as f:
@@ -60,8 +60,8 @@ https://github.com/alollini/classic-mac-tools
 %s   macOS (Apple Silicon, Intel) et Linux
                Droplet et script : WebP/AVIF -> JPG ou PNG.
 %s   Kaleidoscope 2.x, Mac OS 9 (essaye sur 9.0.4)
-               Deux themes Platinum gris, sans rayures, propres des le
-               demarrage. / Two grey Platinum schemes for Kaleidoscope.
+               Theme Platinum gris, sans rayures, propre des le demarrage,
+               18 couleurs d'accent. / Grey Platinum scheme, 18 accents.
 
 Les .sit s'ouvrent avec StuffIt Expander (Mac OS 9, Classic, Tiger) :
 ils gardent les fourches de ressources des applications. Chaque archive
@@ -89,7 +89,7 @@ notes = '''**%s**
 | `%s` | Claude on Mac OS 9 (8.5 to 9.2.2, Classic, SheepShaver): chat, translation, rewriting, text-mode web, images |
 | `%s` | Mac OS 9 droplet: 32 x 32 custom icons, WebP to JPG/PNG, Mac OS 9 names |
 | `%s` | macOS and Linux: WebP/AVIF to JPG or PNG |
-| `%s` | Kaleidoscope 2 schemes for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, clean from startup; with or without a green arrow |
+| `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, clean from startup, all 18 accent colours (Sapphire recommended), optional green arrow |
 | `%s` | all four together, with a short read-me |
 
 Plume and Iconizer are **PowerPC** applications. Open the `.sit` archives with StuffIt Expander (Mac OS 9, Classic or Tiger) so the resource forks survive. Each archive contains its guide in French and English (Alex grey: a Read Me in English).
