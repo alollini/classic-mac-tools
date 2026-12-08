@@ -23,6 +23,11 @@
  * rapport) ; partage où l'on ne peut rien changer : vu au premier fichier
  * de chaque dossier, les suivants laissés. Avant : chaque fichier tenté en
  * vain, sans rien dire (un type refusé passait en silence).
+ * d9 : EPS. Au premier EPS dont l'aperçu se lit, une question (Non par
+ * défaut) : Oui, et les EPS du dépôt reçoivent une icône 32 x 32 en millions
+ * de couleurs faite d'après leur aperçu (PICT 256 de Photoshop : palette ou
+ * JPEG ; TIFF d'un EPS DOS) ; l'aperçu, les autres ressources, le
+ * PostScript, le nom et les dates restent tels quels. Non : comme avant.
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -65,6 +70,7 @@
 #include "cv_mem_mac.h"
 #include "cv_icone.h"
 #include "cv_icone_mac.h"
+#include "cv_apercu.h"
 #include <Gestalt.h>
 #include <Folders.h>
 #include <Controls.h>
@@ -82,6 +88,8 @@ static Boolean quitter = false, a_traiter = false;
 static FSSpec *liste = NULL;
 static long n_liste = 0;
 static int n_conv = 0, n_renom = 0, n_conf = 0, n_echec = 0, n_type = 0, n_icone = 0, n_nettoye = 0, n_incomplet = 0;
+static int n_sans_apercu = 0;                    /* d9 : EPS sans aperçu (pas d'icône possible) */
+static int eps_reponse = 0;                      /* d9 : 0 pas encore demandé, 1 non, 2 oui (pour tout le dépôt) */
 static int n_laisse = 0;                  /* d8 : fichiers laissés, volume ou dossier en lecture seule */
 static long n_autres = 0;
 static unsigned char echecs[256];            /* noms à revoir (échecs, sans icône), MacRoman */
@@ -457,8 +465,8 @@ static void rap_ouvrir(void)
     if (e || FSpOpenDF(&fs, fsRdWrPerm, &rap_ref)) { rap_ref = 0; return; }
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
-    SecondsToDate(maint, &t);                  /* « === Iconizer d8, 8/12/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d8, ");
+    SecondsToDate(maint, &t);                  /* « === Iconizer d9, 8/12/2026 09:30 === » */
+    strcpy(l, "\r=== Iconizer d9, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -869,6 +877,135 @@ static Boolean lecture_seule(FSSpec *fs)
     return false;
 }
 
+/* --- d9 : EPS ------------------------------------------------------------ */
+/* Au premier EPS du dépôt qui n'a pas encore notre icône, Iconizer demande
+ * s'il peut leur en poser une (Non par défaut, Retour comme Échap : comme
+ * avant, type et créateur seulement). Oui : l'icône est faite d'après
+ * l'aperçu que l'EPS porte déjà (PICT 256 de sa fourche : Photoshop ; sinon
+ * TIFF d'un EPS DOS : epstool, biconv.sh, Windows). Cet aperçu, que XPress
+ * montre à l'écran, et toutes les autres ressources restent tels quels ; une
+ * ancienne icône (Photoshop : icl8, ICN#...) est remplacée ; le PostScript
+ * n'est ni lu ni réécrit ; le nom ne change jamais ; la date de modification
+ * est remise. */
+
+/* Partie du fichier (fourche de données) : n octets dès off */
+static OSErr lire_partie(FSSpec *fs, unsigned long off, unsigned long n, unsigned char **buf)
+{
+    short ref;
+    long eof = 0, k = (long)n;
+    OSErr e = FSpOpenDF(fs, fsRdPerm, &ref);
+    *buf = NULL;
+    if (e) return e;
+    GetEOF(ref, &eof);
+    if (off > (unsigned long)eof || n > (unsigned long)eof - off || n > LIMITE_FICHIER) { FSClose(ref); return eofErr; }
+    *buf = (unsigned char *)cv_mem_malloc(n ? (size_t)n : 1);
+    if (!*buf) { FSClose(ref); return memFullErr; }
+    e = SetFPos(ref, fsFromStart, (long)off);
+    if (!e) e = FSRead(ref, &k, *buf);
+    FSClose(ref);
+    if ((e && e != eofErr) || k != (long)n) { cv_mem_free(*buf); *buf = NULL; return e ? e : eofErr; }
+    return noErr;
+}
+
+#define DIALOGUE_EPS 130
+static void eps_demander(const FSSpec *fs)
+{
+    unsigned char l1[256], l2[256];
+    DialogPtr d;
+    short item = 1;
+    pstr("Premier EPS rencontré : « ", l1);
+    pplus(l1, NULL, fs->name + 1, fs->name[0]);
+    pplus(l1, " ».", NULL, 0);
+    pstr("Modifier un EPS peut le faire voir « modifié » par XPress. Lui poser quand même une "
+         "nouvelle icône, et aux autres EPS de ce dépôt ? Leur aperçu pour XPress reste tel quel. "
+         "Non (Retour) : type et créateur seulement, comme avant.", l2);
+    ParamText(l1, l2, vide, vide);
+    InitCursor();
+    d = GetNewDialog(DIALOGUE_EPS, NULL, (WindowPtr)-1L);
+    if (d) {
+        SetDialogDefaultItem(d, 1);               /* Non : Retour, Entrée */
+        SetDialogCancelItem(d, 1);                /* Non : Échap, Cmd-point */
+        do ModalDialog(NULL, &item); while (item != 1 && item != 2);
+        DisposeDialog(d);
+    }
+    eps_reponse = item == 2 ? 2 : 1;
+}
+
+/* Aperçu de l'EPS décodé dans *img : 0 ; SANS_APERCU ; CV_ERREUR (aperçu
+ * illisible : dessin vectoriel, forme inconnue, abîmé) ; CV_MEMOIRE. fo :
+ * la fourche, déjà lue. */
+#define SANS_APERCU 1
+static int apercu_eps(FSSpec *fs, const unsigned char *fo, long nfo, cv_image *img)
+{
+    const unsigned char *p;
+    unsigned char *h = NULL, *tif = NULL;
+    unsigned long lp = 0, off, lg;
+    long lh = 0;
+    int r = SANS_APERCU;
+    OSErr e;
+    memset(img, 0, sizeof *img);
+    p = cv_fourche_ressource(fo, (size_t)nfo, "PICT", 256, &lp);
+    if (!p) p = cv_fourche_ressource(fo, (size_t)nfo, "PICT", CV_RES_PREMIERE, &lp);
+    if (p) r = cv_pict_decode(p, (size_t)lp, img);
+    else if (lire(fs, &h, &lh, 30) == noErr && cv_eps_tiff(h, (size_t)lh, &off, &lg)) {
+        e = lire_partie(fs, off, lg, &tif);
+        r = e == memFullErr ? CV_MEMOIRE : e ? CV_ERREUR : cv_tiff_decode(tif, (size_t)lg, img);
+    }
+    cv_mem_free(h); cv_mem_free(tif);
+    return r;
+}
+
+/* Oui, et l'aperçu est lu : type, créateur et icône */
+static void iconiser_eps(FSSpec *fs, OSType type, cv_image *img)
+{
+    static unsigned char f[CV_ICONE_MAX];
+    long nf;
+    int t;
+    OSErr e;
+    Str63 ancien;
+    memcpy(ancien, fs->name, fs->name[0] + 1);
+    nf = (long)cv_icone_forme(img->px, img->w, img->h, 3, img->w, img->h, f);
+    if ((t = type_createur(fs, type)) < 0) return;    /* refus déjà noté */
+    if (t > 0) n_type++;
+    if (!nf) { rapport_changements(fs, ancien, t > 0 ? 2 : 0, false, false); echec(fs, "icône"); return; }
+    if ((e = cv_icone_ajouter(fs, f, nf)) != noErr) {
+        rapport_changements(fs, ancien, t > 0 ? 2 : 0, false, false);
+        if (!refus_note(fs, e))
+            echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : e == paramErr ? "fourche illisible, gardée" : "icône");
+        return;
+    }
+    n_icone++;
+    rapport_changements(fs, ancien, t > 0 ? 2 : 0, true, false);
+}
+
+/* La question n'est posée que pour un EPS qui pourrait vraiment recevoir une
+ * icône : aperçu lu, pas encore notre icône. Sans aperçu utilisable : type et
+ * créateur, comme avant (dit au rapport si la réponse a été Oui). */
+static void eps(FSSpec *fs, OSType type)
+{
+    unsigned char *fo = NULL;
+    long nfo = 0;
+    cv_image img;
+    int r;
+    if (eps_reponse == 1 || cv_fourche_lire(fs, &fo, &nfo) != noErr) { poser_type(fs, type); return; }
+    if (cv_icone_exacte(fo, (size_t)nfo)) { cv_mem_free(fo); poser_type(fs, type); return; }   /* notre icône déjà */
+    r = apercu_eps(fs, fo, nfo, &img);
+    cv_mem_free(fo);
+    if (r) {
+        int t;
+        if (eps_reponse != 2) { poser_type(fs, type); return; }   /* pas (encore) de Oui : comme avant */
+        if ((t = type_createur(fs, type)) < 0) return;
+        if (t > 0) { n_type++; rapport(fs, "type", NULL); }
+        if (r == SANS_APERCU) { n_sans_apercu++; rapport(fs, "EPS sans aperçu, pas d'icône", NULL); }
+        else echec(fs, r == CV_MEMOIRE ? "mémoire pour l'aperçu" : "aperçu illisible");
+        return;
+    }
+    if (!eps_reponse) eps_demander(fs);
+    if (eps_reponse == 2) iconiser_eps(fs, type, &img);
+    else poser_type(fs, type);
+    cv_free(&img);
+}
+
 static void traiter(FSSpec *fs)
 {
     unsigned char *buf = NULL;
@@ -886,8 +1023,11 @@ static void traiter(FSSpec *fs)
     case CV_JPEG: case CV_PNG: case CV_GIF:
         if (cv_format_accepte(type, &ext, &tmac)) iconiser(fs, type, ext, tmac);
         break;
-    case CV_TIFF: case CV_EPS:
+    case CV_TIFF:
         if (cv_format_accepte(type, &ext, &tmac)) poser_type(fs, ostype(tmac));
+        break;
+    case CV_EPS:                                  /* d9 : icône si on le veut bien */
+        if (cv_format_accepte(type, &ext, &tmac)) eps(fs, ostype(tmac));
         break;
     case CV_AVIF: echec(fs, "AVIF"); break;
     default: n_autres++;
@@ -947,7 +1087,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d8", t);
+    pstr("Iconizer d9", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1178,8 +1318,8 @@ static Boolean confirmer(void)
     strcat(u, " dossiers (et leurs sous-dossiers).");
     pstr(u, l1);
     pstr("WebP convertis ; JPG, PNG, GIF : icône, nom corrigé si besoin ; TIFF et EPS : "
-         "type et créateur seulement. Le reste n'est pas touché. Arrêt possible à tout "
-         "moment (Cmd-point).", l2);
+         "type et créateur seulement (EPS : icône si vous l'acceptez, demandé au premier). "
+         "Le reste n'est pas touché. Arrêt possible à tout moment (Cmd-point).", l2);
     ParamText(l1, l2, vide, vide);
     InitCursor();
     return CautionAlert(129, NULL) == 1;
@@ -1212,6 +1352,7 @@ static void tout_traiter(void)
     size_t o = 0;
     unsigned long debut;
 
+    eps_reponse = 0;                              /* d9 : question des EPS posée à chaque dépôt */
     /* d8 : volumes verrouillés, vus avant de commencer : rien n'y est tenté */
     n_fermes = 0; sonde_v = 0; sonde_dir = 0; n_laisse = 0;
     noms_verrous[0] = 0; n_verrous = 0;
@@ -1254,12 +1395,13 @@ static void tout_traiter(void)
 
     /* résumé, sans sprintf : quelques nombres suffisent */
     {
-        static const char *mots[8] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
-                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " incomplet(s), ", " échec(s), " };
-        int vals[8], k;
+        static const char *mots[9] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
+                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " incomplet(s), ",
+                                       " EPS sans aperçu, ", " échec(s), " };
+        int vals[9], k;
         vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_nettoye; vals[3] = n_renom; vals[4] = n_type;
-        vals[5] = n_conf; vals[6] = n_incomplet; vals[7] = n_echec;
-        for (k = 0; k < 8; k++) {
+        vals[5] = n_conf; vals[6] = n_incomplet; vals[7] = n_sans_apercu; vals[8] = n_echec;
+        for (k = 0; k < 9; k++) {
             char chiffres[12];
             int t = 0, v = vals[k];
             if (!v) continue;
@@ -1341,11 +1483,11 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d8 : déposez sur cette icône des images, ou des dossiers "
+    pstr("Iconizer d9 : déposez sur cette icône des images, ou des dossiers "
          "(tous les sous-dossiers sont parcourus).", l1);
     pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
-         "icône, nom corrigé. TIFF, EPS : type et créateur seulement, nom intouché. "
-         "Créateur Photoshop. Le reste n'est pas touché.", l2);
+         "icône, nom corrigé. TIFF, EPS : type et créateur, nom intouché ; EPS : icône "
+         "d'après l'aperçu si vous le voulez. Créateur Photoshop. Le reste n'est pas touché.", l2);
     alerte(l1, l2);
     quitter = true;
     return noErr;

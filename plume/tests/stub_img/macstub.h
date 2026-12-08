@@ -26,6 +26,10 @@ typedef short ControlPartCode;
 typedef void (*ControlUserPaneDrawUPP)(ControlHandle, SInt16);
 typedef struct { short what; unsigned long message, when; Point where; short modifiers; } EventRecord;
 typedef struct { short vRefNum; long parID; unsigned char name[64]; } FSSpec;
+typedef struct { unsigned char *ioNamePtr; short ioVRefNum; short ioVolIndex; unsigned short ioVAtrb;
+                 unsigned short ioVFrBlk; long ioVAlBlkSiz; } HVolumeParam;              /* 1.0d23 */
+typedef union { HVolumeParam volumeParam; } HParamBlockRec;
+OSErr PBHGetVInfoSync(HParamBlockRec *pb);
 typedef struct { Pattern white; } QDGlobals;
 extern QDGlobals qd;
 enum { noErr = 0, ioErr = -36, eofErr = -39, fnfErr = -43, dupFNErr = -48, dskFulErr = -34, memFullErr = -108 };

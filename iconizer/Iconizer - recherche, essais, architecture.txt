@@ -537,6 +537,30 @@ Essais faits par vous sous SheepShaver (Mac OS 9.0.4) et Tiger 10.4.11
   abîmés, et leur WebP a été effacé (la vérification d'alors ne
   regardait que l'intégrité du fichier, pas l'image).
 
+7.7 d9 : icônes des EPS (8 décembre)
+  Demande (vous) : les EPS de Photoshop ont une icône laide, ceux
+  d'ImageMagick aucune ; faire la nôtre d'après l'aperçu pour XPress,
+  sans fouiller le PostScript ; question au premier EPS, Non par défaut.
+  Choix :
+    - l'aperçu seulement : c'est ce que XPress montre, et rendre le
+      PostScript demanderait Ghostscript, absent de Mac OS 9 ;
+    - commun/cv_apercu.c : PICT (palette, couleurs directes, bandes,
+      144 dpi, JPEG QuickTime) et TIFF, en C99 borné ; essayé contre
+      ImageMagick, netpbm, epstool, Pillow, puis sur des versions
+      abîmées au hasard (tests/apercu.sh, sous AddressSanitizer). Dans
+      une PICT JPEG, l'image de secours qui suit le JPEG (pour un Mac
+      sans QuickTime) est sautée, comme le fait QuickTime ;
+    - la question n'est posée qu'au premier EPS dont l'aperçu se lit
+      (sinon elle reviendrait à chaque dépôt pour des EPS qui ne peuvent
+      rien recevoir) ; Retour, Entrée, Échap : Non ;
+    - Oui : fourche fusionnée comme pour les GIF (d5) : aperçu et autres
+      ressources gardés à l'octet près, ancienne icône -16455 remplacée ;
+      date de modification remise. « Déjà conforme » : notre icône
+      exactement (icns seul à -16455, avec ICN#, il32, l8mk).
+  Pas lus : aperçus EPSI (en texte dans le PostScript), aperçus PICT en
+  dessin seul. Incertain (~70 % que non) : XPress 3.32 pourrait voir
+  l'EPS « modifié » à la taille de sa fourche ; à essayer sur une copie.
+
 ------------------------------------------------------------------------------
 8. SOURCES
 ------------------------------------------------------------------------------

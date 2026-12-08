@@ -293,6 +293,16 @@ void ParamText(ConstStr255Param a, ConstStr255Param b, ConstStr255Param c, Const
 void InitCursor(void) {}
 int16_t NoteAlert(int16_t id, void *f) { (void)id; (void)f; sim_alertes++; return 1; }
 int16_t CautionAlert(int16_t id, void *f) { (void)id; (void)f; return 1; }            /* Continuer */
+int sim_dialogues = 0, sim_reponse_eps = 1, sim_defaut = 0, sim_annuler = 0;          /* d9 */
+unsigned char sim_question[256];                                                    /* ^0 de la question */
+static int dialogue_ouvert;
+DialogPtr GetNewDialog(int16_t id, void *s, WindowPtr derriere)
+{ (void)s; (void)derriere; if (id != 130 || dialogue_ouvert) return NULL; dialogue_ouvert = 1; sim_dialogues++;
+  memcpy(sim_question, sim_texte0, sim_texte0[0] + 1); return &dialogue_ouvert; }
+OSErr SetDialogDefaultItem(DialogPtr d, int16_t i) { (void)d; sim_defaut = i; return 0; }
+OSErr SetDialogCancelItem(DialogPtr d, int16_t i) { (void)d; sim_annuler = i; return 0; }
+void ModalDialog(void *filtre, int16_t *item) { (void)filtre; *item = (int16_t)sim_reponse_eps; }
+void DisposeDialog(DialogPtr d) { (void)d; dialogue_ouvert = 0; }
 void GetPort(GrafPtr *p) { *p = &fenetre; }
 void SetPort(GrafPtr p) { (void)p; }
 void SetRect(Rect *r, int16_t l, int16_t t, int16_t ri, int16_t b) { r->left = l; r->top = t; r->right = ri; r->bottom = b; }

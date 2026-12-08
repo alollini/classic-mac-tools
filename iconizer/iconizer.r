@@ -75,6 +75,30 @@ resource 'DITL' (129) {
 	}
 };
 
+/* d9 : au premier EPS, icone ou pas : ^0 = nom, ^1 = explication. Bouton 1
+ * « Non » : par defaut (Retour, Entree) et aussi pour Echap et Cmd-point
+ * (SetDialogDefaultItem, SetDialogCancelItem) ; bouton 2 : « Oui ». */
+resource 'DLOG' (130) {
+	{ 0, 0, 190, 460 },
+	movableDBoxProc,
+	visible,
+	noGoAway,
+	0x0,
+	130,
+	"Iconizer",
+	alertPositionMainScreen
+};
+
+resource 'DITL' (130) {
+	{
+		{ 156, 368, 176, 448 }, Button { enabled, "Non" };
+		{ 156, 268, 176, 348 }, Button { enabled, "Oui" };
+		{ 12, 68, 46, 448 }, StaticText { disabled, "^0" };      /* nom de 31 caracteres : 2 lignes */
+		{ 52, 68, 146, 448 }, StaticText { disabled, "^1" };
+		{ 12, 20, 44, 52 }, Icon { disabled, 2 };
+	}
+};
+
 /* Le Finder accepte qu'on depose n'importe quel fichier ou dossier sur l'icone */
 resource 'BNDL' (128) {
 	'WbCv', 0,
@@ -89,9 +113,9 @@ resource 'FREF' (130) { 'fold', 0, "" };
 data 'WbCv' (0, "Owner resource") { $"00" };
 
 resource 'vers' (1) {
-	0x00, 0x00, development, 0x08, verFrance,
-	"d8",
-	"d8, 8 dec. 2026 - Iconizer : icones 32 x 32 ; volumes verrouilles vus avant de commencer"
+	0x00, 0x00, development, 0x09, verFrance,
+	"d9",
+	"d9, 8 dec. 2026 - Iconizer : icones 32 x 32 ; EPS : icone d'apres leur apercu, si on le veut"
 };
 
 #include "icone.r"

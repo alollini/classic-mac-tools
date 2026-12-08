@@ -91,50 +91,44 @@ static int dates(const Noeud *n) { return n && n->cr == ANCIEN_CR && n->md == AN
 
 /* d5 : fourches de ressources faites et relues ici, sans le code d'Iconizer
  * (format d'Inside Macintosh : en-tête 16 octets, données, carte) */
-typedef struct { const char *type; int id, attr; const char *nom; const char *data; } ResT;
+typedef struct { const char *type; int id, attr; const char *nom; const char *data; long lg; } ResT;   /* lg 0 : texte */
+static long res_lg(const ResT *r) { return r->lg ? r->lg : (long)strlen(r->data); }
+static void m32(unsigned char *p, long v) { p[0] = (unsigned char)(v >> 24); p[1] = (unsigned char)(v >> 16); p[2] = (unsigned char)(v >> 8); p[3] = (unsigned char)v; }
+static void m16(unsigned char *p, long v) { p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; }
 static unsigned char *fourche_faite(const ResT *r, int n, long *lg)
 {
-    static unsigned char o[8192];
-    long d = 0, carte, ref, nm, noms = 0, t = 0;
+    static unsigned char o[1L << 20];                 /* d9 : données binaires, jusqu'à 1 Mo */
+    long d = 0, carte, ref, nm, t = 0, dd = 0, rr, nn = 0, tt = 0;
     int i, j;
     memset(o, 0, sizeof o);
-    for (i = 0; i < n; i++) d += 4 + (long)strlen(r[i].data);
+    for (i = 0; i < n; i++) d += 4 + res_lg(&r[i]);
     carte = 256 + d;
     for (i = 0; i < n; i++) { for (j = 0; j < i && strcmp(r[j].type, r[i].type); j++) ; if (j == i) t++; }
     ref = 28 + 2 + t * 8; nm = ref + n * 12;
-    {
-        long dd = 0, rr = ref, nn = 0, tt = 0;
-        o[carte + 25] = 28; o[carte + 26] = (unsigned char)(nm >> 8); o[carte + 27] = (unsigned char)nm;
-        o[carte + 29] = (unsigned char)(t - 1);
-        for (i = 0; i < n; i++) {
-            int nr = 0;
-            unsigned char *te;
-            for (j = 0; j < i && strcmp(r[j].type, r[i].type); j++) ;
-            if (j < i) continue;
-            te = o + carte + 30 + tt * 8; memcpy(te, r[i].type, 4);
-            te[6] = (unsigned char)((rr - 28) >> 8); te[7] = (unsigned char)(rr - 28);
-            for (j = i; j < n; j++) {
-                unsigned char *re = o + carte + rr; long l = (long)strlen(r[j].data);
-                if (strcmp(r[j].type, r[i].type)) continue;
-                re[0] = (unsigned char)((unsigned)r[j].id >> 8); re[1] = (unsigned char)r[j].id;
-                if (r[j].nom) { re[2] = (unsigned char)(nn >> 8); re[3] = (unsigned char)nn;
-                                o[carte + nm + nn] = (unsigned char)strlen(r[j].nom); memcpy(o + carte + nm + nn + 1, r[j].nom, strlen(r[j].nom));
-                                nn += 1 + (long)strlen(r[j].nom); }
-                else re[2] = re[3] = 0xFF;
-                re[4] = (unsigned char)r[j].attr; re[6] = (unsigned char)(dd >> 8); re[7] = (unsigned char)dd;
-                o[256 + dd + 2] = (unsigned char)(l >> 8); o[256 + dd + 3] = (unsigned char)l; memcpy(o + 256 + dd + 4, r[j].data, (size_t)l);
-                dd += 4 + l; rr += 12; nr++;
-            }
-            te[5] = (unsigned char)(nr - 1); tt++;
+    m16(o + carte + 24, 28); m16(o + carte + 26, nm); m16(o + carte + 28, t - 1);
+    for (i = 0, rr = ref; i < n; i++) {
+        int nr = 0;
+        unsigned char *te;
+        for (j = 0; j < i && strcmp(r[j].type, r[i].type); j++) ;
+        if (j < i) continue;
+        te = o + carte + 30 + tt * 8; memcpy(te, r[i].type, 4); m16(te + 6, rr - 28);
+        for (j = i; j < n; j++) {
+            unsigned char *re = o + carte + rr;
+            long l = res_lg(&r[j]);
+            if (strcmp(r[j].type, r[i].type)) continue;
+            m16(re, r[j].id);
+            if (r[j].nom) { m16(re + 2, nn); o[carte + nm + nn] = (unsigned char)strlen(r[j].nom);
+                            memcpy(o + carte + nm + nn + 1, r[j].nom, strlen(r[j].nom)); nn += 1 + (long)strlen(r[j].nom); }
+            else m16(re + 2, 0xFFFF);
+            m32(re + 4, dd); re[4] = (unsigned char)r[j].attr;      /* attributs, puis position sur 3 octets */
+            m32(o + 256 + dd, l); memcpy(o + 256 + dd + 4, r[j].data, (size_t)l);
+            dd += 4 + l; rr += 12; nr++;
         }
-        noms = nn;
+        m16(te + 4, nr - 1); tt++;
     }
-    o[0] = 0; o[1] = 0; o[2] = 1; o[3] = 0;                          /* données en 256 */
-    o[4] = (unsigned char)(carte >> 24); o[5] = (unsigned char)(carte >> 16); o[6] = (unsigned char)(carte >> 8); o[7] = (unsigned char)carte;
-    o[10] = (unsigned char)(d >> 8); o[11] = (unsigned char)d;
-    o[14] = (unsigned char)((nm + noms) >> 8); o[15] = (unsigned char)(nm + noms);
+    m32(o, 256); m32(o + 4, carte); m32(o + 8, d); m32(o + 12, nm + nn);
     memcpy(o + carte, o, 16);
-    *lg = carte + nm + noms;
+    *lg = carte + nm + nn;
     return o;
 }
 /* La ressource (type, id) de la fourche f : son nom, ses attributs, ses données */
@@ -171,7 +165,7 @@ static void deposer_volumes(int n, const char *const *pnoms, const short *vols)
     int i;
     for (i = 0; i < n; i++) FSMakeFSSpec(vols[i], SIM_RACINE, (const unsigned char *)pnoms[i], &l[i]);
     liste = l; n_liste = n;
-    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = n_incomplet = 0; n_autres = 0;
+    n_conv = n_renom = n_conf = n_echec = n_type = n_icone = n_nettoye = n_incomplet = n_sans_apercu = 0; n_autres = 0;
     echecs_len = 0; n_total = n_fait = n_dossiers = 0; arreter = false; rap_utilise = false;
     tout_traiter();
     liste = NULL; n_liste = 0;
@@ -205,6 +199,32 @@ static int pixel_icone(const Noeud *n, int x, int y, int c)
 static int rouge_pur(const Noeud *n, int x, int y)
 {
     return pixel_icone(n, x, y, 0) == 255 && pixel_icone(n, x, y, 1) == 0 && pixel_icone(n, x, y, 2) == 0;
+}
+
+/* d9 : l'il32 de l'icône en carré RVB, comme cv_icone_reduire */
+static int carre_icone(const Noeud *n, unsigned char *c)
+{
+    int x, y, k, v;
+    for (y = 0; y < 32; y++)
+        for (x = 0; x < 32; x++)
+            for (k = 0; k < 3; k++) { if ((v = pixel_icone(n, x, y, k)) < 0) return 0; c[(y * 32 + x) * 3 + k] = (unsigned char)v; }
+    return 1;
+}
+/* ... et l'écart avec l'image de référence (PNG du jeu) : moyen (centièmes de niveau), plus grand */
+static int ecart_ref(const Noeud *n, const char *ref, int *pt)
+{
+    unsigned char a[3072], b[3072], *png;
+    long l;
+    cv_image im;
+    int moy = 99999;
+    *pt = 999;
+    png = charger(ref, &l);
+    if (carre_icone(n, a) && !cv_decode(png, (size_t)l, CV_PNG, &im)) {
+        if (!cv_icone_reduire(im.px, im.w, im.h, im.comp, b)) moy = cv_icone_ecart(a, b, pt);
+        cv_free(&im);
+    }
+    free(png);
+    return moy;
 }
 
 static void montrer(const char *titre, const unsigned char *p)
@@ -576,6 +596,110 @@ int main(int argc, char **argv)
         VERIFIE(intacts && n_echec == 1 && n_laisse == 3 && n_icone == 0 && strstr((char *)sim_texte0 + 1, "3 laiss") &&
                 strstr((char *)sim_texte1 + 1, "(dossier en lecture seule)"),
                 "refus vu dès le premier fichier (sonde, sans décoder) : un échec dit, les 3 autres laissés, rien changé");
+    }
+
+    /* --- 12e à 14e passages (d9) : EPS -------------------------------------- */
+    printf("12e passage (d9 : EPS, réponse Non)\n");
+    {
+        static unsigned char icl8[1024], icn[256], icl4[512];
+        static const char *noms[6] = { "a nu.eps", "b palette.eps", "c jpeg.eps", "d dos.eps", "e sans apercu.eps", "f dessin.eps" };
+        long lpal, ljpg, ldes, lf, av_lg[6];
+        unsigned char *pal = charger("eps_pal.res", &lpal), *jp = charger("eps_jpeg.res", &ljpg), *des = charger("eps_dessin.res", &ldes);
+        unsigned char *av[6], *fo;
+        const ResT rb[4] = { { "PICT", 256, 0x20, "Aper\x8Du", (const char *)pal, lpal }, { "icl8", -16455, 0, NULL, (const char *)icl8, 1024 },
+                             { "ICN#", -16455, 0, NULL, (const char *)icn, 256 }, { "ckid", 128, 0, NULL, "Projector", 0 } };
+        const ResT rc[2] = { { "PICT", 256, 0, NULL, (const char *)jp, ljpg }, { "icl4", -16455, 0, NULL, (const char *)icl4, 512 } };
+        const ResT re[1] = { { "STR ", -16396, 0, NULL, "Adobe Photoshop", 0 } };
+        const ResT rf[1] = { { "PICT", 256, 0, NULL, (const char *)des, ldes } };
+        char data[300000];
+        long ld;
+        int k, attr, d0, intacts = 1, pt;
+        Noeud *x;
+        memset(icl8, 0x2B, sizeof icl8); memset(icn, 0xF0, sizeof icn); memset(icl4, 0x55, sizeof icl4);
+        sim_ajouter(SIM_RACINE, "EPS", 1, 18);
+        poser(18, noms[0], "logo.eps", "EPSF", "????", NULL, 0);
+#define AVEC_FOURCHE(nom, r, nr, cre, drap) do { int a_ = poser(18, nom, "eps_ps.eps", "EPSF", cre, NULL, drap); \
+            fo = fourche_faite(r, nr, &lf); sim_n[a_].d[1] = malloc((size_t)lf); memcpy(sim_n[a_].d[1], fo, (size_t)lf); sim_n[a_].lg[1] = lf; } while (0)
+        AVEC_FOURCHE(noms[1], rb, 4, "8BIM", kHasCustomIcon);
+        AVEC_FOURCHE(noms[2], rc, 2, "8BIM", kHasCustomIcon);
+        poser(18, noms[3], "eps_dos.eps", "????", "????", NULL, 0);
+        AVEC_FOURCHE(noms[4], re, 1, "8BIM", 0);
+        AVEC_FOURCHE(noms[5], rf, 1, "ART5", 0);
+#undef AVEC_FOURCHE
+        for (k = 0; k < 6; k++) {
+            x = f(18, noms[k]); av_lg[k] = x->lg[1]; av[k] = malloc((size_t)av_lg[k] + 1);
+            if (av_lg[k]) memcpy(av[k], x->d[1], (size_t)av_lg[k]);
+        }
+        sim_reponse_eps = 1; d0 = sim_dialogues; sim_defaut = sim_annuler = 0;
+        deposer_dossier("\003EPS");
+        montrer("question :", sim_question);
+        montrer("résumé :", sim_texte0);
+        VERIFIE(sim_dialogues == d0 + 1 && sim_defaut == 1 && sim_annuler == 1 && strstr((char *)sim_question + 1, "b palette.eps"),
+                "une seule question, au premier EPS à aperçu lisible (pas « a nu.eps ») ; Non par défaut (Retour) et pour Échap");
+        for (k = 0; k < 6; k++) {
+            x = f(18, noms[k]);
+            if (!x || x->lg[1] != av_lg[k] || (av_lg[k] && memcmp(x->d[1], av[k], (size_t)av_lg[k])) || !dates(x) ||
+                x->type != T("EPSF") || x->cre != T("8BIM")) intacts = 0;
+        }
+        VERIFIE(intacts && memes_donnees(f(18, noms[1]), "eps_ps.eps") && memes_donnees(f(18, noms[3]), "eps_dos.eps") &&
+                (f(18, noms[1])->drapeaux & kHasCustomIcon) && !(f(18, noms[3])->drapeaux & kHasCustomIcon),
+                "Non : fourches, données et dates intactes ; type et créateur EPSF/8BIM seulement (comme avant)");
+        VERIFIE(n_icone == 0 && n_type == 3 && n_conf == 3 && n_echec == 0 && n_sans_apercu == 0,
+                "compteurs : 3 types posés (DOS, ????, ART5), 3 déjà conformes, aucune icône");
+
+        printf("13e passage (d9 : EPS, réponse Oui)\n");
+        sim_reponse_eps = 2; d0 = sim_dialogues;
+        sim_horloge += 3600;
+        deposer_dossier("\003EPS");
+        montrer("question :", sim_question);
+        montrer("résumé :", sim_texte0);
+        montrer("à revoir :", sim_texte1);
+        VERIFIE(sim_dialogues == d0 + 1 && strstr((char *)sim_question + 1, "b palette.eps"), "posée une fois, au même EPS");
+        x = f(18, noms[1]);
+        VERIFIE(x && ressource(x->d[1], x->lg[1], "PICT", 256, data, &attr, NULL, &ld) && !strcmp(data, "Aper\x8Du") && attr == 0x20 &&
+                ld == lpal && ressource(x->d[1], x->lg[1], "PICT", 256, NULL, NULL, data, NULL) && !memcmp(data, pal, (size_t)lpal) &&
+                ressource(x->d[1], x->lg[1], "ckid", 128, NULL, NULL, data, NULL) && !strcmp(data, "Projector"),
+                "Oui, aperçu en palette : PICT 256 pour XPress identique (octets, nom, attributs), autres ressources gardées");
+        VERIFIE(x && !ressource(x->d[1], x->lg[1], "icl8", -16455, NULL, NULL, NULL, NULL) &&
+                !ressource(x->d[1], x->lg[1], "ICN#", -16455, NULL, NULL, NULL, NULL) && cv_icone_exacte(x->d[1], (size_t)x->lg[1]) &&
+                (x->drapeaux & kHasCustomIcon) && dates(x) && memes_donnees(x, "eps_ps.eps"),
+                "ancienne icône de Photoshop (icl8, ICN#) remplacée par la nôtre ; PostScript et dates intacts");
+        VERIFIE(x && ecart_ref(x, "eps_pal_ref.png", &pt) <= 50 && pt <= 4, "l'icône montre l'aperçu (palette)");
+        x = f(18, noms[2]);
+        VERIFIE(x && ressource(x->d[1], x->lg[1], "PICT", 256, NULL, NULL, data, &ld) && ld == ljpg && !memcmp(data, jp, (size_t)ljpg) &&
+                !ressource(x->d[1], x->lg[1], "icl4", -16455, NULL, NULL, NULL, NULL) && cv_icone_exacte(x->d[1], (size_t)x->lg[1]) &&
+                dates(x) && ecart_ref(x, "eps_jpeg_ref.png", &pt) <= 300 && pt <= 40,
+                "aperçu JPEG (QuickTime) : PICT identique, icône d'après le JPEG (pas l'image de secours grise)");
+        x = f(18, noms[3]);
+        VERIFIE(x && cv_icone_seule(x->d[1], (size_t)x->lg[1]) && memes_donnees(x, "eps_dos.eps") && dates(x) &&
+                ecart_ref(x, "eps_dos_ref.png", &pt) <= 50 && pt <= 4,
+                "EPS DOS : icône d'après son TIFF, données intactes");
+        VERIFIE(f(18, noms[4])->lg[1] == av_lg[4] && !memcmp(f(18, noms[4])->d[1], av[4], (size_t)av_lg[4]) &&
+                f(18, noms[5])->lg[1] == av_lg[5] && !memcmp(f(18, noms[5])->d[1], av[5], (size_t)av_lg[5]) &&
+                f(18, noms[0])->lg[1] == 0 && dates(f(18, noms[4])) && dates(f(18, noms[5])),
+                "sans aperçu, dessin seul, « a nu.eps » : rien touché");
+        rap = rapport_utf8();
+        VERIFIE(n_icone == 3 && n_sans_apercu == 1 && n_echec == 1 && n_conf == 1 && rap &&
+                strstr(rap, "icône : b palette.eps") && strstr(rap, "EPS sans aperçu, pas d'icône : e sans apercu.eps") &&
+                strstr((char *)sim_texte1 + 1, "f dessin.eps (aper\x8Du illisible)") && strstr((char *)sim_texte0 + 1, "1 EPS sans aper\x8Du"),
+                "compteurs et rapport : 3 icônes, 1 EPS sans aperçu, 1 aperçu illisible (dessin)");
+
+        printf("14e passage (d9 : EPS déjà faits)\n");
+        for (k = 0; k < 6; k++) {
+            x = f(18, noms[k]); free(av[k]); av_lg[k] = x->lg[1]; av[k] = malloc((size_t)av_lg[k] + 1);
+            if (av_lg[k]) memcpy(av[k], x->d[1], (size_t)av_lg[k]);
+        }
+        d0 = sim_dialogues;
+        deposer_dossier("\003EPS");
+        montrer("résumé :", sim_texte0);
+        for (k = 0, intacts = 1; k < 6; k++) {
+            x = f(18, noms[k]);
+            if (x->lg[1] != av_lg[k] || (av_lg[k] && memcmp(x->d[1], av[k], (size_t)av_lg[k]))) intacts = 0;
+        }
+        VERIFIE(sim_dialogues == d0 && intacts && n_conf == 6 && n_icone == 0 && n_echec == 0,
+                "dépôt suivant : pas de question, 6 déjà conformes, rien réécrit");
+        for (k = 0; k < 6; k++) free(av[k]);
+        free(pal); free(jp); free(des);
     }
 
     rap = rapport_utf8();

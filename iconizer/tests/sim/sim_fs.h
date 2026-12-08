@@ -19,6 +19,8 @@ extern Noeud sim_n[SIM_MAX];
 extern unsigned long sim_horloge, sim_libre_ko;
 extern unsigned char sim_texte0[256], sim_texte1[256];
 extern int sim_alertes;
+extern unsigned char sim_question[256];
+extern int sim_dialogues, sim_reponse_eps, sim_defaut, sim_annuler;   /* d9 : question des EPS (1 Non, 2 Oui) */
 extern long sim_gestalt_ppc;          /* bits de Gestalt('ppcf') : 1 << 4 = AltiVec */
 /* d8 : volumes en lecture seule. Le même catalogue, vu par un autre numéro de
  * volume : SIM_VOL_VERROU (« CD Essai ») se dit verrouillé dans ses attributs

@@ -28,11 +28,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tools (Pillow, StuffIt reader, PowerPC compiler and qemu for the big-endian tests)
+      - name: Tools (Pillow, StuffIt reader, PowerPC compiler and qemu for the big-endian tests, EPS preview makers)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            python3-pil python3-numpy unar gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user
+            python3-pil python3-numpy unar gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user \
+            imagemagick netpbm epstool ghostscript
 
       - name: Third-party libraries (same versions as the workshop)
         run: |
@@ -51,11 +52,11 @@ jobs:
           bash tests/tls_long.sh 2>&1 | tee -a ../essais-plume.txt
           ! grep -q "ÉCHEC" ../essais-plume.txt
 
-      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG, 1/8 JPEG)
+      - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG, 1/8 JPEG, EPS previews)
         run: |
           set -o pipefail
           cd iconizer
-          for t in droplet fourche progressif coupe huitieme icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
+          for t in droplet fourche progressif coupe huitieme apercu icone ecart; do bash tests/$t.sh 2>&1 | tee -a ../essais-iconizer.txt; done
           ! grep -q "ÉCHEC" ../essais-iconizer.txt
 
       - name: Tests - Convertir WebP (x86, PowerPC, PowerPC with AltiVec)

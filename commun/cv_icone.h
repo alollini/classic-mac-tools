@@ -60,6 +60,18 @@ int cv_icone_presente(const unsigned char *f, size_t n);
  * ressource : icns -16455 complète) ? C'est l'état voulu des JPG et PNG. */
 int cv_icone_seule(const unsigned char *f, size_t n);
 
+/* d9 : notre icône, seule à l'ID des icônes personnalisées (icns -16455 avec
+ * ICN#, il32, l8mk et rien d'autre ; aucune ICN#, icl8... -16455 laissée par
+ * un autre logiciel, Photoshop par exemple) ; le reste de la fourche est
+ * libre (EPS : l'aperçu PICT pour XPress). */
+int cv_icone_exacte(const unsigned char *f, size_t n);
+
+/* d9 : données d'une ressource (type, id ; CV_RES_PREMIERE : la première de
+ * ce type) dans une fourche lue en entier ; NULL si absente ou fourche
+ * incohérente. */
+#define CV_RES_PREMIERE 0x10000          /* hors des ID possibles (-32768 à 32767) */
+const unsigned char *cv_fourche_ressource(const unsigned char *f, size_t n, const char *type, int id, unsigned long *lg);
+
 /* d5 : fourche existante a (na octets, 0 : vide) + notre icône ic (fourche
  * de cv_icone_fourche) -> nouvelle fourche dans *out (cv_mem_malloc) : toutes
  * les ressources de a gardées telles quelles (données, nom, attributs),

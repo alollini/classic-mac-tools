@@ -25,6 +25,9 @@ OSErr cv_icone_ajouter(const FSSpec *fs, const unsigned char *f, long n);
  * sans icône possible : seule l'image reste) */
 OSErr cv_fourche_vider(const FSSpec *fs);
 
+/* d9 : fourche de ressources entière en mémoire (*b : cv_mem_malloc, NULL
+ * si vide, *n = 0) ; paramErr au-delà de 16 Mo */
+OSErr cv_fourche_lire(const FSSpec *fs, unsigned char **b, long *n);
 /* d6 : icône marquée « incomplète » (bas en rouge pur, cv_icone_bas_rouge) ? */
 Boolean cv_icone_marquee_mac(const FSSpec *fs);
 /* d6 : drapeau mis et fourche identique à f (n octets) ? (rien à réécrire) */

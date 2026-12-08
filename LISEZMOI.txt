@@ -1,20 +1,20 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY         8 décembre 2026
-(Plume d22, Iconizer d8, Convertir WebP v3, Alex grey v2)
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey v2)
 =========================================================================
 Un seul dossier pour les quatre outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
-  Plume d22        Mac OS 9 / Classic : chat, traduction, reformulation,
+  Plume d23        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
                    Espace Lollini, FrogFind, pages en texte comme Lynx,
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée                             plume/
-  Iconizer d8      Mac OS 9 / Classic : droplet, toute la hiérarchie,
+  Iconizer d9      Mac OS 9 / Classic : droplet, toute la hiérarchie,
                    icônes 32 x 32, WebP convertis, noms, types, rapport,
                    images incomplètes signalées (partie manquante en rouge),
                    grands JPEG lus au 1/8, volumes verrouillés vus avant de
-                   commencer
+                   commencer, EPS : icône d'après leur aperçu si on le veut
                    (suite de Convertir WebP 1.3 PowerPC)         iconizer/
   Convertir WebP   macOS moderne (droplet, v3) et Linux (Téléchargements,
                    v3)                                           convertir-webp/
@@ -38,6 +38,12 @@ commun/          coeur partagé, C99 sans Toolbox
                    l'émulateur de SheepShaver) ; cv_jpeg_controler :
                    image témoin au démarrage, AltiVec faux écarté
   cv_mem_mac.c/h   gros blocs en mémoire temporaire (Mac OS 9)
+  cv_apercu.c/h    d9 : aperçus d'EPS décodés, C99, lecture bornée :
+                   PICT (versions 1 et 2 ; palette, couleurs directes,
+                   PackBits, bandes, 144 dpi ; JPEG QuickTime, image de
+                   secours sautée) et TIFF (II/MM, brut, PackBits, LZW,
+                   prédicteur ; RVB, gris, palette, 1 bit), en-tête d'EPS
+                   DOS
   cv_icone.c/h     icône 32 x 32 : réduction (moyenne de blocs, Lanczos 3,
                    netteté légère, mêmes octets que Pillow), ICN# tramée,
                    il32, l8mk, icns, fourche de ressources complète ;
@@ -46,12 +52,14 @@ commun/          coeur partagé, C99 sans Toolbox
                    icône seule ? », fusion (ressources gardées, ancienne
                    icône personnalisée remplacée) ; d6 : icône d'image
                    incomplète (bas en rouge pur), icône marquée ?, fin de
-                   fichier coupée ?, note « Plume: incomplete download »
+                   fichier coupée ?, note « Plume: incomplete download » ;
+                   d9 : « notre icône, exactement ? » (EPS : parmi
+                   d'autres ressources), une ressource lue dans une fourche
   cv_icone_mac.c/h pose de l'icône (Toolbox) : fourche écrite, relue,
                    drapeau, date de modification rendue ; d5 : ajout à une
                    fourche gardée (GIF, ancienne remise si l'écriture
                    rate), fourche vidée ; d6 : fourche identique ?, icône
-                   marquée ?
+                   marquée ? ; d9 : fourche entière lue
   LICENCE-Pillow.txt  licence des calculs repris de Pillow
   cv_macroman_tab.h  tables MacRoman (outils/gen_macroman.py)
 plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
@@ -76,7 +84,9 @@ plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
                    d21 : image reçue en partie enregistrée et dite
                    (alerte, icône au bas rouge, JPEG refermé) ;
                    d22 : liste Taille (Max, Grande 3840, Moyenne 1920),
-                   versions réduites par Commons à ses largeurs standard
+                   versions réduites par Commons à ses largeurs standard ;
+                   d23 : disque du bureau verrouillé ou trop plein vu
+                   avant de télécharger (bureau_pret)
   journal.c        d21 : texte en ASCII pur, « Plume Journal precedent »
   ca_racines.c     29 racines de confiance (outils/gen_racines.py : les 10
                    de Certainly, plus 19 de la liste de Mozilla)
@@ -130,14 +140,14 @@ COMPILER (depuis atelier/)
               bash convertir-webp/make_mac_installer.sh
 
 EMPAQUETER (une seule pièce jointe par application)
-  python3 -I outils/paquet_sit.py "dist/Plume d22.sit" "Plume d22" \
-      "app:build/plume/Plume.bin:Plume d22:Plum" \
+  python3 -I outils/paquet_sit.py "dist/Plume d23.sit" "Plume d23" \
+      "app:build/plume/Plume.bin:Plume d23:Plum" \
       "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
-  python3 -I outils/paquet_sit.py "dist/Iconizer d8.sit" "Iconizer d8" \
-      "app:build/iconizer/Iconizer.bin:Iconizer d8:WbCv" \
-      "texte:iconizer/Iconizer d8 - Lisez-moi.txt:Iconizer d8 - Lisez-moi.txt"
+  python3 -I outils/paquet_sit.py "dist/Iconizer d9.sit" "Iconizer d9" \
+      "app:build/iconizer/Iconizer.bin:Iconizer d9:WbCv" \
+      "texte:iconizer/Iconizer d9 - Lisez-moi.txt:Iconizer d9 - Lisez-moi.txt"
   Archives vérifiées à la fabrication (verifier_sauts : longueurs de
   dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
   Kit d'essais des icônes :
@@ -167,6 +177,9 @@ ESSAIS (Linux)
   cd iconizer && bash tests/huitieme.sh      (d7 : JPEG au 1/8 : moyennes des
                                              blocs, libjpeg, icônes, coupés,
                                              durées, mémoire)
+  cd iconizer && bash tests/apercu.sh        (d9 : aperçus d'EPS contre
+                                             ImageMagick, netpbm, epstool,
+                                             Pillow ; puis abîmés au hasard)
 
 PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   .github/workflows/publier.yml : onglet Actions > « Build and release »

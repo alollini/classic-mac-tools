@@ -37,6 +37,7 @@ add_application(Iconizer
     ${RACINE}/commun/cv_altivec.c
     ${RACINE}/commun/cv_icone.c
     ${RACINE}/commun/cv_icone_mac.c
+    ${RACINE}/commun/cv_apercu.c
     ${WEBP_SRC}
     iconizer.r
     CREATOR WbCv

@@ -642,6 +642,59 @@ int cv_icone_seule(const unsigned char *f, size_t n)
     return nb == 1;                                       /* rien d'autre que l'icns de l'icône */
 }
 
+/* d9 : autre forme d'icône personnalisée que notre icns (ICN#, icl8... -16455) */
+static int autre_icone(void *c, const CvRes *r)
+{
+    if (icone_perso(r) && memcmp(r->type, "icns", 4)) ++*(long *)c;
+    return 0;
+}
+
+/* d9 : éléments de notre icns : ICN#, il32, l8mk, et rien d'autre */
+static int icns_nue(void *c, const CvRes *r)
+{
+    unsigned long p, lg;
+    int *ok = (int *)c, vus = 0;
+    if (memcmp(r->type, "icns", 4) || r->id != CV_ICONE_ID) return 0;
+    if (r->n < 8 || memcmp(r->data, "icns", 4) || (lg = lire_mot(r->data + 4)) > r->n) { *ok = 0; return 0; }
+    for (p = 8; p + 8 <= lg; p += lire_mot(r->data + p + 4)) {
+        unsigned long le = lire_mot(r->data + p + 4);
+        if (le < 8 || le > lg - p) { *ok = 0; return 0; }
+        if (!memcmp(r->data + p, "ICN#", 4)) vus |= 1;
+        else if (!memcmp(r->data + p, "il32", 4)) vus |= 2;
+        else if (!memcmp(r->data + p, "l8mk", 4)) vus |= 4;
+        else { *ok = 0; return 0; }
+    }
+    if (vus != 7) *ok = 0;
+    return 0;
+}
+
+int cv_icone_exacte(const unsigned char *f, size_t n)
+{
+    long autres = 0;
+    int ok = 1;
+    if (!cv_icone_presente(f, n) || parcourir_fourche(f, n, autre_icone, &autres) || autres) return 0;
+    if (parcourir_fourche(f, n, icns_nue, &ok)) return 0;
+    return ok;
+}
+
+typedef struct { const unsigned char *type; int id; const unsigned char *d; unsigned long n; } CvCherche;
+
+static int chercher_res(void *c, const CvRes *r)
+{
+    CvCherche *q = (CvCherche *)c;
+    if (!q->d && !memcmp(r->type, q->type, 4) && (q->id == CV_RES_PREMIERE || r->id == q->id)) { q->d = r->data; q->n = r->n; }
+    return 0;
+}
+
+const unsigned char *cv_fourche_ressource(const unsigned char *f, size_t n, const char *type, int id, unsigned long *lg)
+{
+    CvCherche q;
+    q.type = (const unsigned char *)type; q.id = id; q.d = NULL; q.n = 0;
+    if (parcourir_fourche(f, n, chercher_res, &q) || !q.d) return NULL;
+    *lg = q.n;
+    return q.d;
+}
+
 typedef struct { CvRes *r; long n, cap; } CvListe;
 
 static int garder_res(void *c, const CvRes *r)

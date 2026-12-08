@@ -74,6 +74,10 @@ enum { everyEvent = 0xFFFF, highLevelEventMask = 0x0400, mouseDown = 1, keyDown 
 enum { gestaltPowerPCHasVectorInstructions = 4 };
 void ParamText(ConstStr255Param a, ConstStr255Param b, ConstStr255Param c, ConstStr255Param d);
 void InitCursor(void); int16_t NoteAlert(int16_t id, void *f); int16_t CautionAlert(int16_t id, void *f);
+typedef void *DialogPtr;                                                  /* d9 : question des EPS */
+DialogPtr GetNewDialog(int16_t id, void *s, WindowPtr derriere);
+OSErr SetDialogDefaultItem(DialogPtr d, int16_t i); OSErr SetDialogCancelItem(DialogPtr d, int16_t i);
+void ModalDialog(void *filtre, int16_t *item); void DisposeDialog(DialogPtr d);
 void GetPort(GrafPtr *p); void SetPort(GrafPtr p); void SetRect(Rect *r, int16_t l, int16_t t, int16_t ri, int16_t b);
 void OffsetRect(Rect *r, int16_t h, int16_t v); void EraseRect(const Rect *r); void TextFont(int16_t f);
 void TextSize(int16_t s); void MoveTo(int16_t h, int16_t v); void DrawString(ConstStr255Param s);

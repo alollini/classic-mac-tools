@@ -143,6 +143,8 @@ static OSErr fourche_entiere(const FSSpec *fs, unsigned char **b, long *n)
     return noErr;
 }
 
+OSErr cv_fourche_lire(const FSSpec *fs, unsigned char **b, long *n) { return fourche_entiere(fs, b, n); }
+
 OSErr cv_icone_ajouter(const FSSpec *fs, const unsigned char *f, long n)
 {
     unsigned char *a, *o;

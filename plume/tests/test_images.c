@@ -103,6 +103,14 @@ static int cherche(const unsigned char *nom)
     return -1;
 }
 OSErr FindFolder(short v, OSType t, Boolean c, short *vr, long *dir) { (void)v; (void)t; (void)c; *vr = -1; *dir = 2; return 0; }
+static unsigned short vol_attributs = 0;         /* 1.0d23 : disque du bureau simulé */
+static unsigned short vol_libres = 60000;        /* blocs de 4 Ko libres : 234 Mo */
+OSErr PBHGetVInfoSync(HParamBlockRec *pb)
+{
+    if (pb->volumeParam.ioVRefNum != -1) return -35;   /* nsvErr */
+    pb->volumeParam.ioVAtrb = vol_attributs; pb->volumeParam.ioVFrBlk = vol_libres; pb->volumeParam.ioVAlBlkSiz = 4096;
+    return 0;
+}
 OSErr FSMakeFSSpec(short vref, long dir, ConstStr255Param nom, FSSpec *fs)
 {
     fs->vRefNum = vref; fs->parID = dir; memcpy(fs->name, nom, (size_t)nom[0] + 1);
@@ -444,6 +452,22 @@ int main(int argc, char **argv)
     }
     gSel = 0; telecharger(); tourner();
     VERIFIE(fichier("SpaceX Crew-12 mission pa-2.png") != NULL, "deuxième téléchargement : « -2 », toujours 31 caractères");
+
+    {   /* 1.0d23 : bureau sur un disque verrouillé, puis trop plein : rien n'est lancé, c'est dit */
+        size_t avant = demandes_n;
+        vol_attributs = 0x0080;                  /* verrou matériel (CD-ROM, image disque verrouillée) */
+        derniere_alerte[0] = 0;
+        gSel = 0; telecharger();
+        VERIFIE(demandes_n == avant && gT == -1 && !telechargement() && strstr(dernier_etat, "verrouillé") &&
+                strstr(derniere_alerte, "verrouillé"), "bureau verrouillé : téléchargement non lancé, dit (alerte, ligne d'état)");
+        vol_attributs = 0x8000;                  /* verrou logiciel */
+        gSel = 0; telecharger();
+        VERIFIE(demandes_n == avant && strstr(dernier_etat, "verrouillé"), "verrou logiciel : de même");
+        vol_attributs = 0; vol_libres = 100;     /* 400 Ko libres : moins que l'image (81 Ko) + 512 Ko */
+        gSel = 0; telecharger();
+        VERIFIE(demandes_n == avant && strstr(dernier_etat, "Mo libres"), "disque du bureau trop plein : non lancé, dit");
+        vol_libres = 60000;
+    }
 
     /* SVG : version PNG demandée à Commons ; 1.0d22 : 3840 px en Max, 1920 en Moyenne */
     gSel = 2; telecharger();

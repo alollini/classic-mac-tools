@@ -1381,6 +1381,43 @@ static void memoire_manque(unsigned long ko)
     if (gRap.alerte) gRap.alerte(L("Pas assez de mémoire pour cette image.", "Not enough memory for this image."), m);
 }
 
+/* 1.0d23 : le bureau peut-il recevoir l'image, avant tout téléchargement ?
+ * Disque verrouillé (disque ou image disque verrouillés, CD-ROM, disque en
+ * lecture seule) ou trop plein pour octets (0 : taille inconnue, non
+ * vérifiée) : dit par une alerte et dans la ligne d'état, rien n'est lancé. */
+static Boolean bureau_pret(unsigned long octets)
+{
+    HParamBlockRec pb;
+    short vref;
+    long dir;
+    char m[160];
+    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir)) return true;   /* nom_libre le dira */
+    memset(&pb, 0, sizeof pb);
+    pb.volumeParam.ioVRefNum = vref;
+    pb.volumeParam.ioVolIndex = 0;
+    if (PBHGetVInfoSync(&pb)) return true;
+    if (pb.volumeParam.ioVAtrb & 0x8080) {          /* bit 7 : verrou matériel ; bit 15 : verrou logiciel */
+        journal("Images : bureau sur un disque verrouille, telechargement non lance.");
+        etat(L("Le bureau est sur un disque verrouillé : rien ne peut y être enregistré. Téléchargement non lancé.",
+               "The desktop is on a locked disk: nothing can be saved there. Download not started."));
+        if (gRap.alerte) gRap.alerte(L("Le bureau est sur un disque verrouillé (lecture seule).",
+                                       "The desktop is on a locked (read-only) disk."),
+                                     L("Rien ne peut y être enregistré : le téléchargement n'est pas lancé.",
+                                       "Nothing can be saved there: the download is not started."));
+        return false;
+    }
+    if (octets && (unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz < octets + 512UL * 1024) {
+        journal_n("Images : disque du bureau trop plein, Ko libres", (long)((unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz / 1024));
+        strcpy(m, L("Il faudrait environ ", "About "));
+        nombre(m + strlen(m), octets / 1048576UL + 1);
+        strcat(m, L(" Mo libres sur le disque du bureau : téléchargement non lancé.", " MB free on the desktop's disk would be needed: download not started."));
+        etat(m);
+        if (gRap.alerte) gRap.alerte(L("Pas assez de place sur le disque du bureau.", "Not enough room on the desktop's disk."), m);
+        return false;
+    }
+    return true;
+}
+
 /* 1.0d22 : largeur standard de Commons pour un grand côté de cote pixels au
  * plus (la plus grande qui tient ; une image très haute peut être plus
  * étroite). Commons ne fait que des largeurs : pour une image en hauteur, la
@@ -1414,6 +1451,12 @@ static void telecharger(void)
     gT = gSel;
     gAnnonce = false;
     if (gMode != M_DIRECT && direct(im->mime)) lr = largeur_reduite(im->w, im->h, gTaille);
+    if (!bureau_pret(lr > 0 ? (unsigned long)((double)lr * ((double)lr * im->h / im->w))      /* 1.0d23 */
+                            : (direct(im->mime) || gMode == M_DIRECT) && im->octets > 0 ? (unsigned long)im->octets : 0)) {
+        gT = -1;
+        reprendre_vignettes();
+        return;
+    }
     gReduite = lr > 0;
     if (gReduite) {                              /* 1.0d22 : mémoire pour la version réduite (1 octet par pixel, large) */
         unsigned long besoin = (unsigned long)((double)lr * ((double)lr * im->h / im->w) / 1024.0) + 1024;

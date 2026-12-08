@@ -1,4 +1,4 @@
-PLUME - mode d'emploi                                 version 1.0d22, décembre 2026
+PLUME - mode d'emploi                                 version 1.0d23, décembre 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -268,6 +268,11 @@ IMAGES (Wikimedia Commons)
     l'ouvrent jusqu'à la coupure ; Photoshop peut encore le refuser.
     Iconizer d6 le reconnaît. Un WebP incomplet est illisible : rien n'est
     enregistré. Pour avoir l'image entière : la télécharger de nouveau.
+  - disque verrouillé ou plein (1.0d23) : avant de télécharger, Plume
+    regarde le disque du bureau. Verrouillé (disque ou image disque
+    verrouillés, CD-ROM), ou trop peu de place pour l'image (sa taille
+    plus 0,5 Mo) : une alerte le dit, rien n'est téléchargé. Avant, toute
+    l'image était reçue pour rien et seul l'enregistrement échouait.
   - 1.0d21 : un téléchargement https de plus de 30 secondes était coupé
     net à 30 s (minuterie de la bibliothèque de chiffrement, qui comptait
     encore « connexion en cours ») : corrigé. C'est ce qui coupait les
@@ -315,7 +320,7 @@ IMAGES (Wikimedia Commons)
   - gratuit : Wikimedia Commons ne demande ni clé ni paiement.
   - Plume se présente partout de la même façon, honnêtement, qu'il
     tourne sous Mac OS 9, dans SheepShaver ou sous Classic (1.0d19) :
-    « Plume/1.0d22 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    « Plume/1.0d23 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL ». Wikimedia le
     demande à chaque programme ; les sites voient ainsi ce qui les lit.
 

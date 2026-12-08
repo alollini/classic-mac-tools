@@ -151,9 +151,9 @@ resource 'FREF' (130) { '****', 0, "" };
 data 'Plum' (0, "Owner resource") { $"00" };
 
 resource 'vers' (1) {
-	0x01, 0x00, development, 0x15, verFrance,
-	"1.0d22",
-	"1.0d22, décembre 2026 — Plume : chat, traduction, reformulation, web, images / chat, translation, rewriting, web, images"
+	0x01, 0x00, development, 0x16, verFrance,
+	"1.0d23",
+	"1.0d23, décembre 2026 — Plume : chat, traduction, reformulation, web, images / chat, translation, rewriting, web, images"
 };
 
 #include "icone.r"

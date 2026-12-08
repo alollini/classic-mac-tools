@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d22, December 2026
+PLUME - user guide                                    version 1.0d23, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -259,6 +259,11 @@ IMAGES (Wikimedia Commons)
     that more programs open it up to the cut; Photoshop may still refuse
     it. Iconizer d6 recognises it. An incomplete WebP cannot be read:
     nothing is saved. To get the whole image: download it again.
+  - locked or full disk (1.0d23): before downloading, Plume checks the
+    desktop's disk. Locked (locked disk or disk image, CD-ROM), or with
+    too little room for the image (its size plus 0.5 MB): an alert says
+    so, and nothing is downloaded. Before, the whole image was received
+    for nothing and only saving failed.
   - 1.0d21: an https download longer than 30 seconds was cut dead at 30 s
     (a timer in the encryption library still counted it as "connecting"):
     fixed. That is what cut large images, not the network.
@@ -305,7 +310,7 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d22 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d23 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 
