@@ -71,6 +71,12 @@ jobs:
           bash alex-grey/tests/verifier.sh 2>&1 | tee essais-alexgrey.txt
           ! grep -q "ÉCHEC" essais-alexgrey.txt
 
+      - name: Tests - UX fixer (settings file, exclusion list, the published control panel is what faire_tdb.py makes)
+        run: |
+          set -o pipefail
+          bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
+          ! grep -q "ÉCHEC" essais-uxfixer.txt
+
       - name: Package (the tested archives from downloads/)
         run: |
           for f in downloads/*.sit; do lsar "$f"; done

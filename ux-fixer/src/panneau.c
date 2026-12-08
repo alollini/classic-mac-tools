@@ -1,0 +1,130 @@
+/* UX fixer - tableau de bord (cdev, PowerPC). Les réglages s'appliquent tout
+ * de suite à l'INIT déjà chargé (fiche Gestalt) et vont dans le fichier de
+ * préférences, relu au démarrage suivant. */
+#include "ux_fixer.h"
+
+/* Messages du Control Panel (Devices.h) */
+enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
+       mUndo, mCut, mCopy, mPaste, mClear, mCursor };
+/* Éléments du DITL, dans l'ordre */
+enum { iPlein = 1, iRedessiner, iTitreExclues, iExclues, iEtat, iAide, iVersion };
+
+static Reglages r;
+static long vu = -1;               /* pleins + contours déjà affichés */
+
+static Fiche *LaFiche(long *code)
+{
+    long v = 0;
+    *code = 0;
+    if (Gestalt(UX_SIGNATURE, &v) || v == 0) return NULL;
+    if (v <= UX_CODES) { *code = v; return NULL; }
+    if (((Fiche *)v)->signature != UX_SIGNATURE || ((Fiche *)v)->version != UX_VERSION) {
+        *code = -1;                /* autre version chargée : redémarrer */
+        return NULL;
+    }
+    return (Fiche *)v;
+}
+
+static Handle Element(DialogPtr d, short n, short k)
+{
+    short type; Handle h; Rect b;
+    GetDialogItem(d, n + k, &type, &h, &b);
+    return h;
+}
+
+static void Ajouter(Str255 s, ConstStr255Param a)
+{
+    short i;
+    for (i = 1; i <= a[0] && s[0] < 255; i++) s[++s[0]] = a[i];
+}
+
+static void AjouterIndex(Str255 s, short k)
+{
+    Str255 t;
+    GetIndString(t, UX_ID, k);
+    Ajouter(s, t);
+}
+
+static void Etat(DialogPtr d, short n)
+{
+    Str255 s, t;
+    long code;
+    Fiche *f = LaFiche(&code);
+    s[0] = 0;
+    if (f) {
+        if (f->pleins + f->contours == vu) return;     /* rien de neuf : pas de clignotement */
+        vu = f->pleins + f->contours;
+        AjouterIndex(s, S_CHARGE);
+        NumToString(f->pleins, t); Ajouter(s, t);
+        AjouterIndex(s, S_CONTOURS);
+        NumToString(f->contours, t); Ajouter(s, t);
+        AjouterIndex(s, S_POINT);
+        if (f->classic) AjouterIndex(s, S_CLASSIC);
+    } else {
+        if (vu == -2) return;
+        vu = -2;
+        AjouterIndex(s, code == UX_SAUTE ? S_SAUTE : code == UX_MEMOIRE ? S_MEMOIRE :
+                        code == -1 ? S_AUTRE_VERSION : S_PAS_CHARGE);
+    }
+    SetDialogItemText(Element(d, n, iEtat), s);
+}
+
+static void Appliquer(void)
+{
+    long code;
+    Fiche *f = LaFiche(&code);
+    if (f) f->r = r;              /* effet immédiat */
+    EcrireReglages(&r);
+}
+
+static void Cases(DialogPtr d, short n)
+{
+    SetControlValue((ControlHandle)Element(d, n, iPlein), r.plein);
+    SetControlValue((ControlHandle)Element(d, n, iRedessiner), r.redessiner);
+}
+
+/* Point d'entrée du fragment du tableau de bord */
+long Panneau(short message, short item, short n, short id, EventRecord *ev,
+             long valeur, DialogPtr d)
+{
+    long code;
+    Fiche *f;
+    Str255 t;
+    short i;
+    (void)id; (void)ev;
+
+    switch (message) {
+    case mInit:
+        f = LaFiche(&code);
+        if (f) r = f->r;
+        else LireReglages(&r);
+        Cases(d, n);
+        SetDialogItemText(Element(d, n, iExclues), r.exclues);
+        vu = -1;
+        Etat(d, n);
+        break;
+    case mHit:
+        if (item - n == iPlein) r.plein = !r.plein;
+        else if (item - n == iRedessiner) r.redessiner = !r.redessiner;
+        else break;
+        Cases(d, n);                  /* pas le texte : une saisie en cours reste */
+        Appliquer();
+        break;
+    case mClose:                      /* la liste d'exclusion s'applique ici */
+        GetDialogItemText(Element(d, n, iExclues), t);
+        for (i = 0; i <= t[0] && t[i] == r.exclues[i]; i++) ;
+        if (i <= t[0]) {
+            for (i = 0; i <= t[0]; i++) r.exclues[i] = t[i];
+            Appliquer();
+        }
+        break;
+    case mNul:                        /* compteurs à jour pendant les essais */
+        Etat(d, n);
+        break;
+    case mCut:   DialogCut(d);    break;
+    case mCopy:  DialogCopy(d);   break;
+    case mPaste: DialogPaste(d);  break;
+    case mClear: DialogDelete(d); break;
+    }
+    return valeur;
+}

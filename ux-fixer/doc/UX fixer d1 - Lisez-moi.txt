@@ -1,0 +1,96 @@
+UX FIXER d1
+Tableau de bord pour Mac OS 9 (PowerPC)
+https://github.com/alollini/classic-mac-tools
+
+Premier module : déplacer les fenêtres avec leur contenu, au lieu du
+contour gris. Version d'essai (« d » comme développement).
+
+
+CE QUE ÇA FAIT
+  Quand vous tirez la fenêtre de devant par sa barre de titre, elle suit
+  la souris avec tout son contenu, 30 fois par seconde.
+
+  Au moindre doute, UX fixer rend la main au déplacement habituel (le
+  contour gris) :
+  - fenêtre de fond (pas encore devant) ;
+  - fenêtre en partie cachée : hors de l'écran, sous la barre de menus
+    ou sous une autre fenêtre (palette par exemple) ;
+  - touche Commande enfoncée ;
+  - application exclue (voir plus bas).
+
+
+INSTALLER
+  1. Glisser « UX fixer » sur le Dossier Système (Mac OS le range dans
+     Tableaux de bord), puis redémarrer.
+  2. Pendant les essais, désactiver Power Windows : les deux remplacent
+     le même appel du système (DragWindow).
+
+  Il faut Mac OS 8.5 ou plus récent ; prévu pour Mac OS 9.0.4 et 9.2.2,
+  sous SheepShaver / ShapeShiftShaver et en Classic sous Mac OS X.
+
+
+LE TABLEAU DE BORD
+  Déplacement plein des fenêtres
+      Coché par défaut. Décoché : le contour gris partout.
+
+  Redessiner les fenêtres découvertes pendant le déplacement
+      Décoché par défaut, par prudence. Coché : pendant le déplacement,
+      les autres applications ont la main entre deux images et
+      redessinent ce que la fenêtre découvre ; le processeur se repose
+      entre deux images. Décoché : le cadre et le bureau sont redessinés
+      tout de suite, mais le contenu des fenêtres découvertes revient
+      seulement au relâchement.
+
+  Applications exclues
+      Noms séparés par des virgules. Une partie du nom suffit, majuscules
+      ou minuscules : « Omnis » (réglage par défaut) exclut « Omnis 7 ».
+      Pour une application qui dessine elle-même ses déplacements, ou au
+      moindre doute.
+
+  Ligne d'état
+      Chargé ou non, et deux compteurs depuis le démarrage : déplacements
+      faits par UX fixer, et ceux rendus au contour gris.
+
+  Les cases agissent tout de suite. La liste des applications exclues
+  s'applique à la fermeture du tableau de bord. Tout est gardé dans le
+  fichier « UX fixer Préférences » (dossier Préférences).
+
+
+AU DÉMARRAGE
+  Majuscule tenue : aucune extension (règle de Mac OS).
+  Contrôle tenu   : seulement UX fixer ne se charge pas.
+
+
+ESSAIS (sur une copie du disque d'abord)
+  - ShapeShiftShaver 0.1.30 avec le profil : pendant un déplacement, la
+    ligne « dragging (button held, mouse moving) » donne le nombre
+    d'images par seconde (viser 28 à 30) ; « QuickDraw (gfxaccel) » dit
+    si les copies passent par la machine hôte.
+  - Une fenêtre du Finder, une fenêtre QuarkXPress plein écran (palettes
+    écartées), Photoshop, avec Kaleidoscope « Alex grey ».
+  - Puis la case « Redessiner » cochée, quelques jours, avant d'en faire
+    le réglage par défaut.
+  - Mac OS 9.2.2 en Classic sur le G4.
+
+
+LIMITES CONNUES (d1)
+  - Ce qui passe hors de l'écran ou sous une palette pendant le
+    déplacement revient vide jusqu'au relâchement : l'application de la
+    fenêtre le redessine alors.
+  - Pas de translucidité, pas de redimensionnement en direct : on les
+    ajoutera ensuite, mesures à l'appui.
+
+
+TECHNIQUE
+  - Une ressource INIT (PowerPC natif, code « accéléré » : fragment PEF
+    derrière un en-tête Mixed Mode) remplace DragWindow au démarrage ; le
+    tableau de bord parle avec elle par Gestalt ('UXfx').
+  - Créateur 'UXfx'. Compilé avec Retro68 ; ressources assemblées par
+    ux-fixer/outils/faire_tdb.py ; sources sur GitHub.
+
+
+LICENCE
+  Libre et gratuit (voir le dépôt). Écrit de zéro : rien n'est repris de
+  Power Windows.
+
+Alexandre Lollini, décembre 2026
