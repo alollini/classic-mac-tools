@@ -6,7 +6,8 @@
 #   - couleurs d'accent (menu Accent Color du tableau de bord) : pour chacune
 #     des 18 couleurs, surlignage des menus, curseurs d'ascenseur et barre de
 #     progression ; Lavender = le surlignage d'origine de Kaleidoscope,
-#     Sapphire = celui d'« Alex grey 2 » ;
+#     Sapphire = celui d'« Alex grey 2 » ; curseurs d'ascenseur de Lavender
+#     pour Sapphire, de French Blue pour Silver (ASCENSEURS_DE) ;
 #   - fond de menu gris Platinum et texte noir (cicn -12272) ;
 #   - curseurs d'ascenseur unis, sans poignée (normal, enfoncé ; vertical et
 #     horizontal ; fantôme gris) ;
@@ -115,6 +116,10 @@ ACCENTS = [
     ('Teal', ['eeeeee', '99cccc', '669999', '336666', '003333', '002200', '001100', '000000']),
 ]
 
+# Curseurs d'ascenseur empruntés à une autre couleur (choix d'Alex) : le menu
+# garde sa propre couleur, seuls les curseurs changent.
+ASCENSEURS_DE = {'Sapphire': 'Lavender', 'Silver': 'French Blue'}
+
 def surlignage(gauche, anneau, droite, texte):
     """Élément de menu au format K1 (8 x 4) : colonnes gauche et droite =
     liserés du menu, anneau = fond, trait central épais = texte."""
@@ -144,7 +149,8 @@ def ressources(nom, description, fleche):
         # numéros : 8 couleurs d'origine, puis 10 couleurs ajoutées en 1.7.3
         menu = -12287 + k if k < 8 else -12256 + (k - 8)
         ascenseur = -10208 + 4 * k if k < 8 else -9472 + 4 * (k - 8)
-        normal, enfonce = ('000000',) + tuple(R[0:4]), ('000000',) + tuple(R[1:5])
+        Ra = dict(ACCENTS)[ASCENSEURS_DE.get(accent, accent)]
+        normal, enfonce = ('000000',) + tuple(Ra[0:4]), ('000000',) + tuple(Ra[1:5])
         r.append((b'cicn', menu, 'Menu Highlight: ' + accent,
                   cicn(surlignage(R[3], R[4], R[5], 'ffffff'))))
         for i, (w, h), pal, n in ((ascenseur, (16, 17), normal, 'Scroll thumb V'),

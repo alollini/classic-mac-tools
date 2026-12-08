@@ -27,6 +27,8 @@ ACCENT COLOR
   the 18 Mac OS 8 colours, from Lavender to Teal. Each one sets the
   menu highlight and the scroll thumbs (and the progress bars for
   the first eight; the last ten use Lavender progress bars).
+  Two exceptions, for contrast: Sapphire uses the Lavender scroll
+  thumbs, and Silver the French Blue ones.
   Recommended: Sapphire, which matches the Sapphire Variation of
   the Appearance control panel. Choose it once: Kaleidoscope keeps
   it. (A scheme cannot choose it for you; Kaleidoscope starts on
