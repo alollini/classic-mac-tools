@@ -28,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tools (Pillow, StuffIt reader, PowerPC compiler and qemu for the big-endian tests, EPS preview makers)
+      - name: Tools (Pillow, cryptography, StuffIt reader, PowerPC compiler and qemu for the big-endian tests, EPS preview makers)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            python3-pil python3-numpy unar gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user \
+            python3-pil python3-numpy python3-cryptography unar gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user \
             imagemagick netpbm epstool ghostscript
 
       - name: Third-party libraries (same versions as the workshop)
@@ -76,6 +76,12 @@ jobs:
           set -o pipefail
           bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
           ! grep -q "ÉCHEC" essais-uxfixer.txt
+
+      - name: Tests - Super alias (encryption against OpenSSL and big-endian, the published app is what faire_super_alias.py makes, whole app on a simulated Mac)
+        run: |
+          set -o pipefail
+          bash super-alias/tests/verifier.sh 2>&1 | tee essais-superalias.txt
+          ! grep -q "ÉCHEC" essais-superalias.txt
 
       - name: Package (the tested archives from downloads/)
         run: |

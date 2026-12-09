@@ -2,9 +2,10 @@
 # publication.py - prépare une publication GitHub (« release ») à partir des
 # archives testées du dossier downloads/ : Plume dNN.sit, Iconizer dN.sit,
 # Convertir-WebP-vN.zip, Alex grey.sit (thème Kaleidoscope, version finale :
-# pas de numéro), UX fixer dN.sit (tableau de bord).
+# pas de numéro), UX fixer dN.sit (tableau de bord), Super alias dN.sit
+# (icônes qui connectent un volume AppleShare).
 # Fabrique, dans le dossier de sortie :
-#   - ces cinq fichiers, tels quels (mêmes octets que ceux essayés sur les Mac) ;
+#   - ces six fichiers, tels quels (mêmes octets que ceux essayés sur les Mac) ;
 #   - un zip qui les réunit, avec un « Lisez-moi - Read me.txt » ;
 #   - notes.md (texte de la publication) et etiquette.txt (nom de la version).
 # Pourquoi les archives de downloads/ et pas une compilation dans le nuage :
@@ -29,18 +30,20 @@ iconizer = trouver(r'Iconizer d(\d+)\.sit')
 webp = trouver(r'Convertir-WebP-v(\d+)\.zip')
 grey = trouver(r'Alex grey\.sit')
 ux = trouver(r'UX fixer d(\d+)\.sit')
+sa = trouver(r'Super alias d(\d+)\.sit')
 vp = re.match(r'Plume (d\d+)', plume).group(1)
 vi = re.match(r'Iconizer (d\d+)', iconizer).group(1)
 vw = re.match(r'Convertir-WebP-(v\d+)', webp).group(1)
 vu = re.match(r'UX fixer (d\d+)', ux).group(1)
-etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey_uxfixer-%s' % (vp, vi, vw, vu)
-titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey, UX fixer %s' % (vp, vi, vw, vu)
+vs = re.match(r'Super alias (d\d+)', sa).group(1)
+etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey_uxfixer-%s_superalias-%s' % (vp, vi, vw, vu, vs)
+titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey, UX fixer %s, Super alias %s' % (vp, vi, vw, vu, vs)
 
 def lire(n):
     with open(os.path.join(src, n), 'rb') as f:
         return f.read()
 
-fichiers = [(n, lire(n)) for n in (plume, iconizer, webp, grey, ux)]
+fichiers = [(n, lire(n)) for n in (plume, iconizer, webp, grey, ux, sa)]
 for n, b in fichiers:
     if n.endswith('.sit') and not (b.startswith(b'SIT!') or b[10:14] == b'rLau'):
         sys.exit('%s : ce n\'est pas une archive StuffIt' % n)
@@ -67,6 +70,10 @@ https://github.com/alollini/classic-mac-tools
 %s   Mac OS 8.5 a 9.2.2, Classic (PowerPC), SheepShaver
                Tableau de bord : deplacer les fenetres avec leur contenu
                (version d'essai). / Control panel: live window dragging.
+%s   Mac OS 9 (PowerPC), SheepShaver
+               Une icone qui connecte un volume AppleShare par TCP/IP, nom
+               et mot de passe chiffres (version d'essai). / One-click
+               AppleShare volume over TCP/IP, encrypted login.
 
 Les .sit s'ouvrent avec StuffIt Expander (Mac OS 9, Classic, Tiger) :
 ils gardent les fourches de ressources des applications. Chaque archive
@@ -74,12 +81,12 @@ contient son mode d'emploi (francais et anglais).
 The .sit files open with StuffIt Expander (Mac OS 9, Classic, Tiger):
 they keep the applications' resource forks. Each archive holds its guide.
 
-Plume, Iconizer et UX fixer sont pour PowerPC (pas 68k).
-Plume, Iconizer and UX fixer are for PowerPC (not 68k).
+Plume, Iconizer, UX fixer et Super alias sont pour PowerPC (pas 68k).
+Plume, Iconizer, UX fixer and Super alias are for PowerPC (not 68k).
 
 SHA-256
 %s
-''' % (titre, plume.ljust(14), iconizer.ljust(14), webp.ljust(14), grey.ljust(14), ux.ljust(14), empreintes)
+''' % (titre, plume.ljust(14), iconizer.ljust(14), webp.ljust(14), grey.ljust(14), ux.ljust(14), sa.ljust(14), empreintes)
 
 nom_zip = 'Classic Mac Tools - %s.zip' % titre
 with zipfile.ZipFile(os.path.join(out, nom_zip), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -96,19 +103,20 @@ notes = '''**%s**
 | `%s` | macOS and Linux: WebP/AVIF to JPG or PNG |
 | `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, clean from startup, all 18 accent colours (Sapphire recommended), optional green arrow |
 | `%s` | Mac OS 9 control panel (PowerPC, test version): windows move with their contents instead of the grey outline |
-| `%s` | all five together, with a short read-me |
+| `%s` | Mac OS 9 application (PowerPC, test version): makes icons that mount an AppleShare volume over TCP/IP in one double-click, login encrypted with a key that stays on the Mac |
+| `%s` | all six together, with a short read-me |
 
-Plume, Iconizer and UX fixer are for **PowerPC**. Open the `.sit` archives with StuffIt Expander (Mac OS 9, Classic or Tiger) so the resource forks survive. Each archive contains its guide (Plume, Iconizer: French and English; Alex grey: English; UX fixer: French).
+Plume, Iconizer, UX fixer and Super alias are for **PowerPC**. Open the `.sit` archives with StuffIt Expander (Mac OS 9, Classic or Tiger) so the resource forks survive. Each archive contains its guide (Plume, Iconizer: French and English; Alex grey: English; UX fixer, Super alias: French).
 
 Alex grey is drawn entirely by `alex-grey/faire_alex_grey.py` (nothing copied from Kaleidoscope); the workflow checks that the published archive holds exactly what that script makes.
 
-How these files were made: Plume and Iconizer are compiled with [Retro68](https://github.com/autc04/Retro68) and Apple's Universal Interfaces 3.4.2, which cannot be redistributed, so they are not rebuilt on GitHub's servers: the archives here are the ones compiled and tested on SheepShaver and on G4/G5 Macs (same bytes as in `downloads/`). UX fixer is compiled with Retro68 and the open-source Multiversal Interfaces; its resources are assembled by `ux-fixer/outils/faire_tdb.py`, and the workflow checks the published archive against that script. Before publishing, this workflow runs the Linux test suites of all the tools.
+How these files were made: Plume and Iconizer are compiled with [Retro68](https://github.com/autc04/Retro68) and Apple's Universal Interfaces 3.4.2, which cannot be redistributed, so they are not rebuilt on GitHub's servers: the archives here are the ones compiled and tested on SheepShaver and on G4/G5 Macs (same bytes as in `downloads/`). UX fixer and Super alias are compiled with Retro68 and the open-source Multiversal Interfaces; their resources are assembled by `ux-fixer/outils/faire_tdb.py` and `super-alias/outils/faire_super_alias.py`, and the workflow checks each published archive against its script (Super alias also runs whole on a simulated Mac). Before publishing, this workflow runs the Linux test suites of all the tools.
 
 SHA-256:
 ```
 %s
 ```
-''' % (titre, plume, iconizer, webp, grey, ux, nom_zip, empreintes)
+''' % (titre, plume, iconizer, webp, grey, ux, sa, nom_zip, empreintes)
 
 with open(os.path.join(out, 'notes.md'), 'w') as f:
     f.write(notes)

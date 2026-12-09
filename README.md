@@ -1,4 +1,4 @@
-# Classic Mac tools: Plume, Iconizer, Convertir WebP, Alex grey, UX fixer
+# Classic Mac tools: Plume, Iconizer, Convertir WebP, Alex grey, UX fixer, Super alias
 
 Small tools for working with today's web and images on PowerPC Macs running
 Mac OS 9 (and Classic on Mac OS X Tiger), plus their companions for modern
@@ -11,6 +11,7 @@ macOS and Linux. Written for the daily work of Espace Lollini
 | **Iconizer** d9 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types. JPG and PNG keep only the image and the icon; GIF keep their other resources. Incomplete images (cut downloads) are reported, their icon showing the missing part in pure red. JPEGs of 1024 px and more are read at 1/8 scale: 64 times less memory, 2 to 18 times faster, same icon. A locked volume (or a read-only share) is seen before starting, and said. EPS files can get the same icon, made from the preview they already carry for QuarkXPress (asked first, No by default; the preview is kept as is) | [`downloads/Iconizer d9.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
 | **UX fixer** d2 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | A control panel, first module of a planned "UX fixer": windows move with their contents instead of the grey outline, 30 frames per second. Only the active window, when nothing covers it; Command held, an excluded application or any doubt gives the usual outline. Optional: let the other applications redraw what the moving window uncovers. Written from scratch (nothing from Power Windows). Test version | [`downloads/UX fixer d2.sit`](downloads/) |
+| **Super alias** d1 | Mac OS 9 (PowerPC), SheepShaver | Makes icons that mount an AppleShare volume over TCP/IP in one double-click, where AppleTalk does not reach (SheepShaver): no Chooser, no retyping, ordinary aliases no longer needed. Server address, volume, name and password are encrypted in each icon (ChaCha20-Poly1305, 256-bit key); the key stays on the Mac, so a copied icon reveals nothing. The volume is picked from the server's own list. Test version | [`downloads/Super alias d1.sit`](downloads/) |
 | **Alex grey** (final) | Kaleidoscope 2.x on Mac OS 9 (tested on 9.0.4 and real Macs) | A Kaleidoscope scheme: a quiet grey Platinum with plain title bars (no stripes on windows, dialogs, alerts and floating palettes) and plain scroll thumbs. It carries its own Platinum colours, so dialogs and tabs are right from startup (near-empty schemes such as "a greyscale kaleidoscope" show white backgrounds and flat tabs until reselected). All 18 accent colours (menu highlight, scroll thumbs, progress bars); Sapphire recommended. Optional green arrow cursor. Every picture is drawn by `alex-grey/faire_alex_grey.py` | [`downloads/Alex grey.sit`](downloads/) |
 
 Development versions ("d" = development): tested on Mac OS 9.0.4 in
@@ -65,6 +66,10 @@ alex-grey/        Alex grey: faire_alex_grey.py (draws the scheme, builds
 ux-fixer/         UX fixer: src/ (INIT and control panel, PowerPC),
                   outils/faire_tdb.py (assembles the control panel and its
                   archive), doc/ (guide, design choices), tests/
+super-alias/      Super alias: src/ (application, encryption, AppleShare
+                  mount record), outils/faire_super_alias.py (resources and
+                  archive), res/icones.txt, doc/, tests/ (sim/: the whole
+                  application on a simulated Mac)
 convertir-webp/   webpconv_unix.c (Linux and macOS), build and installer
                   scripts, guides, tests/
 outils/           packaging (StuffIt "SIT!" archives, MacBinary), icon test
@@ -85,6 +90,9 @@ and the Universal Interfaces 3.4.2:
 build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
 ```
 
+UX fixer and Super alias use only the open-source Multiversal Interfaces
+(`build-toolchain.bash --no-68k --no-carbon --multiversal --ninja`).
+
 Fetch the libraries that are not included:
 
 ```
@@ -101,6 +109,7 @@ T=<Retro68>/build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
 cmake -S plume -B build/plume -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/plume
 cmake -S iconizer -B build/iconizer -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/iconizer
 cmake -S ux-fixer -B build/ux-fixer -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/ux-fixer
+cmake -S super-alias -B build/super-alias -DCMAKE_TOOLCHAIN_FILE=$T && cmake --build build/super-alias
 bash convertir-webp/build.sh linux        # or macos-arm64, macos-x86_64 (zig: pip install ziglang)
 bash convertir-webp/make_mac_installer.sh
 ```
@@ -122,6 +131,7 @@ cd iconizer && bash tests/ecart.sh
 cd iconizer && bash tests/progressif.sh
 bash alex-grey/tests/verifier.sh      # published archive = what faire_alex_grey.py makes
 bash ux-fixer/tests/verifier.sh       # settings file, exclusion list; archive = what faire_tdb.py makes
+bash super-alias/tests/verifier.sh    # encryption vs OpenSSL (also big-endian, qemu); archive; whole app on a simulated Mac
 ```
 
 Plume's C tests run under AddressSanitizer and UndefinedBehaviorSanitizer.

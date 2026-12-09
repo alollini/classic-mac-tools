@@ -1,7 +1,9 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER   9 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d2)
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER,
+SUPER ALIAS   9 déc. 2026
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d2,
+Super alias d1)
 =========================================================================
-Un seul dossier pour les cinq outils : le code commun n'existe qu'une
+Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
   Plume d23        Mac OS 9 / Classic : chat, traduction, reformulation,
@@ -26,6 +28,10 @@ fois (commun/). Livré en entier à chaque version.
                    fenêtres avec leur contenu (premier module de « UX
                    fixer »), réglages en direct, liste d'exclusion
                                                                  ux-fixer/
+  Super alias d1   Mac OS 9 : icônes qui connectent un volume AppleShare
+                   par TCP/IP d'un double-clic (SheepShaver, sans
+                   AppleTalk), nom et mot de passe chiffrés
+                   (ChaCha20-Poly1305), clé restée sur le Mac super-alias/
 
 ARBORESCENCE
 commun/          coeur partagé, C99 sans Toolbox
@@ -105,6 +111,14 @@ convertir-webp/  webpconv_unix.c (outil C : Linux et macOS), build.sh,
                  ImageMagick), modes d'emploi, tests/ (lancer.sh : sorties
                  identiques sur PC, PowerPC, PowerPC AltiVec sous qemu,
                  allocateur Mac simulé)
+super-alias/     Super alias : src/ (super_alias.c : dialogue, pose de
+                 l'icône, montage par PBVolumeMount ; coffre.c : SHA-256,
+                 ChaCha20-Poly1305, fiche scellée, fiche AFPX du TN1111),
+                 outils/faire_super_alias.py (ressources, archive),
+                 res/icones.txt (icônes dessinées une fois), doc/
+                 (Lisez-moi, choix techniques), tests/ (coffre contre
+                 OpenSSL et en PowerPC, archive, sim/ : l'application
+                 entière sur un Mac simulé)
 ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  DragWindow ; panneau.c : tableau de bord ; reglages.c :
                  préférences, liste d'exclusion), outils/faire_tdb.py
@@ -151,6 +165,10 @@ COMPILER (depuis atelier/)
               compilé avec les Multiversal Interfaces : toolchain
               construite par build-toolchain.bash --no-68k --no-carbon
               --multiversal --ninja)
+  Super alias : cmake -S super-alias -B build/super-alias -DCMAKE_TOOLCHAIN_FILE=$T
+              cmake --build build/super-alias   (-> Super alias dN.sit ;
+              Multiversal Interfaces, comme UX fixer ; icônes redessinées
+              par : python3 -I super-alias/outils/faire_super_alias.py --icones)
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
@@ -193,6 +211,11 @@ ESSAIS (Linux)
   cd iconizer && bash tests/huitieme.sh      (d7 : JPEG au 1/8 : moyennes des
                                              blocs, libjpeg, icônes, coupés,
                                              durées, mémoire)
+  bash super-alias/tests/verifier.sh         (coffre : RFC 8439, 300
+                                             chiffrements refaits par
+                                             cryptography, PowerPC sous
+                                             qemu ; archive ; l'application
+                                             sur un Mac simulé, 11 scénarios)
   bash ux-fixer/tests/verifier.sh            (réglages : fichier de
                                              préférences, exclusions ;
                                              archive = faire_tdb.py ;
@@ -206,12 +229,14 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
   paquet (téléchargeable en bas de la page de l'exécution) ; cochée : la
-  publication (« release ») avec les cinq archives et un zip qui les
+  publication (« release ») avec les six archives et un zip qui les
   réunit (outils/publication.py). Alex grey : l'essai vérifie que
   downloads/Alex grey.sit contient exactement ce que fabrique
   alex-grey/faire_alex_grey.py (fourches, Read Me, types et créateurs).
   UX fixer : même principe avec ux-fixer/outils/faire_tdb.py et les deux
   fragments PowerPC que contient l'archive.
+  Super alias : de même avec super-alias/outils/faire_super_alias.py, et
+  l'application de l'archive tourne entière sur le Mac simulé.
   Les archives publiées sont celles de downloads/, compilées ici et
   essayées sur les Mac : Plume et Iconizer demandent les Universal
   Interfaces d'Apple, qu'on ne peut pas mettre sur GitHub. Une version

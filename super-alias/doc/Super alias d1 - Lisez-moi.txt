@@ -1,0 +1,84 @@
+SUPER ALIAS d1
+Pour Mac OS 9 (PowerPC)
+https://github.com/alollini/classic-mac-tools
+
+Une icône qui connecte un volume AppleShare (serveur de fichiers) d'un
+double-clic, par TCP/IP, avec le nom et le mot de passe gardés chiffrés.
+Faite pour SheepShaver / ShapeShiftShaver, où AppleTalk ne passe pas :
+le Sélecteur oblige alors à tout retaper, et les alias ordinaires du
+volume cherchent le serveur par AppleTalk.
+Version d'essai (« d » comme développement).
+
+
+CRÉER UNE ICÔNE
+  1. Double-cliquer « Super alias ».
+  2. Taper l'adresse IP du serveur (192.168.1.20, ou 192.168.1.20:548 si
+     le port n'est pas l'habituel), le nom et le mot de passe.
+  3. Choisir… : le serveur montre la liste de ses volumes ; cliquer le
+     bon, puis OK. Il est connecté, et son nom va dans le champ Volume.
+     (On peut aussi taper le nom du volume.)
+  4. Créer : « Partage alias » apparaît sur le bureau. Le ranger où l'on
+     veut.
+
+  La liste vient après le mot de passe parce qu'un serveur AppleShare ne
+  montre ses volumes qu'une fois connecté.
+
+
+S'EN SERVIR
+  Double-clic sur l'icône : le volume apparaît sur le bureau, comme après
+  le Sélecteur. S'il y est déjà, il ne se passe rien.
+  Mot de passe changé sur le serveur : recréer l'icône, jeter l'ancienne.
+
+
+SÉCURITÉ
+  L'adresse, le volume, le nom et le mot de passe sont chiffrés dans
+  l'icône (ChaCha20-Poly1305, clé de 256 bits). La clé n'est pas dans
+  l'icône : elle reste sur ce Mac, dans le dossier Préférences
+  (« Super alias clé »), tirée au hasard à la première icône.
+  - Avec l'icône seule, on n'apprend rien : il faudrait essayer 2^256
+    clés (encore 2^128 avec un ordinateur quantique).
+  - Avec tout le disque (l'icône et la clé), on peut retrouver le mot de
+    passe : c'est le prix d'une connexion sans rien taper. Ne donner ni
+    une copie du disque entier, ni le fichier de la clé.
+  - Une icône modifiée est refusée.
+  - Le mot de passe part vers le serveur avec la méthode la plus sûre
+    qu'il accepte (DHX, sinon Randnum), jamais en clair.
+  - Jeter « Super alias clé » rend toutes les icônes inutilisables ; il
+    suffit de les recréer.
+
+
+ESSAIS (sur une copie du disque d'abord)
+  - Créer une icône, éjecter le volume, double-cliquer l'icône.
+  - Copier l'icône dans un autre .dsk : elle doit dire « fait sur un
+    autre Mac ».
+  - Un mauvais mot de passe, un serveur éteint : un message clair, pas
+    de plantage.
+
+
+LIMITES CONNUES (d1)
+  - Adresse IPv4 seulement (pas de nom de serveur).
+  - Si le volume est déjà connecté, taper son nom (ou l'éjecter avant
+    Choisir…).
+  - Sous Classic (Mac OS X), Super alias s'arrête : « Se connecter au
+    serveur » de Mac OS X fait déjà tout cela, trousseau compris.
+
+
+TECHNIQUE
+  - Montage par PBVolumeMount avec une fiche AFPXVolMountInfo (Technote
+    1111 d'Apple) : l'adresse IP du serveur, et pas de zone AppleTalk,
+    donc aucune recherche AppleTalk.
+  - Méthode demandée : Randnum au moins. Depuis AppleShare 3.8.5 (Mac OS
+    9), le client prend plus sûr si le serveur l'offre (DHX), jamais
+    moins sûr. Volume vide : AppleShare montre sa propre liste.
+  - Chaque icône est une petite copie de l'application, avec sa fiche
+    chiffrée (ressource 'UXsr') et l'icône réseau en millions de couleurs
+    à masque 8 bits. Créateur 'UXsa'.
+  - Compilé avec Retro68 ; ressources assemblées par
+    super-alias/outils/faire_super_alias.py ; sources et raisons des
+    choix (super-alias/doc) sur GitHub.
+
+
+LICENCE
+  Libre et gratuit (voir le dépôt).
+
+Alexandre Lollini, décembre 2026
