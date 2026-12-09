@@ -1,5 +1,5 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER   9 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d1)
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d2)
 =========================================================================
 Un seul dossier pour les cinq outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -22,7 +22,7 @@ fois (commun/). Livré en entier à chaque version.
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d1      Mac OS 9 / Classic : tableau de bord, déplacement des
+  UX fixer d2      Mac OS 9 / Classic : tableau de bord, déplacement des
                    fenêtres avec leur contenu (premier module de « UX
                    fixer »), réglages en direct, liste d'exclusion
                                                                  ux-fixer/
@@ -148,7 +148,7 @@ COMPILER (depuis atelier/)
   UX fixer :  cmake -S ux-fixer -B build/ux-fixer -DCMAKE_TOOLCHAIN_FILE=$T
               cmake --build build/ux-fixer   (-> UX fixer dN.sit : deux
               fragments PEF assemblés par ux-fixer/outils/faire_tdb.py ;
-              d1 compilé avec les Multiversal Interfaces : toolchain
+              compilé avec les Multiversal Interfaces : toolchain
               construite par build-toolchain.bash --no-68k --no-carbon
               --multiversal --ninja)
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |

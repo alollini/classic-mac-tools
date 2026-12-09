@@ -1,9 +1,11 @@
-UX FIXER d1
+UX FIXER d2
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d2 : la liste des éléments du tableau de bord était mal formée dans d1
+(il pouvait planter à l'ouverture) ; rien d'autre ne change.
 
 
 CE QUE ÇA FAIT
@@ -73,7 +75,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d1)
+LIMITES CONNUES (d2)
   - Ce qui passe hors de l'écran ou sous une palette pendant le
     déplacement revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors.

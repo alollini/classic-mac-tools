@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d1)
+UX FIXER - CHOIX TECHNIQUES (d2)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -77,7 +77,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    et l'essai de GitHub relit l'archive publiée et la compare à ce que
    fait le script avec les deux fragments qu'elle contient.
 
-8. CE QUI N'EST PAS DANS d1
+8. CE QUI N'EST PAS DANS d2
    Translucidité, seuil « grande fenêtre = contour », redimensionnement en
    direct. AltiVec : la copie des pixels est faite par MoveWindow
    (CopyBits natif ; dans ShapeShiftShaver, par l'hôte). Une fenêtre de

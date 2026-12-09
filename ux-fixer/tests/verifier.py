@@ -80,6 +80,17 @@ def pef_infos(pef):
         return main_s >= 0, init_s >= 0, libs
     return False, False, {}
 
+def ditl_lu(d):
+    """Éléments lus comme le Dialog Manager (Inside Macintosh) : texte complété
+    à une longueur paire. None si la ressource ne se lit pas jusqu'au bout."""
+    n, p, el = struct.unpack('>h', d[:2])[0] + 1, 2, []
+    for _ in range(n):
+        if p + 14 > len(d): return None
+        rect, genre, ln = struct.unpack('>4h', d[p + 4:p + 12]), d[p + 12], d[p + 13]
+        el.append((rect, genre & 0x7F, not genre & 0x80, d[p + 14:p + 14 + ln].decode('mac_roman')))
+        p += 14 + ln + (ln & 1)
+    return el if p == len(d) else None
+
 def enum_compte(chemin, premier, dernier):
     s = open(chemin, encoding='utf-8').read()
     debut = s.index(premier)
@@ -115,6 +126,9 @@ for (t, i, info, attrs) in ((b'INIT', tdb.ID_INIT, tdb.INFO_INIT, tdb.SYS_HEAP |
 refait = tdb.fourche(tdb.ressources(ok_rdes.get(b'INIT', b''), ok_rdes.get(b'cdev', b'')))
 verifier(refait == rf, 'fourche identique à ce que fait faire_tdb.py')
 
+attendus = [(r, g, a, t) for r, g, a, t in tdb.ELEMENTS]
+verifier(ditl_lu(res[(b'DITL', tdb.ID)][1]) == attendus,
+         'DITL lu comme le Dialog Manager : chaque élément à sa place (d1 était décalé)')
 n_ditl = struct.unpack('>h', res[(b'DITL', tdb.ID)][1][:2])[0] + 1
 n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')

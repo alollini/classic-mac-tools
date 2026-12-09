@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd1'
+VERSION = 'd2'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -57,11 +57,13 @@ def str_liste(textes):
 
 # --- dialogue (DITL) : coordonnées des tableaux de bord, contenu à partir de x = 87
 def ditl(elements):
+    # d2 : le texte (sans son octet de longueur) est complété à une longueur
+    # paire, comme le lit le Dialog Manager (Inside Macintosh) et comme l'écrit
+    # Rez ; d1 complétait l'inverse, et tout se décalait dès le 2e élément.
     d = struct.pack('>h', len(elements) - 1)
     for (h, g, b, dr), genre, actif, texte in elements:
         t = mr(texte)
-        donnees = bytes([len(t)]) + t
-        if len(donnees) % 2: donnees += b'\0'
+        donnees = bytes([len(t)]) + t + (b'\0' if len(t) % 2 else b'')
         d += struct.pack('>I4hB', 0, h, g, b, dr, genre | (0 if actif else 0x80)) + donnees
     return d
 
