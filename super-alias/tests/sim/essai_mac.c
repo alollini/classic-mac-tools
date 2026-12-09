@@ -297,10 +297,64 @@ void FlushEvents(short a, short b) { (void)a; (void)b; }
 /* --- alertes ---------------------------------------------------------------------- */
 static Str255 message;
 static int alertes, alerte_stop;
+static unsigned long t_lance, t_alerte;     /* en tops (1/60 s) : durée jusqu'au message */
 void ParamText(ConstStr255Param a, ConstStr255Param b, ConstStr255Param c, ConstStr255Param d)
 { (void)b; (void)c; (void)d; memcpy(message, a, a[0] + 1u); }
-short StopAlert(short id, void *f) { (void)id; (void)f; alertes++; alerte_stop = 1; return 1; }
-short NoteAlert(short id, void *f) { (void)id; (void)f; alertes++; alerte_stop = 0; return 1; }
+short StopAlert(short id, void *f) { (void)id; (void)f; alertes++; alerte_stop = 1; t_alerte = TickCount(); return 1; }
+short NoteAlert(short id, void *f) { (void)id; (void)f; alertes++; alerte_stop = 0; t_alerte = TickCount(); return 1; }
+
+/* --- TCP factice : le pilote .IPP de MacTCP, pour la sonde (d3) ------------------------ */
+enum { REPOND, MUET, REFUS, DELAI_PILOTE };     /* serveur allumé ; éteint ; port fermé ; délai du pilote */
+static int tcp = REPOND, ipp_absent, creer_err, flux_ouverts, sondes, liberes;
+static TCPiopb *en_cours, vu;                   /* ouverture en attente ; copie de la dernière demandée */
+static unsigned long t_ouverture;
+static char flux_factice;
+enum { IPP = -49 };
+
+OSErr OpenDriver(ConstStr255Param nom, short *ref)
+{
+    unsigned char n[8];
+    P(n, ".IPP");
+    if (ipp_absent || !egal(nom, n)) return -26;        /* dInstErr */
+    *ref = IPP;
+    return noErr;
+}
+OSErr PBControlSync(ParmBlkPtr p)
+{
+    TCPiopb *pb = p;
+    if (pb->ioCRefNum != IPP) return pb->ioResult = -21;
+    if (pb->csCode == TCPCreate) {
+        VERIFIER(pb->csParam.create.rcvBuff && pb->csParam.create.rcvBuffLen >= 4096 && !pb->csParam.create.notifyProc);
+        VERIFIER(flux_ouverts == 0);
+        if (creer_err) return pb->ioResult = (OSErr)creer_err;
+        flux_ouverts++; pb->tcpStream = &flux_factice;
+        return pb->ioResult = noErr;
+    }
+    if (pb->csCode == TCPRelease) {                     /* TCPAbort compris (Technote NW 550) */
+        VERIFIER(pb->tcpStream == &flux_factice && flux_ouverts == 1);
+        flux_ouverts--; liberes++;
+        if (en_cours && en_cours->ioResult > 0) en_cours->ioResult = connectionTerminated;
+        en_cours = NULL;
+        return pb->ioResult = noErr;
+    }
+    return pb->ioResult = -17;
+}
+OSErr PBControlAsync(ParmBlkPtr p)
+{
+    TCPiopb *pb = p;
+    if (pb->ioCRefNum != IPP || pb->csCode != TCPActiveOpen || pb->tcpStream != &flux_factice) return -17;
+    sondes++; vu = *pb; t_ouverture = TickCount(); en_cours = pb;
+    pb->ioResult = tcp == REFUS ? openFailed : 1;       /* refus : aussitôt ; sinon en cours */
+    return noErr;
+}
+void SystemTask(void)                                   /* un top passe ; le réseau avance */
+{
+    horloge += 16667;
+    if (!en_cours || en_cours->ioResult <= 0) return;
+    if (tcp == REPOND) en_cours->ioResult = noErr;
+    if (tcp == DELAI_PILOTE && TickCount() - t_ouverture >= 60UL * en_cours->csParam.open.commandTimeoutValue)
+        en_cours->ioResult = commandTimeout;
+}
 
 /* message n de STR# 128, jusqu'au « * » : ce que doit commencer par dire l'alerte */
 static int dit(short n)
@@ -435,9 +489,25 @@ static void lancer(int32_t dir, const char *nom, const char *jeu)
     appli_spec = fs;
     script = jeu;
     alertes = 0; message[0] = 0; appels = 0; memset(drapeaux, 0, sizeof drapeaux);
+    sondes = liberes = 0; en_cours = NULL; memset(&vu, 0, sizeof vu);
+    t_lance = TickCount(); t_alerte = 0;
     appli_ref = FSpOpenResFile(&fs, fsRdPerm);
     appli_main();
     CloseResFile(appli_ref);
+    VERIFIER(flux_ouverts == 0 && en_cours == NULL && sondes == liberes);   /* chaque flux rendu */
+    VERIFIER(ouvre.ioResult <= 0);                       /* aucun appel laissé en cours */
+}
+
+/* le message est venu en moins de 35 s, et après au moins « mini » secondes */
+static int vite(int mini) { return t_alerte - t_lance < 35 * 60UL && t_alerte - t_lance >= 60UL * mini; }
+
+/* la sonde a visé 192.168.1.20, port 548, avec les délais de super_alias.c */
+static int sonde_conforme(void)
+{
+    const TCPOpenPB *o = &vu.csParam.open;
+    return sondes == 1 && liberes == 1 && vu.csCode == TCPActiveOpen && o->remoteHost == 0xC0A80114
+        && o->remotePort == 548 && o->validityFlags == 0xC0 && o->ulpTimeoutValue == SONDE
+        && o->ulpTimeoutAction == 1 && o->commandTimeoutValue == SONDE && !o->localPort && !o->localHost;
 }
 
 static unsigned char *lire(const char *chemin, long *n)
@@ -484,12 +554,13 @@ int main(int argc, char **argv)
 
     /* 1. adresse mal tapée : message, rien de créé */
     lancer(APPLIS, "Super alias", "192.168.1>alex>secret>Partage#1");
-    VERIFIER(alertes == 1 && !alerte_stop && dit(S_IP));
+    VERIFIER(alertes == 1 && !alerte_stop && dit(S_IP) && sondes == 0);
     VERIFIER(!fichier(PREFS, "Super alias cl\x8E") && !fichier(BUREAU, "Partage alias"));
 
     /* 2. la vraie création : faute de frappe corrigée, Choisir…, Créer */
     lancer(APPLIS, "Super alias", "192.168.1.20>alex>secrex\\t#11#1");
     VERIFIER(appels == 1 && drapeaux[0] == 0x8081);   /* Choisir… : directement avec dialogue (d2) */
+    VERIFIER(sonde_conforme());                        /* d3 : sonde avant AppleShare */
     VERIFIER(champ[10][0] == 7 && !memcmp(champ[10] + 1, "Partage", 7));
     VERIFIER(bullets(8, 6));
     VERIFIER(alertes == 1 && !alerte_stop && dit(S_CREE));
@@ -527,7 +598,7 @@ int main(int argc, char **argv)
     /* 3. une deuxième icône, volume tapé : « Partage alias 2 », même clé */
     monte = 0;
     lancer(APPLIS, "Super alias", "192.168.1.20>alex>secret>Partage#1");
-    VERIFIER(appels == 0 && alertes == 1 && dit(S_CREE));
+    VERIFIER(appels == 0 && sondes == 0 && alertes == 1 && dit(S_CREE));
     VERIFIER(fichier(BUREAU, "Partage alias 2") && !memcmp(fichier(PREFS, "Super alias cl\x8E")->f[0], cle, 32));
 
     /* 4. tout sélectionné puis remplacé, effacé, retapé ; flèche et Cmd-V
@@ -538,7 +609,7 @@ int main(int argc, char **argv)
     /* 5. double-clic sur l'icône : le volume monte, sans rien dire */
     monte = 0;
     lancer(BUREAU, "Partage alias", "");
-    VERIFIER(appels == 1 && drapeaux[0] == 0x0081 && monte && alertes == 0);
+    VERIFIER(appels == 1 && drapeaux[0] == 0x0081 && monte && alertes == 0 && sonde_conforme());
     VERIFIER(be16(afpx_vu) > 30 && !memcmp(afpx_vu + 2, "afpm", 4) && be16(afpx_vu + 10) == 3 && be16(afpx_vu + 24) == 1);
     { const unsigned char *s = chaine(afpx_vu, 14), *ad = afpx_vu + be16(afpx_vu + 28);
       VERIFIER(s[0] == 12 && !memcmp(s + 1, "192.168.1.20", 12));
@@ -556,19 +627,56 @@ int main(int argc, char **argv)
     VERIFIER(memmem(message + 1, message[0], "(erreur -5023)", 14));
     P(mdp_serveur, "secret");
 
-    /* 8. serveur éteint : l'adresse dans le message */
+    /* 8. serveur éteint : la sonde abandonne au bout de SONDE s, AppleShare
+     *    n'est pas appelé, le message (avec l'adresse) vient en moins de 35 s */
+    serveur_allume = 0; tcp = MUET;
+    lancer(BUREAU, "Partage alias", "");
+    VERIFIER(appels == 0 && alertes == 1 && alerte_stop && dit(S_SERVEUR) && sonde_conforme());
+    VERIFIER(message[0] > 12 && memmem(message + 1, message[0], "192.168.1.20", 12));
+    VERIFIER(memmem(message + 1, message[0], "(erreur -23016)", 15));
+    VERIFIER(vite(SONDE) && t_alerte - t_lance <= 60UL * (SONDE + MARGE + 1));
+    printf("serveur éteint : message au bout de %.1f s\n", (t_alerte - t_lance) / 60.0);
+
+    /* 8b. port fermé (machine allumée, partage arrêté) : refus, message aussitôt */
+    tcp = REFUS;
+    lancer(BUREAU, "Partage alias", "");
+    VERIFIER(appels == 0 && alertes == 1 && dit(S_SERVEUR) && sonde_conforme() && vite(0));
+    VERIFIER(t_alerte - t_lance < 60 && memmem(message + 1, message[0], "(erreur -23015)", 15));
+
+    /* 8c. le pilote abandonne lui-même (commandTimeoutValue) */
+    tcp = DELAI_PILOTE;
+    lancer(BUREAU, "Partage alias", "");
+    VERIFIER(appels == 0 && alertes == 1 && dit(S_SERVEUR) && vite(SONDE));
+    VERIFIER(memmem(message + 1, message[0], "(erreur -23016)", 15));
+
+    /* 8d. Choisir… vers un serveur éteint : message dans les 35 s, volume vide */
+    tcp = MUET;
+    lancer(APPLIS, "Super alias", "192.168.1.20>alex>secret#11");
+    VERIFIER(appels == 0 && alertes == 1 && dit(S_SERVEUR) && sonde_conforme() && vite(SONDE));
+    VERIFIER(champ[10][0] == 0);
+
+    /* 8e. pas de pilote .IPP, puis pas de mémoire pour le flux : sans sonde,
+     *     AppleShare tranche comme en d2 (-5016 : son propre message) */
+    ipp_absent = 1;
+    lancer(BUREAU, "Partage alias", "");
+    VERIFIER(appels == 1 && sondes == 0 && alertes == 1 && dit(S_SERVEUR));
+    VERIFIER(memmem(message + 1, message[0], "(erreur -5016)", 14));
+    ipp_absent = 0; creer_err = insufficientResources;
+    lancer(BUREAU, "Partage alias", "");
+    VERIFIER(appels == 1 && sondes == 0 && alertes == 1 && memmem(message + 1, message[0], "(erreur -5016)", 14));
+    creer_err = 0; tcp = REPOND; serveur_allume = 1;
+
+    /* 8f. sonde réussie mais AppleShare muet ensuite (serveur qui s'arrête) */
     serveur_allume = 0;
     lancer(BUREAU, "Partage alias", "");
-    VERIFIER(appels == 1 && alertes == 1 && dit(S_SERVEUR));
-    VERIFIER(message[0] > 12 && memmem(message + 1, message[0], "192.168.1.20", 12));
-    VERIFIER(memmem(message + 1, message[0], "(erreur -5016)", 14));
+    VERIFIER(appels == 1 && sonde_conforme() && alertes == 1 && memmem(message + 1, message[0], "(erreur -5016)", 14));
     serveur_allume = 1;
 
     /* 9. clé jetée, puis clé d'un autre Mac */
     k = fichier(PREFS, "Super alias cl\x8E");
     k->existe = 0;
     lancer(BUREAU, "Partage alias", "");
-    VERIFIER(appels == 0 && alertes == 1 && dit(S_CLE_ABSENTE));
+    VERIFIER(appels == 0 && sondes == 0 && alertes == 1 && dit(S_CLE_ABSENTE));
     k->existe = 1; k->f[0][5] ^= 1;
     lancer(BUREAU, "Partage alias", "");
     VERIFIER(appels == 0 && alertes == 1 && dit(S_AUTRE_MAC));
@@ -584,9 +692,9 @@ int main(int argc, char **argv)
     /* 11. Classic : un message, rien d'autre */
     classic = 1;
     lancer(BUREAU, "Partage alias 2", "");
-    VERIFIER(appels == 0 && alertes == 1 && dit(S_CLASSIC));
+    VERIFIER(appels == 0 && sondes == 0 && alertes == 1 && dit(S_CLASSIC));
     classic = 0;
 
-    printf(fautes ? "essai Mac : %d échec(s)\n" : "essai Mac : création, double-clic et erreurs conformes (11 scénarios)\n", fautes);
+    printf(fautes ? "essai Mac : %d échec(s)\n" : "essai Mac : création, double-clic, sonde et erreurs conformes (16 scénarios)\n", fautes);
     return fautes != 0;
 }

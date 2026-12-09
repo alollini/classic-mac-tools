@@ -12,6 +12,7 @@ pascal void Microseconds(UnsignedWide *t);
 pascal OSErr PBVolumeMount(ParmBlkPtr pb);
 #else
 #include <MacTypes.h>
+#include <Devices.h>
 #include <Dialogs.h>
 #include <Events.h>
 #include <Files.h>
@@ -20,6 +21,7 @@ pascal OSErr PBVolumeMount(ParmBlkPtr pb);
 #include <Fonts.h>
 #include <Gestalt.h>
 #include <MacMemory.h>
+#include <MacTCP.h>
 #include <Menus.h>
 #include <Processes.h>
 #include <Quickdraw.h>

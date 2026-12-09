@@ -3,7 +3,10 @@
  * application avec la fiche chiffrée ('UXsr' 128) et l'icône réseau.
  * Avec fiche : monte le volume AppleShare par TCP/IP, puis quitte.
  * La clé qui ouvre les fiches reste sur ce Mac (dossier Préférences) : une
- * icône copiée ailleurs ne livre rien. */
+ * icône copiée ailleurs ne livre rien.
+ * d3 : avant AppleShare, une connexion d'essai de 15 s au plus ; serveur
+ * éteint ou adresse fausse, le message vient vite. */
+#include <stddef.h>
 #include <string.h>
 #include "interfaces.h"
 #include "coffre.h"
@@ -103,7 +106,10 @@ static void Dire(short n, const unsigned char *x, Boolean stop)
     Montrer(s, stop);
 }
 
-static Boolean Reseau(OSErr e) { return e <= -3150 && e >= -3299; }   /* Open Transport */
+static Boolean Reseau(OSErr e)          /* Open Transport, ou la sonde (codes MacTCP) */
+{
+    return (e <= -3150 && e >= -3299) || (e <= -23000 && e >= -23048);
+}
 
 static void Erreur(OSErr e, const uint8_t ip[4])
 {
@@ -148,22 +154,86 @@ static Boolean Cle(uint8_t cle[32], Boolean creer)
     return !e && n == 32;
 }
 
+/* --- la sonde (d3) ------------------------------------------------------------
+ * Serveur éteint, adresse fausse : TCP renvoie sa demande une minute ou plus,
+ * et AppleShare attend avec lui. D'abord donc une connexion d'essai au port
+ * du serveur, par l'interface MacTCP (Open Transport la traduit), abandonnée
+ * au bout de SONDE secondes ; un serveur allumé répond en quelques
+ * millisecondes, et l'essai est aussitôt coupé.
+ * Rend noErr pour « allez-y » : serveur joint, ou sonde impossible ici (pas
+ * de pilote, mémoire) ; AppleShare tranche alors, comme en d2. */
+enum { SONDE = 15, MARGE = 2 };         /* secondes ; 35 au plus voulues, lancement compris */
+static TCPiopb ouvre;                   /* statiques : un appel en cours ne vise jamais la pile */
+static char reception[8192];            /* exigé par TCPCreate ; rien n'y arrive */
+#ifndef SA_SIM                          /* disposition de MacTCP.h, vérifiée à la compilation */
+typedef char verif_tcp[sizeof(TCPiopb) == 102 && offsetof(TCPiopb, ioResult) == 16
+    && offsetof(TCPiopb, ioCRefNum) == 24 && offsetof(TCPiopb, csCode) == 26
+    && offsetof(TCPiopb, tcpStream) == 28 && offsetof(TCPiopb, csParam.create.rcvBuffLen) == 36
+    && offsetof(TCPiopb, csParam.open.commandTimeoutValue) == 35
+    && offsetof(TCPiopb, csParam.open.remoteHost) == 36
+    && offsetof(TCPiopb, csParam.open.remotePort) == 40 ? 1 : -1];
+#endif
+
+static OSErr Attendre(unsigned long ticks)      /* rend l'état de l'ouverture : > 0, en cours */
+{
+    volatile OSErr *etat = &ouvre.ioResult;     /* écrit par le pilote, hors du programme */
+    unsigned long t = TickCount();
+    while (*etat > 0 && TickCount() - t < ticks) SystemTask();
+    return *etat;
+}
+
+static OSErr Sonder(const Fiche *f)
+{
+    static const unsigned char ipp[] = { 4, '.', 'I', 'P', 'P' };
+    TCPiopb pb;
+    short ref;
+    OSErr e;
+    if (OpenDriver(ipp, &ref)) return noErr;
+    memset(&pb, 0, sizeof pb);
+    pb.ioCRefNum = ref;
+    pb.csCode = TCPCreate;
+    pb.csParam.create.rcvBuff = reception;
+    pb.csParam.create.rcvBuffLen = sizeof reception;
+    if (PBControlSync((ParmBlkPtr)&pb)) return noErr;
+    memset(&ouvre, 0, sizeof ouvre);
+    ouvre.ioCRefNum = ref;
+    ouvre.csCode = TCPActiveOpen;
+    ouvre.tcpStream = pb.tcpStream;
+    ouvre.csParam.open.ulpTimeoutValue = SONDE;
+    ouvre.csParam.open.ulpTimeoutAction = 1;            /* 1 : abandonner (Technote NW 550) */
+    ouvre.csParam.open.validityFlags = timeoutValue | timeoutAction;
+    ouvre.csParam.open.commandTimeoutValue = SONDE;
+    ouvre.csParam.open.remoteHost = (ip_addr)f->ip[0] << 24 | (ip_addr)f->ip[1] << 16
+                                  | (ip_addr)f->ip[2] << 8 | f->ip[3];
+    ouvre.csParam.open.remotePort = f->port;
+    e = PBControlAsync((ParmBlkPtr)&ouvre);
+    if (!e && (e = Attendre(60UL * (SONDE + MARGE))) > 0)
+        e = commandTimeout;                 /* toujours rien : délai dépassé */
+    pb.csCode = TCPRelease;                 /* coupe l'essai (TCPAbort compris) et rend le flux */
+    PBControlSync((ParmBlkPtr)&pb);
+    Attendre(60);                           /* l'ouverture abandonnée se termine */
+    /* Personne au bout (délai, refus, destination morte) : on s'arrête là.
+     * Mémoire, ou pilote qui refuse l'appel lui-même : AppleShare tranchera. */
+    return e <= -23000 && e >= -23048 && e != insufficientResources ? e : noErr;
+}
+
 /* --- montage ----------------------------------------------------------------- */
 static Boolean Connue(OSErr e)                  /* réponse claire : pas de second essai */
 {
     return e == E_REFUSE || e == E_SERVEUR || e == E_UAM || e == E_DEJA || e == userCanceledErr || Reseau(e);
 }
 
-/* Sans dialogue d'abord (nos messages, clairs) ; avec dialogue ensuite si
- * AppleShare en a besoin. dialogue = 1 : directement avec (Choisir…). */
+/* Sonde, puis sans dialogue d'abord (nos messages, clairs) ; avec dialogue
+ * ensuite si AppleShare en a besoin. dialogue = 1 : directement avec (Choisir…). */
 static OSErr Connecter(const Fiche *f, short *v, int dialogue)
 {
     uint8_t o[AFPX_MAX];
     ParamBlockRec pb;
     CursHandle montre = GetCursor(watchCursor);
-    OSErr e = noErr;
+    OSErr e;
     if (montre) SetCursor(*montre);
-    for (; dialogue < 2; dialogue++) {
+    e = Sonder(f);                              /* d3 : personne au bout, réponse en 17 s au plus */
+    if (!e) for (; dialogue < 2; dialogue++) {
         afpx(f, dialogue, o);
         memset(&pb, 0, sizeof pb);
         pb.ioParam.ioBuffer = (Ptr)o;

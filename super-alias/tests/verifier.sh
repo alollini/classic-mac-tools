@@ -6,8 +6,9 @@
 #      (comme le Mac) sous qemu-ppc ;
 #   2. l'archive « downloads/Super alias dN.sit » (tests/verifier.py) ;
 #   3. l'application de l'archive sur un Mac simulé (tests/sim : fichiers,
-#      ressources, dialogue et AppleShare simulés, sous AddressSanitizer) :
-#      création, double-clic, erreurs ; la fiche de l'icône créée est
+#      ressources, dialogue, AppleShare et pilote TCP simulés, sous
+#      AddressSanitizer) : création, double-clic, sonde (serveur éteint :
+#      message en moins de 35 s), erreurs ; la fiche de l'icône créée est
 #      ensuite ouverte par cryptography.
 # Depuis la racine du dépôt : bash super-alias/tests/verifier.sh
 # Demande : gcc, python3 (cryptography, Pillow, numpy), unar/lsar ;

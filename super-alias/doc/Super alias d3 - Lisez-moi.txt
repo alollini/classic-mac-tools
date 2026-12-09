@@ -1,4 +1,4 @@
-SUPER ALIAS d2
+SUPER ALIAS d3
 Pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
@@ -8,9 +8,10 @@ Faite pour SheepShaver / ShapeShiftShaver, où AppleTalk ne passe pas :
 le Sélecteur oblige alors à tout retaper, et les alias ordinaires du
 volume cherchent le serveur par AppleTalk.
 Version d'essai (« d » comme développement).
-d2 : « Choisir… » passe directement par la fenêtre d'AppleShare (d1 a pu
-dire à tort qu'aucun serveur ne répondait) ; les messages d'erreur
-donnent leur numéro.
+d3 : serveur éteint ou adresse fausse, le message vient en 17 secondes
+au plus, au lieu d'une minute ou davantage.
+d2 : « Choisir… » passe directement par la fenêtre d'AppleShare ; les
+messages d'erreur donnent leur numéro.
 
 
 CRÉER UNE ICÔNE
@@ -30,6 +31,8 @@ CRÉER UNE ICÔNE
 S'EN SERVIR
   Double-clic sur l'icône : le volume apparaît sur le bureau, comme après
   le Sélecteur. S'il y est déjà, il ne se passe rien.
+  Serveur éteint, injoignable ou adresse fausse : « Aucun serveur ne
+  répond » en 17 secondes au plus (15 d'attente, 2 de marge).
   Mot de passe changé sur le serveur : recréer l'icône, jeter l'ancienne.
 
 
@@ -54,15 +57,16 @@ ESSAIS (sur une copie du disque d'abord)
   - Créer une icône, éjecter le volume, double-cliquer l'icône.
   - Copier l'icône dans un autre .dsk : elle doit dire « fait sur un
     autre Mac ».
-  - Un mauvais mot de passe, un serveur éteint : un message clair, pas
-    de plantage.
+  - Un mauvais mot de passe : un message clair, pas de plantage.
+  - Un serveur éteint : « Aucun serveur ne répond… (erreur -23016) » en
+    17 secondes au plus, pour l'icône comme pour « Choisir… ».
   - Si « Choisir… » ne trouve pas le serveur : le Sélecteur l'atteint-il,
     à la même adresse et dans le même émulateur ? Sinon, c'est le réseau
     de l'émulateur. On peut aussi taper le nom du volume, Créer, puis
     essayer l'icône.
 
 
-LIMITES CONNUES (d2)
+LIMITES CONNUES (d3)
   - Adresse IPv4 seulement (pas de nom de serveur).
   - Si le volume est déjà connecté, taper son nom (ou l'éjecter avant
     Choisir…).
@@ -77,6 +81,10 @@ TECHNIQUE
   - Méthode demandée : Randnum au moins. Depuis AppleShare 3.8.5 (Mac OS
     9), le client prend plus sûr si le serveur l'offre (DHX), jamais
     moins sûr. Volume vide : AppleShare montre sa propre liste.
+  - Avant AppleShare, une connexion d'essai au port du serveur (548),
+    abandonnée au bout de 15 secondes : seul, TCP réessaierait une
+    minute ou plus. Un serveur allumé répond en quelques millisecondes ;
+    l'essai est aussitôt coupé.
   - Chaque icône est une petite copie de l'application, avec sa fiche
     chiffrée (ressource 'UXsr') et l'icône réseau en millions de couleurs
     à masque 8 bits. Créateur 'UXsa'.

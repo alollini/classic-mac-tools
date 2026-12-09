@@ -119,4 +119,31 @@ void InitMenus(void);
 void TEInit(void);
 void InitDialogs(void *p);
 void FlushEvents(short a, short b);
+
+/* MacTCP (pilote .IPP) : ce que demande la sonde de d3. Les décalages sont
+ * vérifiés à la compilation pour le Mac (super_alias.c), pas ici. */
+typedef uint32_t ip_addr;
+typedef uint16_t tcp_port;
+typedef Ptr StreamPtr;
+typedef void *ParmBlkPtr;
+typedef struct { Ptr rcvBuff; uint32_t rcvBuffLen; void *notifyProc; Ptr userDataPtr; } TCPCreatePB;
+typedef struct {
+    uint8_t ulpTimeoutValue, ulpTimeoutAction, validityFlags, commandTimeoutValue;
+    ip_addr remoteHost; tcp_port remotePort; ip_addr localHost; tcp_port localPort;
+    uint8_t tosFlags, precedence, dontFrag, timeToLive, security, optionCnt, options[40];
+    Ptr userDataPtr;
+} TCPOpenPB;
+typedef struct {
+    void *qLink; int16_t qType, ioTrap; Ptr ioCmdAddr; void *ioCompletion; OSErr ioResult;
+    StringPtr ioNamePtr; int16_t ioVRefNum, ioCRefNum, csCode; StreamPtr tcpStream;
+    union { TCPCreatePB create; TCPOpenPB open; } csParam;
+} TCPiopb;
+enum {
+    TCPCreate = 30, TCPActiveOpen = 32, TCPRelease = 42, timeoutValue = 0x80, timeoutAction = 0x40,
+    insufficientResources = -23009, connectionTerminated = -23012, openFailed = -23015, commandTimeout = -23016
+};
+OSErr OpenDriver(ConstStr255Param nom, short *ref);
+OSErr PBControlSync(ParmBlkPtr pb);
+OSErr PBControlAsync(ParmBlkPtr pb);
+void SystemTask(void);
 #endif

@@ -1,7 +1,7 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER,
 SUPER ALIAS   9 déc. 2026
 (Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d3,
-Super alias d2)
+Super alias d3)
 =========================================================================
 Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -28,7 +28,7 @@ fois (commun/). Livré en entier à chaque version.
                    fenêtres avec leur contenu (premier module de « UX
                    fixer »), réglages en direct, liste d'exclusion
                                                                  ux-fixer/
-  Super alias d2   Mac OS 9 : icônes qui connectent un volume AppleShare
+  Super alias d3   Mac OS 9 : icônes qui connectent un volume AppleShare
                    par TCP/IP d'un double-clic (SheepShaver, sans
                    AppleTalk), nom et mot de passe chiffrés
                    (ChaCha20-Poly1305), clé restée sur le Mac super-alias/
@@ -215,7 +215,7 @@ ESSAIS (Linux)
                                              chiffrements refaits par
                                              cryptography, PowerPC sous
                                              qemu ; archive ; l'application
-                                             sur un Mac simulé, 11 scénarios)
+                                             sur un Mac simulé, 16 scénarios)
   bash ux-fixer/tests/verifier.sh            (réglages : fichier de
                                              préférences, exclusions ;
                                              archive = faire_tdb.py ;

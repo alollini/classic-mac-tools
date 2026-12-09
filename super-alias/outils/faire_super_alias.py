@@ -14,7 +14,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd2'
+VERSION = 'd3'
 NOM = 'Super alias'
 CREATEUR = b'UXsa'
 
@@ -45,7 +45,8 @@ TEXTES = [
     'l’application Super alias.',
     'Ce super alias est abîmé : recréez-le avec l’application Super alias.',
     'Le serveur refuse ce nom ou ce mot de passe (s’il a changé, recréez le super alias).',
-    'Aucun serveur AppleShare ne répond à l’adresse *. Est-il allumé, et le réseau marche-t-il ?',
+    'Aucun serveur AppleShare ne répond à l’adresse *. Est-il allumé, son partage de fichiers '
+    'est-il activé, et le réseau marche-t-il ?',
     'Ce serveur n’accepte que les mots de passe envoyés en clair : Super alias refuse de '
     'l’envoyer ainsi.',
     'Connexion impossible (erreur *).',

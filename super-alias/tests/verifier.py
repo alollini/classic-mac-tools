@@ -23,7 +23,8 @@ def verifier(ok, quoi):
     if not ok: echecs += 1
 
 # InterfaceLib, présentes depuis System 7 / 7.5 ; PBVolumeMount avec fiche
-# AFPX demande AppleShare 3.7 (Mac OS 8 et plus). Les dernières viennent de
+# AFPX demande AppleShare 3.7 (Mac OS 8 et plus). OpenDriver, PBControl* et
+# SystemTask : la sonde de d3 (pilote .IPP de MacTCP). Les dernières viennent de
 # la bibliothèque C de Retro68.
 PERMISES = set('''
     AddResource CloseResFile Count1Resources Count1Types CurResFile DialogCopy DialogCut
@@ -33,7 +34,8 @@ PERMISES = set('''
     GetDialogItem GetDialogItemText GetEOF GetHandleSize GetIndString GetMouse GetNewDialog
     GetProcessInformation GetResInfo HLock HUnlock HandToHand InitCursor InitDialogs InitFonts
     InitGraf InitMenus InitWindows MaxApplZone Microseconds ModalDialog NewHandle NewPtr
-    NewRoutineDescriptor NoteAlert NumToString PBCatMoveSync PBHGetVInfoSync PBVolumeMount
+    NewRoutineDescriptor NoteAlert NumToString OpenDriver PBCatMoveSync PBControlAsync PBControlSync
+    PBHGetVInfoSync PBVolumeMount SystemTask
     ParamText ResError SelectDialogItemText SetCursor SetDialogCancelItem SetDialogDefaultItem
     SetDialogItemText SetDialogTracksCursor StopAlert TEInit TESetSelect TickCount
     UpdateResFile UseResFile
