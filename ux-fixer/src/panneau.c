@@ -18,7 +18,7 @@ static Fiche *LaFiche(long *code)
     *code = 0;
     if (Gestalt(UX_SIGNATURE, &v) || v == 0) return NULL;
     if (v <= UX_CODES) { *code = v; return NULL; }
-    if (((Fiche *)v)->signature != UX_SIGNATURE || ((Fiche *)v)->version != UX_VERSION) {
+    if (((Fiche *)v)->signature != UX_SIGNATURE || ((Fiche *)v)->version != UX_FICHE) {
         *code = -1;                /* autre version chargée : redémarrer */
         return NULL;
     }
@@ -45,6 +45,22 @@ static void AjouterIndex(Str255 s, short k)
     Ajouter(s, t);
 }
 
+/* Ajoute le texte k du STR#, ^0 à ^(nv-1) remplacés par les nombres v,
+ * et ^ suivi d'un chiffre au-delà par nom (d4). */
+static void Modele(Str255 s, short k, const long *v, short nv, ConstStr255Param nom)
+{
+    Str255 m, t;
+    short i, j;
+    GetIndString(m, UX_ID, k);
+    for (i = 1; i <= m[0]; i++) {
+        if (m[i] == '^' && i < m[0] && m[i + 1] >= '0' && m[i + 1] <= '9') {
+            j = m[++i] - '0';
+            if (j < nv) { NumToString(v[j], t); Ajouter(s, t); }
+            else if (nom) Ajouter(s, nom);
+        } else if (s[0] < 255) s[++s[0]] = m[i];
+    }
+}
+
 static void Etat(DialogPtr d, short n)
 {
     Str255 s, t;
@@ -56,8 +72,10 @@ static void Etat(DialogPtr d, short n)
         vu = f->pleins + f->contours;
         AjouterIndex(s, S_CHARGE);
         NumToString(f->pleins, t); Ajouter(s, t);
+        if (f->gris) Modele(s, S_GRIS, &f->gris, 1, NULL);
         AjouterIndex(s, S_CONTOURS);
         NumToString(f->contours, t); Ajouter(s, t);
+        if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* d4 : pourquoi */
         AjouterIndex(s, S_POINT);
         if (f->classic) AjouterIndex(s, S_CLASSIC);
     } else {

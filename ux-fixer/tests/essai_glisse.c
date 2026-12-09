@@ -1,0 +1,45 @@
+/* Essai Linux de glisse.c : ce que rend la porte DragGrayRgn (décalage,
+ * bornes, marge) et la reconnaissance d'une fenêtre entière (d4). */
+#include <stdio.h>
+#include "../src/ux_fixer.h"
+
+static int echecs;
+static void Verifier(int ok, const char *quoi)
+{
+    printf("%s : %s\n", ok ? "ok" : "ÉCHEC", quoi);
+    if (!ok) echecs++;
+}
+static Point Pt(short h, short v) { Point p; p.h = h; p.v = v; return p; }
+static Rect Rc(short t, short l, short b, short r) { Rect x; x.top = t; x.left = l; x.bottom = b; x.right = r; return x; }
+
+int main(void)
+{
+    Rect lim = Rc(20, 0, 768, 1024), mar = Rc(0, -100, 868, 1124);
+    Point d = Pt(300, 100), q;
+    Boolean dedans;
+    long r;
+
+    q = Cible(Pt(350, 140), d, &lim, &mar, &dedans);
+    r = Decalage(q, d, dedans);
+    Verifier(dedans && q.h == 350 && q.v == 140 && r == ((40L << 16) | 50), "dans les bornes : décalage v=40, h=50");
+    q = Cible(Pt(250, 90), d, &lim, &mar, &dedans);
+    r = Decalage(q, d, dedans);
+    Verifier((unsigned long)r == 0xFFF6FFCEUL, "vers le haut et la gauche : v=-10, h=-50 (deux mots signés)");
+    q = Cible(Pt(1100, 5), d, &lim, &mar, &dedans);
+    Verifier(dedans && q.h == 1023 && q.v == 20, "souris bornée par la limite (comme PinRect)");
+    q = Cible(Pt(1200, 100), d, &lim, &mar, &dedans);
+    r = Decalage(q, d, dedans);
+    Verifier(!dedans && q.h == d.h && q.v == d.v && (unsigned long)r == 0x80008000UL,
+             "hors de la marge : retour au départ, 0x80008000");
+    q = Cible(d, d, &lim, &mar, &dedans);
+    Verifier(dedans && Decalage(q, d, dedans) == 0, "sans bouger : 0");
+
+    { Rect a = Rc(40, 100, 400, 600), b = Rc(41, 99, 402, 603), c = Rc(40, 100, 60, 180);
+      Verifier(MemeForme(&a, &b), "cadre de la fenêtre à 3 pixels près : la fenêtre entière");
+      Verifier(!MemeForme(&a, &c), "un morceau (onglet, barre seule) : pas la fenêtre");
+      b.right = 604;
+      Verifier(!MemeForme(&a, &b), "4 pixels d'écart : pas la fenêtre"); }
+
+    printf(echecs ? "glisse : %d échec(s)\n" : "glisse : géométrie conforme\n", echecs);
+    return echecs != 0;
+}

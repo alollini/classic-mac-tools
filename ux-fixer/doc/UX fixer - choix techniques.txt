@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d3)
+UX FIXER - CHOIX TECHNIQUES (d4)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -38,8 +38,12 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
 
 3. CONDITIONS DU DÉPLACEMENT PLEIN
    Réglage actif, application non exclue, Commande relâchée, fenêtre
-   visible et active (« hilited »), entièrement dans la zone grise
-   (GetGrayRgn), et aucune fenêtre visible devant elle qui la touche.
+   visible et active (« hilited »), et aucune fenêtre visible devant elle
+   qui la touche. d4 : plus de condition sur la zone grise (GetGrayRgn) :
+   Alex veut le déplacement plein même au bord de l'écran ; ce qui était
+   hors de l'écran revient vide jusqu'au relâchement (l'application le
+   redessine alors), comme ce que la fenêtre découvre. Une fenêtre absente
+   de la liste des fenêtres n'est plus refusée (d3 l'exigeait).
    « Active » plutôt que FrontNonFloatingWindow : XPress 3.32 et d'autres
    gèrent leurs palettes eux-mêmes ; pour Mac OS ce sont des fenêtres
    ordinaires, devant le document. Avec « active + rien ne la touche », le
@@ -50,6 +54,32 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    bibliothèque de plus.
    À la fin, SelectWindow seulement si la fenêtre n'est pas FrontWindow,
    comme DragWindow.
+
+3b. DEUXIÈME PORTE : DragGrayRgn (d4)
+   Essai d'Alex (9 déc. 2026, d3) : seule la fenêtre d'UX fixer glissait
+   pleine ; les autres gardaient le contour. Le plus probable (confiance
+   65 %) : le Finder ne passe pas par DragWindow mais fait son propre
+   déplacement avec DragGrayRgn (fenêtres « pop-up » au bas de l'écran,
+   Commande...). Les notes d'Apple le disent : DragWindow appelle
+   DragGrayRgn, qu'une application peut aussi appeler elle-même.
+   d4 remplace donc aussi DragGrayRgn. Il ne prend la main que si l'on
+   tire une barre de titre (FindWindow = inDrag), d'une fenêtre active,
+   sans procédure d'action, sans axe imposé, et si la région tirée a le
+   cadre de la fenêtre à 3 pixels près ; sinon, DragGrayRgn d'origine.
+   DragGrayRgn reçoit tout dans les coordonnées du port du demandeur :
+   passées en global (LocalToGlobal). Il rend un décalage que le
+   demandeur applique lui-même avec MoveWindow : la fenêtre est donc
+   remise à sa place de départ juste après un changement de Ticks, et
+   le MoveWindow du demandeur suit dans le même tick (l'écran ne montre
+   que la place finale ; confiance 75 %). Bornes et marge comme
+   DragGrayRgn : souris bornée par limitRect ; hors de slopRect, la
+   fenêtre revient au départ et le décalage rendu est 0x80008000.
+   Pendant le DragWindow d'origine (contour), la porte DragGrayRgn le
+   laisse faire. Géométrie (glisse.c) essayée sous Linux.
+   Compteurs (fiche Gestalt, format 2) : pleins, dont DragGrayRgn,
+   contours par raison (de fond, Commande, exclue, cachée, action,
+   forme) et nom de la dernière application restée en contour : une
+   copie d'écran du tableau de bord dit où en est chaque application.
 
 4. CADENCE : TICKS, UNE ÉTAPE TOUS LES 2 TICKS (30 IMAGES/S)
    Attendre le changement de Ticks, puis une étape juste après : dans
@@ -84,7 +114,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    et l'essai de GitHub relit l'archive publiée et la compare à ce que
    fait le script avec les deux fragments qu'elle contient.
 
-8. CE QUI N'EST PAS DANS d3
+8. CE QUI N'EST PAS DANS d4
    Translucidité, seuil « grande fenêtre = contour », redimensionnement en
    direct. AltiVec : la copie des pixels est faite par MoveWindow
    (CopyBits natif ; dans ShapeShiftShaver, par l'hôte). Une fenêtre de

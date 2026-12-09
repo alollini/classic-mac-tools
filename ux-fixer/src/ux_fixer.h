@@ -7,7 +7,8 @@
 #include "interfaces.h"
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
-#define UX_VERSION     1        /* format de la fiche et des préférences */
+#define UX_VERSION     1        /* format du fichier de préférences */
+#define UX_FICHE       2        /* format de la fiche Gestalt (d4 : raisons des contours) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -30,7 +31,9 @@ enum {
     S_PAS_CHARGE,
     S_SAUTE,
     S_MEMOIRE,
-    S_AUTRE_VERSION
+    S_AUTRE_VERSION,
+    S_GRIS,           /* d4 : « (dont ^0 par DragGrayRgn) » */
+    S_RAISONS         /* d4 : « de fond ^0, Commande ^1… ; dernier : « ^6 » » */
 };
 
 typedef struct {
@@ -39,15 +42,34 @@ typedef struct {
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
 } Reglages;
 
+/* Pourquoi un déplacement est rendu au contour (compteurs, d4) */
+enum {
+    R_FOND,       /* fenêtre de fond (pas encore devant) */
+    R_COMMANDE,   /* touche Commande enfoncée */
+    R_EXCLUE,     /* application exclue */
+    R_CACHEE,     /* une fenêtre visible devant elle la touche (palette...) */
+    R_ACTION,     /* DragGrayRgn avec une procédure à rappeler pendant le geste */
+    R_FORME,      /* DragGrayRgn : la région n'a pas le cadre de la fenêtre, ou axe imposé */
+    R_NB
+};
+
 typedef struct {
     OSType   signature;   /* UX_SIGNATURE */
-    short    version;     /* UX_VERSION */
+    short    version;     /* UX_FICHE */
     Boolean  classic;     /* Mac OS 9 dans Classic (Mac OS X) */
     Boolean  reserve;
     Reglages r;
-    long     pleins;      /* déplacements faits par UX fixer */
-    long     contours;    /* rendus au DragWindow d'origine */
+    long     pleins;      /* déplacements faits par UX fixer (les deux portes) */
+    long     contours;    /* rendus au contour d'origine */
+    long     gris;        /* d4 : dont pleins pris à DragGrayRgn (Finder...) */
+    long     raisons[R_NB];
+    Str31    dernier;     /* application du dernier contour expliqué */
 } Fiche;
+
+/* glisse.c : géométrie, sans appel au Mac */
+Point   Cible(Point souris, Point debut, const Rect *limite, const Rect *marge, Boolean *dedans);
+long    Decalage(Point fin, Point debut, Boolean dedans);
+Boolean MemeForme(const Rect *a, const Rect *b);
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);

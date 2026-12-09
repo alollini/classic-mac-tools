@@ -14,7 +14,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd3'
+VERSION = 'd4'
 NOM = 'Super alias'
 CREATEUR = b'UXsa'
 
@@ -51,6 +51,9 @@ TEXTES = [
     'l’envoyer ainsi.',
     'Connexion impossible (erreur *).',
     ' (erreur *)',
+    'Le serveur * répond, mais AppleShare le croit absent : avant de se connecter, il vérifie '
+    'l’adresse par un ping, que ce réseau ne laisse sans doute pas passer (émulateur). Remède '
+    'dans le Lisez-moi, à « Ping ».',
 ]
 
 def str_liste(textes):
@@ -84,8 +87,8 @@ DIALOGUE = [  # même ordre que iCreer... dans super_alias.c
      'Tapez l’adresse du serveur, votre nom et votre mot de passe, puis Choisir… : le serveur '
      'montre ses volumes. Créer pose l’icône sur le bureau.'),
 ]
-ALERTE = [((100, 296, 120, 368), BOUTON, True, 'OK'),
-          ((12, 68, 90, 368), STATIQUE, False, '^0')]
+ALERTE = [((132, 296, 152, 368), BOUTON, True, 'OK'),       # d4 : 6 lignes de texte
+          ((12, 68, 122, 368), STATIQUE, False, '^0')]
 MOBILE, CENTRE = 5, 0x300A                  # movableDBoxProc, alertPositionMainScreen
 
 def dlog(rect, titre, ditl_id):
@@ -231,7 +234,7 @@ def ressources():
            (b'SIZE', -1, None, 0, SIZE),
            (b'DLOG', 128, None, 0, dlog((0, 0, 228, 420), NOM, 128)),
            (b'DITL', 128, None, 0, ditl(DIALOGUE)),
-           (b'ALRT', 129, None, 0, alrt((0, 0, 132, 380), 129)),
+           (b'ALRT', 129, None, 0, alrt((0, 0, 164, 380), 129)),
            (b'DITL', 129, None, 0, ditl(ALERTE)),
            (b'STR#', 128, None, 0, str_liste(TEXTES)),
            (b'BNDL', 128, None, 0, CREATEUR + struct.pack('>hh', 0, 1)

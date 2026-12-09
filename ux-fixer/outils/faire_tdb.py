@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd3'
+VERSION = 'd4'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -73,6 +73,8 @@ TEXTES = [
     'Pas chargé : touche Contrôle tenue au démarrage.',
     'Pas chargé : mémoire inattendue au démarrage (à signaler).',
     'Une autre version est chargée : redémarrez.',
+    ' (dont ^0 par DragGrayRgn)',
+    ' (de fond ^0, Commande ^1, exclue ^2, cachée ^3, action ^4, forme ^5 ; dernier : « ^6 »)',
 ]
 
 def str_liste(textes):
@@ -97,13 +99,13 @@ ELEMENTS = [  # même ordre que iPlein... dans panneau.c
     ((28, GAUCHE, 46, DROITE), CASE, True, 'Redessiner les fenêtres découvertes pendant le déplacement'),
     ((56, GAUCHE, 72, DROITE), STATIQUE, False, 'Applications exclues (noms séparés par des virgules) :'),
     ((76, GAUCHE + 3, 92, DROITE - 3), SAISIE, True, ''),
-    ((102, GAUCHE, 134, DROITE), STATIQUE, False, ''),
-    ((138, GAUCHE, 170, DROITE), STATIQUE, False,
+    ((100, GAUCHE, 164, DROITE), STATIQUE, False, ''),          # d4 : 4 lignes (raisons)
+    ((168, GAUCHE, 200, DROITE), STATIQUE, False,
      'Commande enfoncée : le contour habituel. Contrôle tenu au démarrage : '
      'UX fixer ne se charge pas.'),
-    ((176, GAUCHE, 192, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
+    ((206, GAUCHE, 222, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
 ]
-NRCT = struct.pack('>H4h', 1, -1, 87, 200, DROITE + 8)
+NRCT = struct.pack('>H4h', 1, -1, 87, 230, DROITE + 8)
 MACH = bytes.fromhex('FFFF0000')            # tous les Mac
 
 def vers(court, long_):

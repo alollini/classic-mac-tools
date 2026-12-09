@@ -8,7 +8,7 @@ project(UXfixer C)
 # Code accéléré : pas d'application, juste un fragment dont le point d'entrée
 # est la fonction appelée par Mixed Mode (-e). -gc-sections retire le reste.
 foreach(f init panneau)
-    add_executable(${f} src/${f}.c src/reglages.c)
+    add_executable(${f} src/${f}.c src/reglages.c src/glisse.c)
     set_target_properties(${f} PROPERTIES COMPILE_OPTIONS "-O2;-Wall;-Wno-multichar;-ffunction-sections")
     add_custom_command(OUTPUT ${f}.pef COMMAND ${MAKE_PEF} ${f} -o ${f}.pef DEPENDS ${f})
 endforeach()

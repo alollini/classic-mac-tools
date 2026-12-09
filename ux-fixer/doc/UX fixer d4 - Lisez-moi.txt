@@ -1,9 +1,13 @@
-UX FIXER d3
+UX FIXER d4
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d4 : en d3, seule la fenêtre d'UX fixer glissait pleine, et seulement loin
+du bord de l'écran. d4 prend aussi les applications qui déplacent leurs
+fenêtres elles-mêmes (le Finder, sans doute), accepte le bord de l'écran,
+et le tableau de bord dit pourquoi un déplacement reste en contour.
 d3 : d2 s'arrêtait au démarrage sur « Code Fragment could not be
 prepared », erreur 1010 : les variables du code n'étaient pas rangées comme
 Mac OS les attend dans une ressource PowerPC. C'est corrigé ; rien d'autre
@@ -17,10 +21,14 @@ CE QUE ÇA FAIT
   Au moindre doute, UX fixer rend la main au déplacement habituel (le
   contour gris) :
   - fenêtre de fond (pas encore devant) ;
-  - fenêtre en partie cachée : hors de l'écran, sous la barre de menus
-    ou sous une autre fenêtre (palette par exemple) ;
   - touche Commande enfoncée ;
-  - application exclue (voir plus bas).
+  - application exclue (voir plus bas) ;
+  - fenêtre en partie sous une autre fenêtre (palette par exemple) ;
+  - pour une application qui fait son propre déplacement : si elle veut
+    agir pendant le geste (« action »), ou si ce qu'elle tire n'a pas la
+    forme de la fenêtre (« forme »).
+  Une fenêtre qui touche ou dépasse le bord de l'écran glisse pleine
+  (d4) ; ce qui était hors de l'écran revient vide jusqu'au relâchement.
 
 
 INSTALLER
@@ -31,7 +39,7 @@ INSTALLER
   2. Glisser « UX fixer » sur le Dossier Système (Mac OS le range dans
      Tableaux de bord), puis redémarrer.
   3. Pendant les essais, désactiver Power Windows : les deux remplacent
-     le même appel du système (DragWindow).
+     les mêmes appels du système (DragWindow, DragGrayRgn).
 
   Il faut Mac OS 8.5 ou plus récent ; prévu pour Mac OS 9.0.4 et 9.2.2,
   sous SheepShaver / ShapeShiftShaver et en Classic sous Mac OS X.
@@ -56,8 +64,11 @@ LE TABLEAU DE BORD
       moindre doute.
 
   Ligne d'état
-      Chargé ou non, et deux compteurs depuis le démarrage : déplacements
-      faits par UX fixer, et ceux rendus au contour gris.
+      Chargé ou non, et des compteurs depuis le démarrage : déplacements
+      pleins (dont ceux des applications qui font leur propre
+      déplacement : « par DragGrayRgn »), contours, et pourquoi : de fond,
+      Commande, exclue, cachée, action, forme ; puis le nom de la dernière
+      application restée en contour.
 
   Les cases agissent tout de suite. La liste des applications exclues
   s'applique à la fermeture du tableau de bord. Tout est gardé dans le
@@ -73,6 +84,9 @@ AU DÉMARRAGE
 
 
 ESSAIS (sur une copie du disque d'abord)
+  - Tirer quelques fenêtres (Finder, SimpleText, XPress...), puis ouvrir
+    UX fixer : une copie d'écran du tableau de bord dit tout (combien de
+    pleins, combien de contours et pourquoi).
   - ShapeShiftShaver 0.1.30 avec le profil : pendant un déplacement, la
     ligne « dragging (button held, mouse moving) » donne le nombre
     d'images par seconde (viser 28 à 30) ; « QuickDraw (gfxaccel) » dit
@@ -84,18 +98,21 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d3)
-  - Ce qui passe hors de l'écran ou sous une palette pendant le
-    déplacement revient vide jusqu'au relâchement : l'application de la
-    fenêtre le redessine alors.
+LIMITES CONNUES (d4)
+  - Ce qui était hors de l'écran, ou passe sous une palette pendant le
+    déplacement, revient vide jusqu'au relâchement : l'application de la
+    fenêtre le redessine alors. De même pour les autres fenêtres de la
+    même application que la fenêtre découvre (le Finder : ses fenêtres
+    et les icônes du bureau).
   - Pas de translucidité, pas de redimensionnement en direct : on les
     ajoutera ensuite, mesures à l'appui.
 
 
 TECHNIQUE
   - Une ressource INIT (PowerPC natif, code « accéléré » : fragment PEF
-    derrière un en-tête Mixed Mode) remplace DragWindow au démarrage ; le
-    tableau de bord parle avec elle par Gestalt ('UXfx').
+    derrière un en-tête Mixed Mode) remplace DragWindow et, d4,
+    DragGrayRgn au démarrage ; le tableau de bord parle avec elle par
+    Gestalt ('UXfx').
   - Dans une ressource accélérée, Mac OS installe les variables sur
     place, dans la ressource même : leurs zéros doivent y être rangés
     (d3). L'essai sous Linux refait cette installation, comme Mac OS.

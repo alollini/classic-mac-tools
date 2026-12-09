@@ -5,7 +5,9 @@
  * La clé qui ouvre les fiches reste sur ce Mac (dossier Préférences) : une
  * icône copiée ailleurs ne livre rien.
  * d3 : avant AppleShare, une connexion d'essai de 15 s au plus ; serveur
- * éteint ou adresse fausse, le message vient vite. */
+ * éteint ou adresse fausse, le message vient vite.
+ * d4 : si l'essai joint le serveur mais qu'AppleShare le dit absent, le
+ * message parle du ping qu'AppleShare fait d'abord (voir le Lisez-moi). */
 #include <stddef.h>
 #include <string.h>
 #include "interfaces.h"
@@ -15,7 +17,8 @@ enum { iCreer = 1, iAnnuler, iTxtIP, iIP, iTxtNom, iNom, iTxtMdp, iMdp, iTxtVol,
 enum { DLG = 128, ALERTE = 129, TEXTES = 128, ICONE_COPIE = 129, FICHE = 128 };
 enum {                                  /* STR# 128, même ordre que outils/faire_super_alias.py */
     S_CLE = 1, S_SUFFIXE, S_CHOISI, S_CREE, S_IP, S_VOLUME, S_CLE_ECRITURE, S_CREATION,
-    S_CLASSIC, S_CLE_ABSENTE, S_AUTRE_MAC, S_ABIME, S_REFUSE, S_SERVEUR, S_CLAIR, S_ERREUR, S_NUMERO
+    S_CLASSIC, S_CLE_ABSENTE, S_AUTRE_MAC, S_ABIME, S_REFUSE, S_SERVEUR, S_CLAIR, S_ERREUR, S_NUMERO,
+    S_PING
 };
 enum {                                  /* réponses d'AppleShare (Technotes NW 510, TN1111) */
     E_REFUSE = -5023, E_SERVEUR = -5016, E_UAM = -5002, E_DEJA = -5062
@@ -111,13 +114,16 @@ static Boolean Reseau(OSErr e)          /* Open Transport, ou la sonde (codes Ma
     return (e <= -3150 && e >= -3299) || (e <= -23000 && e >= -23048);
 }
 
+static Boolean joint;                   /* la connexion d'essai a joint le serveur (d4) */
+
 static void Erreur(OSErr e, const uint8_t ip[4])
 {
     Str255 x, s, num;
     short n = e == E_REFUSE ? S_REFUSE : e == E_UAM ? S_CLAIR
+            : (e == E_SERVEUR && joint) ? S_PING       /* TCP répond, AppleShare non : son ping */
             : (e == E_SERVEUR || Reseau(e)) ? S_SERVEUR : S_ERREUR;
     NumToString(e, num);
-    if (n == S_SERVEUR) ip_ecrire(ip, x); else memcpy(x, num, num[0] + 1u);
+    if (n == S_SERVEUR || n == S_PING) ip_ecrire(ip, x); else memcpy(x, num, num[0] + 1u);
     Composer(s, n, x);
     if (n != S_ERREUR) { Composer(x, S_NUMERO, num); Ajouter(s, x); }   /* d2 : le numéro, pour comprendre */
     Montrer(s, true);
@@ -188,6 +194,7 @@ static OSErr Sonder(const Fiche *f)
     TCPiopb pb;
     short ref;
     OSErr e;
+    joint = false;
     if (OpenDriver(ipp, &ref)) return noErr;
     memset(&pb, 0, sizeof pb);
     pb.ioCRefNum = ref;
@@ -209,6 +216,7 @@ static OSErr Sonder(const Fiche *f)
     e = PBControlAsync((ParmBlkPtr)&ouvre);
     if (!e && (e = Attendre(60UL * (SONDE + MARGE))) > 0)
         e = commandTimeout;                 /* toujours rien : délai dépassé */
+    joint = !e;
     pb.csCode = TCPRelease;                 /* coupe l'essai (TCPAbort compris) et rend le flux */
     PBControlSync((ParmBlkPtr)&pb);
     Attendre(60);                           /* l'ouverture abandonnée se termine */

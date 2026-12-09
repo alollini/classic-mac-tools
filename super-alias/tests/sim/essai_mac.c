@@ -663,13 +663,17 @@ int main(int argc, char **argv)
     VERIFIER(memmem(message + 1, message[0], "(erreur -5016)", 14));
     ipp_absent = 0; creer_err = insufficientResources;
     lancer(BUREAU, "Partage alias", "");
-    VERIFIER(appels == 1 && sondes == 0 && alertes == 1 && memmem(message + 1, message[0], "(erreur -5016)", 14));
+    VERIFIER(appels == 1 && sondes == 0 && alertes == 1 && dit(S_SERVEUR) && memmem(message + 1, message[0], "(erreur -5016)", 14));
     creer_err = 0; tcp = REPOND; serveur_allume = 1;
 
-    /* 8f. sonde réussie mais AppleShare muet ensuite (serveur qui s'arrête) */
+    /* 8f. la sonde joint le serveur, AppleShare le dit absent (son ping ne
+     *     passe pas, vu le 9 déc. 2026) : le message parle du ping (d4) */
     serveur_allume = 0;
     lancer(BUREAU, "Partage alias", "");
-    VERIFIER(appels == 1 && sonde_conforme() && alertes == 1 && memmem(message + 1, message[0], "(erreur -5016)", 14));
+    VERIFIER(appels == 1 && sonde_conforme() && alertes == 1 && dit(S_PING));
+    VERIFIER(memmem(message + 1, message[0], "192.168.1.20", 12) && memmem(message + 1, message[0], "(erreur -5016)", 14));
+    lancer(APPLIS, "Super alias", "192.168.1.20>alex>secret#11");       /* pareil par Choisir… */
+    VERIFIER(appels == 1 && alertes == 1 && dit(S_PING) && champ[10][0] == 0);
     serveur_allume = 1;
 
     /* 9. clé jetée, puis clé d'un autre Mac */

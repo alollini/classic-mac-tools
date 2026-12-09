@@ -1,4 +1,4 @@
-SUPER ALIAS d3
+SUPER ALIAS d4
 Pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
@@ -6,8 +6,10 @@ Une icône qui connecte un volume AppleShare (serveur de fichiers) d'un
 double-clic, par TCP/IP, avec le nom et le mot de passe gardés chiffrés.
 Faite pour SheepShaver / ShapeShiftShaver, où AppleTalk ne passe pas :
 le Sélecteur oblige alors à tout retaper, et les alias ordinaires du
-volume cherchent le serveur par AppleTalk.
+volume échouent (voir PING).
 Version d'essai (« d » comme développement).
+d4 : si le serveur répond mais qu'AppleShare le croit absent, le message
+le dit et renvoie à « PING » plus bas (cause probable, vue le 9 déc.).
 d3 : serveur éteint ou adresse fausse, le message vient en 17 secondes
 au plus, au lieu d'une minute ou davantage.
 d2 : « Choisir… » passe directement par la fenêtre d'AppleShare ; les
@@ -36,6 +38,20 @@ S'EN SERVIR
   Mot de passe changé sur le serveur : recréer l'icône, jeter l'ancienne.
 
 
+PING
+  Avant de monter un volume par une icône (ou par un alias ordinaire),
+  AppleShare vérifie l'adresse du serveur par un ping. Le Sélecteur ne
+  le fait pas : c'est pourquoi lui réussit. Dans SheepShaver et
+  ShapeShiftShaver en réseau NAT (« slirp »), le ping ne sort pas :
+  AppleShare répond alors « aucun serveur » (erreur -5016), même allumé.
+  C'est aussi pourquoi les alias ordinaires d'un volume réseau échouent.
+
+  Remède, une fois pour toutes, au choix :
+  - un émulateur dont le réseau laisse passer le ping ;
+  - ou, dans Mac OS 9, l'utilitaire d'Apple « AppleShare Client Setup » :
+    menu Network, décocher « Verify TCP Address with Ping », redémarrer.
+
+
 SÉCURITÉ
   L'adresse, le volume, le nom et le mot de passe sont chiffrés dans
   l'icône (ChaCha20-Poly1305, clé de 256 bits). La clé n'est pas dans
@@ -60,13 +76,10 @@ ESSAIS (sur une copie du disque d'abord)
   - Un mauvais mot de passe : un message clair, pas de plantage.
   - Un serveur éteint : « Aucun serveur ne répond… (erreur -23016) » en
     17 secondes au plus, pour l'icône comme pour « Choisir… ».
-  - Si « Choisir… » ne trouve pas le serveur : le Sélecteur l'atteint-il,
-    à la même adresse et dans le même émulateur ? Sinon, c'est le réseau
-    de l'émulateur. On peut aussi taper le nom du volume, Créer, puis
-    essayer l'icône.
+  - Serveur allumé mais « AppleShare le croit absent » : voir PING.
 
 
-LIMITES CONNUES (d3)
+LIMITES CONNUES (d4)
   - Adresse IPv4 seulement (pas de nom de serveur).
   - Si le volume est déjà connecté, taper son nom (ou l'éjecter avant
     Choisir…).
@@ -85,6 +98,8 @@ TECHNIQUE
     abandonnée au bout de 15 secondes : seul, TCP réessaierait une
     minute ou plus. Un serveur allumé répond en quelques millisecondes ;
     l'essai est aussitôt coupé.
+  - Si l'essai réussit et qu'AppleShare répond -5016 (« pas de
+    serveur ») : c'est son ping, d'où le message qui renvoie à PING.
   - Chaque icône est une petite copie de l'application, avec sa fiche
     chiffrée (ressource 'UXsr') et l'icône réseau en millions de couleurs
     à masque 8 bits. Créateur 'UXsa'.
