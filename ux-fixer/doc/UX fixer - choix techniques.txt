@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d2)
+UX FIXER - CHOIX TECHNIQUES (d3)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -19,13 +19,20 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    (exemple WDEF). Le correctif de DragWindow est un RoutineDescriptor
    PowerPC (NewRoutineDescriptor, tas système) posé par SetToolTrapAddress ;
    l'original est rappelé par CallUniversalProc.
-   Point incertain (75 %) : à la préparation pendant le démarrage, les
-   données du fragment (variables, table des appels vers InterfaceLib) vont
-   dans le tas système et y restent. Garde-fou : Demarrer vérifie que le
-   code et les données sont dans le tas système ; sinon il n'installe rien
-   et le tableau de bord affiche « mémoire inattendue ». Solution de
-   rechange prête : chargeur 68k qui copie le fragment dans le tas système
-   (GetMemFragment).
+   Les données du fragment (variables, table des appels vers InterfaceLib)
+   sont installées sur place, dans le bloc de la ressource (Apple, Mac OS
+   Runtime Architectures, chap. 7) : la ressource INIT étant dans le tas
+   système, verrouillée et détachée, elles y restent. Garde-fou : Demarrer
+   vérifie que le code et les données sont dans le tas système ; sinon il
+   n'installe rien et le tableau de bord affiche « mémoire inattendue ».
+   d3 : cette installation sur place demande que tout le contenu des
+   données soit rangé dans la ressource, zéros compris. MakePEF (Retro68)
+   ne range pas les zéros des variables (.bss) ; d2 s'arrêtait donc au
+   démarrage (« Code Fragment could not be prepared », erreur 1010 =
+   dsBadLibrary), et son tableau de bord à l'ouverture. faire_tdb.py range
+   maintenant ces zéros (pef_en_place), chaque section à un multiple de 16
+   octets ; l'essai refait l'installation et les relocations comme CFM.
+   Confiance 85 % que c'était la seule cause.
    La ressource est détachée (DetachResource) : elle reste en mémoire
    après la fermeture du fichier à la fin du démarrage.
 
@@ -77,7 +84,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    et l'essai de GitHub relit l'archive publiée et la compare à ce que
    fait le script avec les deux fragments qu'elle contient.
 
-8. CE QUI N'EST PAS DANS d2
+8. CE QUI N'EST PAS DANS d3
    Translucidité, seuil « grande fenêtre = contour », redimensionnement en
    direct. AltiVec : la copie des pixels est faite par MoveWindow
    (CopyBits natif ; dans ShapeShiftShaver, par l'hôte). Une fenêtre de

@@ -14,7 +14,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd1'
+VERSION = 'd2'
 NOM = 'Super alias'
 CREATEUR = b'UXsa'
 
@@ -49,6 +49,7 @@ TEXTES = [
     'Ce serveur n’accepte que les mots de passe envoyés en clair : Super alias refuse de '
     'l’envoyer ainsi.',
     'Connexion impossible (erreur *).',
+    ' (erreur *)',
 ]
 
 def str_liste(textes):

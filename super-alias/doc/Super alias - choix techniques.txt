@@ -1,4 +1,4 @@
-SUPER ALIAS - CHOIX TECHNIQUES (d1)
+SUPER ALIAS - CHOIX TECHNIQUES (d2)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -38,9 +38,12 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    « Choisir… » appelle PBVolumeMount avec un volume vide : depuis
    AppleShare 3.7.2, le client montre alors sa propre fenêtre de choix
    (TN1111). Confiance 75 % qu'elle s'ouvre bien ainsi sur 9.0.4.
-   Chaque montage se fait d'abord sans dialogue (nos messages, clairs :
-   mot de passe refusé, serveur muet), puis avec dialogue si AppleShare
-   en a besoin (la liste, justement).
+   Le double-clic sur une icône monte d'abord sans dialogue (nos
+   messages, clairs : mot de passe refusé, serveur muet), puis avec
+   dialogue si AppleShare en a besoin. « Choisir… » passe directement
+   avec dialogue (d2) : d1 essayait d'abord sans, or AppleShare ne peut
+   pas montrer sa liste ainsi, et sa réponse a pu être prise pour
+   « serveur muet ». Les messages donnent maintenant le numéro d'erreur.
 
 4. MÉTHODE D'IDENTIFICATION : RANDNUM AU MOINS, JAMAIS EN CLAIR
    La fiche demande Randnum (uamType 3), ou invité si le nom est vide.
@@ -115,6 +118,6 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
      ensuite ouverte par OpenSSL.
    Pas encore vérifié : sur un vrai Mac OS 9 avec un vrai serveur.
 
-11. CE QUI N'EST PAS DANS d1
+11. CE QUI N'EST PAS DANS d2
    Nom de serveur (DNS) au lieu de l'adresse IP ; modifier une icône
    existante (on la recrée) ; mot de passe maître ou Trousseau ; Classic.

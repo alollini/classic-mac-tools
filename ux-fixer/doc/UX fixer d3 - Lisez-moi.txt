@@ -1,11 +1,13 @@
-UX FIXER d2
+UX FIXER d3
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
-d2 : la liste des éléments du tableau de bord était mal formée dans d1
-(il pouvait planter à l'ouverture) ; rien d'autre ne change.
+d3 : d2 s'arrêtait au démarrage sur « Code Fragment could not be
+prepared », erreur 1010 : les variables du code n'étaient pas rangées comme
+Mac OS les attend dans une ressource PowerPC. C'est corrigé ; rien d'autre
+ne change. (d2 corrigeait déjà la liste des éléments du tableau de bord.)
 
 
 CE QUE ÇA FAIT
@@ -22,9 +24,13 @@ CE QUE ÇA FAIT
 
 
 INSTALLER
-  1. Glisser « UX fixer » sur le Dossier Système (Mac OS le range dans
+  1. D'abord, sans l'installer : double-cliquer « UX fixer » là où il
+     est. S'il s'ouvre et dit « Pas chargé », son code se prépare bien,
+     et le démarrage le pourra aussi. S'il montre une erreur, le jeter et
+     ne pas redémarrer.
+  2. Glisser « UX fixer » sur le Dossier Système (Mac OS le range dans
      Tableaux de bord), puis redémarrer.
-  2. Pendant les essais, désactiver Power Windows : les deux remplacent
+  3. Pendant les essais, désactiver Power Windows : les deux remplacent
      le même appel du système (DragWindow).
 
   Il faut Mac OS 8.5 ou plus récent ; prévu pour Mac OS 9.0.4 et 9.2.2,
@@ -61,6 +67,9 @@ LE TABLEAU DE BORD
 AU DÉMARRAGE
   Majuscule tenue : aucune extension (règle de Mac OS).
   Contrôle tenu   : seulement UX fixer ne se charge pas.
+  Une erreur avant que le code d'UX fixer ne tourne (comme la 1010 de d2)
+  ne se contourne qu'avec Majuscule : l'émulateur doit alors transmettre
+  la touche dès le démarrage. Sinon, reprendre une copie saine du disque.
 
 
 ESSAIS (sur une copie du disque d'abord)
@@ -75,7 +84,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d2)
+LIMITES CONNUES (d3)
   - Ce qui passe hors de l'écran ou sous une palette pendant le
     déplacement revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors.
@@ -87,6 +96,9 @@ TECHNIQUE
   - Une ressource INIT (PowerPC natif, code « accéléré » : fragment PEF
     derrière un en-tête Mixed Mode) remplace DragWindow au démarrage ; le
     tableau de bord parle avec elle par Gestalt ('UXfx').
+  - Dans une ressource accélérée, Mac OS installe les variables sur
+    place, dans la ressource même : leurs zéros doivent y être rangés
+    (d3). L'essai sous Linux refait cette installation, comme Mac OS.
   - Créateur 'UXfx'. Compilé avec Retro68 ; ressources assemblées par
     ux-fixer/outils/faire_tdb.py ; sources sur GitHub.
 

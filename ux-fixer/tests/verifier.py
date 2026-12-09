@@ -80,6 +80,51 @@ def pef_infos(pef):
         return main_s >= 0, init_s >= 0, libs
     return False, False, {}
 
+def en_place(pef):
+    """Comme CFM pour une ressource accélérée : données installées sur place
+    (dans le bloc de la ressource), relocations appliquées. None si bon, sinon
+    la raison. d2 aurait échoué ici : zéros des données non rangés."""
+    n = struct.unpack('>H', pef[32:34])[0]
+    tetes = [struct.unpack('>iIIIIIBBBB', pef[40 + 28 * i:68 + 28 * i]) for i in range(n)]
+    genres = [h[6] for h in tetes]
+    if sorted(genres) != [0, 1, 4]: return 'sections inattendues %s' % genres
+    c, dn, ch = genres.index(0), genres.index(1), genres.index(4)
+    hd = tetes[dn]
+    if not hd[2] == hd[3] == hd[4]: return 'zéros des données non rangés (total %d, rangés %d)' % (hd[2], hd[4])
+    if any(h[5] % 16 for h in tetes): return 'section pas à un multiple de 16 octets'
+    d = bytearray(pef[hd[5]:hd[5] + hd[4]])
+    L = pef[tetes[ch][5]:]
+    main_s, main_o = struct.unpack('>iI', L[:8])
+    nlibs, nsyms, nrel, reloff = struct.unpack('>IIII', L[24:40])
+    sec, _, nb, prem = struct.unpack('>HHII', L[56 + 24 * nlibs + 4 * nsyms:68 + 24 * nlibs + 4 * nsyms])
+    if nrel != 1 or sec != dn: return 'relocations ailleurs que dans les données'
+    ins = struct.unpack('>%dH' % nb, L[reloff + prem:reloff + prem + 2 * nb])
+    pos, k = 0, 0
+    def ajouter(v):
+        if not 0 <= pos <= len(d) - 4: raise ValueError('relocation hors des données (octet %d)' % pos)
+        struct.pack_into('>I', d, pos, (struct.unpack_from('>I', d, pos)[0] + v) & 0xFFFFFFFF)
+    try:
+        while k < len(ins):                     # les seules que MakePEF écrit
+            w = ins[k]
+            if w >> 10 == 0x28:                 # SetPosition
+                pos = (w & 0x3FF) << 16 | ins[k + 1]; k += 2
+            elif w >> 10 == 0x29:               # LgByImport
+                i = (w & 0x3FF) << 16 | ins[k + 1]; k += 2
+                if i >= nsyms: return 'import %d inexistant' % i
+                ajouter(0x30000000 + 16 * i); pos += 4
+            elif w >> 9 in (0x20, 0x21):        # BySectC, BySectD
+                for _ in range((w & 0x1FF) + 1):
+                    ajouter(0x10000000 if w >> 9 == 0x20 else 0x20000000); pos += 4
+                k += 1
+            else: return 'relocation 0x%04X non prévue' % w
+    except ValueError as e:
+        return str(e)
+    if main_s != dn or main_o + 8 > len(d): return 'point d\'entrée hors des données'
+    tv, toc = struct.unpack_from('>II', d, main_o)
+    if not 0x10000000 <= tv < 0x10000000 + tetes[c][2]: return 'point d\'entrée hors du code'
+    if not 0x20000000 <= toc < 0x20000000 + hd[2]: return 'TOC hors des données'
+    return None
+
 def ditl_lu(d):
     """Éléments lus comme le Dialog Manager (Inside Macintosh) : texte complété
     à une longueur paire. None si la ressource ne se lit pas jusqu'au bout."""
@@ -117,6 +162,9 @@ for (t, i, info, attrs) in ((b'INIT', tdb.ID_INIT, tdb.INFO_INIT, tdb.SYS_HEAP |
     verifier(a & attrs == attrs, '%s %d : attributs 0x%02X' % (t.decode(), i, attrs))
     pef = d[32:]
     ok_rdes[t] = pef
+    raison = en_place(pef)
+    verifier(raison is None, '%s : prêt à être préparé sur place par CFM (zéros rangés, relocations dans les données, entrée dans le code)%s'
+             % (t.decode(), (' : ' + raison) if raison else ''))
     main, init, libs = pef_infos(pef)
     verifier(main and not init, '%s : point d\'entrée, pas de routine d\'initialisation CFM' % t.decode())
     verifier(set(libs) <= {'InterfaceLib'}, '%s : bibliothèques %s' % (t.decode(), sorted(libs)))

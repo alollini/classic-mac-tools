@@ -138,7 +138,7 @@ src = os.path.join(RACINE, 'super-alias', 'src', 'super_alias.c')
 n_ditl = len(fsa.DIALOGUE)
 verifier(n_ditl == enum_compte(src, 'iCreer', 'iAide'), 'DITL : %d éléments, comme l\'enum de super_alias.c' % n_ditl)
 n_str = struct.unpack('>H', res[(b'STR#', 128)][:2])[0]
-verifier(n_str == enum_compte(src, 'S_CLE', 'S_ERREUR'), 'STR# : %d textes, comme l\'enum de super_alias.c' % n_str)
+verifier(n_str == enum_compte(src, 'S_CLE', 'S_NUMERO'), 'STR# : %d textes, comme l\'enum de super_alias.c' % n_str)
 verifier(all(t.count('*') <= 1 for t in fsa.TEXTES), 'au plus un « * » à remplacer par texte')
 verifier(struct.unpack('>h', res[(b'DLOG', 128)][18:20])[0] == 128 and struct.unpack('>h', res[(b'ALRT', 129)][8:10])[0] == 129,
          'DLOG 128 -> DITL 128, ALRT 129 -> DITL 129')

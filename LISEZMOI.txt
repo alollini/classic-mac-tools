@@ -1,7 +1,7 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER,
 SUPER ALIAS   9 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d2,
-Super alias d1)
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d3,
+Super alias d2)
 =========================================================================
 Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -24,11 +24,11 @@ fois (commun/). Livré en entier à chaque version.
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d2      Mac OS 9 / Classic : tableau de bord, déplacement des
+  UX fixer d3      Mac OS 9 / Classic : tableau de bord, déplacement des
                    fenêtres avec leur contenu (premier module de « UX
                    fixer »), réglages en direct, liste d'exclusion
                                                                  ux-fixer/
-  Super alias d1   Mac OS 9 : icônes qui connectent un volume AppleShare
+  Super alias d2   Mac OS 9 : icônes qui connectent un volume AppleShare
                    par TCP/IP d'un double-clic (SheepShaver, sans
                    AppleTalk), nom et mot de passe chiffrés
                    (ChaCha20-Poly1305), clé restée sur le Mac super-alias/

@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd2'
+VERSION = 'd3'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -28,8 +28,31 @@ def pstr(t):
     return bytes([len(b)]) + b
 
 # --- code accéléré : en-tête Mixed Mode (RoutineDescriptor) + fragment PEF ---
+def pef_en_place(pef):
+    """d3 : dans une ressource accélérée, CFM installe les données sur place,
+    dans le bloc même de la ressource (Apple, Mac OS Runtime Architectures,
+    chap. 7). MakePEF ne range pas les zéros des variables (.bss) : ils
+    débordaient sur la section qui suit, celle du chargeur, et d2 s'arrêtait
+    au démarrage sur « Code Fragment could not be prepared », erreur 1010
+    (dsBadLibrary). On range donc ces zéros, et chaque section à un multiple
+    de 16 octets, comme le conseille Apple. Refaire sur le résultat ne change
+    rien (l'essai s'en sert)."""
+    n = struct.unpack('>H', pef[32:34])[0]
+    tetes = [list(struct.unpack('>iIIIIIBBBB', pef[40 + 28 * i:68 + 28 * i])) for i in range(n)]
+    assert all(h[0] == -1 for h in tetes), 'table des noms de sections non prévue'
+    pos, corps = 40 + 28 * n, b''
+    for h in sorted(tetes, key=lambda h: h[5]):          # dans l'ordre du conteneur
+        brut = pef[h[5]:h[5] + h[4]]
+        if h[6] == 1:                                    # données non compressées : zéros rangés
+            brut += bytes(h[2] - h[3])
+            h[2] = h[3] = h[4] = len(brut)
+        h[5] = (pos + len(corps) + 15) & ~15
+        corps += bytes(h[5] - pos - len(corps)) + brut
+    return pef[:40] + b''.join(struct.pack('>iIIIIIBBBB', *h) for h in tetes) + corps
+
 def rdes(info, pef):
     assert pef[:12] == b'Joy!peffpwpc', 'pas un fragment PEF PowerPC'
+    pef = pef_en_place(pef)
     # goMixedModeTrap, version 7, drapeaux 0, réservés, routineCount 0 (une routine)
     tete = struct.pack('>HBBIBBH', 0xAAFE, 7, 0, 0, 0, 0, 0)
     # procInfo, réservé, ISA PowerPC, drapeaux 7 = adresse relative + fragment à

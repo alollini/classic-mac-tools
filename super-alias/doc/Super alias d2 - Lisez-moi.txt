@@ -1,4 +1,4 @@
-SUPER ALIAS d1
+SUPER ALIAS d2
 Pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
@@ -8,6 +8,9 @@ Faite pour SheepShaver / ShapeShiftShaver, où AppleTalk ne passe pas :
 le Sélecteur oblige alors à tout retaper, et les alias ordinaires du
 volume cherchent le serveur par AppleTalk.
 Version d'essai (« d » comme développement).
+d2 : « Choisir… » passe directement par la fenêtre d'AppleShare (d1 a pu
+dire à tort qu'aucun serveur ne répondait) ; les messages d'erreur
+donnent leur numéro.
 
 
 CRÉER UNE ICÔNE
@@ -53,9 +56,13 @@ ESSAIS (sur une copie du disque d'abord)
     autre Mac ».
   - Un mauvais mot de passe, un serveur éteint : un message clair, pas
     de plantage.
+  - Si « Choisir… » ne trouve pas le serveur : le Sélecteur l'atteint-il,
+    à la même adresse et dans le même émulateur ? Sinon, c'est le réseau
+    de l'émulateur. On peut aussi taper le nom du volume, Créer, puis
+    essayer l'icône.
 
 
-LIMITES CONNUES (d1)
+LIMITES CONNUES (d2)
   - Adresse IPv4 seulement (pas de nom de serveur).
   - Si le volume est déjà connecté, taper son nom (ou l'éjecter avant
     Choisir…).

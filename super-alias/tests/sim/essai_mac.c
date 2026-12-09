@@ -328,7 +328,7 @@ OSErr PBVolumeMount(ParamBlockRec *pb)
     P(nom, "alex");
     if (!egal(chaine(o, 18), nom) || !egal(chaine(o, 20), mdp_serveur)) return -5023;
     if (!vol[0]) {
-        if (!(be16(o + 6) & 0x8000)) return -50;        /* sans dialogue : pas de liste */
+        if (!(be16(o + 6) & 0x8000)) return -5016;      /* sans dialogue : pas de liste (« serveur muet », vu en d1) */
         monte = 1; pb->ioParam.ioVRefNum = -2; return noErr;   /* l'utilisateur prend « Partage » */
     }
     P(nom, "Partage");
@@ -489,7 +489,7 @@ int main(int argc, char **argv)
 
     /* 2. la vraie création : faute de frappe corrigée, Choisir…, Créer */
     lancer(APPLIS, "Super alias", "192.168.1.20>alex>secrex\\t#11#1");
-    VERIFIER(appels == 2 && drapeaux[0] == 0x0081 && drapeaux[1] == 0x8081);   /* sans, puis avec dialogue */
+    VERIFIER(appels == 1 && drapeaux[0] == 0x8081);   /* Choisir… : directement avec dialogue (d2) */
     VERIFIER(champ[10][0] == 7 && !memcmp(champ[10] + 1, "Partage", 7));
     VERIFIER(bullets(8, 6));
     VERIFIER(alertes == 1 && !alerte_stop && dit(S_CREE));
@@ -553,6 +553,7 @@ int main(int argc, char **argv)
     monte = 0; P(mdp_serveur, "autre");
     lancer(BUREAU, "Partage alias", "");
     VERIFIER(appels == 1 && alertes == 1 && alerte_stop && dit(S_REFUSE));
+    VERIFIER(memmem(message + 1, message[0], "(erreur -5023)", 14));
     P(mdp_serveur, "secret");
 
     /* 8. serveur éteint : l'adresse dans le message */
@@ -560,6 +561,7 @@ int main(int argc, char **argv)
     lancer(BUREAU, "Partage alias", "");
     VERIFIER(appels == 1 && alertes == 1 && dit(S_SERVEUR));
     VERIFIER(message[0] > 12 && memmem(message + 1, message[0], "192.168.1.20", 12));
+    VERIFIER(memmem(message + 1, message[0], "(erreur -5016)", 14));
     serveur_allume = 1;
 
     /* 9. clé jetée, puis clé d'un autre Mac */

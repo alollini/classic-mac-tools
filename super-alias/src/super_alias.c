@@ -12,7 +12,7 @@ enum { iCreer = 1, iAnnuler, iTxtIP, iIP, iTxtNom, iNom, iTxtMdp, iMdp, iTxtVol,
 enum { DLG = 128, ALERTE = 129, TEXTES = 128, ICONE_COPIE = 129, FICHE = 128 };
 enum {                                  /* STR# 128, même ordre que outils/faire_super_alias.py */
     S_CLE = 1, S_SUFFIXE, S_CHOISI, S_CREE, S_IP, S_VOLUME, S_CLE_ECRITURE, S_CREATION,
-    S_CLASSIC, S_CLE_ABSENTE, S_AUTRE_MAC, S_ABIME, S_REFUSE, S_SERVEUR, S_CLAIR, S_ERREUR
+    S_CLASSIC, S_CLE_ABSENTE, S_AUTRE_MAC, S_ABIME, S_REFUSE, S_SERVEUR, S_CLAIR, S_ERREUR, S_NUMERO
 };
 enum {                                  /* réponses d'AppleShare (Technotes NW 510, TN1111) */
     E_REFUSE = -5023, E_SERVEUR = -5016, E_UAM = -5002, E_DEJA = -5062
@@ -89,24 +89,32 @@ static void Composer(unsigned char *out, short n, const unsigned char *x)
     }
 }
 
+static void Montrer(const unsigned char *s, Boolean stop)
+{
+    ParamText(s, vide, vide, vide);
+    InitCursor();
+    if (stop) StopAlert(ALERTE, NULL); else NoteAlert(ALERTE, NULL);
+}
+
 static void Dire(short n, const unsigned char *x, Boolean stop)
 {
     Str255 s;
     Composer(s, n, x);
-    ParamText(s, vide, vide, vide);
-    InitCursor();
-    if (stop) StopAlert(ALERTE, NULL); else NoteAlert(ALERTE, NULL);
+    Montrer(s, stop);
 }
 
 static Boolean Reseau(OSErr e) { return e <= -3150 && e >= -3299; }   /* Open Transport */
 
 static void Erreur(OSErr e, const uint8_t ip[4])
 {
-    Str255 x;
+    Str255 x, s, num;
     short n = e == E_REFUSE ? S_REFUSE : e == E_UAM ? S_CLAIR
             : (e == E_SERVEUR || Reseau(e)) ? S_SERVEUR : S_ERREUR;
-    if (n == S_SERVEUR) ip_ecrire(ip, x); else NumToString(e, x);
-    Dire(n, x, true);
+    NumToString(e, num);
+    if (n == S_SERVEUR) ip_ecrire(ip, x); else memcpy(x, num, num[0] + 1u);
+    Composer(s, n, x);
+    if (n != S_ERREUR) { Composer(x, S_NUMERO, num); Ajouter(s, x); }   /* d2 : le numéro, pour comprendre */
+    Montrer(s, true);
 }
 
 /* --- clé de ce Mac : 32 octets dans Préférences:Super alias clé --------------- */
@@ -147,16 +155,15 @@ static Boolean Connue(OSErr e)                  /* réponse claire : pas de seco
 }
 
 /* Sans dialogue d'abord (nos messages, clairs) ; avec dialogue ensuite si
- * AppleShare en a besoin : liste des volumes quand le volume est vide. */
-static OSErr Connecter(const Fiche *f, short *v)
+ * AppleShare en a besoin. dialogue = 1 : directement avec (Choisir…). */
+static OSErr Connecter(const Fiche *f, short *v, int dialogue)
 {
     uint8_t o[AFPX_MAX];
     ParamBlockRec pb;
     CursHandle montre = GetCursor(watchCursor);
     OSErr e = noErr;
-    int dialogue;
     if (montre) SetCursor(*montre);
-    for (dialogue = 0; dialogue < 2; dialogue++) {
+    for (; dialogue < 2; dialogue++) {
         afpx(f, dialogue, o);
         memset(&pb, 0, sizeof pb);
         pb.ioParam.ioBuffer = (Ptr)o;
@@ -251,7 +258,9 @@ static pascal Boolean Filtre(DialogPtr d, EventRecord *ev, short *item)
     return Champ(d) == iMdp && Masquer(d, ev, c);
 }
 
-/* Choisir… : volume vide, AppleShare se connecte et montre la liste du serveur */
+/* Choisir… : volume vide, AppleShare se connecte et montre la liste du
+ * serveur. Directement avec dialogue : sans, AppleShare ne peut pas montrer
+ * sa liste, et d1 prenait sa réponse pour « serveur muet ». */
 static void Choisir(DialogPtr d)
 {
     Fiche f;
@@ -261,7 +270,7 @@ static void Choisir(DialogPtr d)
     OSErr e;
     if (!Remplir(d, &f, false)) return;
     f.volume[0] = 0;
-    e = Connecter(&f, &v);
+    e = Connecter(&f, &v, 1);           /* d2 : la liste d'AppleShare demande son dialogue */
     if (!e) {
         memset(&pb, 0, sizeof pb);
         pb.volumeParam.ioNamePtr = nom;
@@ -484,7 +493,7 @@ static void Alias(Handle h)
     HUnlock(h);
     effacer(cle, sizeof cle);
     if (r != OUVERT) { Dire(r == AUTRE_CLE ? S_AUTRE_MAC : S_ABIME, NULL, true); return; }
-    e = Connecter(&f, &v);
+    e = Connecter(&f, &v, 0);
     if (e && e != E_DEJA && e != userCanceledErr) Erreur(e, f.ip);  /* déjà monté : rien à faire */
     effacer(&f, sizeof f);
 }
