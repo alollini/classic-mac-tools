@@ -1,13 +1,15 @@
 #!/bin/bash
 # verifier.sh - essais de UX fixer sur Linux (sans Mac) :
 #   1. réglages : format du fichier de préférences, liste d'exclusion
-#      (reglages.c compilé pour le PC, File Manager simulé) ; géométrie de
-#      la porte DragGrayRgn (glisse.c : décalage, bornes, marge, d4) ;
+#      (reglages.c compilé pour le PC, File Manager simulé) ; géométrie du
+#      déplacement (glisse.c : décalage, bornes, marge, contours du Finder) ;
+#      relais 68k du filtre d'événements, exécuté par un 68040 émulé
+#      (essai_filtre.py, d5) ;
 #   2. l'archive « downloads/UX fixer dN.sit » : CRC, types et créateurs,
 #      codes accélérés, fonctions importées, fourche = faire_tdb.py,
 #      Lisez-moi (tests/verifier.py).
 # Depuis la racine du dépôt : bash ux-fixer/tests/verifier.sh
-# Demande : gcc, python3 (Pillow, numpy), unar/lsar.
+# Demande : gcc, python3 (Pillow, numpy, unicorn), unar/lsar.
 cd "$(dirname "$0")/../.." || exit 1
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 echec() { echo "ÉCHEC : $*"; exit 1; }
@@ -18,6 +20,7 @@ gcc -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/
 gcc -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/glisse" \
     ux-fixer/tests/essai_glisse.c ux-fixer/src/glisse.c || echec "compilation de l'essai de géométrie"
 "$T/glisse" || echec "géométrie du déplacement"
+python3 -I ux-fixer/tests/essai_filtre.py || echec "relais 68k du filtre d'événements"
 
 set -- downloads/UX\ fixer\ d*.sit
 [ $# -eq 1 ] && [ -f "$1" ] || echec "il faut exactement une archive downloads/UX fixer dN.sit"

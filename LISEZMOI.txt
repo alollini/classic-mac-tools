@@ -1,5 +1,5 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  10 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d4)
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d5)
 =========================================================================
 Un seul dossier pour les cinq outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -22,10 +22,10 @@ fois (commun/). Livré en entier à chaque version.
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d4      Mac OS 9 / Classic : tableau de bord, déplacement des
+  UX fixer d5      Mac OS 9 / Classic : tableau de bord, déplacement des
                    fenêtres avec leur contenu (premier module de « UX
                    fixer »), réglages en direct, liste d'exclusion,
-                   raisons des contours restants
+                   fenêtres du Finder, raisons des contours restants
                                                                  ux-fixer/
 
 ARBORESCENCE
@@ -107,7 +107,8 @@ convertir-webp/  webpconv_unix.c (outil C : Linux et macOS), build.sh,
                  identiques sur PC, PowerPC, PowerPC AltiVec sous qemu,
                  allocateur Mac simulé)
 ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
-                 DragWindow et DragGrayRgn ; glisse.c : géométrie du
+                 DragWindow, DragGrayRgn et PaintRgn, plus un filtre
+                 d'événements par un relais 68k ; glisse.c : géométrie du
                  déplacement ; panneau.c : tableau de bord ; reglages.c :
                  préférences, liste d'exclusion), outils/faire_tdb.py
                  (assemble le fichier 'cdev' : codes accélérés, DITL,
@@ -198,6 +199,8 @@ ESSAIS (Linux)
   bash ux-fixer/tests/verifier.sh            (réglages : fichier de
                                              préférences, exclusions ;
                                              géométrie du déplacement ;
+                                             relais 68k sur un 68040 émulé
+                                             (pip install unicorn) ;
                                              archive = faire_tdb.py ;
                                              fonctions importées)
   cd iconizer && bash tests/apercu.sh        (d9 : aperçus d'EPS contre

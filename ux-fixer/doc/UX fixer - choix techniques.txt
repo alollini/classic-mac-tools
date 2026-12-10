@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d4)
+UX FIXER - CHOIX TECHNIQUES (d5)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -55,31 +55,64 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    À la fin, SelectWindow seulement si la fenêtre n'est pas FrontWindow,
    comme DragWindow.
 
-3b. DEUXIÈME PORTE : DragGrayRgn (d4)
-   Essai d'Alex (9 déc. 2026, d3) : seule la fenêtre d'UX fixer glissait
-   pleine ; les autres gardaient le contour. Le plus probable (confiance
-   65 %) : le Finder ne passe pas par DragWindow mais fait son propre
-   déplacement avec DragGrayRgn (fenêtres « pop-up » au bas de l'écran,
-   Commande...). Les notes d'Apple le disent : DragWindow appelle
-   DragGrayRgn, qu'une application peut aussi appeler elle-même.
-   d4 remplace donc aussi DragGrayRgn. Il ne prend la main que si l'on
-   tire une barre de titre (FindWindow = inDrag), d'une fenêtre active,
-   sans procédure d'action, sans axe imposé, et si la région tirée a le
-   cadre de la fenêtre à 3 pixels près ; sinon, DragGrayRgn d'origine.
-   DragGrayRgn reçoit tout dans les coordonnées du port du demandeur :
-   passées en global (LocalToGlobal). Il rend un décalage que le
-   demandeur applique lui-même avec MoveWindow : la fenêtre est donc
-   remise à sa place de départ juste après un changement de Ticks, et
-   le MoveWindow du demandeur suit dans le même tick (l'écran ne montre
-   que la place finale ; confiance 75 %). Bornes et marge comme
-   DragGrayRgn : souris bornée par limitRect ; hors de slopRect, la
-   fenêtre revient au départ et le décalage rendu est 0x80008000.
-   Pendant le DragWindow d'origine (contour), la porte DragGrayRgn le
-   laisse faire. Géométrie (glisse.c) essayée sous Linux.
-   Compteurs (fiche Gestalt, format 2) : pleins, dont DragGrayRgn,
-   contours par raison (de fond, Commande, exclue, cachée, action,
-   forme) et nom de la dernière application restée en contour : une
-   copie d'écran du tableau de bord dit où en est chaque application.
+3b. DEUXIÈME PORTE : DragGrayRgn (d4, revue en d5)
+   DragWindow appelle DragGrayRgn, qu'une application peut aussi appeler
+   elle-même. UX fixer ne prend la main que si la région tirée est la
+   région de structure d'une fenêtre visible (EqualRgn, d5), active, sans
+   procédure d'action et sans axe imposé ; sinon, DragGrayRgn d'origine.
+   Région et point sont alors dans les coordonnées de la fenêtre :
+   globales. d4 passait le point en global par le port courant puis
+   cherchait la fenêtre avec FindWindow : rien ne prouve que le demandeur
+   règle le port comme le dit Inside Macintosh (confiance 60 % que c'est
+   ce qui échouait ; les compteurs « DragGrayRgn : appels, sans fenêtre »
+   de d5 le diront).
+   DragGrayRgn rend un décalage que le demandeur applique lui-même avec
+   MoveWindow : la fenêtre est remise à sa place de départ juste après un
+   changement de Ticks, et le MoveWindow du demandeur suit dans le même
+   tick (l'écran ne montre que la place finale ; confiance 75 %). Bornes
+   et marge comme DragGrayRgn : souris bornée par limitRect ; hors de
+   slopRect, la fenêtre revient au départ et le décalage rendu est
+   0x80008000. Géométrie (glisse.c) essayée sous Linux.
+
+3c. TROISIÈME PORTE : LE FINDER (d5)
+   Essai d'Alex (10 déc. 2026, d4) : 17 déplacements pleins (la fenêtre
+   d'UX fixer), 0 contour compté ; les fenêtres du Finder en contour.
+   Le Finder ne passait donc par aucune des deux portes.
+   Étude de Power Windows 2.4.5 (Greg Landweber, 2001 ; ressource INIT
+   68k, désassemblée pour comprendre, rien de repris) : il remplace
+   DragWindow et DragGrayRgn comme nous, et pour le Finder ('MACS') il
+   pose aussi un filtre d'événements (jGNEFilter) et remplace PaintRgn.
+   Le filtre note un clic dans une barre de titre (FindWindow = inDrag) ;
+   PaintRgn reconnaît le contour que le Finder dessine lui-même : dans le
+   port du Window Manager (N&B ou couleur), mode notPatXor, motif gris
+   AA55. Power Windows prend alors tout le geste à son compte.
+   UX fixer fait plus simple : il laisse le Finder suivre la souris.
+   Chaque contour que le Finder montre devient un MoveWindow de la vraie
+   fenêtre (position du contour, taille de la fenêtre à 3 pixels près) ;
+   ses contours ne sont pas dessinés ; il les dessine en XOR, une fois
+   pour montrer, une fois pour effacer, dans un ordre qu'on ne suppose
+   pas (glisse.c, Basculer, essayé sous Linux). Bouton relâché : plus de
+   déplacement, le Finder pose lui-même la fenêtre (sa position fait
+   foi) ; ses contours gris restent tus jusqu'au clic suivant (il efface
+   le dernier en relâchant : effacer un contour jamais dessiné en
+   laisserait un à l'écran). Décision au premier contour, avec les mêmes
+   raisons qu'aux autres portes, plus « forme » (contour d'une autre
+   taille : onglet de fenêtre pop-up...). Crayon et clip du port sont
+   rendus après chaque MoveWindow ; la fenêtre est cherchée dans la
+   liste avant chaque déplacement (fermée entre-temps : on s'arrête).
+   Confiance 70 % que d5 marche du premier coup avec le Finder.
+   Le filtre : jGNEFilter (mémoire basse 0x29A) appelle du code 68k, A1 =
+   l'événement, tous les registres à préserver, puis le filtre précédent.
+   Un relais 68k de 28 octets (init.c, RELAIS) sauve D0-D2/A0-A1, appelle
+   notre filtre PowerPC par son descripteur (Mixed Mode, convention
+   Pascal), rend les registres et saute au filtre précédent. Assemblé à
+   la main, exécuté tel quel dans un 68040 émulé (Unicorn) par
+   tests/essai_filtre.py, qui vérifie aussi qu'une erreur de codage s'y
+   voit (essayé : masque, déplacements, saut). Copié par BlockMove, qui
+   vide les caches du code.
+   Compteurs (fiche Gestalt, format 3) : pleins (dont Finder, dont
+   DragGrayRgn), contours par raison, dernière application en contour,
+   appels de DragGrayRgn et ceux sans fenêtre reconnue.
 
 4. CADENCE : TICKS, UNE ÉTAPE TOUS LES 2 TICKS (30 IMAGES/S)
    Attendre le changement de Ticks, puis une étape juste après : dans
@@ -105,8 +138,9 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    tableau de bord la lit et la modifie : effet immédiat, sans redémarrer.
    Une petite valeur dit pourquoi l'INIT ne s'est pas installé (1 :
    Contrôle tenu ; 3 : mémoire). Mac OS 8.5 au moins : avant, InterfaceLib
-   n'a pas NewGestaltValue et le fragment ne se prépare pas du tout. Fichier de préférences :
-   264 octets ('UXfx', version, deux cases, liste), relu au démarrage.
+   n'a pas NewGestaltValue et le fragment ne se prépare pas du tout.
+   Fichier de préférences : 264 octets ('UXfx', version, deux cases,
+   liste), relu au démarrage.
 
 7. RESSOURCES ÉCRITES PAR PYTHON (outils/faire_tdb.py), PAS PAR REZ
    Mêmes octets quelles que soient les interfaces (Universal 3.4.2 ou
@@ -114,13 +148,14 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    et l'essai de GitHub relit l'archive publiée et la compare à ce que
    fait le script avec les deux fragments qu'elle contient.
 
-8. CE QUI N'EST PAS DANS d4
+8. CE QUI N'EST PAS DANS d5
    Translucidité, seuil « grande fenêtre = contour », redimensionnement en
-   direct. AltiVec : la copie des pixels est faite par MoveWindow
-   (CopyBits natif ; dans ShapeShiftShaver, par l'hôte). Une fenêtre de
-   1024 x 768 en milliers de couleurs = 1,5 Mo : quelques millisecondes.
-   Si une mesure sur le G4 montre que la copie limite, un copieur AltiVec
-   prendrait la place de MoveWindow dans Deplacer() (init.c).
+   direct, onglet de fenêtre pop-up du Finder pendant le geste. AltiVec :
+   la copie des pixels est faite par MoveWindow (CopyBits natif ; dans
+   ShapeShiftShaver, par l'hôte). Une fenêtre de 1024 x 768 en milliers de
+   couleurs = 1,5 Mo : quelques millisecondes. Si une mesure sur le G4
+   montre que la copie limite, un copieur AltiVec prendrait la place de
+   MoveWindow dans Deplacer() (init.c).
 
 9. COMPILATION
    Retro68 (toolchain PowerPC) avec les Multiversal Interfaces (libres) :

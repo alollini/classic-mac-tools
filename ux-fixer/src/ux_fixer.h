@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       2        /* format de la fiche Gestalt (d4 : raisons des contours) */
+#define UX_FICHE       3        /* format de la fiche Gestalt (d5 : Finder, appels de DragGrayRgn) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -32,8 +32,9 @@ enum {
     S_SAUTE,
     S_MEMOIRE,
     S_AUTRE_VERSION,
-    S_GRIS,           /* d4 : « (dont ^0 par DragGrayRgn) » */
-    S_RAISONS         /* d4 : « de fond ^0, Commande ^1… ; dernier : « ^6 » » */
+    S_GRIS,           /* « (dont Finder ^0, DragGrayRgn ^1) » */
+    S_RAISONS,        /* « de fond ^0, Commande ^1… ; dernier : « ^7 » » */
+    S_VUS             /* d5 : « DragGrayRgn : ^0 appels, ^1 sans fenêtre. » */
 };
 
 typedef struct {
@@ -49,7 +50,8 @@ enum {
     R_EXCLUE,     /* application exclue */
     R_CACHEE,     /* une fenêtre visible devant elle la touche (palette...) */
     R_ACTION,     /* DragGrayRgn avec une procédure à rappeler pendant le geste */
-    R_FORME,      /* DragGrayRgn : la région n'a pas le cadre de la fenêtre, ou axe imposé */
+    R_AXE,        /* DragGrayRgn : déplacement limité à un axe */
+    R_FORME,      /* Finder : son contour n'a pas la taille de la fenêtre (d5) */
     R_NB
 };
 
@@ -59,9 +61,12 @@ typedef struct {
     Boolean  classic;     /* Mac OS 9 dans Classic (Mac OS X) */
     Boolean  reserve;
     Reglages r;
-    long     pleins;      /* déplacements faits par UX fixer (les deux portes) */
+    long     pleins;      /* déplacements faits par UX fixer (toutes les portes) */
     long     contours;    /* rendus au contour d'origine */
-    long     gris;        /* d4 : dont pleins pris à DragGrayRgn (Finder...) */
+    long     finder;      /* d5 : dont pleins du Finder (il déplace ses fenêtres lui-même) */
+    long     gris;        /* dont pleins pris à DragGrayRgn */
+    long     grisVus;     /* d5 : appels de DragGrayRgn vus (réglage actif) */
+    long     grisSans;    /* d5 : dont sans fenêtre reconnue (autre chose qu'une fenêtre) */
     long     raisons[R_NB];
     Str31    dernier;     /* application du dernier contour expliqué */
 } Fiche;
@@ -70,6 +75,8 @@ typedef struct {
 Point   Cible(Point souris, Point debut, const Rect *limite, const Rect *marge, Boolean *dedans);
 long    Decalage(Point fin, Point debut, Boolean dedans);
 Boolean MemeForme(const Rect *a, const Rect *b);
+Boolean MemeTaille(const Rect *a, const Rect *b);
+Boolean Basculer(Point traces[2], short *n, Point p);
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);

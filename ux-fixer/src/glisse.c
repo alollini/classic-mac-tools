@@ -31,14 +31,28 @@ long Decalage(Point fin, Point debut, Boolean dedans)
                   | (unsigned short)(fin.h - debut.h));
 }
 
-/* La région tirée a le cadre de la fenêtre, à 3 pixels près : c'est bien la
- * fenêtre entière qu'on déplace (pas un onglet, pas un morceau). */
-Boolean MemeForme(const Rect *a, const Rect *b)
+/* Le contour que dessine le Finder a la taille de la fenêtre, à 3 pixels
+ * près : c'est bien la fenêtre entière qu'il déplace (d5). */
+Boolean MemeTaille(const Rect *a, const Rect *b)
 {
-    short d[4], i;
-    d[0] = a->top - b->top; d[1] = a->left - b->left;
-    d[2] = a->bottom - b->bottom; d[3] = a->right - b->right;
-    for (i = 0; i < 4; i++)
-        if (d[i] > 3 || d[i] < -3) return false;
+    short dh = (a->right - a->left) - (b->right - b->left);
+    short dv = (a->bottom - a->top) - (b->bottom - b->top);
+    return dh <= 3 && dh >= -3 && dv <= 3 && dv >= -3;
+}
+
+/* Le Finder dessine chaque contour en mode inverse (XOR) : une fois pour le
+ * montrer, une seconde fois pour l'effacer, dans un ordre qu'on ne suppose
+ * pas. traces : contours montrés (au plus 2). Rend vrai si p est un contour
+ * qu'il montre (la fenêtre doit y aller), faux s'il l'efface. */
+Boolean Basculer(Point traces[2], short *n, Point p)
+{
+    short i;
+    for (i = 0; i < *n; i++)
+        if (traces[i].h == p.h && traces[i].v == p.v) {
+            traces[i] = traces[--*n];               /* effacé */
+            return false;
+        }
+    if (*n == 2) { traces[0] = traces[1]; *n = 1; }   /* ne devrait pas arriver */
+    traces[(*n)++] = p;
     return true;
 }

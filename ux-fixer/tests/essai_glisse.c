@@ -34,11 +34,22 @@ int main(void)
     q = Cible(d, d, &lim, &mar, &dedans);
     Verifier(dedans && Decalage(q, d, dedans) == 0, "sans bouger : 0");
 
-    { Rect a = Rc(40, 100, 400, 600), b = Rc(41, 99, 402, 603), c = Rc(40, 100, 60, 180);
-      Verifier(MemeForme(&a, &b), "cadre de la fenêtre à 3 pixels près : la fenêtre entière");
-      Verifier(!MemeForme(&a, &c), "un morceau (onglet, barre seule) : pas la fenêtre");
-      b.right = 604;
-      Verifier(!MemeForme(&a, &b), "4 pixels d'écart : pas la fenêtre"); }
+    { Rect a = Rc(40, 100, 400, 600), b = Rc(141, 199, 503, 702), c = Rc(40, 100, 60, 180);
+      Verifier(MemeTaille(&a, &b), "contour du Finder de la taille de la fenêtre, à 3 pixels près, ailleurs");
+      Verifier(!MemeTaille(&a, &c), "un morceau (onglet du Finder) : pas la fenêtre");
+      b.right = 703;
+      Verifier(!MemeTaille(&a, &b), "4 pixels d'écart : pas la fenêtre"); }
+
+    { Point t[2]; short n = 0; Point a = Pt(10, 20), b = Pt(15, 22), c = Pt(30, 40);
+      int ok = Basculer(t, &n, a)            /* montré en a */
+            && Basculer(t, &n, b)            /* montré en b avant d'effacer a */
+            && !Basculer(t, &n, a)           /* a effacé */
+            && !Basculer(t, &n, b)           /* b effacé avant de montrer c */
+            && Basculer(t, &n, c) && n == 1;
+      Verifier(ok, "contours XOR du Finder : montrer, effacer, dans les deux ordres");
+      n = 0; Basculer(t, &n, a); Basculer(t, &n, b);
+      Verifier(Basculer(t, &n, c) && n == 2 && t[0].h == 15 && t[1].h == 30,
+               "trois contours montrés sans effacement : on garde les deux derniers"); }
 
     printf(echecs ? "glisse : %d échec(s)\n" : "glisse : géométrie conforme\n", echecs);
     return echecs != 0;

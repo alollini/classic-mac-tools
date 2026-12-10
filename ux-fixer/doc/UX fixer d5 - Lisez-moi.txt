@@ -1,9 +1,14 @@
-UX FIXER d4
+UX FIXER d5
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d5 : les fenêtres du Finder. Celui de Mac OS 9 déplace ses fenêtres
+lui-même, sans passer par les appels que d4 surveillait : d4 ne les
+voyait même pas (aucun contour compté). d5 reconnaît le contour gris que
+dessine le Finder et fait suivre la vraie fenêtre à sa place. Appris en
+étudiant Power Windows, sans en reprendre le code.
 d4 : en d3, seule la fenêtre d'UX fixer glissait pleine, et seulement loin
 du bord de l'écran. d4 prend aussi les applications qui déplacent leurs
 fenêtres elles-mêmes (le Finder, sans doute), accepte le bord de l'écran,
@@ -25,10 +30,14 @@ CE QUE ÇA FAIT
   - application exclue (voir plus bas) ;
   - fenêtre en partie sous une autre fenêtre (palette par exemple) ;
   - pour une application qui fait son propre déplacement : si elle veut
-    agir pendant le geste (« action »), ou si ce qu'elle tire n'a pas la
-    forme de la fenêtre (« forme »).
+    agir pendant le geste (« action »), ou si elle limite le geste à un
+    axe (« axe »).
   Une fenêtre qui touche ou dépasse le bord de l'écran glisse pleine
   (d4) ; ce qui était hors de l'écran revient vide jusqu'au relâchement.
+  Finder (d5) : c'est lui qui suit la souris et pose la fenêtre à la fin ;
+  UX fixer déplace la vraie fenêtre là où il aurait dessiné son contour.
+  En « forme », la fenêtre reste en contour : le Finder dessine autre
+  chose que la fenêtre (par exemple l'onglet d'une fenêtre pop-up).
 
 
 INSTALLER
@@ -65,10 +74,11 @@ LE TABLEAU DE BORD
 
   Ligne d'état
       Chargé ou non, et des compteurs depuis le démarrage : déplacements
-      pleins (dont ceux des applications qui font leur propre
-      déplacement : « par DragGrayRgn »), contours, et pourquoi : de fond,
-      Commande, exclue, cachée, action, forme ; puis le nom de la dernière
-      application restée en contour.
+      pleins (dont ceux du Finder, et ceux des applications qui passent
+      par DragGrayRgn), contours, et pourquoi : de fond, Commande, exclue,
+      cachée, action, axe, forme ; le nom de la dernière application
+      restée en contour ; enfin combien de fois DragGrayRgn a été appelé,
+      et combien de fois pour autre chose qu'une fenêtre.
 
   Les cases agissent tout de suite. La liste des applications exclues
   s'applique à la fermeture du tableau de bord. Tout est gardé dans le
@@ -98,21 +108,26 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d4)
+LIMITES CONNUES (d5)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la
     même application que la fenêtre découvre (le Finder : ses fenêtres
     et les icônes du bureau).
+  - Finder : pendant le geste, pas d'onglet de fenêtre pop-up en bas de
+    l'écran ; lâchée là, la fenêtre devient pop-up comme d'habitude si le
+    Finder le décide. Un geste commencé sur l'icône du titre reste en
+    contour.
   - Pas de translucidité, pas de redimensionnement en direct : on les
     ajoutera ensuite, mesures à l'appui.
 
 
 TECHNIQUE
   - Une ressource INIT (PowerPC natif, code « accéléré » : fragment PEF
-    derrière un en-tête Mixed Mode) remplace DragWindow et, d4,
-    DragGrayRgn au démarrage ; le tableau de bord parle avec elle par
-    Gestalt ('UXfx').
+    derrière un en-tête Mixed Mode) remplace DragWindow, DragGrayRgn et,
+    d5, PaintRgn au démarrage, et pose un filtre d'événements (un relais
+    68k de 28 octets, essayé dans un 68040 émulé) ; le tableau de bord
+    parle avec elle par Gestalt ('UXfx').
   - Dans une ressource accélérée, Mac OS installe les variables sur
     place, dans la ressource même : leurs zéros doivent y être rangés
     (d3). L'essai sous Linux refait cette installation, comme Mac OS.
@@ -121,7 +136,8 @@ TECHNIQUE
 
 
 LICENCE
-  Libre et gratuit (voir le dépôt). Écrit de zéro : rien n'est repris de
-  Power Windows.
+  Libre et gratuit (voir le dépôt). Écrit de zéro : aucun code n'est
+  repris de Power Windows ; d5 y a seulement appris comment le Finder
+  dessine ses déplacements.
 
 Alexandre Lollini, décembre 2026

@@ -10,7 +10,7 @@ enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
 enum { iPlein = 1, iRedessiner, iTitreExclues, iExclues, iEtat, iAide, iVersion };
 
 static Reglages r;
-static long vu = -1;               /* pleins + contours déjà affichés */
+static long vu = -1;               /* somme des compteurs déjà affichée */
 
 static Fiche *LaFiche(long *code)
 {
@@ -68,15 +68,23 @@ static void Etat(DialogPtr d, short n)
     Fiche *f = LaFiche(&code);
     s[0] = 0;
     if (f) {
-        if (f->pleins + f->contours == vu) return;     /* rien de neuf : pas de clignotement */
-        vu = f->pleins + f->contours;
+        long v[2];
+        if (f->pleins + f->contours + f->grisVus == vu) return;  /* rien de neuf : pas de clignotement */
+        vu = f->pleins + f->contours + f->grisVus;
         AjouterIndex(s, S_CHARGE);
         NumToString(f->pleins, t); Ajouter(s, t);
-        if (f->gris) Modele(s, S_GRIS, &f->gris, 1, NULL);
+        if (f->finder || f->gris) {                    /* d5 : par quelle porte */
+            v[0] = f->finder; v[1] = f->gris;
+            Modele(s, S_GRIS, v, 2, NULL);
+        }
         AjouterIndex(s, S_CONTOURS);
         NumToString(f->contours, t); Ajouter(s, t);
-        if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* d4 : pourquoi */
+        if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* pourquoi */
         AjouterIndex(s, S_POINT);
+        if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
+            v[0] = f->grisVus; v[1] = f->grisSans;
+            Modele(s, S_VUS, v, 2, NULL);
+        }
         if (f->classic) AjouterIndex(s, S_CLASSIC);
     } else {
         if (vu == -2) return;
