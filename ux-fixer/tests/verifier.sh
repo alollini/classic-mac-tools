@@ -1,0 +1,37 @@
+#!/bin/bash
+# verifier.sh - essais de UX fixer sur Linux (sans Mac) :
+#   1. réglages : format du fichier de préférences, liste d'exclusion
+#      (reglages.c compilé pour le PC, File Manager simulé) ; géométrie de
+#      la porte DragGrayRgn (glisse.c : décalage, bornes, marge, d4) ;
+#   2. l'archive « downloads/UX fixer dN.sit » : CRC, types et créateurs,
+#      codes accélérés, fonctions importées, fourche = faire_tdb.py,
+#      Lisez-moi (tests/verifier.py).
+# Depuis la racine du dépôt : bash ux-fixer/tests/verifier.sh
+# Demande : gcc, python3 (Pillow, numpy), unar/lsar.
+cd "$(dirname "$0")/../.." || exit 1
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+echec() { echo "ÉCHEC : $*"; exit 1; }
+
+gcc -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/essai" \
+    ux-fixer/tests/essai_reglages.c ux-fixer/src/reglages.c || echec "compilation de l'essai des réglages"
+"$T/essai" || echec "réglages"
+gcc -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/glisse" \
+    ux-fixer/tests/essai_glisse.c ux-fixer/src/glisse.c || echec "compilation de l'essai de géométrie"
+"$T/glisse" || echec "géométrie du déplacement"
+
+set -- downloads/UX\ fixer\ d*.sit
+[ $# -eq 1 ] && [ -f "$1" ] || echec "il faut exactement une archive downloads/UX fixer dN.sit"
+SIT=$1
+lsar -t "$SIT" >/dev/null 2>&1 || echec "CRC de l'archive"
+echo "ok : CRC de l'archive"
+unar -q -k visible -o "$T/x" "$SIT" >/dev/null || echec "décompression"
+V=$(basename "$SIT" .sit); V=${V#UX fixer }
+LISTE=$(lsar -L "$SIT")
+for e in "UX fixer:cdev:UXfx" "UX fixer $V - Lisez-moi.txt:TEXT:ttxt"; do
+    IFS=: read -r nom typ cre <<< "$e"
+    bloc=$(printf '%s\n' "$LISTE" | awk -v n="UX fixer $V/$nom:" 'index($0, n) == 1 {p=1; next} /^UX fixer/ && p {exit} p')
+    grep -q "$typ" <<< "$bloc" && grep -q "$cre" <<< "$bloc" || echec "$nom : type/créateur attendus $typ/$cre"
+    echo "ok : $nom : $typ/$cre"
+done
+python3 -I ux-fixer/tests/verifier.py "$SIT" "$T/x" || echec "archive"
+echo "UX fixer : tout est bon"

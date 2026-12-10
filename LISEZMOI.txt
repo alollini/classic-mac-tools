@@ -1,7 +1,7 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY         8 décembre 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey v2)
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  10 déc. 2026
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d4)
 =========================================================================
-Un seul dossier pour les quatre outils : le code commun n'existe qu'une
+Un seul dossier pour les cinq outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
   Plume d23        Mac OS 9 / Classic : chat, traduction, reformulation,
@@ -22,6 +22,11 @@ fois (commun/). Livré en entier à chaque version.
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
+  UX fixer d4      Mac OS 9 / Classic : tableau de bord, déplacement des
+                   fenêtres avec leur contenu (premier module de « UX
+                   fixer »), réglages en direct, liste d'exclusion,
+                   raisons des contours restants
+                                                                 ux-fixer/
 
 ARBORESCENCE
 commun/          coeur partagé, C99 sans Toolbox
@@ -101,6 +106,13 @@ convertir-webp/  webpconv_unix.c (outil C : Linux et macOS), build.sh,
                  ImageMagick), modes d'emploi, tests/ (lancer.sh : sorties
                  identiques sur PC, PowerPC, PowerPC AltiVec sous qemu,
                  allocateur Mac simulé)
+ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
+                 DragWindow et DragGrayRgn ; glisse.c : géométrie du
+                 déplacement ; panneau.c : tableau de bord ; reglages.c :
+                 préférences, liste d'exclusion), outils/faire_tdb.py
+                 (assemble le fichier 'cdev' : codes accélérés, DITL,
+                 icônes, et son archive), doc/ (Lisez-moi, choix
+                 techniques), tests/ (réglages sous Linux, archive)
 outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
@@ -135,6 +147,12 @@ COMPILER (depuis atelier/)
               cmake --build build/plume
   Iconizer :  cmake -S iconizer -B build/iconizer -DCMAKE_TOOLCHAIN_FILE=$T
               cmake --build build/iconizer
+  UX fixer :  cmake -S ux-fixer -B build/ux-fixer -DCMAKE_TOOLCHAIN_FILE=$T
+              cmake --build build/ux-fixer   (-> UX fixer dN.sit : deux
+              fragments PEF assemblés par ux-fixer/outils/faire_tdb.py ;
+              compilé avec les Multiversal Interfaces : toolchain
+              construite par build-toolchain.bash --no-68k --no-carbon
+              --multiversal --ninja)
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
@@ -177,6 +195,11 @@ ESSAIS (Linux)
   cd iconizer && bash tests/huitieme.sh      (d7 : JPEG au 1/8 : moyennes des
                                              blocs, libjpeg, icônes, coupés,
                                              durées, mémoire)
+  bash ux-fixer/tests/verifier.sh            (réglages : fichier de
+                                             préférences, exclusions ;
+                                             géométrie du déplacement ;
+                                             archive = faire_tdb.py ;
+                                             fonctions importées)
   cd iconizer && bash tests/apercu.sh        (d9 : aperçus d'EPS contre
                                              ImageMagick, netpbm, epstool,
                                              Pillow ; puis abîmés au hasard)
@@ -186,10 +209,12 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
   paquet (téléchargeable en bas de la page de l'exécution) ; cochée : la
-  publication (« release ») avec les quatre archives et un zip qui les
+  publication (« release ») avec les cinq archives et un zip qui les
   réunit (outils/publication.py). Alex grey : l'essai vérifie que
   downloads/Alex grey.sit contient exactement ce que fabrique
   alex-grey/faire_alex_grey.py (fourches, Read Me, types et créateurs).
+  UX fixer : même principe avec ux-fixer/outils/faire_tdb.py et les deux
+  fragments PowerPC que contient l'archive.
   Les archives publiées sont celles de downloads/, compilées ici et
   essayées sur les Mac : Plume et Iconizer demandent les Universal
   Interfaces d'Apple, qu'on ne peut pas mettre sur GitHub. Une version
