@@ -27,7 +27,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tools (Pillow, StuffIt reader, PowerPC compiler and qemu for the big-endian tests, EPS preview makers)
         run: |
@@ -75,7 +75,7 @@ jobs:
       - name: Tests - UX fixer (settings file, exclusion list, drag geometry, 68k event-filter relay run by an emulated 68040, the published control panel is what faire_tdb.py makes)
         run: |
           set -o pipefail
-          python3 -m pip install --break-system-packages -q unicorn
+          sudo python3 -m pip install --break-system-packages -q unicorn
           bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
           ! grep -q "ÉCHEC" essais-uxfixer.txt
 
