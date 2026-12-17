@@ -1,8 +1,9 @@
 # Construire et publier : sur GitHub, onglet Actions > « Build and release »
 # > Run workflow. Case « publish » décochée : essais et paquet seulement
-# (téléchargeable dans le résumé de l'exécution) ; cochée : publication.
+# (téléchargeable 1 jour dans le résumé) ; cochée : publication d'une seule
+# archive, classic-mac-tools.sit.
 # Build and release: Actions tab > "Build and release" > Run workflow.
-# "publish" unchecked: tests and package only; checked: GitHub release.
+# "publish" unchecked: tests and package only; checked: GitHub release (one file).
 name: Build and release
 
 on:
@@ -21,7 +22,7 @@ concurrency: publication
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -71,16 +72,25 @@ jobs:
           bash alex-grey/tests/verifier.sh 2>&1 | tee essais-alexgrey.txt
           ! grep -q "ÉCHEC" essais-alexgrey.txt
 
-      - name: Package (the tested archives from downloads/)
+      - name: Tests - UX fixer (settings file, exclusion list, drag geometry, 68k event-filter relay run by an emulated 68040, the published control panel is what faire_tdb.py makes)
         run: |
-          for f in downloads/*.sit; do lsar "$f"; done
-          python3 -I outils/publication.py downloads publication
-          cp essais-*.txt publication/
+          set -o pipefail
+          python3 -m pip install --break-system-packages -q unicorn
+          bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
+          ! grep -q "ÉCHEC" essais-uxfixer.txt
 
-      - uses: actions/upload-artifact@v4
+      - name: Package (one archive, classic-mac-tools.sit, from the tested archives in downloads/)
+        run: |
+          python3 -I outils/publication.py downloads publication
+          lsar -t publication/classic-mac-tools.sit
+
+      - name: Keep the package for one day (tests only, nothing published)
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
         with:
           name: classic-mac-tools
-          path: publication/
+          path: publication/classic-mac-tools.sit
+          retention-days: 1
 
       - name: Publish
         if: ${{ inputs.publish }}
@@ -90,4 +100,4 @@ jobs:
           tag=$(sed -n 1p publication/etiquette.txt)
           titre=$(sed -n 2p publication/etiquette.txt)
           gh release create "$tag" --title "$titre" --notes-file publication/notes.md --target "$GITHUB_SHA" \
-            publication/*.sit publication/*.zip
+            publication/classic-mac-tools.sit

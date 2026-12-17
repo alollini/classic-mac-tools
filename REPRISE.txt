@@ -1,0 +1,106 @@
+REPRISE DU TRAVAIL - classic-mac-tools                      17 déc. 2026
+=========================================================================
+Ce fichier suffit pour reprendre le projet si le fil de discussion est
+perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
+ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
+
+1. QUI, POURQUOI
+  Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
+  sous Mac OS 9.0.4 : émulé (ShapeShiftShaver, « SSS », son fork de
+  SheepShaver, dépôt alollini/ShapeShiftShaver) et sur de vrais Mac G4/G5
+  (Tiger + Classic). Ces outils remplacent des extensions fermées par du
+  code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
+  README et la page Releases du dépôt.
+
+2. ÉTAT DES OUTILS (17 déc. 2026)
+  Plume d23       testé par Alex, « très bon »   (plume/)
+  Iconizer d9     testé par Alex, « très bon »   (iconizer/)
+  Convertir WebP v3   stable                     (convertir-webp/)
+  Alex grey       version finale, publiée        (alex-grey/)
+  UX fixer d5     PAS ENCORE TESTÉ sur un Mac    (ux-fixer/)
+  Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
+                  (le défaut venait du « ping » de vérification d'adresse,
+                  corrigé dans SSS). Rien à reprendre.
+
+3. UX FIXER : OÙ EN EST-ON
+  Tableau de bord + INIT PowerPC (un seul fichier 'cdev'), premier module :
+  déplacement plein des fenêtres (30 images/s, contenu visible).
+  - d3/d4 : marchaient seulement dans UX fixer lui-même, car le Finder de
+    Mac OS 9 n'appelle ni DragWindow ni DragGrayRgn.
+  - d5 (jamais essayé) : suit le clic dans la barre de titre par un filtre
+    d'événements (jGNEFilter, relais 68k de 28 octets, essayé sous 68040
+    émulé), puis, à chaque contour gris que le Finder dessine (PaintRgn en
+    XOR), déplace la vraie fenêtre. Idée tirée de l'étude de Power Windows
+    2.4.5 (comportement seulement, AUCUN code repris : règle absolue).
+  - Confiance sur d5 : environ 70 % de marcher du premier coup.
+  - PROCHAIN PAS : Alex remplace d4 par d5 dans Tableaux de bord, redémarre,
+    tire des fenêtres du Finder et de SimpleText, envoie une copie d'écran
+    du tableau de bord. La ligne d'état donne : déplacements pleins (dont
+    Finder, dont DragGrayRgn), contours, raisons des contours restants,
+    appels DragGrayRgn sans fenêtre. Signes d'échec : fenêtre qui revient en
+    arrière, contour gris resté à l'écran. Corriger en d6 selon les chiffres.
+  - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
+    réglages Apparence par défaut (Platinum, surlignage Poppy variante
+    Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
+    Smart Scrolling, double-clic barre de titre pour enrouler), molette,
+    bouton du milieu (Calculette), coins actifs, Dashboard, Exposé.
+    Guide de conception : doc/UX guidelines.txt.
+
+4. RÈGLES PERMANENTES (voulues par Alex)
+  - Réponses en français ; interfaces et Lisez-moi des applications en
+    français. Peu d'émojis. Donner un niveau de confiance (%) et le dire
+    quand la science débat. Concis.
+  - Sa mémoire des procédures est saturée : peu d'étapes, une très courte
+    liste d'essais par machine (quoi, comment). Quand un fichier est à
+    éditer : commande complète avec chemin entier, avec ou sans sudo.
+  - Livraisons Mac OS 9 : un .sit (pas de .dsk) contenant l'application et
+    un Lisez-moi .txt en MacRoman, retours chariot CR ; noms de 31
+    caractères au plus, sans « : », de préférence ASCII. Dans le dépôt les
+    textes sont en UTF-8/LF ; la conversion se fait à l'empaquetage.
+  - Code sûr, bref, léger, rapide ; commentaires en français, placés là où
+    ils aident Alex à se rappeler pourquoi ; expliquer pourquoi une
+    solution vaut mieux qu'une autre.
+  - Essais d'Alex toujours sur des COPIES de ses .dsk (la production tourne
+    sous SSS sur le Mac mini 2018 : étiquettes clients avec Omnis 7).
+  - Deux thèmes Kaleidoscope sont PRIVÉS : ils ne doivent jamais entrer
+    dans ce dépôt (seul « Alex grey » est public).
+  - Commits : auteur 12020669+alollini@users.noreply.github.com (GitHub
+    refuse les push qui exposent son vrai courriel). Alex fait lui-même
+    les merges des pull requests.
+  - Rien ne doit être pris au code de Power Windows.
+
+5. PUBLIER (dépôt « lean » : le moins possible de ressources GitHub)
+  - Un seul workflow : .github/workflows/publier.yml (Actions > « Build and
+    release » > Run workflow). « publish » décoché : essais + paquet gardé
+    1 jour. Coché : une release avec UN fichier, classic-mac-tools.sit,
+    qui contient les archives de downloads/ (octets identiques à celles
+    essayées sur les Mac) et un Lisez-moi.
+  - Une nouvelle version = remplacer le fichier concerné dans downloads/
+    (un seul fichier par outil : Plume dNN.sit, Iconizer dN.sit, Convertir-
+    WebP-vN.zip, Alex grey.sit, UX fixer dN.sit), adapter README.md et
+    LISEZMOI.txt, lancer le workflow. outils/publication.py refuse un
+    dossier qui n'a pas exactement ces cinq fichiers.
+  - Plume et Iconizer ne se recompilent pas sur GitHub : ils demandent les
+    Universal Interfaces 3.4.2 d'Apple, non redistribuables. Ils se
+    compilent dans l'atelier d'Alex avec Retro68 (voir LISEZMOI.txt,
+    « COMPILER »). UX fixer n'utilise que les Multiversal Interfaces.
+  - Pour économiser les minutes : ne lancer le workflow qu'à une version
+    à publier ; ne pas ajouter d'autres workflows ; ne pas committer de
+    binaires hors de downloads/ ; ne pas garder d'anciennes archives.
+
+6. ATELIER (si tout est à refaire)
+  - Retro68 (github.com/autc04/Retro68), toolchain PowerPC :
+    build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
+    (Plume, Iconizer) ; UX fixer : --no-68k --no-carbon --multiversal.
+  - Essais Linux : voir README.md (« Tests »). UX fixer : pip install
+    unicorn (émulateur 68040 du relais). Bibliothèques à cloner : libwebp,
+    Certainly (+ patch), jsmn (README.md, « Building »).
+  - Les archives .sit se fabriquent par outils/paquet_sit.py ; vérifier
+    avec lsar -t.
+
+7. À SAVOIR
+  - Mac OS 9 : le Finder trace son contour gris lui-même (PaintRgn XOR,
+    motif AA55, port du Window Manager) ; DragGrayRgn rend 0x80008000 hors
+    de la zone de tolérance ; AppleShare vérifie l'adresse TCP par ping.
+  - Les nombres de confiance donnés dans les documents sont des estimations
+    d'avant essai : les remplacer par les résultats réels dès qu'Alex teste.

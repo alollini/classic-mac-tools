@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-# publication.py - prépare une publication GitHub (« release ») à partir des
-# archives testées du dossier downloads/ : Plume dNN.sit, Iconizer dN.sit,
-# Convertir-WebP-vN.zip, Alex grey.sit (thème Kaleidoscope, version finale :
-# pas de numéro).
-# Fabrique, dans le dossier de sortie :
-#   - ces quatre fichiers, tels quels (mêmes octets que ceux essayés sur les Mac) ;
-#   - un zip qui les réunit, avec un « Lisez-moi - Read me.txt » ;
-#   - notes.md (texte de la publication) et etiquette.txt (nom de la version).
+# publication.py - prépare la publication GitHub (« release ») : UNE seule
+# archive, classic-mac-tools.sit, qui réunit les archives testées du dossier
+# downloads/ : Plume dNN.sit, Iconizer dN.sit, Alex grey.sit, UX fixer dN.sit
+# et Convertir-WebP-vN.zip (macOS, Linux), plus un « Lisez-moi - Read me.txt ».
+# Fabrique, dans le dossier de sortie : classic-mac-tools.sit, notes.md (texte
+# de la publication) et etiquette.txt (nom de la version).
+# Les archives sont mises telles quelles (mêmes octets que ceux essayés sur
+# les Mac) : StuffIt Expander ouvre l'archive, puis celles qu'elle contient.
 # Pourquoi les archives de downloads/ et pas une compilation dans le nuage :
 # Plume et Iconizer se compilent avec les Universal Interfaces d'Apple, que
-# l'on n'a pas le droit de redistribuer ; les archives publiées sont donc
-# celles qui ont été compilées, puis essayées sous SheepShaver et sur G4/G5.
+# l'on n'a pas le droit de redistribuer.
 # Usage : python3 -I outils/publication.py <downloads> <sortie>
-import hashlib, os, re, sys, zipfile
+import hashlib, importlib.util, os, re, sys
 
 src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 noms = sorted(os.listdir(src))
+ici = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location('paquet_sit', os.path.join(ici, 'paquet_sit.py'))
+sit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sit)
 
 def trouver(motif):
     t = [n for n in noms if re.fullmatch(motif, n)]
@@ -28,81 +31,91 @@ plume = trouver(r'Plume d(\d+)\.sit')
 iconizer = trouver(r'Iconizer d(\d+)\.sit')
 webp = trouver(r'Convertir-WebP-v(\d+)\.zip')
 grey = trouver(r'Alex grey\.sit')
+ux = trouver(r'UX fixer d(\d+)\.sit')
 vp = re.match(r'Plume (d\d+)', plume).group(1)
 vi = re.match(r'Iconizer (d\d+)', iconizer).group(1)
 vw = re.match(r'Convertir-WebP-(v\d+)', webp).group(1)
-etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey' % (vp, vi, vw)
-titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey' % (vp, vi, vw)
+vu = re.match(r'UX fixer (d\d+)', ux).group(1)
+etiquette = 'plume-%s_iconizer-%s_webp-%s_alexgrey_uxfixer-%s' % (vp, vi, vw, vu)
+titre = 'Plume %s, Iconizer %s, Convertir WebP %s, Alex grey, UX fixer %s' % (vp, vi, vw, vu)
 
 def lire(n):
     with open(os.path.join(src, n), 'rb') as f:
         return f.read()
 
-fichiers = [(n, lire(n)) for n in (plume, iconizer, webp, grey)]
+fichiers = [(n, lire(n)) for n in (plume, iconizer, webp, grey, ux)]
 for n, b in fichiers:
     if n.endswith('.sit') and not (b.startswith(b'SIT!') or b[10:14] == b'rLau'):
         sys.exit('%s : ce n\'est pas une archive StuffIt' % n)
     if n.endswith('.zip') and not b.startswith(b'PK'):
         sys.exit('%s : ce n\'est pas un zip' % n)
-    with open(os.path.join(out, n), 'wb') as f:
-        f.write(b)
 
 empreintes = '\n'.join('  %s  %s' % (hashlib.sha256(b).hexdigest(), n) for n, b in fichiers)
 
+# ASCII pur : le Lisez-moi est lu par SimpleText (MacRoman, retours chariot).
 lisez = '''CLASSIC MAC TOOLS - %s
 https://github.com/alollini/classic-mac-tools
 
-%s   Mac OS 8.5 a 9.2.2, Classic (PowerPC), SheepShaver
+Ouvrir cette archive avec StuffIt Expander (Mac OS 9, Classic, Tiger), puis
+ouvrir celle des outils voulus : elles gardent les fourches de ressources.
+Open this archive with StuffIt Expander (Mac OS 9, Classic, Tiger), then
+open the ones you want: they keep the resource forks.
+
+%s Mac OS 8.5 a 9.2.2, Classic (PowerPC), SheepShaver
                Claude sur Mac OS 9 : chat, traduction, reformulation,
                web en texte, images. / Claude on Mac OS 9.
-%s   Mac OS 9.0.4 a 9.2.2, Classic (PowerPC), SheepShaver
+%s Mac OS 9.0.4 a 9.2.2, Classic (PowerPC), SheepShaver
                Droplet : icones 32 x 32, WebP -> JPG/PNG, noms Mac OS 9.
-%s   macOS (Apple Silicon, Intel) et Linux
+%s macOS (Apple Silicon, Intel) et Linux
                Droplet et script : WebP/AVIF -> JPG ou PNG.
-%s   Kaleidoscope 2.x, Mac OS 9 (essaye sur 9.0.4)
-               Theme Platinum gris, sans rayures, propre des le demarrage,
-               18 couleurs d'accent. / Grey Platinum scheme, 18 accents.
+%s Kaleidoscope 2.x, Mac OS 9 (essaye sur 9.0.4)
+               Theme Platinum gris, sans rayures, 18 couleurs d'accent.
+               / Grey Platinum scheme, 18 accents.
+%s Mac OS 8.5 a 9.2.2, Classic (PowerPC), SheepShaver
+               Tableau de bord : deplacer les fenetres avec leur contenu
+               (version d'essai, pas encore essayee sur un Mac).
+               / Control panel: live window dragging (untested).
 
-Les .sit s'ouvrent avec StuffIt Expander (Mac OS 9, Classic, Tiger) :
-ils gardent les fourches de ressources des applications. Chaque archive
-contient son mode d'emploi (francais et anglais).
-The .sit files open with StuffIt Expander (Mac OS 9, Classic, Tiger):
-they keep the applications' resource forks. Each archive holds its guide.
-
-Plume et Iconizer sont des applications PowerPC (pas 68k).
-Plume and Iconizer are PowerPC applications (not 68k).
+Plume, Iconizer et UX fixer sont pour PowerPC (pas 68k).
+Plume, Iconizer and UX fixer are for PowerPC (not 68k).
+Chaque archive contient son mode d'emploi. / Each archive holds its guide.
 
 SHA-256
 %s
-''' % (titre, plume.ljust(14), iconizer.ljust(14), webp.ljust(14), grey.ljust(14), empreintes)
+''' % (titre, plume.ljust(14), iconizer.ljust(14), webp.ljust(14), grey.ljust(14), ux.ljust(14), empreintes)
 
-nom_zip = 'Classic Mac Tools - %s.zip' % titre
-with zipfile.ZipFile(os.path.join(out, nom_zip), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for n, b in fichiers:
-        z.writestr('Classic Mac Tools/' + n, b, compress_type=zipfile.ZIP_STORED if n.endswith('.zip') else zipfile.ZIP_DEFLATED)
-    z.writestr('Classic Mac Tools/Lisez-moi - Read me.txt', lisez)
+elements = [(b'TEXT', b'ttxt', 0, 'Lisez-moi - Read me.txt', b'',
+             lisez.replace('\n', '\r').encode('mac_roman'))]
+for n, b in fichiers:
+    typ, cre = (b'ZIP ', b'SIT!') if n.endswith('.zip') else (b'SIT!', b'SIT!')
+    elements.append((typ, cre, 0, n, b'', b))
+sortie = os.path.join(out, 'classic-mac-tools.sit')
+sit.archive(sortie, 'Classic Mac Tools', elements)
+with open(sortie, 'rb') as f:
+    empreinte_totale = hashlib.sha256(f.read()).hexdigest()
 
 notes = '''**%s**
+
+One archive, `classic-mac-tools.sit`. Open it with StuffIt Expander (Mac OS 9, Classic or Tiger), then open the archive of the tool you want (so the resource forks survive). It holds:
 
 | | |
 |---|---|
 | `%s` | Claude on Mac OS 9 (8.5 to 9.2.2, Classic, SheepShaver): chat, translation, rewriting, text-mode web, images |
 | `%s` | Mac OS 9 droplet: 32 x 32 custom icons, WebP to JPG/PNG, Mac OS 9 names |
 | `%s` | macOS and Linux: WebP/AVIF to JPG or PNG |
-| `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, clean from startup, all 18 accent colours (Sapphire recommended), optional green arrow |
-| `%s` | all four together, with a short read-me |
+| `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, all 18 accent colours (Sapphire recommended), optional green arrow |
+| `%s` | Mac OS 9 control panel (PowerPC): windows move with their contents instead of the grey outline. **Test version, not yet tried on a Mac** |
 
-Plume and Iconizer are **PowerPC** applications. Open the `.sit` archives with StuffIt Expander (Mac OS 9, Classic or Tiger) so the resource forks survive. Each archive contains its guide in French and English (Alex grey: a Read Me in English).
+Plume, Iconizer and UX fixer are for **PowerPC**. Each archive contains its guide (Plume, Iconizer: French and English; Alex grey: English; UX fixer: French).
 
-Alex grey is drawn entirely by `alex-grey/faire_alex_grey.py` (nothing copied from Kaleidoscope); the workflow checks that the published archive holds exactly what that script makes.
-
-How these files were made: Plume and Iconizer are compiled with [Retro68](https://github.com/autc04/Retro68) and Apple's Universal Interfaces 3.4.2, which cannot be redistributed, so they are not rebuilt on GitHub's servers: the archives here are the ones compiled and tested on SheepShaver and on G4/G5 Macs (same bytes as in `downloads/`). Before publishing, this workflow runs the Linux test suites of all three tools.
+Plume and Iconizer are compiled with [Retro68](https://github.com/autc04/Retro68) and Apple's Universal Interfaces 3.4.2, which cannot be redistributed, so they are not rebuilt on GitHub's servers: the archives here are the ones compiled and tested on SheepShaver and on G4/G5 Macs (same bytes as in `downloads/`). Before publishing, the workflow runs the Linux test suites of all the tools.
 
 SHA-256:
 ```
 %s
+  %s  classic-mac-tools.sit
 ```
-''' % (titre, plume, iconizer, webp, grey, nom_zip, empreintes)
+''' % (titre, plume, iconizer, webp, grey, ux, empreintes, empreinte_totale)
 
 with open(os.path.join(out, 'notes.md'), 'w') as f:
     f.write(notes)

@@ -1,0 +1,607 @@
+/* UX fixer - INIT (PowerPC) : déplacement plein des fenêtres.
+ *
+ * Trois portes, posées au démarrage :
+ *  - _DragWindow, que la plupart des applications appellent ;
+ *  - _DragGrayRgn, quand on y tire une fenêtre entière (d4 ; d5 : la fenêtre
+ *    est celle dont la région de structure est la région tirée) ;
+ *  - d5 : le Finder, qui ne passe par aucune des deux (voir plus bas).
+ *
+ * Chargement : la ressource 'INIT' est un « code accéléré » (en-tête Mixed
+ * Mode + fragment PEF). Le Start Manager l'appelle comme du code 68k ; Mixed
+ * Mode prépare le fragment (code dans la ressource, données dans le tas
+ * système) et appelle Demarrer. On détache la ressource pour qu'elle reste
+ * en mémoire après le démarrage.
+ *
+ * Règle d'or : au moindre doute, l'appel d'origine (le contour gris), et le
+ * compteur de sa raison pour le tableau de bord. */
+#include "ux_fixer.h"
+
+/* Absents des Multiversal ; dans InterfaceLib (NewGestaltValue : Mac OS 8.5) */
+extern pascal OSErr NewGestaltValue(OSType selector, long newValue);
+#ifndef LMGetWindowList
+extern pascal WindowRef LMGetWindowList(void);
+#endif
+
+/* Première fenêtre de la liste (WindowList). Multiversal : macro qui lit la
+ * mémoire basse (0x9D6), comme le fait InterfaceLib ; l'asm vide empêche le
+ * compilateur de raisonner sur une adresse si proche de zéro. */
+static WindowPeek PremiereFenetre(void)
+{
+#ifdef LMGetWindowList
+    WindowPeek *a = (WindowPeek *)0x09D6;
+    __asm__("" : "+r"(a));
+    return *a;
+#else
+    return (WindowPeek)LMGetWindowList();
+#endif
+}
+
+/* pascal void DragWindow(WindowRef, Point, const Rect *) : 3 paramètres de 4 octets.
+ * pascal long DragGrayRgn(RgnHandle, Point, const Rect *, const Rect *, short,
+ * DragGrayRgnUPP) : résultat 4 octets (0x30), 4+4+4+4 (0xC0, 0x300, 0xC00,
+ * 0x3000), le short (2 << 14), la procédure (3 << 16).
+ * pascal void PaintRgn(RgnHandle), et notre filtre d'événements : un
+ * paramètre de 4 octets (0xC0). */
+enum { INFO_DRAG = 0x0FC0, TRAP_DRAG = 0xA925,
+       INFO_GRIS = 0x3BFF0, TRAP_GRIS = 0xA905,
+       INFO_PAINT = 0x00C0, TRAP_PAINT = 0xA8D3,
+       INFO_FILTRE = 0x00C0 };
+
+static Fiche fiche;                  /* dans les données du fragment (tas système) */
+static UniversalProcPtr ancien;      /* DragWindow d'origine */
+static UniversalProcPtr ancienGris;  /* DragGrayRgn d'origine */
+static UniversalProcPtr ancienPaint; /* PaintRgn d'origine */
+static Boolean enCours;              /* notre déplacement, ou un contour d'origine en cours */
+
+static Boolean ToucheTenue(short code)
+{
+    unsigned char km[16];                 /* KeyMap : 128 touches, 1 bit chacune */
+    GetKeys((void *)km);
+    return (km[code >> 3] >> (code & 7)) & 1;
+}
+
+static Boolean DansTasSysteme(const void *p)
+{
+    THz z = SystemZone();
+    return (Ptr)p > (Ptr)z && (Ptr)p < z->bkLim;
+}
+
+static Boolean Existe(WindowRef w)               /* encore dans la liste des fenêtres */
+{
+    WindowPeek p;
+    for (p = PremiereFenetre(); p; p = p->nextWindow)
+        if ((WindowRef)p == w) return true;
+    return false;
+}
+
+/* Une fenêtre visible devant w la touche (palette de XPress...) : des
+ * morceaux de w jamais dessinés apparaîtraient vides en glissant de
+ * dessous. Une fenêtre absente de la liste n'est pas cachée.
+ * d4 : le bord de l'écran ne compte plus (demande d'Alex) ; ce qui était
+ * hors de l'écran revient vide jusqu'au relâchement. */
+static Boolean Cachee(WindowPeek w)
+{
+    RgnHandle r = NewRgn();
+    WindowPeek p;
+    Boolean touche = false;
+    if (!r) return true;
+    for (p = PremiereFenetre(); !touche && p && p != w; p = p->nextWindow)
+        if (p->visible) {
+            SectRgn(w->strucRgn, p->strucRgn, r);
+            touche = !EmptyRgn(r);
+        }
+    DisposeRgn(r);
+    return touche;
+}
+
+/* Application en cours : son nom (ou vide) et sa signature (ou 0) */
+static OSType Courante(ProcessSerialNumber *psn, StringPtr nom)
+{
+    ProcessInfoRec info;
+    if (nom) nom[0] = 0;
+    if (GetCurrentProcess(psn)) return 0;
+    info.processInfoLength = sizeof(info);
+    info.processName = nom;
+    info.processAppSpec = NULL;
+    if (GetProcessInformation(psn, &info)) {
+        if (nom) nom[0] = 0;
+        return 0;
+    }
+    return info.processSignature;
+}
+
+static Boolean ApplicationExclue(void)
+{
+    ProcessSerialNumber psn;
+    Str255 nom;
+    if (fiche.r.exclues[0] == 0) return false;
+    Courante(&psn, nom);
+    if (nom[0] == 0) return true;                        /* doute : exclue */
+    return NomExclu(nom, fiche.r.exclues);
+}
+
+/* -1 : déplacement plein possible ; sinon la raison du contour */
+static short Raison(WindowRef w)
+{
+    WindowPeek p = (WindowPeek)w;
+    if (!w || !p->visible || !p->hilited) return R_FOND;   /* fenêtre active seulement */
+    if (ToucheTenue(0x37)) return R_COMMANDE;               /* Commande : contour habituel */
+    if (ApplicationExclue()) return R_EXCLUE;
+    if (Cachee(p)) return R_CACHEE;
+    return -1;
+}
+
+static void Contour(short raison)                /* compte un contour, et pourquoi */
+{
+    ProcessSerialNumber psn;
+    Str255 nom;
+    short i;
+    fiche.contours++;
+    if (raison < 0 || raison >= R_NB) return;
+    fiche.raisons[raison]++;
+    Courante(&psn, nom);
+    if (nom[0] > 31) nom[0] = 31;
+    for (i = 0; i <= nom[0]; i++) fiche.dernier[i] = nom[i];
+}
+
+/* Souris en coordonnées globales : le port du Window Manager a son origine
+ * en haut à gauche de l'écran principal. */
+static void Souris(Point *pt)
+{
+    GrafPtr garde, wm;
+    GetPort(&garde);
+    GetWMgrPort(&wm);
+    SetPort(wm);
+    GetMouse(pt);
+    SetPort(garde);
+}
+
+/* Attend que TickCount atteigne t. Case « Redessiner » : WaitNextEvent sans
+ * aucun événement pour nous (masque 0), qui laisse tourner les autres
+ * applications (leurs fenêtres découvertes se redessinent) et reposer le
+ * processeur. Sinon : on surveille Ticks, comme le contour d'origine
+ * (DragGrayRgn) surveille la souris. */
+static void Attendre(unsigned long t)
+{
+    EventRecord ev;
+    while ((long)(TickCount() - t) < 0) {
+        if (fiche.r.redessiner)
+            WaitNextEvent(0, &ev, 1, NULL);
+    }
+}
+
+/* Une étape : MoveWindow copie les pixels de la fenêtre (CopyBits, natif) et
+ * fait redessiner cadres et bureau dans la zone découverte.
+ * Si un jour la copie limite (mesure sur G4 à l'appui), c'est ici qu'un
+ * copieur AltiVec prendrait la place de la copie faite par MoveWindow. */
+static void Deplacer(WindowRef w, short h, short v)
+{
+    MoveWindow(w, h, v, false);
+}
+
+/* Coin haut-gauche du portRect, en global : exactement ce que MoveWindow
+ * attend (d4 ; d3 prenait le cadre du contenu, égal chez les fenêtres
+ * ordinaires, mais rien ne l'oblige). */
+static Point Origine(WindowRef w)
+{
+    GrafPtr garde;
+    Point o;
+    GetPort(&garde);
+    SetPort(w);
+    o.h = w->portRect.left;
+    o.v = w->portRect.top;
+    LocalToGlobal(&o);
+    SetPort(garde);
+    return o;
+}
+
+static void Borner(Point *p, const Rect *b)
+{
+    if (p->h < b->left) p->h = b->left;
+    if (p->h > b->right - 1) p->h = b->right - 1;
+    if (p->v < b->top) p->v = b->top;
+    if (p->v > b->bottom - 1) p->v = b->bottom - 1;
+}
+
+/* Une étape commence juste après un changement de Ticks (VBL) : dans
+ * ShapeShiftShaver l'écran est montré à chaque VBL, une étape courte n'y est
+ * jamais vue à moitié. Rend le premier rendez-vous. */
+static unsigned long Caler(void)
+{
+    unsigned long t = TickCount();
+    while (TickCount() == t && StillDown()) ;
+    return TickCount();
+}
+
+static void Suivant(unsigned long *prochain)     /* 30 images/s ; en retard : tick suivant */
+{
+    unsigned long t;
+    *prochain += 2;
+    t = TickCount();
+    if ((long)(*prochain - t) <= 0) *prochain = t + 1;
+    Attendre(*prochain);
+}
+
+/* Porte DragWindow : la fenêtre suit la souris, puis reste où on la lâche. */
+static void Glisser(WindowRef w, Point debut, const Rect *bornes)
+{
+    Point o = Origine(w), der = debut, p;
+    unsigned long prochain = Caler();
+
+    while (StillDown()) {
+        Souris(&p);
+        Borner(&p, bornes);
+        if (p.h != der.h || p.v != der.v) {
+            Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
+            der = p;
+        }
+        Suivant(&prochain);
+    }
+    Souris(&p);                                      /* position du relâchement */
+    Borner(&p, bornes);
+    if (p.h != der.h || p.v != der.v)
+        Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
+    /* comme DragWindow (sans Commande) : la fenêtre devient la première si
+     * elle ne l'est pas (palettes d'une application, devant mais à côté) */
+    if (w != FrontWindow()) SelectWindow(w);
+}
+
+/* Porte DragGrayRgn : même geste, mais c'est le demandeur qui déplace la
+ * fenêtre avec le décalage rendu. On la remet donc à sa place de départ
+ * juste après un changement de Ticks : son MoveWindow suit dans le même
+ * tick, et l'écran ne montre que la place finale. */
+static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect *marge)
+{
+    Point o = Origine(w), der = debut, p, q;
+    Boolean dedans = true;
+    unsigned long t, prochain = Caler();
+
+    while (StillDown()) {
+        Souris(&p);
+        q = Cible(p, debut, limite, marge, &dedans);    /* hors de marge : retour au départ */
+        if (q.h != der.h || q.v != der.v) {
+            Deplacer(w, o.h + q.h - debut.h, o.v + q.v - debut.v);
+            der = q;
+        }
+        Suivant(&prochain);
+    }
+    Souris(&p);
+    q = Cible(p, debut, limite, marge, &dedans);
+    if (der.h != debut.h || der.v != debut.v) {
+        t = TickCount();
+        while (TickCount() == t) ;
+        Deplacer(w, o.h, o.v);
+    }
+    return Decalage(q, debut, dedans);
+}
+
+/* ---------------------------------------------------------------------------
+ * Le Finder (d5). Celui de Mac OS 9 déplace ses fenêtres lui-même : ni
+ * DragWindow ni DragGrayRgn (d4 n'en voyait aucune). Il dessine son contour
+ * gris avec PaintRgn, en mode notPatXor et motif gris, dans le port du
+ * Window Manager. Appris en étudiant Power Windows 2.4.5 (Greg Landweber),
+ * qui le repère ainsi ; ce code-ci est le nôtre, et plus simple : on laisse
+ * le Finder suivre la souris, chaque contour qu'il montre devient un
+ * MoveWindow de la vraie fenêtre, ses contours ne sont pas dessinés, et
+ * c'est lui qui pose la fenêtre à la fin (sa position, pas la nôtre).
+ *  1. Filtre d'événements (jGNEFilter) : un clic dans une barre de titre
+ *     « arme » cette fenêtre.
+ *  2. PaintRgn : au premier contour gris du Finder après ce clic, bouton
+ *     tenu, on décide (mêmes raisons qu'aux autres portes) ; si c'est plein,
+ *     on suit tant que le bouton est tenu, puis on tait ses contours gris
+ *     jusqu'au clic suivant (il efface le dernier en relâchant : effacer un
+ *     contour jamais dessiné en laisserait un).
+ * ------------------------------------------------------------------------- */
+enum { LIBRE, ARME, SUIVI };
+
+static short geste = LIBRE;
+static WindowRef geFenetre;            /* fenêtre cliquée (ARME) ou suivie (SUIVI) */
+static ProcessSerialNumber gePsn;      /* SUIVI : le Finder */
+static Point geOrigine;                /* SUIVI : coin du portRect au départ, global */
+static Rect geCadre;                   /* SUIVI : cadre de la structure au départ */
+static Point geTraces[2];              /* contours que le Finder montre (XOR) */
+static short geNb;
+static unsigned long geTicks;          /* dernier « Redessiner » */
+static Boolean dansWNE;                /* notre WaitNextEvent pendant le geste */
+
+static Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b)
+{
+    return a->highLongOfPSN == b->highLongOfPSN && a->lowLongOfPSN == b->lowLongOfPSN;
+}
+
+/* Appelé (par le relais 68k ci-dessous) pour chaque événement que GetNextEvent
+ * ou WaitNextEvent rend, dans toutes les applications. Un clic finit le
+ * geste précédent. */
+static pascal void Filtre(EventRecord *e)
+{
+    WindowRef w = NULL;
+    if (!e || dansWNE || e->what != mouseDown) return;
+    geste = LIBRE;
+    if (enCours || !fiche.r.plein) return;
+    if (FindWindow(e->where, &w) == inDrag && w) {
+        geste = ARME;
+        geFenetre = w;
+    }
+}
+
+/* Relais 68k du filtre : la mémoire basse jGNEFilter (0x29A) attend du code
+ * 68k, appelé avec A1 = l'événement, et qui doit tout préserver puis passer
+ * la main au filtre précédent. Assemblé à la main ; essayé tel quel dans un
+ * 68040 émulé (tests/essai_filtre.py). Les deux derniers mots longs sont
+ * remplis au démarrage. */
+static const unsigned short RELAIS[18] = {
+    0x48E7, 0xE0C0,      /*  0  movem.l d0-d2/a0-a1,-(sp)                    */
+    0x2F09,              /*  4  move.l  a1,-(sp)       : l'événement          */
+    0x207A, 0x0014,      /*  6  movea.l filtre(pc),a0                         */
+    0x4E90,              /* 10  jsr     (a0)           : Mixed Mode -> Filtre */
+    0x4CDF, 0x0307,      /* 12  movem.l (sp)+,d0-d2/a0-a1                     */
+    0x2F3A, 0x000E,      /* 16  move.l  precedent(pc),-(sp)                   */
+    0x6604,              /* 20  bne.s   26                                    */
+    0x588F,              /* 22  addq.l  #4,sp          : pas de précédent     */
+    0x4E75,              /* 24  rts                                           */
+    0x4E75,              /* 26  rts                    : vers le précédent    */
+    0, 0,                /* 28  filtre    : notre descripteur (UPP)           */
+    0, 0                 /* 32  precedent : le filtre d'avant, ou 0           */
+};
+
+/* Mémoire basse jGNEFilter : adresse paire, pas multiple de 4 : en deux mots */
+static unsigned short *Vecteur(void)
+{
+    unsigned short *a = (unsigned short *)0x029A;
+    __asm__("" : "+r"(a));
+    return a;
+}
+
+static Boolean PortGestion(GrafPtr p)            /* port du Window Manager (N&B ou couleur) */
+{
+    GrafPtr wm;
+    CGrafPtr cwm;
+    GetWMgrPort(&wm);
+    GetCWMgrPort(&cwm);
+    return p == wm || p == (GrafPtr)cwm;
+}
+
+static Boolean Gris(const Pattern *m)            /* motif gris : AA 55 AA 55... */
+{
+    short i;
+    for (i = 0; i < 8; i++)
+        if (m->pat[i] != ((i & 1) ? 0x55 : 0xAA)) return false;
+    return true;
+}
+
+/* Le crayon d'un contour gris : notPatXor, motif gris (port N&B ou couleur) */
+static Boolean CrayonContour(GrafPtr p)
+{
+    PenState ps;
+    PixPatHandle pp;
+    GetPenState(&ps);
+    if (ps.pnMode != notPatXor) return false;
+    if (Gris(&ps.pnPat)) return true;
+    if (!(((CGrafPtr)p)->portVersion & 0xC000)) return false;
+    pp = ((CGrafPtr)p)->pnPixPat;                /* port couleur : motif du pnPixPat */
+    return pp && *pp && (**pp).patType == 0 && Gris(&(**pp).pat1Data);
+}
+
+/* Un contour du Finder pendant le geste : quand il en montre un, la fenêtre
+ * y va ; rien n'est dessiné. */
+static void Suivre(RgnHandle rgn)
+{
+    Rect b = (**rgn).rgnBBox;
+    Point p;
+    GrafPtr port;
+    PenState ps;
+    RgnHandle clip;
+    EventRecord ev;
+    if (!Button()) return;                               /* relâché : c'est lui qui pose la fenêtre */
+    if (!MemeTaille(&b, &geCadre)) return;               /* onglet, autre dessin : rien */
+    p.h = b.left;
+    p.v = b.top;
+    if (!Basculer(geTraces, &geNb, p)) return;           /* il efface un contour */
+    if (!Existe(geFenetre)) { geste = LIBRE; return; }
+    GetPort(&port);
+    GetPenState(&ps);
+    clip = NewRgn();
+    if (clip) GetClip(clip);
+    PenNormal();
+    enCours = true;
+    Deplacer(geFenetre, geOrigine.h + p.h - geCadre.left, geOrigine.v + p.v - geCadre.top);
+    if (fiche.r.redessiner && TickCount() - geTicks >= 2) {
+        geTicks = TickCount();
+        dansWNE = true;
+        WaitNextEvent(0, &ev, 0, NULL);          /* les autres redessinent ce qu'on découvre */
+        dansWNE = false;
+    }
+    enCours = false;
+    SetPort(port);
+    if (clip) {
+        SetClip(clip);
+        DisposeRgn(clip);
+    }
+    SetPenState(&ps);
+}
+
+static pascal void NouveauPaintRgn(RgnHandle rgn)
+{
+    GrafPtr port;
+    ProcessSerialNumber psn;
+    WindowRef w;
+    short raison;
+    if (geste != LIBRE && !enCours && rgn && *rgn) {     /* rare : juste après un clic */
+        GetPort(&port);
+        if (port && PortGestion(port) && CrayonContour(port)) {
+            if (geste == ARME) {                         /* premier contour : on décide */
+                w = geFenetre;
+                geste = LIBRE;
+                if (Button() && Existe(w) && Courante(&psn, NULL) == 'MACS') {
+                    raison = Raison(w);
+                    if (raison < 0 && !MemeTaille(&(**rgn).rgnBBox,
+                                                  &(**((WindowPeek)w)->strucRgn).rgnBBox))
+                        raison = R_FORME;
+                    if (raison < 0) {
+                        geste = SUIVI;
+                        gePsn = psn;
+                        geOrigine = Origine(w);
+                        geCadre = (**((WindowPeek)w)->strucRgn).rgnBBox;
+                        geNb = 0;
+                        geTicks = TickCount();
+                        fiche.pleins++;
+                        fiche.finder++;
+                        Suivre(rgn);
+                        return;                          /* son contour n'est pas dessiné */
+                    }
+                    Contour(raison);
+                }
+            } else if (geste == SUIVI && GetCurrentProcess(&psn) == noErr
+                       && MemePsn(&psn, &gePsn)) {
+                Suivre(rgn);
+                return;
+            }
+        }
+    }
+    CallUniversalProc(ancienPaint, INFO_PAINT, rgn);
+}
+
+/* ------------------------------------------------------------------------- */
+
+/* Le point arrive de Mixed Mode comme un mot de 32 bits (v puis h) : on le
+ * reçoit et on le rend tel quel, sans dépendre de la façon dont le
+ * compilateur passe une petite structure. */
+typedef union { long mot; Point pt; } PointMot;
+
+static pascal void NouveauDragWindow(WindowRef w, long debut, const Rect *bornes)
+{
+    PointMot d;
+    short raison = enCours || !fiche.r.plein ? R_NB : Raison(w);   /* R_NB : sans raison à compter */
+    Boolean garde = enCours;
+    d.mot = debut;
+    geste = LIBRE;                     /* ce clic est pris ici, pas par la porte du Finder */
+    if (raison < 0) {
+        enCours = true;
+        fiche.pleins++;
+        Glisser(w, d.pt, bornes);
+        enCours = garde;
+        return;
+    }
+    Contour(raison);
+    enCours = true;                    /* il appelle DragGrayRgn : le laisser faire son contour */
+    CallUniversalProc(ancien, INFO_DRAG, w, debut, bornes);
+    enCours = garde;
+}
+
+/* La fenêtre dont rgn est la région de structure. La région et le point
+ * sont alors dans ses coordonnées : globales. (d4 passait le point en
+ * global par le port courant, puis FindWindow : rien ne prouve que le
+ * demandeur règle le port.) */
+static WindowRef ParRegion(RgnHandle rgn)
+{
+    WindowPeek p;
+    for (p = PremiereFenetre(); p; p = p->nextWindow)
+        if (p->visible && p->strucRgn && EqualRgn(rgn, p->strucRgn))
+            return (WindowRef)p;
+    return NULL;
+}
+
+static pascal long NouveauDragGrayRgn(RgnHandle rgn, long debut, const Rect *limite,
+                                      const Rect *marge, short axe, UniversalProcPtr action)
+{
+    PointMot d;
+    WindowRef w;
+    short raison;
+    long r;
+    Boolean garde = enCours;
+    d.mot = debut;
+    if (!enCours && fiche.r.plein && rgn && *rgn && limite && marge) {
+        fiche.grisVus++;
+        w = ParRegion(rgn);
+        if (!w) fiche.grisSans++;                        /* autre chose qu'une fenêtre */
+        else {
+            geste = LIBRE;
+            raison = Raison(w);
+            if (raison < 0 && action) raison = R_ACTION; /* ce qu'il ferait pendant le geste : inconnu */
+            if (raison < 0 && axe != 0) raison = R_AXE;
+            if (raison < 0) {
+                enCours = true;
+                fiche.pleins++;
+                fiche.gris++;
+                r = GlisserGris(w, d.pt, limite, marge);
+                enCours = false;
+                return r;
+            }
+            Contour(raison);
+        }
+    }
+    enCours = true;                    /* contour d'origine : la porte PaintRgn n'y touche pas */
+    r = CallUniversalProc(ancienGris, INFO_GRIS, rgn, debut, limite, marge, axe, action);
+    enCours = garde;
+    return r;
+}
+
+/* Appelé une fois au démarrage (point d'entrée du fragment de l'INIT) */
+void Demarrer(void)
+{
+    long v;
+    Handle moi;
+    UniversalProcPtr nouveau, nouveauGris, nouveauPaint, filtre;
+    unsigned short relais[18], *jgne;
+    unsigned long precedent;
+    Ptr bloc;
+    THz zone;
+    short i;
+
+    if (Gestalt(UX_SIGNATURE, &v) == noErr) return;           /* déjà chargé */
+    if (ToucheTenue(0x3B)) {                                  /* Contrôle */
+        NewGestaltValue(UX_SIGNATURE, UX_SAUTE);
+        return;
+    }
+    /* (Mac OS 8.5 au moins : avant, InterfaceLib n'a pas NewGestaltValue et
+     * le fragment ne se prépare même pas : ne pas installer sur 8.1.) */
+    /* Code (dans la ressource) et données doivent survivre au démarrage :
+     * tous deux dans le tas système, sinon on ne touche à rien. */
+    moi = Get1Resource('INIT', UX_ID_INIT);
+    if (!moi || !DansTasSysteme(*moi) || !DansTasSysteme(&fiche)
+             || !DansTasSysteme(*(void **)NouveauDragWindow)) {    /* adresse du code */
+        NewGestaltValue(UX_SIGNATURE, UX_MEMOIRE);
+        return;
+    }
+
+    fiche.signature = UX_SIGNATURE;
+    fiche.version = UX_FICHE;
+    fiche.classic = Gestalt('bbox', &v) == noErr && (v & 1);
+    LireReglages(&fiche.r);
+
+    zone = GetZone();
+    SetZone(SystemZone());
+    nouveau = NewRoutineDescriptor((ProcPtr)NouveauDragWindow, INFO_DRAG, kPowerPCISA);
+    nouveauGris = NewRoutineDescriptor((ProcPtr)NouveauDragGrayRgn, INFO_GRIS, kPowerPCISA);
+    nouveauPaint = NewRoutineDescriptor((ProcPtr)NouveauPaintRgn, INFO_PAINT, kPowerPCISA);
+    filtre = NewRoutineDescriptor((ProcPtr)Filtre, INFO_FILTRE, kPowerPCISA);
+    bloc = NewPtrSys(sizeof(relais));
+    SetZone(zone);
+    if (!nouveau || !nouveauGris || !nouveauPaint || !filtre || !bloc) {
+        NewGestaltValue(UX_SIGNATURE, UX_MEMOIRE);
+        return;
+    }
+    HLock(moi);
+    DetachResource(moi);                     /* reste en mémoire jusqu'à l'extinction */
+    ancien = (UniversalProcPtr)GetToolTrapAddress(TRAP_DRAG);
+    ancienGris = (UniversalProcPtr)GetToolTrapAddress(TRAP_GRIS);
+    ancienPaint = (UniversalProcPtr)GetToolTrapAddress(TRAP_PAINT);
+    SetToolTrapAddress((void *)nouveau, TRAP_DRAG);
+    SetToolTrapAddress((void *)nouveauGris, TRAP_GRIS);
+    SetToolTrapAddress((void *)nouveauPaint, TRAP_PAINT);
+
+    /* Relais 68k du filtre : copié par BlockMove (pas BlockMoveData), qui
+     * vide les caches du code ; puis posé dans jGNEFilter. */
+    jgne = Vecteur();
+    precedent = (unsigned long)jgne[0] << 16 | jgne[1];
+    for (i = 0; i < 14; i++) relais[i] = RELAIS[i];
+    relais[14] = (unsigned long)filtre >> 16;
+    relais[15] = (unsigned long)filtre & 0xFFFF;
+    relais[16] = precedent >> 16;
+    relais[17] = precedent & 0xFFFF;
+    BlockMove(relais, bloc, sizeof(relais));
+    jgne[0] = (unsigned long)bloc >> 16;
+    jgne[1] = (unsigned long)bloc & 0xFFFF;
+
+    NewGestaltValue(UX_SIGNATURE, (long)&fiche);
+}
