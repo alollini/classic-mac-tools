@@ -104,3 +104,35 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     de la zone de tolérance ; AppleShare vérifie l'adresse TCP par ping.
   - Les nombres de confiance donnés dans les documents sont des estimations
     d'avant essai : les remplacer par les résultats réels dès qu'Alex teste.
+
+8. DÉCISIONS ET PORTES FERMÉES (ORCHESTRE 003 v2, 17 déc. 2026)
+  - SSS reste sous Mac OS 9.0.4 ; 9.1-9.2.2 : sujet clos. Étalon natif :
+    Power Mac G4 MDD bi 867 MHz (Mac OS 9.2.2).
+  - Fermé : Super alias (SSS le rend inutile) ; code de Power Windows
+    (jamais repris) ; thèmes Kaleidoscope privés (jamais ici) ; ROM
+    (jamais dans un dépôt ni une version).
+  - Hors dépôt, chez Alex : Universal Interfaces 3.4.2 et atelier Retro68
+    (Mac mini / atelier), clé API Claude de Plume (fichier de préférences
+    du Mac, jamais à publier ni à photographier), ROM et disques .dsk,
+    licences (XPress, Photoshop).
+  - Étiquettes « Verified » : clé SSH à créer sur le Mac mini M4 d'Alex,
+    pas dans le nuage. A faire avec Alex, une fois.
+  - Purge faite le 17 déc. : 0 exécution et 0 fichier produit à effacer
+    (1 exécution récente, 0 fichier produit). Workflow déjà conforme.
+
+9. ÉCARTS À "doc/UX guidelines.txt" (lu le 17 déc., draft 2)
+  - Le guide ne dit encore rien des boutons de dialogue (OK en bas à
+    droite, Annuler à sa gauche, Retour/Entrée, Esc/Pomme-point) : à
+    ajouter par le fil UX frustration. Etat : Plume (préférences) OK à
+    droite, Annuler à gauche ; Iconizer (question EPS) : bouton par défaut
+    Non à droite, Oui à gauche, Retour/Entrée/Esc/Pomme-point = Non.
+    Pas vérifié : Esc et Pomme-point dans les préférences de Plume.
+  - 9 (sauvegarde explicite) : Plume n'écrit un fichier que sur demande de
+    téléchargement ; Iconizer ne touche que ce qu'on lui dépose. Pas
+    d'écart connu.
+  - 10 (texte lisible) : préférences de Plume en texte, mais la clé API y
+    est en clair (voulu, à ne jamais publier).
+  - 5 (1024 x 768) : fenêtres de Plume (480 x 418) et de l'EPS d'Iconizer
+    (460 x 190) tiennent largement. Barres de défilement de Plume : à
+    vérifier contre 7 (toujours visibles, 16 px).
+
