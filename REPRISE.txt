@@ -38,7 +38,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     du tableau de bord. La ligne d'état donne : déplacements pleins (dont
     Finder, dont DragGrayRgn), contours, raisons des contours restants,
     appels DragGrayRgn sans fenêtre. Signes d'échec : fenêtre qui revient en
-    arrière, contour gris resté à l'écran. Corriger en d6 d'après ces chiffres.
+    arrière, contour gris resté à l'écran. Corriger en d6 selon les chiffres.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
     réglages Apparence par défaut (Platinum, surlignage Poppy variante
     Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
