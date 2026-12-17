@@ -29,6 +29,8 @@ fois (commun/). Livré en entier à chaque version.
                                                                  ux-fixer/
 
 ARBORESCENCE
+REPRISE.txt      état, règles, publication : à lire en premier
+doc/             UX guidelines.txt (principes de conception, en anglais)
 commun/          coeur partagé, C99 sans Toolbox
   cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
                    PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
@@ -211,17 +213,18 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   .github/workflows/publier.yml : onglet Actions > « Build and release »
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
-  paquet (téléchargeable en bas de la page de l'exécution) ; cochée : la
-  publication (« release ») avec les cinq archives et un zip qui les
-  réunit (outils/publication.py). Alex grey : l'essai vérifie que
-  downloads/Alex grey.sit contient exactement ce que fabrique
-  alex-grey/faire_alex_grey.py (fourches, Read Me, types et créateurs).
-  UX fixer : même principe avec ux-fixer/outils/faire_tdb.py et les deux
-  fragments PowerPC que contient l'archive.
+  paquet (gardé 1 jour) ; cochée : la publication (« release ») d'UN seul
+  fichier, classic-mac-tools.sit, qui réunit les cinq archives de
+  downloads/ et un Lisez-moi (outils/publication.py ; lsar -t le vérifie).
+  Alex grey : l'essai vérifie que downloads/Alex grey.sit contient
+  exactement ce que fabrique alex-grey/faire_alex_grey.py. UX fixer : même
+  principe avec ux-fixer/outils/faire_tdb.py.
   Les archives publiées sont celles de downloads/, compilées ici et
   essayées sur les Mac : Plume et Iconizer demandent les Universal
   Interfaces d'Apple, qu'on ne peut pas mettre sur GitHub. Une version
   déjà publiée ne l'est pas deux fois.
+  Reprendre le travail : REPRISE.txt. Principes de conception :
+  doc/UX guidelines.txt.
 
 LICENCES
   libwebp (BSD, Google), stb (domaine public), Certainly et BearSSL (MIT),
