@@ -80,6 +80,11 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     WebP-vN.zip, Alex grey.sit, UX fixer dN.sit), adapter README.md et
     LISEZMOI.txt, lancer le workflow. outils/publication.py refuse un
     dossier qui n'a pas exactement ces cinq fichiers.
+  - Étiquette « Verified » : l'étape Publish signe l'étiquette (SSH) avec le
+    secret SIGNING_KEY du dépôt, via outils/signer_etiquette.sh, et refuse
+    de publier si GitHub ne la déclare pas vérifiée. Essai sans compiler :
+    Run workflow, case « essai » (crée une étiquette essai-signature-N).
+    La clé publique doit être inscrite dans le compte comme clé de signature.
   - Plume et Iconizer ne se recompilent pas sur GitHub : ils demandent les
     Universal Interfaces 3.4.2 d'Apple, non redistribuables. Ils se
     compilent dans l'atelier d'Alex avec Retro68 (voir LISEZMOI.txt,

@@ -13,6 +13,10 @@ on:
         description: "Publish a GitHub release (unchecked: tests and package only)"
         type: boolean
         default: false
+      essai:
+        description: "Test of the signed tag only (no build): signs and checks a tag essai-signature-N"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,7 +24,20 @@ permissions:
 concurrency: publication
 
 jobs:
+  signature:
+    if: ${{ inputs.essai }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signed tag test (SIGNING_KEY)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: bash outils/signer_etiquette.sh "essai-signature-$GITHUB_RUN_NUMBER" "Signed tag test, no release"
+
   build:
+    if: ${{ !inputs.essai }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -92,12 +109,14 @@ jobs:
           path: publication/classic-mac-tools.sit
           retention-days: 1
 
-      - name: Publish
+      - name: Publish (signed tag, then release)
         if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           tag=$(sed -n 1p publication/etiquette.txt)
           titre=$(sed -n 2p publication/etiquette.txt)
-          gh release create "$tag" --title "$titre" --notes-file publication/notes.md --target "$GITHUB_SHA" \
+          bash outils/signer_etiquette.sh "$tag" "$titre"
+          gh release create "$tag" --verify-tag --title "$titre" --notes-file publication/notes.md \
             publication/classic-mac-tools.sit
