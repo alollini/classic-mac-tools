@@ -16,6 +16,6 @@ git config user.signingkey "$cle"
 git tag -s "$tag" -m "$msg" "$GITHUB_SHA"
 git push origin "refs/tags/$tag"
 obj=$(git rev-parse "refs/tags/$tag")
-v=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$obj" -q '.verification.verified+" "+.verification.reason')
+v=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$obj" -q '(.verification.verified|tostring)+" "+.verification.reason')
 echo "Étiquette $tag : $v"
 [ "${v%% *}" = true ] || { echo "Non vérifiée par GitHub (clé de signature inscrite ?)"; exit 1; }
