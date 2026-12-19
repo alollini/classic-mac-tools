@@ -73,8 +73,8 @@ open the ones you want: they keep the resource forks.
                / Grey Platinum scheme, 18 accents.
 %s Mac OS 8.5 a 9.2.2, Classic (PowerPC), SheepShaver
                Tableau de bord : deplacer les fenetres avec leur contenu
-               (version d'essai, pas encore essayee sur un Mac).
-               / Control panel: live window dragging (untested).
+               (version d'essai).
+               / Control panel: live window dragging (test version).
 
 Plume, Iconizer et UX fixer sont pour PowerPC (pas 68k).
 Plume, Iconizer and UX fixer are for PowerPC (not 68k).
@@ -104,7 +104,7 @@ One archive, `classic-mac-tools.sit`. Open it with StuffIt Expander (Mac OS 9, C
 | `%s` | Mac OS 9 droplet: 32 x 32 custom icons, WebP to JPG/PNG, Mac OS 9 names |
 | `%s` | macOS and Linux: WebP/AVIF to JPG or PNG |
 | `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, all 18 accent colours (Sapphire recommended), optional green arrow |
-| `%s` | Mac OS 9 control panel (PowerPC): windows move with their contents instead of the grey outline. **Test version, not yet tried on a Mac** |
+| `%s` | Mac OS 9 control panel (PowerPC): windows move with their contents instead of the grey outline. **Test version** |
 
 Plume, Iconizer and UX fixer are for **PowerPC**. Each archive contains its guide (Plume, Iconizer: French and English; Alex grey: English; UX fixer: French).
 

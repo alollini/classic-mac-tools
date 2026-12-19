@@ -17,5 +17,5 @@ release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
 Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
-État : Plume d23 et Iconizer d9 testés ; UX fixer d5 pas encore essayé
-(70 % de marcher avec le Finder) ; Super alias supprimé.
+État : Plume d23 et Iconizer d9 testés ; UX fixer d5 marche (19 déc.),
+d6 (plus fluide, 75 %) à essayer ; Super alias supprimé.

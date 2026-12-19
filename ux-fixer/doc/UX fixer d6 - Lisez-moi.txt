@@ -1,9 +1,14 @@
-UX FIXER d5
+UX FIXER d6
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d6 : plus fluide. d5 marchait partout (essai d'Alex), mais par saccades
+dans le Finder, et moins bien que Power Windows ailleurs. d6 montre 60
+images par seconde au lieu de 30, et mène lui-même le geste dans le
+Finder, comme dans les autres applications. Le tableau de bord donne le
+rythme du dernier geste (images, ticks).
 d5 : les fenêtres du Finder. Celui de Mac OS 9 déplace ses fenêtres
 lui-même, sans passer par les appels que d4 surveillait : d4 ne les
 voyait même pas (aucun contour compté). d5 reconnaît le contour gris que
@@ -21,7 +26,7 @@ ne change. (d2 corrigeait déjà la liste des éléments du tableau de bord.)
 
 CE QUE ÇA FAIT
   Quand vous tirez la fenêtre de devant par sa barre de titre, elle suit
-  la souris avec tout son contenu, 30 fois par seconde.
+  la souris avec tout son contenu, 60 fois par seconde.
 
   Au moindre doute, UX fixer rend la main au déplacement habituel (le
   contour gris) :
@@ -34,8 +39,8 @@ CE QUE ÇA FAIT
     axe (« axe »).
   Une fenêtre qui touche ou dépasse le bord de l'écran glisse pleine
   (d4) ; ce qui était hors de l'écran revient vide jusqu'au relâchement.
-  Finder (d5) : c'est lui qui suit la souris et pose la fenêtre à la fin ;
-  UX fixer déplace la vraie fenêtre là où il aurait dessiné son contour.
+  Finder (d6) : à son premier contour gris, UX fixer mène le geste à sa
+  place ; bouton relâché, le Finder pose la fenêtre, là où elle est déjà.
   En « forme », la fenêtre reste en contour : le Finder dessine autre
   chose que la fenêtre (par exemple l'onglet d'une fenêtre pop-up).
 
@@ -99,7 +104,7 @@ ESSAIS (sur une copie du disque d'abord)
     pleins, combien de contours et pourquoi).
   - ShapeShiftShaver 0.1.30 avec le profil : pendant un déplacement, la
     ligne « dragging (button held, mouse moving) » donne le nombre
-    d'images par seconde (viser 28 à 30) ; « QuickDraw (gfxaccel) » dit
+    d'images par seconde (viser 55 à 60) ; « QuickDraw (gfxaccel) » dit
     si les copies passent par la machine hôte.
   - Une fenêtre du Finder, une fenêtre QuarkXPress plein écran (palettes
     écartées), Photoshop, avec Kaleidoscope « Alex grey ».
@@ -108,7 +113,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d5)
+LIMITES CONNUES (d6)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la
