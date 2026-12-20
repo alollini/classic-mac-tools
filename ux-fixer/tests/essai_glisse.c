@@ -40,17 +40,6 @@ int main(void)
       b.right = 703;
       Verifier(!MemeTaille(&a, &b), "4 pixels d'écart : pas la fenêtre"); }
 
-    { Point t[2]; short n = 0; Point a = Pt(10, 20), b = Pt(15, 22), c = Pt(30, 40);
-      int ok = Basculer(t, &n, a)            /* montré en a */
-            && Basculer(t, &n, b)            /* montré en b avant d'effacer a */
-            && !Basculer(t, &n, a)           /* a effacé */
-            && !Basculer(t, &n, b)           /* b effacé avant de montrer c */
-            && Basculer(t, &n, c) && n == 1;
-      Verifier(ok, "contours XOR du Finder : montrer, effacer, dans les deux ordres");
-      n = 0; Basculer(t, &n, a); Basculer(t, &n, b);
-      Verifier(Basculer(t, &n, c) && n == 2 && t[0].h == 15 && t[1].h == 30,
-               "trois contours montrés sans effacement : on garde les deux derniers"); }
-
     printf(echecs ? "glisse : %d échec(s)\n" : "glisse : géométrie conforme\n", echecs);
     return echecs != 0;
 }

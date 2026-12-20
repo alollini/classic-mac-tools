@@ -74,7 +74,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    slopRect, la fenêtre revient au départ et le décalage rendu est
    0x80008000. Géométrie (glisse.c) essayée sous Linux.
 
-3c. TROISIÈME PORTE : LE FINDER (d5)
+3c. TROISIÈME PORTE : LE FINDER (d5, d6)
    Essai d'Alex (10 déc. 2026, d4) : 17 déplacements pleins (la fenêtre
    d'UX fixer), 0 contour compté ; les fenêtres du Finder en contour.
    Le Finder ne passait donc par aucune des deux portes.
@@ -86,14 +86,20 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    PaintRgn reconnaît le contour que le Finder dessine lui-même : dans le
    port du Window Manager (N&B ou couleur), mode notPatXor, motif gris
    AA55. Power Windows prend alors tout le geste à son compte.
-   UX fixer fait plus simple : il laisse le Finder suivre la souris.
-   Chaque contour que le Finder montre devient un MoveWindow de la vraie
-   fenêtre (position du contour, taille de la fenêtre à 3 pixels près) ;
-   ses contours ne sont pas dessinés ; il les dessine en XOR, une fois
-   pour montrer, une fois pour effacer, dans un ordre qu'on ne suppose
-   pas (glisse.c, Basculer, essayé sous Linux). Bouton relâché : plus de
-   déplacement, le Finder pose lui-même la fenêtre (sa position fait
-   foi) ; ses contours gris restent tus jusqu'au clic suivant (il efface
+   d5 faisait plus simple : chaque contour montré par le Finder devenait
+   un MoveWindow. Essai d'Alex (19 déc. 2026) : tout glisse plein, mais
+   par saccades dans le Finder (son rythme à lui), et moins fluide que
+   Power Windows ailleurs (30 images/s).
+   d6 : au premier contour, UX fixer mène le geste lui-même, dans
+   l'appel PaintRgn du Finder, avec la boucle des autres portes (Glisser,
+   point de départ = le clic noté par le filtre), à 60 images/s (un
+   rendez-vous par tick). Bouton relâché, le Finder reprend et pose la
+   fenêtre. Power Windows fait de même sans surveiller MoveWindow : le
+   Finder relit donc la souris à la fin (confiance 80 %). Sinon la
+   fenêtre reviendrait en arrière au relâchement : à signaler.
+   Le tableau de bord donne le rythme du dernier geste (images, ticks) :
+   sous 60 images/s en bougeant sans arrêt, c'est MoveWindow qui limite.
+   Les contours gris restent tus jusqu'au clic suivant (il efface
    le dernier en relâchant : effacer un contour jamais dessiné en
    laisserait un à l'écran). Décision au premier contour, avec les mêmes
    raisons qu'aux autres portes, plus « forme » (contour d'une autre
@@ -148,7 +154,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    et l'essai de GitHub relit l'archive publiée et la compare à ce que
    fait le script avec les deux fragments qu'elle contient.
 
-8. CE QUI N'EST PAS DANS d5
+8. CE QUI N'EST PAS DANS d6
    Translucidité, seuil « grande fenêtre = contour », redimensionnement en
    direct, onglet de fenêtre pop-up du Finder pendant le geste. AltiVec :
    la copie des pixels est faite par MoveWindow (CopyBits natif ; dans
@@ -163,3 +169,16 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    passent par les mêmes bibliothèques d'importation (InterfaceLib de
    Mac OS 9) ; le code n'utilise que des noms communs aux deux en-têtes
    (confiance 85 % qu'il compile tel quel avec les 3.4.2).
+
+10. ÉCARTS AVEC doc/UX guidelines.txt (relu le 17 déc. 2026)
+   Respecté : section 6, déplacement plein (d5, pas encore essayé sur un
+   Mac) ; Command enfoncé garde le contour, sans rien imposer d'autre.
+   Écarts connus :
+   - Le tableau de bord n'a ni OK ni Annuler : comme tout tableau de bord
+     Mac OS 9, chaque case agit tout de suite, rien à valider. À revoir si
+     une règle d'interface le demande pour les boutons du panneau.
+   - Pas encore faits (sections 2, 3, 5, 6) : coins actifs, bouton du
+     milieu, Exposé, enroulement de fenêtre, fenêtres pop-up, Option-clic
+     qui masque l'application, Cmd-Tab qui masque la précédente.
+   - Section 1.1 (stabilité) : les réglages gardent leur place et leur
+     valeur d'une version à l'autre (fichier 'UXfx', version 1).

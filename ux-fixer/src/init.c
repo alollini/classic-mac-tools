@@ -4,7 +4,9 @@
  *  - _DragWindow, que la plupart des applications appellent ;
  *  - _DragGrayRgn, quand on y tire une fenêtre entière (d4 ; d5 : la fenêtre
  *    est celle dont la région de structure est la région tirée) ;
- *  - d5 : le Finder, qui ne passe par aucune des deux (voir plus bas).
+ *  - d5 : le Finder, qui ne passe par aucune des deux (voir plus bas) ;
+ *    d6 : son geste est mené ici, comme celui des autres applications, à
+ *    60 images par seconde (d5 : 30, et le Finder à son propre rythme).
  *
  * Chargement : la ressource 'INIT' est un « code accéléré » (en-tête Mixed
  * Mode + fragment PEF). Le Start Manager l'appelle comme du code 68k ; Mixed
@@ -161,12 +163,17 @@ static void Souris(Point *pt)
  * applications (leurs fenêtres découvertes se redessinent) et reposer le
  * processeur. Sinon : on surveille Ticks, comme le contour d'origine
  * (DragGrayRgn) surveille la souris. */
+static Boolean dansWNE;                /* notre WaitNextEvent : le filtre se tait */
+
 static void Attendre(unsigned long t)
 {
     EventRecord ev;
     while ((long)(TickCount() - t) < 0) {
-        if (fiche.r.redessiner)
-            WaitNextEvent(0, &ev, 1, NULL);
+        if (fiche.r.redessiner) {
+            dansWNE = true;
+            WaitNextEvent(0, &ev, 0, NULL);   /* 0 : ne pas dormir au-delà du rendez-vous */
+            dansWNE = false;
+        }
     }
 }
 
@@ -213,37 +220,51 @@ static unsigned long Caler(void)
     return TickCount();
 }
 
-static void Suivant(unsigned long *prochain)     /* 30 images/s ; en retard : tick suivant */
+/* Un rendez-vous par tick : 60 images/s, le rythme de l'écran et de la
+ * souris (d5 : un tick sur deux, moins fluide que Power Windows d'après
+ * l'essai d'Alex). En retard : tick suivant. */
+static void Suivant(unsigned long *prochain)
 {
     unsigned long t;
-    *prochain += 2;
+    *prochain += 1;
     t = TickCount();
     if ((long)(*prochain - t) <= 0) *prochain = t + 1;
     Attendre(*prochain);
 }
 
-/* Porte DragWindow : la fenêtre suit la souris, puis reste où on la lâche. */
+/* Rythme du dernier geste, pour le tableau de bord : images montrées et
+ * durée en ticks. Moins de 60 images par seconde en bougeant sans arrêt :
+ * c'est la copie des pixels (MoveWindow) qui limite. */
+static void Mesure(long images, unsigned long depart)
+{
+    fiche.images = images;
+    fiche.ticks = TickCount() - depart;
+}
+
+/* Portes DragWindow et Finder : la fenêtre suit la souris, puis reste où on
+ * la lâche. bornes : NULL pour le Finder (il pose lui-même la fenêtre à la
+ * fin, avec ses propres limites). */
 static void Glisser(WindowRef w, Point debut, const Rect *bornes)
 {
     Point o = Origine(w), der = debut, p;
-    unsigned long prochain = Caler();
+    unsigned long prochain = Caler(), depart = prochain;
+    long images = 0;
 
     while (StillDown()) {
         Souris(&p);
-        Borner(&p, bornes);
+        if (bornes) Borner(&p, bornes);
         if (p.h != der.h || p.v != der.v) {
             Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
             der = p;
+            images++;
         }
         Suivant(&prochain);
     }
     Souris(&p);                                      /* position du relâchement */
-    Borner(&p, bornes);
+    if (bornes) Borner(&p, bornes);
     if (p.h != der.h || p.v != der.v)
         Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
-    /* comme DragWindow (sans Commande) : la fenêtre devient la première si
-     * elle ne l'est pas (palettes d'une application, devant mais à côté) */
-    if (w != FrontWindow()) SelectWindow(w);
+    Mesure(images, depart);
 }
 
 /* Porte DragGrayRgn : même geste, mais c'est le demandeur qui déplace la
@@ -254,7 +275,8 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
 {
     Point o = Origine(w), der = debut, p, q;
     Boolean dedans = true;
-    unsigned long t, prochain = Caler();
+    unsigned long t, prochain = Caler(), depart = prochain;
+    long images = 0;
 
     while (StillDown()) {
         Souris(&p);
@@ -262,9 +284,11 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
         if (q.h != der.h || q.v != der.v) {
             Deplacer(w, o.h + q.h - debut.h, o.v + q.v - debut.v);
             der = q;
+            images++;
         }
         Suivant(&prochain);
     }
+    Mesure(images, depart);
     Souris(&p);
     q = Cible(p, debut, limite, marge, &dedans);
     if (der.h != debut.h || der.v != debut.v) {
@@ -280,29 +304,27 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
  * DragWindow ni DragGrayRgn (d4 n'en voyait aucune). Il dessine son contour
  * gris avec PaintRgn, en mode notPatXor et motif gris, dans le port du
  * Window Manager. Appris en étudiant Power Windows 2.4.5 (Greg Landweber),
- * qui le repère ainsi ; ce code-ci est le nôtre, et plus simple : on laisse
- * le Finder suivre la souris, chaque contour qu'il montre devient un
- * MoveWindow de la vraie fenêtre, ses contours ne sont pas dessinés, et
- * c'est lui qui pose la fenêtre à la fin (sa position, pas la nôtre).
+ * qui le repère ainsi ; ce code-ci est le nôtre.
  *  1. Filtre d'événements (jGNEFilter) : un clic dans une barre de titre
- *     « arme » cette fenêtre.
+ *     « arme » cette fenêtre et note le point du clic.
  *  2. PaintRgn : au premier contour gris du Finder après ce clic, bouton
- *     tenu, on décide (mêmes raisons qu'aux autres portes) ; si c'est plein,
- *     on suit tant que le bouton est tenu, puis on tait ses contours gris
- *     jusqu'au clic suivant (il efface le dernier en relâchant : effacer un
- *     contour jamais dessiné en laisserait un).
+ *     tenu, on décide (mêmes raisons qu'aux autres portes). Si c'est plein,
+ *     d6 : on mène le geste ici même, avant de lui rendre la main, avec la
+ *     boucle des autres portes (Glisser) ; le Finder attend dans son appel.
+ *     Bouton relâché, il reprend, lit la souris et pose la fenêtre : là où
+ *     elle est déjà. (Power Windows fait de même, sans surveiller
+ *     MoveWindow : c'est donc bien ainsi que le Finder finit. d5 déplaçait
+ *     la fenêtre à chaque contour du Finder, à son rythme : saccadé.)
+ *  3. Ensuite on tait ses contours gris jusqu'au clic suivant (il efface le
+ *     dernier en relâchant : effacer un contour jamais dessiné en
+ *     laisserait un).
  * ------------------------------------------------------------------------- */
 enum { LIBRE, ARME, SUIVI };
 
 static short geste = LIBRE;
-static WindowRef geFenetre;            /* fenêtre cliquée (ARME) ou suivie (SUIVI) */
-static ProcessSerialNumber gePsn;      /* SUIVI : le Finder */
-static Point geOrigine;                /* SUIVI : coin du portRect au départ, global */
-static Rect geCadre;                   /* SUIVI : cadre de la structure au départ */
-static Point geTraces[2];              /* contours que le Finder montre (XOR) */
-static short geNb;
-static unsigned long geTicks;          /* dernier « Redessiner » */
-static Boolean dansWNE;                /* notre WaitNextEvent pendant le geste */
+static WindowRef geFenetre;            /* ARME : fenêtre cliquée */
+static Point geClic;                   /* ARME : point du clic, global */
+static ProcessSerialNumber gePsn;      /* SUIVI : le Finder (ses contours sont tus) */
 
 static Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b)
 {
@@ -321,6 +343,7 @@ static pascal void Filtre(EventRecord *e)
     if (FindWindow(e->where, &w) == inDrag && w) {
         geste = ARME;
         geFenetre = w;
+        geClic = e->where;
     }
 }
 
@@ -382,35 +405,20 @@ static Boolean CrayonContour(GrafPtr p)
     return pp && *pp && (**pp).patType == 0 && Gris(&(**pp).pat1Data);
 }
 
-/* Un contour du Finder pendant le geste : quand il en montre un, la fenêtre
- * y va ; rien n'est dessiné. */
-static void Suivre(RgnHandle rgn)
+/* Le geste du Finder, mené ici (d6). Port, crayon et découpe du Finder
+ * sont rendus tels quels : il est au milieu de son dessin. */
+static void MenerFinder(WindowRef w)
 {
-    Rect b = (**rgn).rgnBBox;
-    Point p;
     GrafPtr port;
     PenState ps;
     RgnHandle clip;
-    EventRecord ev;
-    if (!Button()) return;                               /* relâché : c'est lui qui pose la fenêtre */
-    if (!MemeTaille(&b, &geCadre)) return;               /* onglet, autre dessin : rien */
-    p.h = b.left;
-    p.v = b.top;
-    if (!Basculer(geTraces, &geNb, p)) return;           /* il efface un contour */
-    if (!Existe(geFenetre)) { geste = LIBRE; return; }
     GetPort(&port);
     GetPenState(&ps);
     clip = NewRgn();
     if (clip) GetClip(clip);
     PenNormal();
     enCours = true;
-    Deplacer(geFenetre, geOrigine.h + p.h - geCadre.left, geOrigine.v + p.v - geCadre.top);
-    if (fiche.r.redessiner && TickCount() - geTicks >= 2) {
-        geTicks = TickCount();
-        dansWNE = true;
-        WaitNextEvent(0, &ev, 0, NULL);          /* les autres redessinent ce qu'on découvre */
-        dansWNE = false;
-    }
+    Glisser(w, geClic, NULL);
     enCours = false;
     SetPort(port);
     if (clip) {
@@ -440,21 +448,16 @@ static pascal void NouveauPaintRgn(RgnHandle rgn)
                     if (raison < 0) {
                         geste = SUIVI;
                         gePsn = psn;
-                        geOrigine = Origine(w);
-                        geCadre = (**((WindowPeek)w)->strucRgn).rgnBBox;
-                        geNb = 0;
-                        geTicks = TickCount();
                         fiche.pleins++;
                         fiche.finder++;
-                        Suivre(rgn);
+                        MenerFinder(w);
                         return;                          /* son contour n'est pas dessiné */
                     }
                     Contour(raison);
                 }
             } else if (geste == SUIVI && GetCurrentProcess(&psn) == noErr
                        && MemePsn(&psn, &gePsn)) {
-                Suivre(rgn);
-                return;
+                return;                                  /* contour tu jusqu'au clic suivant */
             }
         }
     }
@@ -479,6 +482,9 @@ static pascal void NouveauDragWindow(WindowRef w, long debut, const Rect *bornes
         enCours = true;
         fiche.pleins++;
         Glisser(w, d.pt, bornes);
+        /* comme DragWindow (sans Commande) : la fenêtre devient la première si
+         * elle ne l'est pas (palettes d'une application, devant mais à côté) */
+        if (w != FrontWindow()) SelectWindow(w);
         enCours = garde;
         return;
     }

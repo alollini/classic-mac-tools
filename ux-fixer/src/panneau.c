@@ -69,8 +69,9 @@ static void Etat(DialogPtr d, short n)
     s[0] = 0;
     if (f) {
         long v[2];
-        if (f->pleins + f->contours + f->grisVus == vu) return;  /* rien de neuf : pas de clignotement */
-        vu = f->pleins + f->contours + f->grisVus;
+        long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks;
+        if (somme == vu) return;                       /* rien de neuf : pas de clignotement */
+        vu = somme;
         AjouterIndex(s, S_CHARGE);
         NumToString(f->pleins, t); Ajouter(s, t);
         if (f->finder || f->gris) {                    /* d5 : par quelle porte */
@@ -81,6 +82,10 @@ static void Etat(DialogPtr d, short n)
         NumToString(f->contours, t); Ajouter(s, t);
         if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* pourquoi */
         AjouterIndex(s, S_POINT);
+        if (f->ticks) {                                /* d6 : rythme du dernier geste plein */
+            v[0] = f->images; v[1] = f->ticks;
+            Modele(s, S_RYTHME, v, 2, NULL);
+        }
         if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
             v[0] = f->grisVus; v[1] = f->grisSans;
             Modele(s, S_VUS, v, 2, NULL);

@@ -39,20 +39,3 @@ Boolean MemeTaille(const Rect *a, const Rect *b)
     short dv = (a->bottom - a->top) - (b->bottom - b->top);
     return dh <= 3 && dh >= -3 && dv <= 3 && dv >= -3;
 }
-
-/* Le Finder dessine chaque contour en mode inverse (XOR) : une fois pour le
- * montrer, une seconde fois pour l'effacer, dans un ordre qu'on ne suppose
- * pas. traces : contours montrés (au plus 2). Rend vrai si p est un contour
- * qu'il montre (la fenêtre doit y aller), faux s'il l'efface. */
-Boolean Basculer(Point traces[2], short *n, Point p)
-{
-    short i;
-    for (i = 0; i < *n; i++)
-        if (traces[i].h == p.h && traces[i].v == p.v) {
-            traces[i] = traces[--*n];               /* effacé */
-            return false;
-        }
-    if (*n == 2) { traces[0] = traces[1]; *n = 1; }   /* ne devrait pas arriver */
-    traces[(*n)++] = p;
-    return true;
-}
