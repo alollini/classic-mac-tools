@@ -171,7 +171,8 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    (confiance 85 % qu'il compile tel quel avec les 3.4.2).
 
 10. ÉCARTS AVEC doc/UX guidelines.txt (draft 3, relu le 20 déc. 2026)
-   Respecté : section 6, déplacement plein (d6, essayé et validé) ; Command enfoncé garde le contour, sans rien imposer d'autre.
+   Respecté : section 6, déplacement plein (d6, essayé et validé) ;
+   Command enfoncé garde le contour, sans rien imposer d'autre.
    Écarts connus :
    - Le tableau de bord n'a ni OK ni Annuler : comme tout tableau de bord
      Mac OS 9, chaque case agit tout de suite, rien à valider. La
