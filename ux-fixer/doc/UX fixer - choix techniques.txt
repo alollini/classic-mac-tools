@@ -192,6 +192,29 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Process Manager n'a pas encore posé le sien : on appellerait une
    version qui ne passe la main à personne.
 
+9c. LA PHOTO (d8)
+   Demande d'Alex et du fil ShapeShiftShaver : les fenêtres du programme
+   de la fenêtre déplacée restaient vides jusqu'au relâchement (9b).
+   Au début du geste : photo de l'écran principal (GWorld à la
+   profondeur de l'écran, sans GDevice à lui, mémoire temporaire) et
+   région « memes » = visRgn, en global, des autres fenêtres visibles de
+   la liste du programme. À chaque pas : (structure d'avant moins
+   structure d'après) inter memes, recopiée de la photo par CopyBits
+   srcCopy sans masque, rectangle par rectangle (au-delà de 24
+   rectangles : une copie découpée par la région).
+   Pourquoi visRgn : elle tient déjà compte de tout ce qui couvre la
+   fenêtre, autres programmes et fenêtres flottantes compris ; on ne
+   recopie donc jamais par-dessus autre chose.
+   Pourquoi notre propre port (OpenCPort) : ne rien changer à celui du
+   Window Manager, et une zone visible rectangulaire.
+   Jamais de ValidRgn : les régions de mise à jour restent, le programme
+   redessine au relâchement. Une erreur de photo ne dure donc pas.
+   Refus (pas de photo, geste de d7) : case décochée, Classic, peu de
+   pile, écran courant qui n'est pas l'écran principal, mémoire.
+   Non servi : la place de départ de la fenêtre ; un second écran.
+   Coût : la lecture de tout l'écran au début du geste (à mesurer sur un
+   vrai G4, où lire la mémoire vidéo est lent).
+
 10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 20 déc. 2026)
    Respecté : section 6, déplacement plein (d6, essayé et validé) ;
    Command enfoncé garde le contour, sans rien imposer d'autre.

@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       5        /* format de la fiche Gestalt (d7 : pauses du dernier geste) */
+#define UX_FICHE       6        /* format de la fiche Gestalt (d8 : pas servis par la photo) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -35,7 +35,8 @@ enum {
     S_GRIS,           /* « (dont Finder ^0, DragGrayRgn ^1) » */
     S_RAISONS,        /* « de fond ^0, Commande ^1… ; dernier : « ^7 » » */
     S_VUS,            /* d5 : « DragGrayRgn : ^0 appels, ^1 sans fenêtre. » */
-    S_RYTHME          /* d6 : « Dernier geste : ^0 images en ^1 ticks. » */
+    S_RYTHME,         /* d6 : « Dernier geste : ^0 images en ^1 ticks. » */
+    S_PHOTO           /* d8 : « Photo : ^0 pas. » */
 };
 
 typedef struct {
@@ -73,6 +74,7 @@ typedef struct {
     long     images;      /* d6 : dernier geste plein, images montrées */
     long     ticks;       /* d6 : et sa durée en ticks (60 par seconde) */
     long     pauses;      /* d7 : fois où il a laissé tourner les autres applications */
+    long     photos;      /* d8 : pas du dernier geste servis par la photo ; -1 : pas de photo */
 } Fiche;
 
 /* glisse.c : géométrie, sans appel au Mac */
@@ -80,6 +82,7 @@ Point   Cible(Point souris, Point debut, const Rect *limite, const Rect *marge, 
 long    Decalage(Point fin, Point debut, Boolean dedans);
 Boolean MemeForme(const Rect *a, const Rect *b);
 Boolean MemeTaille(const Rect *a, const Rect *b);
+short RectsRegion(const short *r, Rect *out, short max);   /* d8 */
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);

@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd7'
+VERSION = 'd8'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -78,6 +78,7 @@ TEXTES = [
     'dernier : « ^7 »)',
     ' DragGrayRgn : ^0 appels, ^1 sans fenêtre.',
     ' Dernier geste : ^0 images en ^1 ticks, ^2 pauses.',
+    ' Photo : ^0 pas.',
 ]
 
 def str_liste(textes):

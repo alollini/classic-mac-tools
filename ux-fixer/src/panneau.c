@@ -69,7 +69,7 @@ static void Etat(DialogPtr d, short n)
     s[0] = 0;
     if (f) {
         long v[3];
-        long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks;
+        long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks + f->photos;
         if (somme == vu) return;                       /* rien de neuf : pas de clignotement */
         vu = somme;
         AjouterIndex(s, S_CHARGE);
@@ -85,6 +85,10 @@ static void Etat(DialogPtr d, short n)
         if (f->ticks) {                                /* d6 : rythme du dernier geste plein */
             v[0] = f->images; v[1] = f->ticks; v[2] = f->pauses;
             Modele(s, S_RYTHME, v, 3, NULL);
+            if (f->photos >= 0) {                      /* d8 : pas servis par la photo */
+                v[0] = f->photos;
+                Modele(s, S_PHOTO, v, 1, NULL);
+            }
         }
         if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
             v[0] = f->grisVus; v[1] = f->grisSans;

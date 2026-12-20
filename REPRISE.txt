@@ -17,7 +17,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d7     d6 validé (20 déc.) ; d7 à essayer   (ux-fixer/)
+  UX fixer d8     d6 validé (20 déc.) ; d8 à essayer   (ux-fixer/)
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
@@ -54,6 +54,19 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     À essayer case cochée : Finder, XPress, Omnis, Théière.
     Omnis n'est plus exclu par défaut (Power Windows ne l'excluait pas).
     Le fichier de préférences existant garde l'ancienne liste.
+  - d7 essayé par Alex (SSS r71, M4) : les autres programmes se
+    redessinent bien pendant le geste ; pas les fenêtres du programme
+    de la fenêtre déplacée (Finder : ses fenêtres et le bureau).
+  - d8 (21 déc., pas encore essayé, 65 %) : la photo. Au début du geste,
+    copie de l'écran dans un GWorld (profondeur de l'écran, mémoire
+    temporaire) ; à chaque pas, ce que la fenêtre découvre des fenêtres
+    du même programme (leur visRgn du début) est recopié de la photo,
+    rectangle par rectangle (glisse.c, RectsRegion, essayé sous Linux).
+    Rien n'est validé : le programme redessine tout au relâchement.
+    Incertitudes : le bureau du Finder est-il une fenêtre de sa liste
+    (sinon il n'est pas servi) ; un éclair blanc possible entre
+    l'effacement par Mac OS et la recopie ; le pointeur dans la photo.
+    Ligne d'état : « Photo : N pas ».
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
     le GPU, après sa version 1.0), pas d'UX fixer.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :

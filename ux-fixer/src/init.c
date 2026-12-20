@@ -7,6 +7,8 @@
  *  - d5 : le Finder, qui ne passe par aucune des deux (voir plus bas) ;
  *    d6 : son geste est mené ici, comme celui des autres applications, à
  *    60 images par seconde (d5 : 30, et le Finder à son propre rythme).
+ *  - d8 : la photo de l'écran, pour les fenêtres du même programme que la
+ *    fenêtre déplacée (voir « La photo »).
  *
  * Chargement : la ressource 'INIT' est un « code accéléré » (en-tête Mixed
  * Mode + fragment PEF). Le Start Manager l'appelle comme du code 68k ; Mixed
@@ -202,13 +204,154 @@ static void Attendre(unsigned long t)
     }
 }
 
+/* ---------------------------------------------------------------------------
+ * La photo (d8, case « Redessiner »). Le programme dont on déplace la
+ * fenêtre attend la fin du geste : il ne peut pas redessiner ses autres
+ * fenêtres (pour le Finder : ses fenêtres et le bureau) que le geste
+ * découvre. Idée du fil ShapeShiftShaver : au début du geste, une photo
+ * de l'écran ; à chaque pas, ce que la fenêtre découvre de ces fenêtres-là
+ * est recopié depuis la photo. Elles ne changent pas pendant le geste
+ * (leur programme attend) : la photo est exacte.
+ *  - « memes » : le contenu visible, au début, des autres fenêtres du
+ *    programme (WindowList ne contient que les siennes ; visRgn tient
+ *    compte de tout ce qui les couvre, la fenêtre déplacée comprise). Ce
+ *    que la fenêtre couvrait au départ n'y est donc pas : Mac OS y remet
+ *    cadres et fond, le programme le complète au relâchement.
+ *  - Les fenêtres des autres programmes ne sont jamais servies par la
+ *    photo : ils se redessinent pendant les pauses.
+ *  - Rien n'est validé : au relâchement le programme redessine tout,
+ *    comme d'habitude. La photo n'est qu'un affichage provisoire.
+ *  - Photo à la profondeur de l'écran (aller-retour exact), en mémoire
+ *    temporaire, rendue à la fin du geste. Pas de mémoire : pas de photo,
+ *    le geste est celui de d7.
+ *  - Notre propre port sur l'écran principal : celui du Window Manager
+ *    reste intact. Un second écran n'est pas servi.
+ * ------------------------------------------------------------------------- */
+enum { PH_RECTS = 24 };
+
+static struct {
+    GWorldPtr gw;              /* NULL : pas de photo pour ce geste */
+    PixMapHandle pm;           /* ses pixels, verrouillés pendant le geste */
+    CGrafPort port;            /* notre port sur l'écran */
+    RgnHandle memes;           /* ce que la photo peut servir */
+    RgnHandle avant, r;        /* structure avant le pas ; travail */
+    long pas;
+} ph;
+
+static void PhotoRegions(Boolean creer)
+{
+    if (creer) {
+        ph.memes = NewRgn(); ph.avant = NewRgn(); ph.r = NewRgn();
+        if (ph.memes && ph.avant && ph.r) return;
+    }
+    if (ph.memes) DisposeRgn(ph.memes);
+    if (ph.avant) DisposeRgn(ph.avant);
+    if (ph.r) DisposeRgn(ph.r);
+    ph.memes = ph.avant = ph.r = NULL;
+}
+
+static void PhotoDebut(WindowRef w)
+{
+    GrafPtr garde;
+    WindowPeek x;
+    Rect ecran;
+    Point z;
+
+    fiche.photos = -1;
+    ph.pas = 0;
+    if (ph.gw || !fiche.r.redessiner || fiche.classic || StackSpace() < 16384) return;
+    /* OpenCPort prend l'écran courant : si le programme dessinait hors écran
+     * (son propre GDevice), ce ne serait pas l'écran. Alors pas de photo. */
+    if (GetGDevice() != GetMainDevice()) return;
+    PhotoRegions(true);
+    if (!ph.memes) return;
+    GetPort(&garde);
+    for (x = PremiereFenetre(); x; x = x->nextWindow) {
+        if ((WindowRef)x == w || !x->visible) continue;
+        SetPort((GrafPtr)x);
+        z.h = z.v = 0;
+        LocalToGlobal(&z);
+        CopyRgn(((GrafPtr)x)->visRgn, ph.r);
+        OffsetRgn(ph.r, z.h, z.v);
+        UnionRgn(ph.memes, ph.r, ph.memes);
+    }
+    if (EmptyRgn(ph.memes)) {                        /* rien du même programme n'est visible */
+        SetPort(garde);
+        PhotoRegions(false);
+        return;
+    }
+    OpenCPort(&ph.port);                             /* devient le port courant */
+    ecran = ph.port.portRect;
+    if (NewGWorld(&ph.gw, 0, &ecran, NULL, NULL, noNewDevice | useTempMem) != noErr) ph.gw = NULL;
+    if (ph.gw) {
+        ph.pm = GetGWorldPixMap(ph.gw);
+        if (!ph.pm || !LockPixels(ph.pm)) {
+            DisposeGWorld(ph.gw);
+            ph.gw = NULL;
+        }
+    }
+    if (ph.gw) {
+        z.h = z.v = 0;
+        ShieldCursor(&ecran, z);                     /* pas de pointeur dans la photo */
+        CopyBits(&((GrafPtr)&ph.port)->portBits, (BitMap *)*ph.pm, &ecran, &ecran, srcCopy, NULL);
+        ShowCursor();
+        fiche.photos = 0;
+    } else {
+        CloseCPort(&ph.port);
+        PhotoRegions(false);
+    }
+    SetPort(garde);
+}
+
+/* Après un pas : ce que la fenêtre vient de découvrir des fenêtres du même
+ * programme revient de la photo, rectangle par rectangle. */
+static void PhotoPas(WindowRef w)
+{
+    Rect rc[PH_RECTS], bb;
+    GrafPtr garde;
+    BitMap *src, *dst;
+    short n, i;
+
+    DiffRgn(ph.avant, ((WindowPeek)w)->strucRgn, ph.r);
+    SectRgn(ph.r, ph.memes, ph.r);
+    if (EmptyRgn(ph.r)) return;
+    GetPort(&garde);
+    SetPort((GrafPtr)&ph.port);
+    n = RectsRegion((const short *)*ph.r, rc, PH_RECTS);   /* lu d'un coup : rien ne bouge en mémoire */
+    src = (BitMap *)*ph.pm;
+    dst = &((GrafPtr)&ph.port)->portBits;
+    if (n >= 0) {
+        for (i = 0; i < n; i++) CopyBits(src, dst, &rc[i], &rc[i], srcCopy, NULL);
+    } else {                                         /* trop morcelé : la région sert de découpe */
+        bb = (**ph.r).rgnBBox;
+        SetClip(ph.r);
+        CopyBits(src, dst, &bb, &bb, srcCopy, NULL);
+        ClipRect(&ph.port.portRect);
+    }
+    SetPort(garde);
+    ph.pas++;
+}
+
+static void PhotoFin(void)
+{
+    if (!ph.gw) return;
+    fiche.photos = ph.pas;
+    UnlockPixels(ph.pm);
+    DisposeGWorld(ph.gw);
+    ph.gw = NULL;
+    CloseCPort(&ph.port);
+    PhotoRegions(false);
+}
+
 /* Une étape : MoveWindow copie les pixels de la fenêtre (CopyBits, natif) et
  * fait redessiner cadres et bureau dans la zone découverte.
  * Si un jour la copie limite (mesure sur G4 à l'appui), c'est ici qu'un
  * copieur AltiVec prendrait la place de la copie faite par MoveWindow. */
 static void Deplacer(WindowRef w, short h, short v)
 {
+    if (ph.gw) CopyRgn(((WindowPeek)w)->strucRgn, ph.avant);
     MoveWindow(w, h, v, false);
+    if (ph.gw) PhotoPas(w);
 }
 
 /* Coin haut-gauche du portRect, en global : exactement ce que MoveWindow
@@ -277,6 +420,7 @@ static void Glisser(WindowRef w, Point debut, const Rect *bornes)
     long images = 0;
 
     Debut();
+    PhotoDebut(w);
     depart = prochain = Caler();
 
     while (StillDown()) {
@@ -293,6 +437,7 @@ static void Glisser(WindowRef w, Point debut, const Rect *bornes)
     if (bornes) Borner(&p, bornes);
     if (p.h != der.h || p.v != der.v)
         Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
+    PhotoFin();
     Mesure(images, depart);
 }
 
@@ -308,6 +453,7 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
     long images = 0;
 
     Debut();
+    PhotoDebut(w);
     depart = prochain = Caler();
 
     while (StillDown()) {
@@ -328,6 +474,7 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
         while (TickCount() == t) ;
         Deplacer(w, o.h, o.v);
     }
+    PhotoFin();
     return Decalage(q, debut, dedans);
 }
 
