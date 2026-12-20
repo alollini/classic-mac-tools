@@ -1,20 +1,21 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 2  -  6 December 2026
+  Alex Lollini  -  draft 3  -  6 December 2026
 ======================================================================
 
 PURPOSE
   A fixed reference for every software decision, today and later:
-    - now      : a Mac OS 9 control panel (see the study), ShapeShiftShaver,
-                 Tiger-for-TDE, small tools
+    - now      : UX fixer (a Mac OS 9 control panel), ShapeShiftShaver,
+                 Plume, Iconizer, Tiger-for-TDE, small tools
     - later    : an "OS 9 / OS X style" Finder + WM + Dashboard
                  for Linux (Plasma, Wayland, Qt) with an Aqua look
     - far away : an operating system of my own
   Not a procedure to memorise. A list to check a choice against.
 
-  Changed since draft 1: corner layout, return delay, middle button,
-  Expose order and sizes, pop-up windows, scroll bars, styling,
-  Option-click, Cmd-Tab, my way of working with windows (new 1.5).
+  Draft 2: corner layout, return delay, middle button, Expose order
+  and sizes, pop-up windows, scroll bars, styling, Option-click,
+  Cmd-Tab, my way of working with windows (1.5).
+  Draft 3: dialogs and buttons, the classic Mac rules (new section 9).
 
 
 ----------------------------------------------------------------------
@@ -183,7 +184,27 @@ PURPOSE
 
 
 ----------------------------------------------------------------------
- 9. DOCUMENTS: SAVE ONLY WHEN I WANT
+ 9. DIALOGS AND BUTTONS  (the classic Mac rules)
+----------------------------------------------------------------------
+    - The button that does the job (OK, Save, Print, Go...) is at the
+      bottom RIGHT. It is the default button: thick outline around
+      it, activated by Return or Enter.
+    - Cancel / Back is just to its LEFT, or just ABOVE it when the
+      buttons are stacked. Activated by Esc and Cmd-period.
+    - A button that throws work away ("Don't Save") stands at the far
+      left, apart from the others, so it is never hit by mistake.
+    - A dangerous action (Delete, Erase, Replace) is never the default
+      button.
+    - Buttons say what they do, with a verb ("Save", "Replace"),
+      rather than "Yes" / "No" when a verb fits.
+    - Three dots "..." after a command: a dialog will ask for more
+      before anything happens. No dots: the command acts at once.
+    - Tab moves from field to field. The standard shortcuts never
+      change: Cmd-W close, Cmd-S save, Cmd-Q quit, Cmd-Z undo...
+
+
+----------------------------------------------------------------------
+ 10. DOCUMENTS: SAVE ONLY WHEN I WANT
 ----------------------------------------------------------------------
     - Explicit SAVE. My file is written only when I choose Save.
     - SAVE AS and DUPLICATE always available, in plain sight.
@@ -196,7 +217,7 @@ PURPOSE
 
 
 ----------------------------------------------------------------------
- 10. FILES AND LIBRARIES A HUMAN CAN READ
+ 11. FILES AND LIBRARIES A HUMAN CAN READ
 ----------------------------------------------------------------------
   Photo library model (as in Photos up to Mojave):
       Originals/2026/12/06/IMG_4821.JPG     <- original name kept
@@ -209,7 +230,7 @@ PURPOSE
 
 
 ----------------------------------------------------------------------
- 11. DESKTOP IS NOT A PHONE  /  THE WEB
+ 12. DESKTOP IS NOT A PHONE  /  THE WEB
 ----------------------------------------------------------------------
     - Desktop and phone do different jobs. No shared design forced on
       both (no giant touch-sized controls on a desktop).
@@ -220,29 +241,31 @@ PURPOSE
 
 
 ----------------------------------------------------------------------
- 12. WHERE THESE GUIDELINES APPLY
+ 13. WHERE THESE GUIDELINES APPLY
 ----------------------------------------------------------------------
-  12.1 MAC OS 9 (emulated and real)
-      A single open-source control panel replacing Kaleidoscope,
-      Power Windows and the cursor extension, plus hot corners,
-      Dashboard, Cmd-Tab hiding: see "OS9 control panel study.txt".
-  12.2 SHAPESHIFTSHAVER
+  13.1 MAC OS 9 (emulated and real): UX FIXER
+      One open-source control panel, in this repository, bringing
+      these rules to Mac OS 9.0.4 step by step: hot corners, middle
+      button, Dashboard, Cmd-Tab hiding, my Appearance settings in one
+      go; later Expose, and in the end what Kaleidoscope, Power
+      Windows and the cursor extension do today.
+  13.2 SHAPESHIFTSHAVER
       Middle button to Dashboard, corner ownership in full screen,
       drawing helped by the host (graphics card) where it matters.
       Long-term wish: OS 9 windows side by side with the host's
       windows, as equals, not shut inside an emulator window.
-  12.3 LINUX (Plasma, Wayland, Qt)
+  13.3 LINUX (Plasma, Wayland, Qt)
       Configure what exists (screen edges, Overview, Show Desktop,
       decorations); build what is missing: Dashboard layer, spatial
       Finder, Expose ordering of section 3, pop-up windows.
       Order: Dashboard -> corners + Expose -> Aqua / Platinum look
       -> spatial Finder.
-  12.4 FAR FUTURE: own operating system
+  13.4 FAR FUTURE: own operating system
       This file becomes its specification.
 
 
 ----------------------------------------------------------------------
- 13. THE 6-QUESTION TEST  (check any new feature or choice)
+ 14. THE 6-QUESTION TEST  (check any new feature or choice)
 ----------------------------------------------------------------------
   1. Does it stay where I put it, even after an update?
   2. Does it act only when I ask?
@@ -258,6 +281,7 @@ PURPOSE
  CONFIDENCE NOTES
 ----------------------------------------------------------------------
   - Everything above is my stated preference: no uncertainty.
+  - Section 9 follows Apple's classic Human Interface Guidelines.
   - Delay values in section 2 and pixel sizes in section 7 are
     starting points, to be tuned by trying.
 ======================================================================
