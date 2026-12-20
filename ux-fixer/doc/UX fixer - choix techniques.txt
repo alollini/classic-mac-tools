@@ -170,7 +170,29 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Mac OS 9) ; le code n'utilise que des noms communs aux deux en-têtes
    (confiance 85 % qu'il compile tel quel avec les 3.4.2).
 
-10. ÉCARTS AVEC doc/UX guidelines.txt (draft 3, relu le 20 déc. 2026)
+9b. DONNER DU TEMPS AUX APPLICATIONS PENDANT LE GESTE (d7)
+   Case « Redessiner », décochée par défaut. Entre deux images, la boucle
+   appelle WaitNextEvent(masque 0, sommeil 0) : aucun événement n'est
+   retiré (le relâchement reste à l'application), Mac OS passe la main
+   aux AUTRES applications, qui animent et redessinent.
+   Ce qu'on ne peut pas faire depuis UX fixer : faire tourner
+   l'application de la fenêtre déplacée. Elle est arrêtée dans son appel
+   à DragWindow ; son code de dessin est dans sa boucle d'événements,
+   qu'elle ne retrouve qu'au retour. Lui faire traiter ses mises à jour
+   depuis ici reviendrait à appeler son code à un moment qu'elle n'a
+   pas prévu : c'est exactement le plantage à éviter.
+   Garde-fous (Debut, une fois par geste) : application au premier plan,
+   16 Ko de pile libres, pas dans Classic. Sinon pas de pause.
+   Risques restants, à l'essai : (a) une application qui a modifié
+   WaitNextEvent pour elle-même verrait ce code tourner pendant son
+   DragWindow (parade simple : la mettre dans les exclues) ; (b) le
+   Finder, dont le geste se passe dans un de ses fils (threads).
+   Écarté : appeler le WaitNextEvent « d'origine » noté au démarrage
+   pour sauter les modifications des applications. À ce moment-là le
+   Process Manager n'a pas encore posé le sien : on appellerait une
+   version qui ne passe la main à personne.
+
+10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 20 déc. 2026)
    Respecté : section 6, déplacement plein (d6, essayé et validé) ;
    Command enfoncé garde le contour, sans rien imposer d'autre.
    Écarts connus :
@@ -180,5 +202,8 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    - Pas encore faits (sections 2, 3, 5, 6) : coins actifs, bouton du
      milieu, Exposé, enroulement de fenêtre, fenêtres pop-up, Option-clic
      qui masque l'application, Cmd-Tab qui masque la précédente.
+   - Section 6 (draft 4), « une animation continue pendant qu'une autre
+     fenêtre est déplacée » : oui pour les autres applications, case
+     « Redessiner » cochée ; non pour celle de la fenêtre déplacée (9b).
    - Section 1.1 (stabilité) : les réglages gardent leur place et leur
      valeur d'une version à l'autre (fichier 'UXfx', version 1).

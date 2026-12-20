@@ -1,9 +1,13 @@
-UX FIXER d6
+UX FIXER d7
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d7 : la case « Redessiner » laisse tourner les autres applications
+pendant le déplacement (animations, fenêtres découvertes), avec des
+garde-fous ; plus aucune application exclue par défaut (Omnis l'était) ;
+la ligne d'état compte les pauses du dernier geste.
 d6 : plus fluide. d5 marchait partout (essai d'Alex), mais par saccades
 dans le Finder, et moins bien que Power Windows ailleurs. d6 montre 60
 images par seconde au lieu de 30, et mène lui-même le geste dans le
@@ -65,15 +69,22 @@ LE TABLEAU DE BORD
 
   Redessiner les fenêtres découvertes pendant le déplacement
       Décoché par défaut, par prudence. Coché : pendant le déplacement,
-      les autres applications ont la main entre deux images et
-      redessinent ce que la fenêtre découvre ; le processeur se repose
-      entre deux images. Décoché : le cadre et le bureau sont redessinés
+      les autres applications ont la main entre deux images : leurs
+      animations continuent et elles redessinent ce que la fenêtre
+      découvre. L'application de la fenêtre déplacée, elle, attend la
+      fin du geste (comme sous Mac OS 9 sans UX fixer) : son animation
+      reprend au relâchement.
+      Garde-fous (d7) : la main n'est cédée que si l'application est au
+      premier plan et a de la pile, jamais dans Classic ; sinon le geste
+      reste plein, sans pause. « N pauses » dans la ligne d'état dit si
+      les autres applications ont eu la main.
+      Décoché : le cadre et le bureau sont redessinés
       tout de suite, mais le contenu des fenêtres découvertes revient
       seulement au relâchement.
 
   Applications exclues
       Noms séparés par des virgules. Une partie du nom suffit, majuscules
-      ou minuscules : « Omnis » (réglage par défaut) exclut « Omnis 7 ».
+      ou minuscules : « Omnis » exclut « Omnis 7 ». Vide par défaut (d7).
       Pour une application qui dessine elle-même ses déplacements, ou au
       moindre doute.
 
@@ -113,7 +124,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d6)
+LIMITES CONNUES (d7)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la

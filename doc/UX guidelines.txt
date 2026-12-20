@@ -1,6 +1,6 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 3  -  6 December 2026
+  Alex Lollini  -  draft 4  -  20 December 2026
 ======================================================================
 
 PURPOSE
@@ -16,6 +16,7 @@ PURPOSE
   and sizes, pop-up windows, scroll bars, styling, Option-click,
   Cmd-Tab, my way of working with windows (1.5).
   Draft 3: dialogs and buttons, the classic Mac rules (new section 9).
+  Draft 4: inactive windows, animation in the background (section 6).
 
 
 ----------------------------------------------------------------------
@@ -152,6 +153,18 @@ PURPOSE
       moving, as Power Windows does on OS 9.
     - Keyboard shortcuts identical everywhere, never redefined by an
       update.
+
+  Inactive windows, background animation
+    - An INACTIVE window does not receive the mouse: no hover effect,
+      no button pressed, no scrolling under the pointer.
+    - The FIRST CLICK on an inactive window only activates it. It is
+      not passed on to what lies under the pointer. Same for a drag
+      and drop arriving on it: the window activates when the object is
+      dropped, and the drop is accepted.
+    - An animation (3D view, video, progress) GOES ON when its window
+      is in the background, and while another window is being moved.
+    - It does NOT DRAW when its window is rolled up (window shade) or
+      hidden, and never outside its own visible area.
 
 
 ----------------------------------------------------------------------

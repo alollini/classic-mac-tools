@@ -17,7 +17,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d6     testé par Alex, validé (20 déc.)   (ux-fixer/)
+  UX fixer d7     d6 validé (20 déc.) ; d7 à essayer   (ux-fixer/)
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
@@ -42,6 +42,18 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     dans XPress les seuls contours restants sont « cachée » (la fenêtre
     touche une palette) : voulu, et jugé meilleur que Power Windows, qui
     posait problème là. Le README conseille UX fixer à sa place.
+  - d7 (20 déc., pas encore essayé) : demande ORCHESTRE 004, animations
+    figées pendant un déplacement. La case « Redessiner » (décochée par
+    défaut) appelle WaitNextEvent(masque 0) entre deux images : les
+    AUTRES applications tournent. L'application de la fenêtre déplacée
+    ne peut pas (elle attend dans DragWindow) : limite de Mac OS 9.
+    Garde-fous : premier plan, 16 Ko de pile, pas dans Classic.
+    Risque restant : une application qui a modifié WaitNextEvent pour
+    elle-même verrait son code tourner pendant son propre DragWindow ;
+    et le Finder, dont le geste se passe dans un de ses fils (threads).
+    À essayer case cochée : Finder, XPress, Omnis, Théière.
+    Omnis n'est plus exclu par défaut (Power Windows ne l'excluait pas).
+    Le fichier de préférences existant garde l'ancienne liste.
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
     le GPU, après sa version 1.0), pas d'UX fixer.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
@@ -126,7 +138,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - Purge du 17 déc. : 14 anciens fichiers produits effacés. Branches :
     seule « main » reste (20 déc.).
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 3, section 9 : dialogues)
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 4 ; section 9 : dialogues)
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
   - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
     Esc et Pomme-point.

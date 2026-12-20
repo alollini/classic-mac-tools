@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       4        /* format de la fiche Gestalt (d6 : rythme du dernier geste) */
+#define UX_FICHE       5        /* format de la fiche Gestalt (d7 : pauses du dernier geste) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -72,6 +72,7 @@ typedef struct {
     Str31    dernier;     /* application du dernier contour expliqué */
     long     images;      /* d6 : dernier geste plein, images montrées */
     long     ticks;       /* d6 : et sa durée en ticks (60 par seconde) */
+    long     pauses;      /* d7 : fois où il a laissé tourner les autres applications */
 } Fiche;
 
 /* glisse.c : géométrie, sans appel au Mac */

@@ -159,20 +159,45 @@ static void Souris(Point *pt)
 }
 
 /* Attend que TickCount atteigne t. Case « Redessiner » : WaitNextEvent sans
- * aucun événement pour nous (masque 0), qui laisse tourner les autres
- * applications (leurs fenêtres découvertes se redessinent) et reposer le
- * processeur. Sinon : on surveille Ticks, comme le contour d'origine
- * (DragGrayRgn) surveille la souris. */
+ * aucun événement pour nous (masque 0 : rien n'est retiré de la file, le
+ * relâchement du bouton reste à l'application). Les AUTRES applications
+ * tournent alors : leurs animations continuent, leurs fenêtres découvertes
+ * se redessinent. Celle dont on déplace la fenêtre ne peut pas : elle
+ * attend la fin de son appel (DragWindow...), comme sous Mac OS 9 nu.
+ * Sinon : on surveille Ticks, comme le contour d'origine (DragGrayRgn)
+ * surveille la souris. */
 static Boolean dansWNE;                /* notre WaitNextEvent : le filtre se tait */
+static Boolean ceder;                  /* ce geste-ci laisse tourner les autres */
+static long pauses;                    /* WaitNextEvent de ce geste */
+
+/* d7 : décidé une fois par geste. On ne cède la main que là où une
+ * application le ferait elle-même : au premier plan, avec de la pile.
+ * (Une application qui appelle DragWindow ne s'attend pas à ce que
+ * d'autres tournent ; au moindre doute on ne cède pas, le geste reste
+ * plein, seules les animations attendent.) */
+static Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b);
+/* absente des Multiversal Interfaces, présente dans InterfaceLib */
+extern pascal OSErr GetFrontProcess(ProcessSerialNumber *psn);
+
+static void Debut(void)
+{
+    ProcessSerialNumber moi, devant;
+    pauses = 0;
+    ceder = fiche.r.redessiner && !fiche.classic
+        && StackSpace() >= 16384
+        && GetCurrentProcess(&moi) == noErr && GetFrontProcess(&devant) == noErr
+        && MemePsn(&moi, &devant);
+}
 
 static void Attendre(unsigned long t)
 {
     EventRecord ev;
     while ((long)(TickCount() - t) < 0) {
-        if (fiche.r.redessiner) {
+        if (ceder) {
             dansWNE = true;
             WaitNextEvent(0, &ev, 0, NULL);   /* 0 : ne pas dormir au-delà du rendez-vous */
             dansWNE = false;
+            pauses++;
         }
     }
 }
@@ -239,6 +264,7 @@ static void Mesure(long images, unsigned long depart)
 {
     fiche.images = images;
     fiche.ticks = TickCount() - depart;
+    fiche.pauses = pauses;
 }
 
 /* Portes DragWindow et Finder : la fenêtre suit la souris, puis reste où on
@@ -247,8 +273,11 @@ static void Mesure(long images, unsigned long depart)
 static void Glisser(WindowRef w, Point debut, const Rect *bornes)
 {
     Point o = Origine(w), der = debut, p;
-    unsigned long prochain = Caler(), depart = prochain;
+    unsigned long prochain, depart;
     long images = 0;
+
+    Debut();
+    depart = prochain = Caler();
 
     while (StillDown()) {
         Souris(&p);
@@ -275,8 +304,11 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
 {
     Point o = Origine(w), der = debut, p, q;
     Boolean dedans = true;
-    unsigned long t, prochain = Caler(), depart = prochain;
+    unsigned long t, prochain, depart;
     long images = 0;
+
+    Debut();
+    depart = prochain = Caler();
 
     while (StillDown()) {
         Souris(&p);

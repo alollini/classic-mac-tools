@@ -18,4 +18,4 @@ Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
-(20 déc., conseillé à la place de Power Windows) ; Super alias supprimé.
+(conseillé à la place de Power Windows), d7 à essayer (case Redessiner) ; Super alias supprimé.

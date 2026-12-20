@@ -29,7 +29,7 @@ PERMISES = set('''
     GetCurrentProcess GetGrayRgn GetKeys GetMouse GetPort GetProcessInformation
     GetToolTrapAddress GetWMgrPort GetZone Gestalt HLock LMGetWindowList MoveWindow FrontWindow
     FindWindow LocalToGlobal EqualRgn GetPenState SetPenState PenNormal GetCWMgrPort
-    GetClip SetClip BlockMove NewPtrSys Button
+    GetClip SetClip BlockMove NewPtrSys Button StackSpace GetFrontProcess
     NewGestaltValue NewRgn NewRoutineDescriptor SectRgn SelectWindow SetPort
     SetToolTrapAddress SetZone StillDown SystemZone TickCount WaitNextEvent
     DialogCopy DialogCut DialogDelete DialogPaste GetDialogItem GetDialogItemText

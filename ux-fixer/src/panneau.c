@@ -68,7 +68,7 @@ static void Etat(DialogPtr d, short n)
     Fiche *f = LaFiche(&code);
     s[0] = 0;
     if (f) {
-        long v[2];
+        long v[3];
         long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks;
         if (somme == vu) return;                       /* rien de neuf : pas de clignotement */
         vu = somme;
@@ -83,8 +83,8 @@ static void Etat(DialogPtr d, short n)
         if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* pourquoi */
         AjouterIndex(s, S_POINT);
         if (f->ticks) {                                /* d6 : rythme du dernier geste plein */
-            v[0] = f->images; v[1] = f->ticks;
-            Modele(s, S_RYTHME, v, 2, NULL);
+            v[0] = f->images; v[1] = f->ticks; v[2] = f->pauses;
+            Modele(s, S_RYTHME, v, 3, NULL);
         }
         if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
             v[0] = f->grisVus; v[1] = f->grisSans;

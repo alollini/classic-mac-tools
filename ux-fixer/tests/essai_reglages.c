@@ -13,7 +13,7 @@ static void P(unsigned char *d, const char *c) { d[0] = (unsigned char)strlen(c)
 void GetIndString(unsigned char *s, short id, short k)
 {
     (void)id;
-    P(s, k == S_FICHIER ? "UX fixer Pr\x8E" "f\x8E" "rences" : k == S_EXCLUES ? "Omnis" : "");
+    P(s, k == S_FICHIER ? "UX fixer Pr\x8E" "f\x8E" "rences" : "");
 }
 OSErr FindFolder(short v, OSType t, Boolean c, short *fv, long *fd)
 { (void)v; (void)c; *fv = -1; *fd = 2; return t == 'pref' ? noErr : -1; }
@@ -55,8 +55,8 @@ int main(void)
     long n;
 
     remove(chemin);
-    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.exclues[0] == 5,
-             "sans fichier : plein, sans redessiner, « Omnis » exclu");
+    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.exclues[0] == 0,
+             "sans fichier : plein, sans redessiner, aucune application exclue");
     r.plein = false; r.redessiner = true; P(r.exclues, "Photoshop, Omnis");
     Verifier(EcrireReglages(&r) == noErr, "écriture");
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
