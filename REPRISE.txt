@@ -109,3 +109,30 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     de la zone de tolérance ; AppleShare vérifie l'adresse TCP par ping.
   - Les nombres de confiance donnés dans les documents sont des estimations
     d'avant essai : les remplacer par les résultats réels dès qu'Alex teste.
+
+8. DÉCISIONS ET PORTES FERMÉES (ORCHESTRE 003 v2, 17 déc. 2026)
+  - SSS reste sous Mac OS 9.0.4 ; 9.1-9.2.2 : sujet clos. Étalon natif :
+    Power Mac G4 MDD bi 867 MHz (Mac OS 9.2.2).
+  - Fermé : Super alias (SSS le rend inutile) ; code de Power Windows
+    (jamais repris) ; thèmes Kaleidoscope privés (jamais ici) ; ROM
+    (jamais dans un dépôt ni une version).
+  - Hors dépôt, chez Alex : Universal Interfaces 3.4.2 et atelier Retro68,
+    clé API Claude de Plume (fichier de préférences du Mac, jamais à
+    publier ni à photographier), ROM et disques .dsk, licences (XPress,
+    Photoshop).
+  - Étiquettes « Verified » : fait le 18 déc. L'étape de publication signe
+    l'étiquette avec le secret SIGNING_KEY du dépôt (signature SSH) ;
+    vérifié sur la version du 20 déc. Rien à faire à la main.
+  - Purge du 17 déc. : 14 anciens fichiers produits effacés. Branches :
+    seule « main » reste (20 déc.).
+
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 3, section 9 : dialogues)
+  - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
+  - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
+    Esc et Pomme-point.
+  - Iconizer (question EPS) : bouton par défaut Non à droite, Oui à
+    gauche ; Retour, Entrée, Esc, Pomme-point = Non. Écart : le guide
+    demande des verbes plutôt que Oui / Non.
+  - Barres de défilement de Plume : à vérifier contre la section 7
+    (toujours visibles, 16 px).
+  - Plume : la clé API est en clair dans ses préférences (voulu).

@@ -170,13 +170,13 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Mac OS 9) ; le code n'utilise que des noms communs aux deux en-têtes
    (confiance 85 % qu'il compile tel quel avec les 3.4.2).
 
-10. ÉCARTS AVEC doc/UX guidelines.txt (relu le 17 déc. 2026)
-   Respecté : section 6, déplacement plein (d5, pas encore essayé sur un
-   Mac) ; Command enfoncé garde le contour, sans rien imposer d'autre.
+10. ÉCARTS AVEC doc/UX guidelines.txt (draft 3, relu le 20 déc. 2026)
+   Respecté : section 6, déplacement plein (d6, essayé et validé) ;
+   Command enfoncé garde le contour, sans rien imposer d'autre.
    Écarts connus :
    - Le tableau de bord n'a ni OK ni Annuler : comme tout tableau de bord
-     Mac OS 9, chaque case agit tout de suite, rien à valider. À revoir si
-     une règle d'interface le demande pour les boutons du panneau.
+     Mac OS 9, chaque case agit tout de suite, rien à valider. La
+     section 9 du guide (dialogues) ne s'y applique donc pas.
    - Pas encore faits (sections 2, 3, 5, 6) : coins actifs, bouton du
      milieu, Exposé, enroulement de fenêtre, fenêtres pop-up, Option-clic
      qui masque l'application, Cmd-Tab qui masque la précédente.
