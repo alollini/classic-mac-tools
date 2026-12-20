@@ -17,7 +17,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d6     d5 testé (marche) ; d6 à tester   (ux-fixer/)
+  UX fixer d6     testé par Alex, validé (20 déc.)   (ux-fixer/)
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
@@ -34,16 +34,16 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     Windows 2.4.5 (comportement seulement, AUCUN code repris : règle
     absolue). Défaut de d5 : saccades dans le Finder ; classement d'Alex :
     1 Power Windows, 2 d5 autres applications, 3 d5 Finder.
-  - d6 (pas encore essayé, 75 % de régler les saccades) : 60 images/s au
+  - d6 (essayé les 19-20 déc., validé : Finder et XPress 3.32, Mac Pro
+    2013 sous SSS r68, « plus fluide que sur un vrai Mac ») : 60 images/s au
     lieu de 30, et le geste du Finder mené par UX fixer lui-même (boucle
     commune Glisser) au lieu de suivre les contours du Finder.
-  - PROCHAIN PAS : Alex remplace d5 par d6 dans Tableaux de bord, redémarre,
-    tire des fenêtres du Finder et d'une autre application, compare avec
-    Power Windows, envoie une copie d'écran du tableau de bord (« Dernier
-    geste : N images en T ticks » ; 60 ticks = 1 s). Signe d'échec : une
-    fenêtre du Finder qui revient en arrière quand on la lâche.
-  - Si c'est encore moins fluide que Power Windows : il copie lui-même les
-    pixels (CopyBits) au lieu de MoveWindow ; à étudier en d7.
+  - Mesures d'Alex : 355 images en 539 ticks (environ 40 images/s) ;
+    dans XPress les seuls contours restants sont « cachée » (la fenêtre
+    touche une palette) : voulu, et jugé meilleur que Power Windows, qui
+    posait problème là. Le README conseille UX fixer à sa place.
+  - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
+    le GPU, après sa version 1.0), pas d'UX fixer.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
     réglages Apparence par défaut (Platinum, surlignage Poppy variante
     Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
