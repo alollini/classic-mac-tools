@@ -29,7 +29,7 @@ PERMISES = set('''
     GetCurrentProcess GetGrayRgn GetKeys GetMouse GetPort GetProcessInformation
     GetToolTrapAddress GetWMgrPort GetZone Gestalt HLock LMGetWindowList MoveWindow FrontWindow
     FindWindow LocalToGlobal EqualRgn GetPenState SetPenState PenNormal GetCWMgrPort
-    GetClip SetClip BlockMove NewPtrSys Button StackSpace GetFrontProcess NewGWorld DisposeGWorld GetGWorldPixMap LockPixels UnlockPixels OpenCPort CloseCPort ShieldCursor ShowCursor CopyBits CopyRgn UnionRgn OffsetRgn ClipRect GetGDevice GetMainDevice
+    GetClip SetClip BlockMove NewPtrSys Button StackSpace GetFrontProcess NewGWorld DisposeGWorld GetGWorldPixMap LockPixels UnlockPixels OpenCPort CloseCPort ShieldCursor ShowCursor CopyBits CopyRgn UnionRgn OffsetRgn ClipRect GetGDevice GetMainDevice ValidRgn EqualRgn Gestalt
     NewGestaltValue NewRgn NewRoutineDescriptor SectRgn SelectWindow SetPort
     SetToolTrapAddress SetZone StillDown SystemZone TickCount WaitNextEvent
     DialogCopy DialogCut DialogDelete DialogPaste GetDialogItem GetDialogItemText
@@ -184,7 +184,7 @@ n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')
 verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iVersion'),
          'DITL : %d éléments, comme l\'enum de panneau.c' % n_ditl)
-verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_PHOTO'),
+verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_HOTE_NON'),
          'STR# : %d textes, comme l\'enum de ux_fixer.h' % n_str)
 
 nom_lm = 'UX fixer %s - Lisez-moi.txt' % v

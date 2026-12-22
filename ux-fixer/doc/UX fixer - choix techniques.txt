@@ -215,6 +215,33 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Coût : la lecture de tout l'écran au début du geste (à mesurer sur un
    vrai G4, où lire la mémoire vidéo est lent).
 
+9d. L'HÔTE (d9)
+   Constat d'Alex sur d8 : sans défaut, mais l'arrière-plan redessiné
+   pendant le geste est lent et pas beau. Dans ShapeShiftShaver le
+   travail de Mac OS à chaque tick est inutile : l'émulateur peut
+   montrer l'image de la fenêtre où l'on veut.
+   Interface : DEMANDE-SSS-fenetre.txt (même dossier). Choix :
+   - C'est UX fixer qui calcule le décalage à chaque tick et le donne à
+     l'hôte : bornes, marge de DragGrayRgn et souris du Mac restent les
+     nôtres, l'hôte n'a qu'à montrer. Plus simple chez lui, et l'image
+     suit le pointeur du Mac.
+   - La vraie fenêtre part hors écran plutôt que d'être cachée
+     (ShowHide) : une seule fonction (MoveWindow), rien ne change dans
+     l'ordre ni l'état des fenêtres.
+   - À la fin, les pixels reviennent par l'hôte (COPIE) et le contenu
+     est validé, sauf ce qui attendait déjà une mise à jour au début :
+     c'est ce qu'un MoveWindow ordinaire laisse. Sans cela, chaque geste
+     ferait redessiner toute la fenêtre (long dans XPress).
+   - Rectangles et non région : l'hôte n'a pas à connaître les régions
+     de QuickDraw (RectsRegion, déjà essayée).
+   - Garde des deux côtés : un appel par tick ; l'hôte retire l'image
+     après 2 s de silence ; un refus en cours de geste ramène la vraie
+     fenêtre et le geste continue comme en d8.
+   - ATTEND : sans la case « Redessiner », la boucle ne tourne plus à
+     vide entre deux ticks, c'est l'hôte qui fait reposer le processeur.
+   Non résolu ici : ce que la fenêtre couvrait au départ, dans le même
+   programme, reste au fond uni jusqu'au relâchement (9b).
+
 10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 20 déc. 2026)
    Respecté : section 6, déplacement plein (d6, essayé et validé) ;
    Command enfoncé garde le contour, sans rien imposer d'autre.

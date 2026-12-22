@@ -1,9 +1,15 @@
-UX FIXER d8
+UX FIXER d9
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d9 : mode ShapeShiftShaver. Dans cet émulateur (version qui le propose,
+r75 prévue), c'est lui qui déplace l'image de la fenêtre, avec la carte
+graphique de la machine hôte : Mac OS ne travaille qu'au début et à la
+fin du geste. Partout ailleurs (vrai Mac, autre émulateur, version plus
+ancienne), rien ne change. Nouvelle case et nouvelle ligne dans le
+tableau de bord.
 d8 : case « Redessiner » cochée, les fenêtres du MÊME programme que la
 fenêtre déplacée (pour le Finder : ses fenêtres et le bureau) reviennent
 aussi pendant le geste, depuis une photo de l'écran prise au début
@@ -72,6 +78,20 @@ LE TABLEAU DE BORD
   Déplacement plein des fenêtres
       Coché par défaut. Décoché : le contour gris partout.
 
+  Laisser ShapeShiftShaver déplacer la fenêtre
+      Coché par défaut ; sans effet hors de ShapeShiftShaver. La ligne
+      du dessous dit ce qui a été détecté : « ShapeShiftShaver détecté
+      (interface 1) », avec le nombre de gestes qu'il a menés et de
+      gestes laissés à Mac OS, ou « non détecté, ou trop ancien ».
+      Un geste est laissé à Mac OS (raison entre parenthèses) quand :
+      1 la fenêtre n'est pas entière sur l'écran principal ; 2 son
+      contenu est en partie couvert ; 3 sa forme est trop découpée ;
+      4 ShapeShiftShaver refuse. Il se fait alors comme en d8.
+      Pendant un geste mené par ShapeShiftShaver, la fenêtre laisse à
+      sa place de départ le fond de ce qu'elle couvrait ; au
+      relâchement elle retrouve ses pixels, sans rien redessiner.
+      Décoché : Mac OS déplace les fenêtres, comme en d8.
+
   Redessiner les fenêtres découvertes pendant le déplacement
       Décoché par défaut, par prudence. Coché : pendant le déplacement,
       les autres applications ont la main entre deux images : leurs
@@ -136,7 +156,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d8)
+LIMITES CONNUES (d9)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la

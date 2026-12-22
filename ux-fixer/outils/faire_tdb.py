@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd8'
+VERSION = 'd9'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -79,6 +79,8 @@ TEXTES = [
     ' DragGrayRgn : ^0 appels, ^1 sans fenêtre.',
     ' Dernier geste : ^0 images en ^1 ticks, ^2 pauses.',
     ' Photo : ^0 pas.',
+    'ShapeShiftShaver détecté (interface ^0). Gestes menés par lui : ^1 ; laissés à Mac OS : ^2 (dernière raison : ^3).',
+    'ShapeShiftShaver non détecté, ou trop ancien : Mac OS déplace les fenêtres.',
 ]
 
 def str_liste(textes):
@@ -101,15 +103,17 @@ GAUCHE, DROITE = 97, 520
 ELEMENTS = [  # même ordre que iPlein... dans panneau.c
     ((8, GAUCHE, 26, DROITE), CASE, True, 'Déplacement plein des fenêtres'),
     ((28, GAUCHE, 46, DROITE), CASE, True, 'Redessiner les fenêtres découvertes pendant le déplacement'),
-    ((56, GAUCHE, 72, DROITE), STATIQUE, False, 'Applications exclues (noms séparés par des virgules) :'),
-    ((76, GAUCHE + 3, 92, DROITE - 3), SAISIE, True, ''),
-    ((100, GAUCHE, 180, DROITE), STATIQUE, False, ''),          # d5 : 5 lignes (raisons, appels)
-    ((184, GAUCHE, 216, DROITE), STATIQUE, False,
+    ((48, GAUCHE, 66, DROITE), CASE, True, 'Laisser ShapeShiftShaver déplacer la fenêtre (carte graphique de l’hôte)'),
+    ((68, GAUCHE + 18, 100, DROITE), STATIQUE, False, ''),      # d9 : détection, compteurs de l'hôte
+    ((108, GAUCHE, 124, DROITE), STATIQUE, False, 'Applications exclues (noms séparés par des virgules) :'),
+    ((128, GAUCHE + 3, 144, DROITE - 3), SAISIE, True, ''),
+    ((152, GAUCHE, 232, DROITE), STATIQUE, False, ''),          # d5 : 5 lignes (raisons, appels)
+    ((236, GAUCHE, 268, DROITE), STATIQUE, False,
      'Commande enfoncée : le contour habituel. Contrôle tenu au démarrage : '
      'UX fixer ne se charge pas.'),
-    ((222, GAUCHE, 238, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
+    ((274, GAUCHE, 290, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
 ]
-NRCT = struct.pack('>H4h', 1, -1, 87, 246, DROITE + 8)
+NRCT = struct.pack('>H4h', 1, -1, 87, 298, DROITE + 8)
 MACH = bytes.fromhex('FFFF0000')            # tous les Mac
 
 def vers(court, long_):

@@ -9,6 +9,8 @@
  *    60 images par seconde (d5 : 30, et le Finder à son propre rythme).
  *  - d8 : la photo de l'écran, pour les fenêtres du même programme que la
  *    fenêtre déplacée (voir « La photo »).
+ *  - d9 : dans ShapeShiftShaver, c'est l'émulateur qui déplace l'image de
+ *    la fenêtre (voir « L'hôte ») ; ailleurs, rien ne change.
  *
  * Chargement : la ressource 'INIT' est un « code accéléré » (en-tête Mixed
  * Mode + fragment PEF). Le Start Manager l'appelle comme du code 68k ; Mixed
@@ -168,6 +170,19 @@ static void Souris(Point *pt)
  * attend la fin de son appel (DragWindow...), comme sous Mac OS 9 nu.
  * Sinon : on surveille Ticks, comme le contour d'origine (DragGrayRgn)
  * surveille la souris. */
+/* d9 : l'hôte, s'il mène ce geste (voir « L'hôte », plus bas) */
+enum { HT_RECTS = 32, HT_LOIN = 20000 };
+static HoteProc hote;                  /* fonction de ShapeShiftShaver, ou NULL */
+static struct {
+    Boolean actif;                     /* l'hôte montre l'image, la fenêtre est hors écran */
+    WindowRef w;
+    Point o;                           /* origine de la fenêtre au début (MoveWindow) */
+    short dx, dy;                      /* dernier décalage montré */
+    Rect struc[HT_RECTS], cont[HT_RECTS];  /* structure et contenu, à la place de départ */
+    short nStruc, nCont;
+    RgnHandle tmp, maj;                /* travail ; mises à jour déjà dues au début */
+} ht;
+
 static Boolean dansWNE;                /* notre WaitNextEvent : le filtre se tait */
 static Boolean ceder;                  /* ce geste-ci laisse tourner les autres */
 static long pauses;                    /* WaitNextEvent de ce geste */
@@ -200,6 +215,8 @@ static void Attendre(unsigned long t)
             WaitNextEvent(0, &ev, 0, NULL);   /* 0 : ne pas dormir au-delà du rendez-vous */
             dansWNE = false;
             pauses++;
+        } else if (ht.actif) {
+            hote(H_ATTEND, 0, 0, 0, 0);       /* d9 : le processeur émulé se repose */
         }
     }
 }
@@ -343,12 +360,154 @@ static void PhotoFin(void)
     PhotoRegions(false);
 }
 
+/* ---------------------------------------------------------------------------
+ * L'hôte (d9). Dans ShapeShiftShaver, déplacer une fenêtre n'a pas besoin de
+ * Mac OS : l'émulateur peut montrer l'image de la fenêtre où l'on veut,
+ * par-dessus l'écran du Mac, avec la carte graphique de la machine hôte.
+ *  1. Début : on lui donne les rectangles de la fenêtre ; il en garde
+ *     l'image et la montre à la même place. Puis la vraie fenêtre part hors
+ *     écran, une seule fois : Mac OS redessine ce qu'elle couvrait.
+ *  2. Pendant le geste : un décalage par tick. Mac OS ne fait rien.
+ *  3. Fin : la vraie fenêtre revient à l'arrivée ; l'hôte recopie l'image du
+ *     contenu dans l'écran du Mac et retire la sienne. Les pixels sont ceux
+ *     qu'un MoveWindow ordinaire aurait gardés : le contenu est donc validé
+ *     (sauf ce qui attendait déjà une mise à jour au début), et le programme
+ *     n'a rien à redessiner.
+ * Conditions, sinon le geste est celui de d8 (compteur « refus ») : fenêtre
+ * entière sur l'écran principal, sous la barre des menus, contenu
+ * entièrement visible, au plus 32 rectangles, hôte d'accord.
+ * Si l'hôte ne répond plus en cours de geste, la vraie fenêtre revient et
+ * le geste continue comme en d8.
+ * Sur un vrai Mac, le sélecteur Gestalt n'existe pas : rien de tout cela.
+ * ------------------------------------------------------------------------- */
+static short HauteurMenus(void)
+{
+    short *a = (short *)0x0BAA;                      /* MBarHeight */
+    __asm__("" : "+r"(a));
+    return *a;
+}
+
+static void HoteRegions(Boolean creer)
+{
+    if (creer) {
+        ht.tmp = NewRgn(); ht.maj = NewRgn();
+        if (ht.tmp && ht.maj) return;
+    }
+    if (ht.tmp) DisposeRgn(ht.tmp);
+    if (ht.maj) DisposeRgn(ht.maj);
+    ht.tmp = ht.maj = NULL;
+}
+
+static Boolean HoteRefus(short raison)
+{
+    fiche.refus++;
+    fiche.raisonRefus = raison;
+    HoteRegions(false);
+    return false;
+}
+
+/* Le contenu de w, en coordonnées locales, dans ht.tmp ; rend vrai s'il est
+ * entièrement visible. z : (0, 0) local en global. Le port courant est rendu. */
+static Boolean ContenuVisible(WindowRef w, Point *z)
+{
+    GrafPtr garde;
+    GetPort(&garde);
+    SetPort(w);
+    z->h = z->v = 0;
+    LocalToGlobal(z);
+    SetPort(garde);
+    CopyRgn(((WindowPeek)w)->contRgn, ht.tmp);
+    OffsetRgn(ht.tmp, -z->h, -z->v);
+    return EqualRgn(ht.tmp, w->visRgn);
+}
+
+static Boolean HoteDebut(WindowRef w, Point o)
+{
+    WindowPeek x = (WindowPeek)w;
+    Rect bb, ecran;
+    Point z;
+    long v = 0;
+
+    ht.actif = false;
+    fiche.photos = -1;
+    if (!fiche.r.hote || fiche.classic) return false;
+    if (!hote) {                                     /* posé par l'hôte après les extensions */
+        if (Gestalt(UX_HOTE, &v) != noErr || v == 0) return false;
+        hote = (HoteProc)v;
+        fiche.hote = hote(H_VERSION, 0, 0, 0, 0);
+    }
+    if (fiche.hote < 1) return false;
+
+    bb = (**x->strucRgn).rgnBBox;
+    ecran = (**GetMainDevice()).gdRect;
+    if (GetGDevice() != GetMainDevice() || bb.left < ecran.left || bb.right > ecran.right
+        || bb.bottom > ecran.bottom || bb.top < ecran.top + HauteurMenus())
+        return HoteRefus(H_REFUS_ECRAN);
+    HoteRegions(true);
+    if (!ht.tmp) return HoteRefus(H_REFUS_FORME);
+    if (!ContenuVisible(w, &z)) return HoteRefus(H_REFUS_COUVERTE);
+    ht.nStruc = RectsRegion((const short *)*x->strucRgn, ht.struc, HT_RECTS);
+    ht.nCont = RectsRegion((const short *)*x->contRgn, ht.cont, HT_RECTS);
+    if (ht.nStruc <= 0 || ht.nCont <= 0) return HoteRefus(H_REFUS_FORME);
+    CopyRgn(x->updateRgn, ht.maj);                   /* en global, comme elle est tenue */
+    if (hote(H_DEBUT, ht.nStruc, (long)ht.struc, 0, 0) < 0) return HoteRefus(H_REFUS_HOTE);
+
+    ht.actif = true;
+    ht.w = w;
+    ht.o = o;
+    ht.dx = ht.dy = 0;
+    MoveWindow(w, o.h, o.v + HT_LOIN, false);        /* l'image de l'hôte la remplace à l'écran */
+    fiche.hotes++;
+    return true;
+}
+
+/* L'hôte ne répond plus (image retirée par sa garde, mode d'écran changé...) :
+ * la vraie fenêtre revient où l'image était ; son programme la redessinera. */
+static Boolean HoteBouge(void)
+{
+    if (hote(H_BOUGE, ht.dx, ht.dy, 0, 0) >= 0) return true;
+    ht.actif = false;
+    hote(H_FIN, 0, 0, 0, 0);
+    MoveWindow(ht.w, ht.o.h + ht.dx, ht.o.v + ht.dy, false);
+    HoteRegions(false);
+    return false;
+}
+
+/* Fin du geste : la vraie fenêtre à (rx, ry) de son départ, avec ses pixels. */
+static void HoteFin(short rx, short ry, short tenir)
+{
+    GrafPtr garde;
+    Point z;
+
+    if (!ht.actif) return;
+    ht.actif = false;
+    MoveWindow(ht.w, ht.o.h + rx, ht.o.v + ry, false);   /* cadre redessiné, contenu effacé, sous l'image */
+    if (ContenuVisible(ht.w, &z)
+        && hote(H_COPIE, rx, ry, ht.nCont, (long)ht.cont) >= 0) {
+        OffsetRgn(ht.maj, rx - z.h, ry - z.v);       /* ce qui était dû au début, à sa nouvelle place, en local */
+        DiffRgn(ht.tmp, ht.maj, ht.tmp);
+        GetPort(&garde);
+        SetPort(ht.w);
+        ValidRgn(ht.tmp);
+        SetPort(garde);
+    }
+    hote(H_FIN, tenir, 0, 0, 0);
+    HoteRegions(false);
+}
+
 /* Une étape : MoveWindow copie les pixels de la fenêtre (CopyBits, natif) et
  * fait redessiner cadres et bureau dans la zone découverte.
  * Si un jour la copie limite (mesure sur G4 à l'appui), c'est ici qu'un
  * copieur AltiVec prendrait la place de la copie faite par MoveWindow. */
+static Boolean HoteBouge(void);
+
 static void Deplacer(WindowRef w, short h, short v)
 {
+    if (ht.actif) {                                  /* d9 : seule l'image bouge */
+        ht.dx = h - ht.o.h;
+        ht.dy = v - ht.o.v;
+        if (HoteBouge()) return;                     /* sinon l'hôte a lâché : */
+    }                                                /* la vraie fenêtre vient ici */
     if (ph.gw) CopyRgn(((WindowPeek)w)->strucRgn, ph.avant);
     MoveWindow(w, h, v, false);
     if (ph.gw) PhotoPas(w);
@@ -394,6 +553,7 @@ static unsigned long Caler(void)
 static void Suivant(unsigned long *prochain)
 {
     unsigned long t;
+    if (ht.actif) HoteBouge();                       /* d9 : signe de vie à chaque tick */
     *prochain += 1;
     t = TickCount();
     if ((long)(*prochain - t) <= 0) *prochain = t + 1;
@@ -420,7 +580,7 @@ static void Glisser(WindowRef w, Point debut, const Rect *bornes)
     long images = 0;
 
     Debut();
-    PhotoDebut(w);
+    if (!HoteDebut(w, o)) PhotoDebut(w);
     depart = prochain = Caler();
 
     while (StillDown()) {
@@ -437,6 +597,7 @@ static void Glisser(WindowRef w, Point debut, const Rect *bornes)
     if (bornes) Borner(&p, bornes);
     if (p.h != der.h || p.v != der.v)
         Deplacer(w, o.h + p.h - debut.h, o.v + p.v - debut.v);
+    HoteFin(ht.dx, ht.dy, 0);                        /* la vraie fenêtre revient là où est l'image */
     PhotoFin();
     Mesure(images, depart);
 }
@@ -453,7 +614,7 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
     long images = 0;
 
     Debut();
-    PhotoDebut(w);
+    if (!HoteDebut(w, o)) PhotoDebut(w);
     depart = prochain = Caler();
 
     while (StillDown()) {
@@ -469,7 +630,14 @@ static long GlisserGris(WindowRef w, Point debut, const Rect *limite, const Rect
     Mesure(images, depart);
     Souris(&p);
     q = Cible(p, debut, limite, marge, &dedans);
-    if (der.h != debut.h || der.v != debut.v) {
+    if (ht.actif) {
+        /* d9 : la vraie fenêtre revient à sa place de départ, avec ses
+         * pixels ; l'image reste affichée à l'arrivée le temps que le
+         * demandeur y déplace la fenêtre (3 ticks au plus). */
+        t = TickCount();
+        while (TickCount() == t) ;
+        HoteFin(0, 0, 3);
+    } else if (der.h != debut.h || der.v != debut.v) {
         t = TickCount();
         while (TickCount() == t) ;
         Deplacer(w, o.h, o.v);

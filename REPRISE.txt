@@ -17,7 +17,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d8     d6 validé (20 déc.) ; d8 à essayer   (ux-fixer/)
+  UX fixer d9     d8 sans défaut chez Alex ; d9 attend SSS   (ux-fixer/)
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
@@ -67,6 +67,24 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     (sinon il n'est pas servi) ; un éclair blanc possible entre
     l'effacement par Mac OS et la recopie ; le pointeur dans la photo.
     Ligne d'état : « Photo : N pas ».
+  - d8 essayé par Alex (22 déc.) : aucun défaut, « pour moi une v1.0 ».
+    Mais le redessin de l'arrière-plan pendant le geste est lent (environ
+    5 images/s) et pas beau : il décoche en général « Redessiner ».
+  - d9 (22 déc., PAS ESSAYABLE avant SSS r75) : mode hôte. Gestalt 'SSSw'
+    de ShapeShiftShaver = fonction de l'émulateur (op, a, b, c, d) :
+    DEBUT (rectangles de la fenêtre : il en garde l'image et la montre),
+    BOUGE (décalage, à chaque tick), COPIE (image -> écran du Mac), FIN,
+    ATTEND. La vraie fenêtre part hors écran au début et revient à la
+    fin ; le contenu est alors validé. Interface complète et séquence :
+    ux-fixer/doc/DEMANDE-SSS-fenetre.txt (le texte donné au fil SSS).
+    Hors de SSS, ou si SSS refuse : geste de d8. Case « Laisser
+    ShapeShiftShaver déplacer la fenêtre » (cochée par défaut ; octet 4
+    du fichier de préférences) et ligne de détection dans le panneau.
+    Confiance : 50 % que tout marche au premier essai (deux codes
+    jamais mis ensemble) ; points sensibles : le pointeur sous l'image,
+    le retour depuis hors écran, DragGrayRgn (XPress).
+  - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
+    si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
     le GPU, après sa version 1.0), pas d'UX fixer.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
