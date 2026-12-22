@@ -220,7 +220,12 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    pendant le geste est lent et pas beau. Dans ShapeShiftShaver le
    travail de Mac OS à chaque tick est inutile : l'émulateur peut
    montrer l'image de la fenêtre où l'on veut.
-   Interface : DEMANDE-SSS-fenetre.txt (même dossier). Choix :
+   Interface (version 1) : src/ux_fixer.h, et le manuel de SSS
+   (docs/manual.txt, « Gestalt 'SSSw' »). Limites de SSS : millions de
+   couleurs seulement ; pointeur redessiné en noir et blanc ; FIN rend
+   l'image au bout de 60 ticks au plus. Choix :
+   - L'hôte lit et écrit l'écran sans QuickDraw : le pointeur de Mac OS
+     est masqué (HideCursor) autour de DEBUT et de COPIE (d10).
    - C'est UX fixer qui calcule le décalage à chaque tick et le donne à
      l'hôte : bornes, marge de DragGrayRgn et souris du Mac restent les
      nôtres, l'hôte n'a qu'à montrer. Plus simple chez lui, et l'image

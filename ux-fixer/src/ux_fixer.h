@@ -88,7 +88,9 @@ typedef struct {
  * fonction de l'émulateur, appelée comme une fonction C PowerPC :
  *     long f(long op, long a, long b, long c, long d)
  * Résultat négatif : refus ou erreur. Coordonnées : pixels de l'écran
- * principal du Mac. Détail : ux-fixer/doc/DEMANDE-SSS-fenetre.txt. */
+ * principal du Mac. Rectangles : haut, gauche,
+ * bas, droite (4 x 16 bits), 32 au plus. L'hôte retire l'image après 2 s
+ * sans appel. Détail : docs/manual.txt de ShapeShiftShaver, 'SSSw'. */
 #define UX_HOTE 'SSSw'
 typedef long (*HoteProc)(long op, long a, long b, long c, long d);
 enum {

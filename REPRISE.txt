@@ -1,4 +1,4 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      17 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      22 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
@@ -12,93 +12,39 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
 
-2. ÉTAT DES OUTILS (17 déc. 2026)
+2. ÉTAT DES OUTILS (22 déc. 2026)
   Plume d23       testé par Alex, « très bon »   (plume/)
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d10    d9 validé avec SSS r76 ; d10 à essayer   (ux-fixer/)
+  UX fixer d10    d9 validé avec SSS r76         (ux-fixer/)
+  En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
+  leur propre fil.
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
 
 3. UX FIXER : OÙ EN EST-ON
   Tableau de bord + INIT PowerPC (un seul fichier 'cdev'), premier module :
-  déplacement plein des fenêtres (60 images/s, contenu visible).
-  - d3/d4 : marchaient seulement dans UX fixer lui-même, car le Finder de
-    Mac OS 9 n'appelle ni DragWindow ni DragGrayRgn.
-  - d5 (essayé par Alex le 19 déc. : toutes les fenêtres glissent
-    pleines) : clic dans la barre de titre noté par un filtre d'événements
-    (jGNEFilter, relais 68k de 28 octets, essayé sous 68040 émulé), contour
-    gris du Finder reconnu dans PaintRgn. Idée tirée de l'étude de Power
-    Windows 2.4.5 (comportement seulement, AUCUN code repris : règle
-    absolue). Défaut de d5 : saccades dans le Finder ; classement d'Alex :
-    1 Power Windows, 2 d5 autres applications, 3 d5 Finder.
-  - d6 (essayé les 19-20 déc., validé : Finder et XPress 3.32, Mac Pro
-    2013 sous SSS r68, « plus fluide que sur un vrai Mac ») : 60 images/s au
-    lieu de 30, et le geste du Finder mené par UX fixer lui-même (boucle
-    commune Glisser) au lieu de suivre les contours du Finder.
-  - Mesures d'Alex : 355 images en 539 ticks (environ 40 images/s) ;
-    dans XPress les seuls contours restants sont « cachée » (la fenêtre
-    touche une palette) : voulu, et jugé meilleur que Power Windows, qui
-    posait problème là. Le README conseille UX fixer à sa place.
-  - d7 (20 déc., pas encore essayé) : demande ORCHESTRE 004, animations
-    figées pendant un déplacement. La case « Redessiner » (décochée par
-    défaut) appelle WaitNextEvent(masque 0) entre deux images : les
-    AUTRES applications tournent. L'application de la fenêtre déplacée
-    ne peut pas (elle attend dans DragWindow) : limite de Mac OS 9.
-    Garde-fous : premier plan, 16 Ko de pile, pas dans Classic.
-    Risque restant : une application qui a modifié WaitNextEvent pour
-    elle-même verrait son code tourner pendant son propre DragWindow ;
-    et le Finder, dont le geste se passe dans un de ses fils (threads).
-    À essayer case cochée : Finder, XPress, Omnis, Théière.
-    Omnis n'est plus exclu par défaut (Power Windows ne l'excluait pas).
-    Le fichier de préférences existant garde l'ancienne liste.
-  - d7 essayé par Alex (SSS r71, M4) : les autres programmes se
-    redessinent bien pendant le geste ; pas les fenêtres du programme
-    de la fenêtre déplacée (Finder : ses fenêtres et le bureau).
-  - d8 (21 déc., pas encore essayé, 65 %) : la photo. Au début du geste,
-    copie de l'écran dans un GWorld (profondeur de l'écran, mémoire
-    temporaire) ; à chaque pas, ce que la fenêtre découvre des fenêtres
-    du même programme (leur visRgn du début) est recopié de la photo,
-    rectangle par rectangle (glisse.c, RectsRegion, essayé sous Linux).
-    Rien n'est validé : le programme redessine tout au relâchement.
-    Incertitudes : le bureau du Finder est-il une fenêtre de sa liste
-    (sinon il n'est pas servi) ; un éclair blanc possible entre
-    l'effacement par Mac OS et la recopie ; le pointeur dans la photo.
-    Ligne d'état : « Photo : N pas ».
-  - d8 essayé par Alex (22 déc.) : aucun défaut, « pour moi une v1.0 ».
-    Mais le redessin de l'arrière-plan pendant le geste est lent (environ
-    5 images/s) et pas beau : il décoche en général « Redessiner ».
-  - d9 (22 déc., essayé avec SSS r76) : mode hôte. Gestalt 'SSSw'
-    de ShapeShiftShaver = fonction de l'émulateur (op, a, b, c, d) :
-    DEBUT (rectangles de la fenêtre : il en garde l'image et la montre),
-    BOUGE (décalage, à chaque tick), COPIE (image -> écran du Mac), FIN,
-    ATTEND. La vraie fenêtre part hors écran au début et revient à la
-    fin ; le contenu est alors validé. Interface complète et séquence :
-    ux-fixer/doc/DEMANDE-SSS-fenetre.txt (le texte donné au fil SSS).
-    Hors de SSS, ou si SSS refuse : geste de d8. Case « Laisser
-    ShapeShiftShaver déplacer la fenêtre » (cochée par défaut ; octet 4
-    du fichier de préférences) et ligne de détection dans le panneau.
-    Confiance : 50 % que tout marche au premier essai (deux codes
-    jamais mis ensemble) ; points sensibles : le pointeur sous l'image,
-    le retour depuis hors écran, DragGrayRgn (XPress).
-  - Réponse du fil SSS (22 déc.) : pas dans r75 (figée), proposé pour
-    r76 si Alex confirme ; interface acceptée telle quelle (VERSION 1,
-    faisable à 80 %) ; millions de couleurs d'abord (sinon DEBUT refuse) ;
-    pointeur : SSS montrera celui de l'hôte au-dessus de l'image (doute
-    sur un pointeur en couleurs) ; ATTEND par son attente d'inactivité.
-    Rien à changer dans d9. Essai au labo SSS avec l'archive de la
-    branche ux-fixer-d9.
-  - d9 essayé par Alex avec SSS r76 (22 déc.) : « fluide, très
-    satisfaisant ». 106 gestes menés par SSS, 12 laissés à Mac OS
-    (raison 3). Bien aussi devant la Théière, même en partie masquée.
-    Pointeur noir pendant le geste : c'est SSS qui le redessine
-    (noir et blanc) ; Alex s'en accommode.
-  - d10 (22 déc., pas encore essayé, 85 %) : HideCursor autour de DEBUT
-    et de COPIE (l'hôte ne passe pas par QuickDraw : le pointeur de Mac
-    OS laissait un morceau effacé) ; fenêtre enroulée (contenu vide)
-    acceptée, cause supposée de la raison 3 ; textes coupés raccourcis.
+  déplacement plein des fenêtres. Comment et pourquoi : « UX fixer - choix
+  techniques.txt ». L'histoire des versions est dans son Lisez-moi.
+  - Trois portes : DragWindow, DragGrayRgn (XPress), et le Finder, qui
+    trace lui-même son contour (PaintRgn ; clic noté par jGNEFilter).
+  - d6 validé (Finder, XPress 3.32) : 60 images/s, conseillé à la place
+    de Power Windows. Contour gris gardé quand une palette couvre la
+    fenêtre : voulu.
+  - Case « Redessiner » (décochée par défaut) : d7, les autres
+    programmes tournent pendant le geste ; d8, une photo de l'écran sert
+    les fenêtres du même programme. Sans défaut chez Alex, mais redessin
+    lent (environ 5 images/s).
+  - Mode ShapeShiftShaver (d9, SSS r76 ou plus, Gestalt 'SSSw') : SSS
+    montre l'image de la fenêtre. Validé le 22 déc. : 106 gestes sur 118
+    menés par SSS, « très satisfaisant ». Pointeur noir et blanc
+    pendant le geste : dessiné par SSS, accepté.
+  - d10 (22 déc.) : pointeur masqué pendant les copies de SSS (d9
+    effaçait un morceau de la fenêtre), fenêtres enroulées acceptées,
+    textes raccourcis. Publié à la demande d'Alex ; pas de retour
+    d'essai noté à cette date.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
@@ -135,7 +81,9 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
 
 5. PUBLIER (dépôt « lean » : le moins possible de ressources GitHub)
   - Un seul workflow : .github/workflows/publier.yml (Actions > « Build and
-    release » > Run workflow). « publish » décoché : essais + paquet gardé
+    release » > Run workflow). C'est Alex qui le lance, jamais Claude.
+    Un seul passage suffit, « publish » coché : les essais tournent avant,
+    et rien n'est publié s'ils échouent. Décoché : essais + paquet gardé
     1 jour. Coché : une release avec UN fichier, classic-mac-tools.sit,
     qui contient les archives de downloads/ (octets identiques à celles
     essayées sur les Mac) et un Lisez-moi.
@@ -182,8 +130,8 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - Étiquettes « Verified » : fait le 18 déc. L'étape de publication signe
     l'étiquette avec le secret SIGNING_KEY du dépôt (signature SSH) ;
     vérifié sur la version du 20 déc. Rien à faire à la main.
-  - Purge du 17 déc. : 14 anciens fichiers produits effacés. Branches :
-    seule « main » reste (20 déc.).
+  - Dépôt : une seule branche durable, « main » ; une branche de travail
+    se supprime après son merge. Une seule version en ligne.
 
 9. ÉCARTS À "doc/UX guidelines.txt" (draft 4 ; section 9 : dialogues)
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
