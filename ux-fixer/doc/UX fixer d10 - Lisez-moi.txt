@@ -1,9 +1,27 @@
-UX FIXER d6
+UX FIXER d10
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
+d10 : corrige d9 : le pointeur pouvait effacer un petit morceau de la
+fenêtre au relâchement. Les fenêtres enroulées sont aussi déplacées
+par ShapeShiftShaver. Textes du tableau de bord raccourcis.
+d9 : mode ShapeShiftShaver. Dans cet émulateur (r76 ou plus
+récente), c'est lui qui déplace l'image de la fenêtre, avec la carte
+graphique de la machine hôte : Mac OS ne travaille qu'au début et à la
+fin du geste. Partout ailleurs (vrai Mac, autre émulateur, version plus
+ancienne), rien ne change. Nouvelle case et nouvelle ligne dans le
+tableau de bord.
+d8 : case « Redessiner » cochée, les fenêtres du MÊME programme que la
+fenêtre déplacée (pour le Finder : ses fenêtres et le bureau) reviennent
+aussi pendant le geste, depuis une photo de l'écran prise au début
+(idée du fil ShapeShiftShaver). La ligne d'état compte les pas servis
+par la photo.
+d7 : la case « Redessiner » laisse tourner les autres applications
+pendant le déplacement (animations, fenêtres découvertes), avec des
+garde-fous ; plus aucune application exclue par défaut (Omnis l'était) ;
+la ligne d'état compte les pauses du dernier geste.
 d6 : plus fluide. d5 marchait partout (essai d'Alex), mais par saccades
 dans le Finder, et moins bien que Power Windows ailleurs. d6 montre 60
 images par seconde au lieu de 30, et mène lui-même le geste dans le
@@ -63,17 +81,45 @@ LE TABLEAU DE BORD
   Déplacement plein des fenêtres
       Coché par défaut. Décoché : le contour gris partout.
 
+  Laisser ShapeShiftShaver déplacer la fenêtre
+      Coché par défaut ; sans effet hors de ShapeShiftShaver. La ligne
+      du dessous dit ce qui a été détecté : « ShapeShiftShaver détecté
+      (interface 1) », avec le nombre de gestes qu'il a menés et de
+      gestes laissés à Mac OS, ou « non détecté, ou trop ancien ».
+      Un geste est laissé à Mac OS (raison entre parenthèses) quand :
+      1 la fenêtre n'est pas entière sur l'écran principal ; 2 son
+      contenu est en partie couvert ; 3 sa forme est trop découpée ;
+      4 ShapeShiftShaver refuse. Il se fait alors comme en d8.
+      Pendant un geste mené par ShapeShiftShaver, la fenêtre laisse à
+      sa place de départ le fond de ce qu'elle couvrait ; au
+      relâchement elle retrouve ses pixels, sans rien redessiner.
+      Décoché : Mac OS déplace les fenêtres, comme en d8.
+
   Redessiner les fenêtres découvertes pendant le déplacement
       Décoché par défaut, par prudence. Coché : pendant le déplacement,
-      les autres applications ont la main entre deux images et
-      redessinent ce que la fenêtre découvre ; le processeur se repose
-      entre deux images. Décoché : le cadre et le bureau sont redessinés
+      les autres applications ont la main entre deux images : leurs
+      animations continuent et elles redessinent ce que la fenêtre
+      découvre. L'application de la fenêtre déplacée, elle, attend la
+      fin du geste (comme sous Mac OS 9 sans UX fixer) : son animation
+      reprend au relâchement. Ses autres fenêtres, que le geste
+      découvre, sont montrées d'après une photo de l'écran prise au
+      début (d8) ; elle les redessine vraiment au relâchement. Seule la
+      place de départ de la fenêtre, que la photo n'a pas vue, reste
+      au fond uni jusque-là.
+      La photo demande la mémoire d'un écran (8 Mo en 1920 x 1080,
+      millions de couleurs), rendue à la fin du geste ; sans cette
+      mémoire, pas de photo. « Photo : N pas » dans la ligne d'état.
+      Garde-fous (d7) : la main n'est cédée que si l'application est au
+      premier plan et a de la pile, jamais dans Classic ; sinon le geste
+      reste plein, sans pause. « N pauses » dans la ligne d'état dit si
+      les autres applications ont eu la main.
+      Décoché : le cadre et le bureau sont redessinés
       tout de suite, mais le contenu des fenêtres découvertes revient
       seulement au relâchement.
 
   Applications exclues
       Noms séparés par des virgules. Une partie du nom suffit, majuscules
-      ou minuscules : « Omnis » (réglage par défaut) exclut « Omnis 7 ».
+      ou minuscules : « Omnis » exclut « Omnis 7 ». Vide par défaut (d7).
       Pour une application qui dessine elle-même ses déplacements, ou au
       moindre doute.
 
@@ -113,7 +159,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d6)
+LIMITES CONNUES (d10)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la

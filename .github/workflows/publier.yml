@@ -13,10 +13,6 @@ on:
         description: "Publish a GitHub release (unchecked: tests and package only)"
         type: boolean
         default: false
-      tag_essai:
-        description: "Test only: publish under this tag as a prerelease (leave empty for a real release)"
-        type: string
-        default: ""
 
 permissions:
   contents: write
@@ -101,13 +97,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          TAG_ESSAI: ${{ inputs.tag_essai }}
         run: |
           set -euo pipefail
           tag=$(sed -n 1p publication/etiquette.txt)
           titre=$(sed -n 2p publication/etiquette.txt)
-          essai=""
-          if [ -n "$TAG_ESSAI" ]; then tag="$TAG_ESSAI"; essai="--prerelease"; fi
           if [ -z "$SIGNING_KEY" ]; then echo "Secret SIGNING_KEY missing"; exit 1; fi
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/cle"
@@ -119,5 +112,5 @@ jobs:
           git tag -s "$tag" -m "$titre" "$GITHUB_SHA"
           git push origin "refs/tags/$tag"
           rm -f "$RUNNER_TEMP/cle" "$RUNNER_TEMP/cle.pub"
-          gh release create "$tag" --verify-tag $essai --title "$titre" --notes-file publication/notes.md \
+          gh release create "$tag" --verify-tag --title "$titre" --notes-file publication/notes.md \
             publication/classic-mac-tools.sit

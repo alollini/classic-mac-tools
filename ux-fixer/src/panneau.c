@@ -7,10 +7,11 @@
 enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
        mUndo, mCut, mCopy, mPaste, mClear, mCursor };
 /* Éléments du DITL, dans l'ordre */
-enum { iPlein = 1, iRedessiner, iTitreExclues, iExclues, iEtat, iAide, iVersion };
+enum { iPlein = 1, iRedessiner, iHote, iHoteEtat, iTitreExclues, iExclues, iEtat, iAide, iVersion };
 
 static Reglages r;
 static long vu = -1;               /* somme des compteurs déjà affichée */
+static long vuHote = -1;           /* de même pour la ligne de l'hôte (d9) */
 
 static Fiche *LaFiche(long *code)
 {
@@ -68,8 +69,8 @@ static void Etat(DialogPtr d, short n)
     Fiche *f = LaFiche(&code);
     s[0] = 0;
     if (f) {
-        long v[2];
-        long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks;
+        long v[3];
+        long somme = f->pleins + f->contours + f->grisVus + f->images + f->ticks + f->photos;
         if (somme == vu) return;                       /* rien de neuf : pas de clignotement */
         vu = somme;
         AjouterIndex(s, S_CHARGE);
@@ -83,10 +84,14 @@ static void Etat(DialogPtr d, short n)
         if (f->contours) Modele(s, S_RAISONS, f->raisons, R_NB, f->dernier);   /* pourquoi */
         AjouterIndex(s, S_POINT);
         if (f->ticks) {                                /* d6 : rythme du dernier geste plein */
-            v[0] = f->images; v[1] = f->ticks;
-            Modele(s, S_RYTHME, v, 2, NULL);
+            v[0] = f->images; v[1] = f->ticks; v[2] = f->pauses;
+            Modele(s, S_RYTHME, v, 3, NULL);
+            if (f->photos >= 0) {                      /* d8 : pas servis par la photo */
+                v[0] = f->photos;
+                Modele(s, S_PHOTO, v, 1, NULL);
+            }
         }
-        if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
+        if (f->grisSans) {                             /* d5 ; d10 : seulement s'il y a à dire (255 caractères) */
             v[0] = f->grisVus; v[1] = f->grisSans;
             Modele(s, S_VUS, v, 2, NULL);
         }
@@ -98,6 +103,33 @@ static void Etat(DialogPtr d, short n)
                         code == -1 ? S_AUTRE_VERSION : S_PAS_CHARGE);
     }
     SetDialogItemText(Element(d, n, iEtat), s);
+}
+
+/* d9 : la ligne sous la case « ShapeShiftShaver ». La détection est faite
+ * ici même (Gestalt), pour être visible avant le premier geste. */
+static void EtatHote(DialogPtr d, short n)
+{
+    Str255 s;
+    long code, v[4], t = 0, somme;
+    Fiche *f = LaFiche(&code);
+    static long version;
+    if (vuHote == -1) {                                /* une fois par ouverture du tableau de bord */
+        version = 0;
+        if (Gestalt(UX_HOTE, &t) == noErr && t != 0)
+            version = ((HoteProc)t)(H_VERSION, 0, 0, 0, 0);
+    }
+    somme = version * 1000003 + (f ? f->hotes * 1009 + f->refus * 7 + f->raisonRefus : 0);
+    if (somme == vuHote) return;
+    vuHote = somme;
+    s[0] = 0;
+    if (version >= 1) {
+        v[0] = version;
+        v[1] = f ? f->hotes : 0;
+        v[2] = f ? f->refus : 0;
+        v[3] = f ? f->raisonRefus : 0;                 /* 0 : aucun refus ; sinon H_REFUS_* */
+        Modele(s, S_HOTE_OUI, v, 4, NULL);
+    } else AjouterIndex(s, S_HOTE_NON);
+    SetDialogItemText(Element(d, n, iHoteEtat), s);
 }
 
 static void Appliquer(void)
@@ -112,6 +144,7 @@ static void Cases(DialogPtr d, short n)
 {
     SetControlValue((ControlHandle)Element(d, n, iPlein), r.plein);
     SetControlValue((ControlHandle)Element(d, n, iRedessiner), r.redessiner);
+    SetControlValue((ControlHandle)Element(d, n, iHote), r.hote);
 }
 
 /* Point d'entrée du fragment du tableau de bord */
@@ -131,12 +164,14 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         else LireReglages(&r);
         Cases(d, n);
         SetDialogItemText(Element(d, n, iExclues), r.exclues);
-        vu = -1;
+        vu = vuHote = -1;
         Etat(d, n);
+        EtatHote(d, n);
         break;
     case mHit:
         if (item - n == iPlein) r.plein = !r.plein;
         else if (item - n == iRedessiner) r.redessiner = !r.redessiner;
+        else if (item - n == iHote) r.hote = !r.hote;
         else break;
         Cases(d, n);                  /* pas le texte : une saisie en cours reste */
         Appliquer();
@@ -151,6 +186,7 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         break;
     case mNul:                        /* compteurs à jour pendant les essais */
         Etat(d, n);
+        EtatHote(d, n);
         break;
     case mCut:   DialogCut(d);    break;
     case mCopy:  DialogCopy(d);   break;

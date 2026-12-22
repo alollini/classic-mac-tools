@@ -13,7 +13,7 @@ static void P(unsigned char *d, const char *c) { d[0] = (unsigned char)strlen(c)
 void GetIndString(unsigned char *s, short id, short k)
 {
     (void)id;
-    P(s, k == S_FICHIER ? "UX fixer Pr\x8E" "f\x8E" "rences" : k == S_EXCLUES ? "Omnis" : "");
+    P(s, k == S_FICHIER ? "UX fixer Pr\x8E" "f\x8E" "rences" : "");
 }
 OSErr FindFolder(short v, OSType t, Boolean c, short *fv, long *fd)
 { (void)v; (void)c; *fv = -1; *fd = 2; return t == 'pref' ? noErr : -1; }
@@ -55,14 +55,19 @@ int main(void)
     long n;
 
     remove(chemin);
-    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.exclues[0] == 5,
-             "sans fichier : plein, sans redessiner, « Omnis » exclu");
+    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.hote && r.exclues[0] == 0,
+             "sans fichier : plein, sans redessiner, hôte permis, aucune application exclue");
     r.plein = false; r.redessiner = true; P(r.exclues, "Photoshop, Omnis");
     Verifier(EcrireReglages(&r) == noErr, "écriture");
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
     Verifier(n == 264 && !memcmp(b, "UXfx\0\1\0\1", 8) && b[8] == 16 && !memcmp(b + 9, "Photoshop, Omnis", 16),
              "fichier : 264 octets, 'UXfx', version 1, cases, liste");
-    Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.exclues[0] == 16, "relecture");
+    Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && s.exclues[0] == 16,
+             "relecture (fichier d'avant d9 : même format, hôte permis)");
+    r.hote = false;
+    Verifier(EcrireReglages(&r) == noErr && LireReglages(&s) && !s.hote && s.redessiner, "hôte décoché : gardé");
+    r.hote = true; EcrireReglages(&r);
+    f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
     b[5] = 2; f = fopen(chemin, "wb"); fwrite(b, 1, 264, f); fclose(f);
     Verifier(!LireReglages(&s) && s.plein, "version inconnue : valeurs par défaut");
     f = fopen(chemin, "wb"); fwrite(b, 1, 100, f); fclose(f);

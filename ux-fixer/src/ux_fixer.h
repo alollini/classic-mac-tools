@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       4        /* format de la fiche Gestalt (d6 : rythme du dernier geste) */
+#define UX_FICHE       7        /* format de la fiche Gestalt (d9 : mode hôte) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -35,12 +35,16 @@ enum {
     S_GRIS,           /* « (dont Finder ^0, DragGrayRgn ^1) » */
     S_RAISONS,        /* « de fond ^0, Commande ^1… ; dernier : « ^7 » » */
     S_VUS,            /* d5 : « DragGrayRgn : ^0 appels, ^1 sans fenêtre. » */
-    S_RYTHME          /* d6 : « Dernier geste : ^0 images en ^1 ticks. » */
+    S_RYTHME,         /* d6 : « Dernier geste : ^0 images en ^1 ticks. » */
+    S_PHOTO,          /* d8 : « Photo : ^0 pas. » */
+    S_HOTE_OUI,       /* d9 : « ShapeShiftShaver détecté (interface ^0)... » */
+    S_HOTE_NON        /* d9 : « ShapeShiftShaver non détecté... » */
 };
 
 typedef struct {
     Boolean plein;        /* déplacement plein des fenêtres */
     Boolean redessiner;   /* laisser les autres applications se redessiner */
+    Boolean hote;         /* d9 : laisser ShapeShiftShaver déplacer l'image de la fenêtre */
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
 } Reglages;
 
@@ -72,13 +76,39 @@ typedef struct {
     Str31    dernier;     /* application du dernier contour expliqué */
     long     images;      /* d6 : dernier geste plein, images montrées */
     long     ticks;       /* d6 : et sa durée en ticks (60 par seconde) */
+    long     pauses;      /* d7 : fois où il a laissé tourner les autres applications */
+    long     photos;      /* d8 : pas du dernier geste servis par la photo ; -1 : pas de photo */
+    long     hote;        /* d9 : version de l'interface de l'hôte ; 0 : pas d'hôte */
+    long     hotes;       /* d9 : gestes menés par l'hôte */
+    long     refus;       /* d9 : gestes laissés à Mac OS alors que l'hôte est là */
+    long     raisonRefus; /* d9 : pourquoi le dernier (H_REFUS_*) */
 } Fiche;
+
+/* d9 : l'hôte (ShapeShiftShaver). Gestalt 'SSSw' rend l'adresse d'une
+ * fonction de l'émulateur, appelée comme une fonction C PowerPC :
+ *     long f(long op, long a, long b, long c, long d)
+ * Résultat négatif : refus ou erreur. Coordonnées : pixels de l'écran
+ * principal du Mac. Rectangles : haut, gauche,
+ * bas, droite (4 x 16 bits), 32 au plus. L'hôte retire l'image après 2 s
+ * sans appel. Détail : docs/manual.txt de ShapeShiftShaver, 'SSSw'. */
+#define UX_HOTE 'SSSw'
+typedef long (*HoteProc)(long op, long a, long b, long c, long d);
+enum {
+    H_VERSION = 0,    /* rend la version de l'interface (1) */
+    H_DEBUT,          /* a = nombre de rectangles, b = leur adresse : photo + image affichée */
+    H_BOUGE,          /* a = dx, b = dy : l'image est montrée décalée d'autant */
+    H_COPIE,          /* a = dx, b = dy, c = nombre, d = rectangles : image -> écran du Mac */
+    H_FIN,            /* a = ticks pendant lesquels l'image reste encore affichée */
+    H_ATTEND          /* dort jusqu'au prochain tick du Mac au plus tard */
+};
+enum { H_REFUS_ECRAN = 1, H_REFUS_COUVERTE, H_REFUS_FORME, H_REFUS_HOTE };
 
 /* glisse.c : géométrie, sans appel au Mac */
 Point   Cible(Point souris, Point debut, const Rect *limite, const Rect *marge, Boolean *dedans);
 long    Decalage(Point fin, Point debut, Boolean dedans);
 Boolean MemeForme(const Rect *a, const Rect *b);
 Boolean MemeTaille(const Rect *a, const Rect *b);
+short RectsRegion(const short *r, Rect *out, short max);   /* d8 */
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);

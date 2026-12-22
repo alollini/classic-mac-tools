@@ -12,10 +12,12 @@ code de Power Windows. Thèmes Kaleidoscope privés : jamais dans le dépôt.
 Interface : lire doc/UX guidelines.txt avant de toucher à une fenêtre.
 
 Compiler et essayer : LISEZMOI.txt (COMPILER, ESSAIS), README.md (Tests).
-Publier : un seul workflow, à la main (Actions > Build and release), une
+Publier : un seul workflow, lancé par Alex (Actions > Build and release), une
 release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
 Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
-(20 déc., conseillé à la place de Power Windows) ; Super alias supprimé.
+(conseillé à la place de Power Windows), d8 sans défaut chez Alex
+(22 déc.), d9 (mode ShapeShiftShaver) validé avec SSS r76,
+d10 (pointeur, textes) dans le paquet ; Super alias supprimé.

@@ -1,4 +1,4 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      17 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      22 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
@@ -12,36 +12,41 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
 
-2. ÉTAT DES OUTILS (17 déc. 2026)
+2. ÉTAT DES OUTILS (22 déc. 2026)
   Plume d23       testé par Alex, « très bon »   (plume/)
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d6     testé par Alex, validé (20 déc.)   (ux-fixer/)
+  UX fixer d10    d9 validé avec SSS r76         (ux-fixer/)
+  En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
+  leur propre fil.
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
 
 3. UX FIXER : OÙ EN EST-ON
   Tableau de bord + INIT PowerPC (un seul fichier 'cdev'), premier module :
-  déplacement plein des fenêtres (60 images/s, contenu visible).
-  - d3/d4 : marchaient seulement dans UX fixer lui-même, car le Finder de
-    Mac OS 9 n'appelle ni DragWindow ni DragGrayRgn.
-  - d5 (essayé par Alex le 19 déc. : toutes les fenêtres glissent
-    pleines) : clic dans la barre de titre noté par un filtre d'événements
-    (jGNEFilter, relais 68k de 28 octets, essayé sous 68040 émulé), contour
-    gris du Finder reconnu dans PaintRgn. Idée tirée de l'étude de Power
-    Windows 2.4.5 (comportement seulement, AUCUN code repris : règle
-    absolue). Défaut de d5 : saccades dans le Finder ; classement d'Alex :
-    1 Power Windows, 2 d5 autres applications, 3 d5 Finder.
-  - d6 (essayé les 19-20 déc., validé : Finder et XPress 3.32, Mac Pro
-    2013 sous SSS r68, « plus fluide que sur un vrai Mac ») : 60 images/s au
-    lieu de 30, et le geste du Finder mené par UX fixer lui-même (boucle
-    commune Glisser) au lieu de suivre les contours du Finder.
-  - Mesures d'Alex : 355 images en 539 ticks (environ 40 images/s) ;
-    dans XPress les seuls contours restants sont « cachée » (la fenêtre
-    touche une palette) : voulu, et jugé meilleur que Power Windows, qui
-    posait problème là. Le README conseille UX fixer à sa place.
+  déplacement plein des fenêtres. Comment et pourquoi : « UX fixer - choix
+  techniques.txt ». L'histoire des versions est dans son Lisez-moi.
+  - Trois portes : DragWindow, DragGrayRgn (XPress), et le Finder, qui
+    trace lui-même son contour (PaintRgn ; clic noté par jGNEFilter).
+  - d6 validé (Finder, XPress 3.32) : 60 images/s, conseillé à la place
+    de Power Windows. Contour gris gardé quand une palette couvre la
+    fenêtre : voulu.
+  - Case « Redessiner » (décochée par défaut) : d7, les autres
+    programmes tournent pendant le geste ; d8, une photo de l'écran sert
+    les fenêtres du même programme. Sans défaut chez Alex, mais redessin
+    lent (environ 5 images/s).
+  - Mode ShapeShiftShaver (d9, SSS r76 ou plus, Gestalt 'SSSw') : SSS
+    montre l'image de la fenêtre. Validé le 22 déc. : 106 gestes sur 118
+    menés par SSS, « très satisfaisant ». Pointeur noir et blanc
+    pendant le geste : dessiné par SSS, accepté.
+  - d10 (22 déc.) : pointeur masqué pendant les copies de SSS (d9
+    effaçait un morceau de la fenêtre), fenêtres enroulées acceptées,
+    textes raccourcis. Publié à la demande d'Alex ; pas de retour
+    d'essai noté à cette date.
+  - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
+    si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
     le GPU, après sa version 1.0), pas d'UX fixer.
   - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
@@ -76,7 +81,9 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
 
 5. PUBLIER (dépôt « lean » : le moins possible de ressources GitHub)
   - Un seul workflow : .github/workflows/publier.yml (Actions > « Build and
-    release » > Run workflow). « publish » décoché : essais + paquet gardé
+    release » > Run workflow). C'est Alex qui le lance, jamais Claude.
+    Un seul passage suffit, « publish » coché : les essais tournent avant,
+    et rien n'est publié s'ils échouent. Décoché : essais + paquet gardé
     1 jour. Coché : une release avec UN fichier, classic-mac-tools.sit,
     qui contient les archives de downloads/ (octets identiques à celles
     essayées sur les Mac) et un Lisez-moi.
@@ -123,10 +130,10 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - Étiquettes « Verified » : fait le 18 déc. L'étape de publication signe
     l'étiquette avec le secret SIGNING_KEY du dépôt (signature SSH) ;
     vérifié sur la version du 20 déc. Rien à faire à la main.
-  - Purge du 17 déc. : 14 anciens fichiers produits effacés. Branches :
-    seule « main » reste (20 déc.).
+  - Dépôt : une seule branche durable, « main » ; une branche de travail
+    se supprime après son merge. Une seule version en ligne.
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 3, section 9 : dialogues)
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 4 ; section 9 : dialogues)
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
   - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
     Esc et Pomme-point.
