@@ -29,7 +29,7 @@ PERMISES = set('''
     GetCurrentProcess GetGrayRgn GetKeys GetMouse GetPort GetProcessInformation
     GetToolTrapAddress GetWMgrPort GetZone Gestalt HLock LMGetWindowList MoveWindow FrontWindow
     FindWindow LocalToGlobal EqualRgn GetPenState SetPenState PenNormal GetCWMgrPort
-    GetClip SetClip BlockMove NewPtrSys Button StackSpace GetFrontProcess NewGWorld DisposeGWorld GetGWorldPixMap LockPixels UnlockPixels OpenCPort CloseCPort ShieldCursor ShowCursor CopyBits CopyRgn UnionRgn OffsetRgn ClipRect GetGDevice GetMainDevice ValidRgn EqualRgn Gestalt
+    GetClip SetClip BlockMove NewPtrSys Button StackSpace GetFrontProcess NewGWorld DisposeGWorld GetGWorldPixMap LockPixels UnlockPixels OpenCPort CloseCPort ShieldCursor HideCursor ShowCursor CopyBits CopyRgn UnionRgn OffsetRgn ClipRect GetGDevice GetMainDevice ValidRgn EqualRgn Gestalt
     NewGestaltValue NewRgn NewRoutineDescriptor SectRgn SelectWindow SetPort
     SetToolTrapAddress SetZone StillDown SystemZone TickCount WaitNextEvent
     DialogCopy DialogCut DialogDelete DialogPaste GetDialogItem GetDialogItemText

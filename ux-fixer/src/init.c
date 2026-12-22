@@ -448,9 +448,15 @@ static Boolean HoteDebut(WindowRef w, Point o)
     if (!ContenuVisible(w, &z)) return HoteRefus(H_REFUS_COUVERTE);
     ht.nStruc = RectsRegion((const short *)*x->strucRgn, ht.struc, HT_RECTS);
     ht.nCont = RectsRegion((const short *)*x->contRgn, ht.cont, HT_RECTS);
-    if (ht.nStruc <= 0 || ht.nCont <= 0) return HoteRefus(H_REFUS_FORME);
+    if (ht.nStruc <= 0 || ht.nCont < 0) return HoteRefus(H_REFUS_FORME);   /* nCont 0 : fenêtre enroulée (d10) */
     CopyRgn(x->updateRgn, ht.maj);                   /* en global, comme elle est tenue */
-    if (hote(H_DEBUT, ht.nStruc, (long)ht.struc, 0, 0) < 0) return HoteRefus(H_REFUS_HOTE);
+    /* d10 : l'hôte lit et écrit l'écran sans passer par QuickDraw, qui ne peut
+     * donc pas écarter le pointeur dessiné par Mac OS. Sans HideCursor, il
+     * serait pris dans l'image. */
+    HideCursor();
+    v = hote(H_DEBUT, ht.nStruc, (long)ht.struc, 0, 0);
+    ShowCursor();
+    if (v < 0) return HoteRefus(H_REFUS_HOTE);
 
     ht.actif = true;
     ht.w = w;
@@ -477,13 +483,21 @@ static Boolean HoteBouge(void)
 static void HoteFin(short rx, short ry, short tenir)
 {
     GrafPtr garde;
+    Boolean copie = false;
     Point z;
 
     if (!ht.actif) return;
     ht.actif = false;
     MoveWindow(ht.w, ht.o.h + rx, ht.o.v + ry, false);   /* cadre redessiné, contenu effacé, sous l'image */
-    if (ContenuVisible(ht.w, &z)
-        && hote(H_COPIE, rx, ry, ht.nCont, (long)ht.cont) >= 0) {
+    if (ht.nCont > 0 && ContenuVisible(ht.w, &z)) {
+        /* d10 : pointeur écarté pendant la copie. Sinon Mac OS remettrait
+         * ensuite, sous lui, les pixels d'avant (d9 : un « f » à moitié
+         * effacé sur la copie d'écran d'Alex). */
+        HideCursor();
+        copie = hote(H_COPIE, rx, ry, ht.nCont, (long)ht.cont) >= 0;
+        ShowCursor();
+    }
+    if (copie) {
         OffsetRgn(ht.maj, rx - z.h, ry - z.v);       /* ce qui était dû au début, à sa nouvelle place, en local */
         DiffRgn(ht.tmp, ht.maj, ht.tmp);
         GetPort(&garde);

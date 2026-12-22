@@ -17,7 +17,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d9     d8 sans défaut chez Alex ; d9 attend SSS   (ux-fixer/)
+  UX fixer d10    d9 validé avec SSS r76 ; d10 à essayer   (ux-fixer/)
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
@@ -70,7 +70,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - d8 essayé par Alex (22 déc.) : aucun défaut, « pour moi une v1.0 ».
     Mais le redessin de l'arrière-plan pendant le geste est lent (environ
     5 images/s) et pas beau : il décoche en général « Redessiner ».
-  - d9 (22 déc., PAS ESSAYABLE avant SSS r76) : mode hôte. Gestalt 'SSSw'
+  - d9 (22 déc., essayé avec SSS r76) : mode hôte. Gestalt 'SSSw'
     de ShapeShiftShaver = fonction de l'émulateur (op, a, b, c, d) :
     DEBUT (rectangles de la fenêtre : il en garde l'image et la montre),
     BOUGE (décalage, à chaque tick), COPIE (image -> écran du Mac), FIN,
@@ -90,6 +90,15 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     sur un pointeur en couleurs) ; ATTEND par son attente d'inactivité.
     Rien à changer dans d9. Essai au labo SSS avec l'archive de la
     branche ux-fixer-d9.
+  - d9 essayé par Alex avec SSS r76 (22 déc.) : « fluide, très
+    satisfaisant ». 106 gestes menés par SSS, 12 laissés à Mac OS
+    (raison 3). Bien aussi devant la Théière, même en partie masquée.
+    Pointeur noir pendant le geste : c'est SSS qui le redessine
+    (noir et blanc) ; Alex s'en accommode.
+  - d10 (22 déc., pas encore essayé, 85 %) : HideCursor autour de DEBUT
+    et de COPIE (l'hôte ne passe pas par QuickDraw : le pointeur de Mac
+    OS laissait un morceau effacé) ; fenêtre enroulée (contenu vide)
+    acceptée, cause supposée de la raison 3 ; textes coupés raccourcis.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

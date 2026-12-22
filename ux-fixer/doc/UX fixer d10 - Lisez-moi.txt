@@ -1,11 +1,14 @@
-UX FIXER d9
+UX FIXER d10
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
-d9 : mode ShapeShiftShaver. Dans cet émulateur (version qui le propose,
-r76 prévue), c'est lui qui déplace l'image de la fenêtre, avec la carte
+d10 : corrige d9 : le pointeur pouvait effacer un petit morceau de la
+fenêtre au relâchement. Les fenêtres enroulées sont aussi déplacées
+par ShapeShiftShaver. Textes du tableau de bord raccourcis.
+d9 : mode ShapeShiftShaver. Dans cet émulateur (r76 ou plus
+récente), c'est lui qui déplace l'image de la fenêtre, avec la carte
 graphique de la machine hôte : Mac OS ne travaille qu'au début et à la
 fin du geste. Partout ailleurs (vrai Mac, autre émulateur, version plus
 ancienne), rien ne change. Nouvelle case et nouvelle ligne dans le
@@ -156,7 +159,7 @@ ESSAIS (sur une copie du disque d'abord)
   - Mac OS 9.2.2 en Classic sur le G4.
 
 
-LIMITES CONNUES (d9)
+LIMITES CONNUES (d10)
   - Ce qui était hors de l'écran, ou passe sous une palette pendant le
     déplacement, revient vide jusqu'au relâchement : l'application de la
     fenêtre le redessine alors. De même pour les autres fenêtres de la

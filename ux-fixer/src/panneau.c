@@ -91,7 +91,7 @@ static void Etat(DialogPtr d, short n)
                 Modele(s, S_PHOTO, v, 1, NULL);
             }
         }
-        if (f->grisVus) {                              /* d5 : DragGrayRgn est-il appelé ? */
+        if (f->grisSans) {                             /* d5 ; d10 : seulement s'il y a à dire (255 caractères) */
             v[0] = f->grisVus; v[1] = f->grisSans;
             Modele(s, S_VUS, v, 2, NULL);
         }

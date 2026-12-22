@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd9'
+VERSION = 'd10'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -74,7 +74,7 @@ TEXTES = [
     'Pas chargé : mémoire inattendue au démarrage (à signaler).',
     'Une autre version est chargée : redémarrez.',
     ' (dont Finder ^0, DragGrayRgn ^1)',
-    ' (de fond ^0, Commande ^1, exclue ^2, cachée ^3, action ^4, axe ^5, forme ^6 ; '
+    ' (fond ^0, Commande ^1, exclue ^2, cachée ^3, action ^4, axe ^5, forme ^6 ; '
     'dernier : « ^7 »)',
     ' DragGrayRgn : ^0 appels, ^1 sans fenêtre.',
     ' Dernier geste : ^0 images en ^1 ticks, ^2 pauses.',
@@ -103,7 +103,7 @@ GAUCHE, DROITE = 97, 520
 ELEMENTS = [  # même ordre que iPlein... dans panneau.c
     ((8, GAUCHE, 26, DROITE), CASE, True, 'Déplacement plein des fenêtres'),
     ((28, GAUCHE, 46, DROITE), CASE, True, 'Redessiner les fenêtres découvertes pendant le déplacement'),
-    ((48, GAUCHE, 66, DROITE), CASE, True, 'Laisser ShapeShiftShaver déplacer la fenêtre (carte graphique de l’hôte)'),
+    ((48, GAUCHE, 66, DROITE), CASE, True, 'Laisser ShapeShiftShaver déplacer la fenêtre'),
     ((68, GAUCHE + 18, 100, DROITE), STATIQUE, False, ''),      # d9 : détection, compteurs de l'hôte
     ((108, GAUCHE, 124, DROITE), STATIQUE, False, 'Applications exclues (noms séparés par des virgules) :'),
     ((128, GAUCHE + 3, 144, DROITE - 3), SAISIE, True, ''),
