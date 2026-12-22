@@ -19,4 +19,4 @@ Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
 (conseillé à la place de Power Windows), d8 sans défaut chez Alex
-(22 déc.), d9 (mode ShapeShiftShaver) attend SSS r75 ; Super alias supprimé.
+(22 déc.), d9 (mode ShapeShiftShaver) attend SSS r76 ; Super alias supprimé.

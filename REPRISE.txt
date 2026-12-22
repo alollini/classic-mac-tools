@@ -70,7 +70,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - d8 essayé par Alex (22 déc.) : aucun défaut, « pour moi une v1.0 ».
     Mais le redessin de l'arrière-plan pendant le geste est lent (environ
     5 images/s) et pas beau : il décoche en général « Redessiner ».
-  - d9 (22 déc., PAS ESSAYABLE avant SSS r75) : mode hôte. Gestalt 'SSSw'
+  - d9 (22 déc., PAS ESSAYABLE avant SSS r76) : mode hôte. Gestalt 'SSSw'
     de ShapeShiftShaver = fonction de l'émulateur (op, a, b, c, d) :
     DEBUT (rectangles de la fenêtre : il en garde l'image et la montre),
     BOUGE (décalage, à chaque tick), COPIE (image -> écran du Mac), FIN,
@@ -83,6 +83,13 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     Confiance : 50 % que tout marche au premier essai (deux codes
     jamais mis ensemble) ; points sensibles : le pointeur sous l'image,
     le retour depuis hors écran, DragGrayRgn (XPress).
+  - Réponse du fil SSS (22 déc.) : pas dans r75 (figée), proposé pour
+    r76 si Alex confirme ; interface acceptée telle quelle (VERSION 1,
+    faisable à 80 %) ; millions de couleurs d'abord (sinon DEBUT refuse) ;
+    pointeur : SSS montrera celui de l'hôte au-dessus de l'image (doute
+    sur un pointeur en couleurs) ; ATTEND par son attente d'inactivité.
+    Rien à changer dans d9. Essai au labo SSS avec l'archive de la
+    branche ux-fixer-d9.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

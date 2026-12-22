@@ -5,7 +5,7 @@ https://github.com/alollini/classic-mac-tools
 Premier module : déplacer les fenêtres avec leur contenu, au lieu du
 contour gris. Version d'essai (« d » comme développement).
 d9 : mode ShapeShiftShaver. Dans cet émulateur (version qui le propose,
-r75 prévue), c'est lui qui déplace l'image de la fenêtre, avec la carte
+r76 prévue), c'est lui qui déplace l'image de la fenêtre, avec la carte
 graphique de la machine hôte : Mac OS ne travaille qu'au début et à la
 fin du geste. Partout ailleurs (vrai Mac, autre émulateur, version plus
 ancienne), rien ne change. Nouvelle case et nouvelle ligne dans le
