@@ -6,21 +6,27 @@
 #include "OpenTransportProviders.h"
 #include "ot_transport.h"
 #include "requete.h"
+#include "reseau.h"
+#include "OpenTransport.h"
+#include "Gestalt.h"
 #include "api.h"
 #include "journal.h"          /* PLUME_VERSION */
 static unsigned long ticks; unsigned long TickCount(void) { return ticks; }
 struct MacTLS_Context { int x; };
+/* comme sur un vrai Mac : rien ne répond tant qu'Open Transport n'est pas ouvert */
+static int ot_ouvert; OSStatus InitOpenTransport(void) { ot_ouvert++; return 0; } void CloseOpenTransport(void) { ot_ouvert--; }
+MacTLS_Error MacTLS_Init(void) { return kMacTLS_OK; } void MacTLS_Shutdown(void) { } void (*MacTLS_Trace)(const char *, long);
 static struct MacTLS_Context ctx;
 static const char *reponse; static size_t pos, morceau; static int pompes, ferme_apres, ecrit;
 static char envoye[100000]; static size_t envoye_n;
 /* 1.0d18 : panne réseau simulée (code d'erreur, Classic, adresse IP, connexion bloquée) */
-static MacTLS_Error code_err = kMacTLS_ErrCertificate; static int sous_classic, a_ip = 1, bloque;
-short Gestalt(unsigned long s, long *r) { *r = sous_classic ? 1 : 0; return 0; }
+static int code_x509; static MacTLS_Error code_err = kMacTLS_ErrCertificate; static int sous_classic, a_ip = 1, bloque;
+short Gestalt(unsigned long s, long *r) { if (s != gestaltMacOSCompatibilityBoxAttr) return -5551; *r = sous_classic ? 1 : 0; return 0; }   /* pas de 'SSSh' : un vrai Mac */
 OSStatus OTInetGetInterfaceInfo(InetInterfaceInfo *i, long n) {
     memset(i, 0, sizeof *i);
     if (!a_ip) return -3201;                 /* kOTNotFoundErr */
     i->fAddress = 0xC0A80114; i->fDefaultGatewayAddr = 0xC0A80101; i->fDNSAddr = 0x08080808; return 0; }
-MacTLS_Context *MacTLS_Create(const char *h, uint16_t p) { pompes = 0; pos = 0; envoye_n = 0; return &ctx; }
+MacTLS_Context *MacTLS_Create(const char *h, uint16_t p) { if (!ot_ouvert) { printf("ÉCHEC : liaison demandée sans reseau_ouvrir()\n"); exit(1); } pompes = 0; pos = 0; envoye_n = 0; return &ctx; }
 void MacTLS_ForceTLS12(MacTLS_Context *c); int MacTLS_Resumed(const MacTLS_Context *c); void MacTLS_ForgetSession(void);
 MacTLS_State MacTLS_GetState(const MacTLS_Context *c) {
     return bloque || pompes < 3 ? kMacTLS_Connecting : pompes < 6 ? kMacTLS_Handshaking : kMacTLS_Connected; }
@@ -182,11 +188,17 @@ static int pannes(void)
 }
 
 int main(void) {
+    if (reseau_ouvrir() || reseau_ouvrir() || ot_ouvert != 1) { printf("ÉCHEC : reseau_ouvrir (une seule ouverture)\n"); return 1; }
     essai("content-length, morceaux de 7", "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 19\r\n\r\n{\"content\":\"bonjour\"}", 7, 0);
     essai("chunked, morceaux de 5", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n6\r\n{\"a\":1\r\n3\r\n,\"b\r\n4\r\n\":2}\r\n0\r\n\r\n", 5, 0);
     essai("sans longueur, fermeture", "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\n\r\n{\"type\":\"error\"}", 9, 1);
     essai("fermeture sans réponse", "", 9, 1);
     reponse = NULL; { Requete r; memset(&r,0,sizeof r); req_demarrer(&r,"k",strdup("{}"),2); while (r.etat==REQ_EN_COURS) req_pomper(&r); printf("%-34s état=%d %s\n","erreur certificat", r.etat, (char*)r.erreur); req_liberer(&r);}
+    {   /* certificat périmé : Certainly dit « chiffrement », BearSSL 54 ; le message parle de la date */
+        Requete r; memset(&r,0,sizeof r); code_err = kMacTLS_ErrHandshake; code_x509 = 54; req_demarrer_get(&r,"exemple.fr","/"); while (r.etat==REQ_EN_COURS) req_pomper(&r);
+        printf("%-34s état=%d %s\n","certificat périmé", r.etat, (char*)r.erreur);
+        if (r.err_tls != kMacTLS_ErrCertificate || !strstr((char*)r.erreur, "date du Mac")) { printf("ÉCHEC : certificat périmé\n"); return 1; }
+        req_liberer(&r); code_x509 = 0; code_err = kMacTLS_ErrCertificate; }
     printf("requête envoyée (début) :\n%.*s\n", 260, envoye);
     {   /* 1.0d15 : en-têtes d'une réponse (redirection, type), code TLS d'un échec */
         Requete r; char v[200]; int e = 0;
@@ -218,7 +230,7 @@ int main(void) {
     }
 }
 OSStatus MacTLS_GetOTError(const MacTLS_Context *c) { return -3155; }
-int MacTLS_GetBearSSLError(const MacTLS_Context *c) { return 0; }
+int MacTLS_GetBearSSLError(const MacTLS_Context *c) { return code_x509; }
 void journal(const char *u8) { printf("    journal : %s\n", u8); }
 void journal_n(const char *u8, long n) { printf("    journal : %s %ld\n", u8, n); }
 void journal_detail(const char *u8, long n) { }

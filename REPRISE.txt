@@ -1,8 +1,12 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      22 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      25 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
 ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
+Au début de chaque tour (ORCHESTRE 005), les boîtes aux lettres :
+  ShapeShiftShaver/docs/threads.txt, Ptolemy-Ports/docs/threads.txt
+  la nôtre : plume/FILS.txt (Plume, Iconizer, Convertir WebP, PlumeWeb,
+  commun/ : branche plume-web-hote) ; UX fixer a la sienne et sa branche.
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
@@ -12,14 +16,49 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
 
-2. ÉTAT DES OUTILS (22 déc. 2026)
+2. ÉTAT DES OUTILS (25 déc. 2026)
   Plume d23       testé par Alex, « très bon »   (plume/)
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
   UX fixer d10    d9 validé avec SSS r76         (ux-fixer/)
-  En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
-  leur propre fil.
+  TLS : api.anthropic.com passe aux clés P-384 le 17 janv. 2027. Plume d23
+  les accepte déjà en TLS 1.2 (essayé le 22 déc.) : rien à changer.
+  Iconizer n'utilise pas le réseau.
+  Plume d24       à essayer (25 déc.) : titre selon l'onglet, le Web par
+                  l'hôte. Pas encore dans downloads/, où reste la d23.
+  PlumeWeb b3     à essayer (25 déc.) ; d'abord nommé Plume Browser
+                  (plumeweb/). b1 : InitOpenTransport oublié, aucun site ;
+                  b2 : marche sous SSS r79 (Alex, 25 déc.), pas de nouvelles
+                  du G4 sous Classic. b3 : nom, titres lisibles, images
+                  glissées comme dans Plume, l'hôte. Jamais publié, pas dans
+                  downloads/. À lire : plumeweb/doc/PlumeWeb - choix
+                  techniques.txt.
+                  Icône (choix d'Alex) : la Terre bleue de SON image, étoiles,
+                  fond noir, la plume de Plume en vert léger ; dessin
+                  original. Son image n'est pas dans ce dépôt public tant que
+                  sa source n'est pas connue : ici, la Terre de la NASA.
+                  Refaire : outils/gen_icone_plumeweb.py ... terre.png
+  Web par l'hôte  (ORCHESTRE 005, 25 déc.) Dans l'émulateur, l'ordinateur
+                  hôte fait la connexion HTTPS (Gestalt 'SSSh') ; sur un
+                  vrai Mac, Certainly comme avant. Module MIT à brancher
+                  dans SSS puis PP : commun/hote_web/ (LISEZMOI.txt,
+                  contrat.h) ; côté Mac : commun/reseau.c. Essayé sous
+                  Linux, Wine, GNUstep et, avec le vrai code PowerPC, dans
+                  Executor. Attend SSS r80. Ensuite, quand ce sera
+                  confirmé : la même porte pour décoder et réduire les
+                  images (WebP, AVIF, JPEG), à proposer à SSS ; c'est là
+                  qu'Iconizer y gagnera.
+  Un seul code    (demande d'Alex, 25 déc.) L'onglet Web de Plume et PlumeWeb
+                  doivent profiter en continu l'un de l'autre. Règle : ce qui
+                  lit ou affiche une page, parle au réseau ou enregistre une
+                  image va dans commun/ (web/, reseau.c, image_mac.c), jamais
+                  dans l'une des deux applications.
+                  Fait : réseau, certificats, images. Reste : l'onglet Web de
+                  Plume sur commun/web/, à la place de web_doc.c et de
+                  ca_racines.c (29 racines). À garder dans Plume : la liste
+                  des sources, Wikipédia dans les deux langues, les images de
+                  la page vers l'onglet Images, l'envoi au chat.
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.

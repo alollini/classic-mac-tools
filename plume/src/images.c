@@ -53,9 +53,7 @@
 #include "journal.h"
 #include "cv_core.h"
 #include "cv_mem_mac.h"
-#include "cv_icone.h"
-#include "cv_icone_mac.h"
-#include "cv_jpeg.h"          /* cv_jpeg_faux */
+#include "image_mac.h"        /* reçue du web -> fichier Mac : commun avec PlumeWeb */
 #define JSMN_STATIC
 #include "jsmn.h"
 #include "api.h"
@@ -67,8 +65,6 @@
 #define LEGENDE   12                  /* « 1024 x 768 · JPG » : 1 pixel sous l'image, Geneva 9 */
 #define MARGE     2                   /* autour de la case : la place du cadre de sélection */
 #define HOTE_API  "commons.wikimedia.org"
-#define TAMPON    (64L * 1024)
-#define CREATEUR  '8BIM'              /* double-clic : Photoshop */
 #define PIXELS_MAX 4000000L           /* vignette reçue : 4 Mpx au plus */
 #define PIXELS_PAGE 9000000L          /* image d'un site sans vignette : 9 Mpx (3000 x 3000) */
 
@@ -197,12 +193,6 @@ static char *encoder(char *d, const char *s)
     }
     *d = 0;
     return d;
-}
-
-static OSType ostype(const char *s)
-{
-    return ((OSType)(unsigned char)s[0] << 24) | ((OSType)(unsigned char)s[1] << 16) |
-           ((OSType)(unsigned char)s[2] << 8) | (OSType)(unsigned char)s[3];
 }
 
 static void titre_bouton(ControlHandle b, const char *u8)
@@ -1387,16 +1377,14 @@ static void memoire_manque(unsigned long ko)
  * vérifiée) : dit par une alerte et dans la ligne d'état, rien n'est lancé. */
 static Boolean bureau_pret(unsigned long octets)
 {
-    HParamBlockRec pb;
+    unsigned long ko = 0;
     short vref;
     long dir;
     char m[160];
-    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir)) return true;   /* nom_libre le dira */
-    memset(&pb, 0, sizeof pb);
-    pb.volumeParam.ioVRefNum = vref;
-    pb.volumeParam.ioVolIndex = 0;
-    if (PBHGetVInfoSync(&pb)) return true;
-    if (pb.volumeParam.ioVAtrb & 0x8080) {          /* bit 7 : verrou matériel ; bit 15 : verrou logiciel */
+    int d;
+    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir)) return true;   /* image_nom le dira */
+    d = image_disque(vref, octets, &ko);
+    if (d == 1) {
         journal("Images : bureau sur un disque verrouille, telechargement non lance.");
         etat(L("Le bureau est sur un disque verrouillé : rien ne peut y être enregistré. Téléchargement non lancé.",
                "The desktop is on a locked disk: nothing can be saved there. Download not started."));
@@ -1406,8 +1394,8 @@ static Boolean bureau_pret(unsigned long octets)
                                        "Nothing can be saved there: the download is not started."));
         return false;
     }
-    if (octets && (unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz < octets + 512UL * 1024) {
-        journal_n("Images : disque du bureau trop plein, Ko libres", (long)((unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz / 1024));
+    if (octets && d == 2) {
+        journal_n("Images : disque du bureau trop plein, Ko libres", (long)ko);
         strcpy(m, L("Il faudrait environ ", "About "));
         nombre(m + strlen(m), octets / 1048576UL + 1);
         strcat(m, L(" Mo libres sur le disque du bureau : téléchargement non lancé.", " MB free on the desktop's disk would be needed: download not started."));
@@ -1543,266 +1531,76 @@ static void fin_rendu(EtatReq e)
     gR.max = 32L * 1024 * 1024;
 }
 
-/* Sortie de l'encodeur vers un fichier, par morceaux de 64 Ko (comme Convertir WebP) */
-typedef struct { cv_sortie s; short ref; unsigned char *t; long n; OSErr e; } SortieFichier;
-
-static OSErr vider(SortieFichier *o)
+/* Vignette du plan (GWorld 32 bits xRVB, 160 px au plus) en RVB, pour l'icône ;
+ * NULL : pas de vignette. À rendre par cv_mem_free. */
+static unsigned char *vignette_rvb(Img *im)
 {
-    long c = o->n;
-    if (!o->n || o->e) return o->e;
-    o->e = FSWrite(o->ref, &c, o->t);
-    if (!o->e && c != o->n) o->e = ioErr;
-    o->n = 0;
-    return o->e;
-}
-
-static int vers_fichier(cv_sortie *s, const unsigned char *p, size_t n)
-{
-    SortieFichier *o = (SortieFichier *)s;
-    while (n) {
-        long k = TAMPON - o->n;
-        if ((size_t)k > n) k = (long)n;
-        memcpy(o->t + o->n, p, (size_t)k);
-        o->n += k; p += k; n -= (size_t)k;
-        if (o->n == TAMPON && vider(o)) return -1;
-    }
-    return 0;
-}
-
-static OSErr relire_crc(FSSpec *fs, unsigned long *crc, unsigned long *total)
-{
-    short ref;
-    long n;
-    OSErr e;
-    unsigned char *t = (unsigned char *)cv_mem_malloc(TAMPON);
-    if (!t) return memFullErr;
-    *crc = CV_CRC_DEPART; *total = 0;
-    e = FSpOpenDF(fs, fsRdPerm, &ref);
-    if (e) { cv_mem_free(t); return e; }
-    do {
-        n = TAMPON;
-        e = FSRead(ref, &n, t);
-        if (n > 0) { *crc = cv_crc32(*crc, t, (size_t)n); *total += (unsigned long)n; }
-    } while (e == noErr);
-    FSClose(ref);
-    cv_mem_free(t);
-    return e == eofErr ? noErr : e;
-}
-
-/* Crée le fichier et y écrit : l'image encodée (img) ou les octets reçus (buf),
- * suivis de suite (ns octets, 0 : rien). Puis relit tout : mêmes octets,
- * sinon le fichier est effacé. */
-static int ecrire(FSSpec *fs, OSType type, const cv_image *img, int png,
-                  const unsigned char *buf, size_t n, const unsigned char *suite, size_t ns)
-{
-    SortieFichier o;
-    unsigned long crc = 0, total = 0, crc2, total2;
-    int r = 0;
-    OSErr e;
-    memset(&o, 0, sizeof o);
-    e = FSpCreate(fs, CREATEUR, type, smSystemScript);
-    if (e) return e;
-    e = FSpOpenDF(fs, fsRdWrPerm, &o.ref);
-    if (e) { FSpDelete(fs); return e; }
-    if (img) {
-        o.t = (unsigned char *)cv_mem_malloc(TAMPON);
-        if (!o.t) r = CV_MEMOIRE;
-        else {
-            o.s.ecrire = vers_fichier;
-            r = cv_encode_vers(img, png, &o.s);
-            if (!r && vider(&o)) r = CV_ERREUR;
-            crc = o.s.crc; total = o.s.total;
-        }
-    } else {
-        long c = (long)n, c2 = (long)ns;
-        e = FSWrite(o.ref, &c, buf);
-        if (e || c != (long)n) r = CV_ERREUR;
-        else if (ns && (FSWrite(o.ref, &c2, suite) || c2 != (long)ns)) r = CV_ERREUR;   /* 1.0d21 : fin ajoutée */
-        crc = cv_crc32(cv_crc32(CV_CRC_DEPART, buf, n), suite, ns); total = (unsigned long)(n + ns);
-    }
-    if (!r && SetEOF(o.ref, (long)total)) r = CV_ERREUR;
-    FSClose(o.ref);
-    cv_mem_free(o.t);
-    if (!r) {
-        FlushVol(NULL, fs->vRefNum);
-        if (relire_crc(fs, &crc2, &total2) || crc2 != crc || total2 != total) r = CV_ERREUR;
-    }
-    if (r) FSpDelete(fs);
-    return r == CV_MEMOIRE ? CV_MEMOIRE : (r ? (o.e ? o.e : ioErr) : 0);
-}
-
-/* Nom libre sur le bureau : titre sans son extension, MacRoman, 31 caractères */
-static OSErr nom_libre(const char *titre, const char *ext, FSSpec *fs)
-{
-    unsigned char mr[256], nom[32], p[33];
-    const char *point = strrchr(titre, '.');
-    size_t lg = strlen(titre), n, l;
-    short vref;
-    long dir;
-    int s;
-    OSErr e = FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir);
-    if (e) return e;
-    if (point && lg - (size_t)(point - titre) <= 6) lg = (size_t)(point - titre);   /* « .jpeg », « .svg »... */
+    PixMapHandle pm;
+    unsigned char *rvb;
+    if (!im->gw) return NULL;
+    pm = GetGWorldPixMap(im->gw);
+    rvb = (unsigned char *)cv_mem_malloc((size_t)im->tw * im->th * 3);
+    if (!rvb) return NULL;
+    if (!LockPixels(pm)) { cv_mem_free(rvb); return NULL; }
     {
-        char *racine = (char *)malloc(lg + 1);
-        if (!racine) return memFullErr;
-        memcpy(racine, titre, lg);
-        racine[lg] = 0;
-        n = cv_utf8_to_macroman(racine, mr, sizeof mr);
-        free(racine);
-    }
-    for (s = 1; s < 100; s++) {
-        l = cv_name31(mr, n, s, ext, nom);
-        p[0] = (unsigned char)l;
-        memcpy(p + 1, nom, l);
-        e = FSMakeFSSpec(vref, dir, p, fs);
-        if (e == fnfErr) return noErr;
-        if (e) return e;
-    }
-    return dupFNErr;
-}
-
-/* Icône d'après la vignette (GWorld 32 bits xRVB, 160 px au plus) ; sinon
- * d'après l'image décodée (WebP converti). 1.0d21 : image incomplète
- * (rouge >= 0) : rouge pur à partir de rouge millièmes de la hauteur (1000 :
- * les deux dernières lignes de l'icône seulement) ; sans vignette, un
- * rectangle rouge. Renvoie la taille de la fourche, 0 si rien n'a pu être
- * fait. */
-static long icone_pour(Img *im, const cv_image *img, unsigned char *f, long rouge, long w, long h)
-{
-    long n = 0;
-    if (im->gw) {
-        PixMapHandle pm = GetGWorldPixMap(im->gw);
-        unsigned char *rvb = (unsigned char *)cv_mem_malloc((size_t)im->tw * im->th * 3);
-        if (rvb && LockPixels(pm)) {
-            const unsigned char *base = (const unsigned char *)GetPixBaseAddr(pm);
-            long rb = (**pm).rowBytes & 0x3FFF, x, y;
-            unsigned char *d = rvb;
-            for (y = 0; y < im->th; y++)
-                for (x = 0; x < im->tw; x++, d += 3) {
-                    const unsigned char *p = base + y * rb + x * 4;
-                    d[0] = p[1]; d[1] = p[2]; d[2] = p[3];
-                }
-            UnlockPixels(pm);
-            n = (long)(rouge < 0 ? cv_icone(rvb, im->tw, im->th, 3, f)
-                                 : cv_icone_incomplete(rvb, im->tw, im->th, 3, rouge * im->th / 1000, f));
-        }
-        cv_mem_free(rvb);
-    }
-    if (!n && img && img->px) n = (long)cv_icone(img->px, img->w, img->h, img->comp, f);
-    if (!n && rouge >= 0 && w > 0 && h > 0 && w < 100000L && h < 100000L) n = (long)cv_icone_rouge((int)w, (int)h, f);
-    return n;
-}
-
-/* 1.0d21 : où commence la partie manquante d'une image reçue en partie, en
- * millièmes de sa hauteur ; 1000 : rien ne manque visiblement (fin seule).
- * JPEG ordinaire, PNG, GIF : les octets vont à peu près ligne par ligne ;
- * JPEG progressif : son premier balayage (couleurs moyennes de toute
- * l'image) est-il entier ? Sans longueur annoncée : 1000. */
-static long rouge_millieme(const unsigned char *b, size_t n, int type, long attendu)
-{
-    if (type == CV_JPEG) {
-        size_t i = 2;
-        int prog = 0;
-        while (i + 4 <= n && b[i] == 0xFF) {             /* segments jusqu'au premier balayage */
-            unsigned m = b[i + 1];
-            if (m == 0xFF) { i++; continue; }
-            if (m == 0xC2) prog = 1;
-            if (m == 0xDA) {
-                const unsigned char *q = b + i + 2, *fin = b + n - 1;
-                if (!prog) break;
-                while (q < fin && (q = (const unsigned char *)memchr(q, 0xFF, (size_t)(fin - q))) != NULL) {
-                    if (q[1] == 0xDA) return 1000;       /* 2e balayage commencé : toutes les lignes sont là */
-                    q++;
-                }
-                return 0;                                /* 1er balayage coupé : presque tout manque */
+        const unsigned char *base = (const unsigned char *)GetPixBaseAddr(pm);
+        long rb = (**pm).rowBytes & 0x3FFF, x, y;
+        unsigned char *d = rvb;
+        for (y = 0; y < im->th; y++)
+            for (x = 0; x < im->tw; x++, d += 3) {
+                const unsigned char *p = base + y * rb + x * 4;
+                d[0] = p[1]; d[1] = p[2]; d[2] = p[3];
             }
-            i += 2 + (((size_t)b[i + 2] << 8) | b[i + 3]);
-        }
     }
-    if (attendu <= 0 || (long)n >= attendu) return 1000;
-    return (long)((double)n * 1000.0 / (double)attendu);
+    UnlockPixels(pm);
+    return rvb;
 }
 
 /* Le fichier reçu (dans gR) va sur le bureau ; gR est libérée ici */
 static void enregistrer(void)
 {
-    static unsigned char icone[CV_ICONE_MAX];
-    long ni = 0;
     Img *im = &gI[gT];
-    const unsigned char *buf = (const unsigned char *)gR.corps;
     size_t n = gR.corps_n;
-    int type = cv_detect(buf, n), r = CV_ERREUR, converti = 0;
-    long w = gRenduW ? gRenduW : im->w, h = gRenduW ? gRenduH : im->h;
-    const char *ext = NULL, *tmac = NULL;
-    cv_image img;
+    int r, coupee = gR.incomplet, converti, incomplet;     /* coupee : liaison fermée avant la longueur annoncée */
+    long attendu = gR.attendu, rouge, w, h;
+    unsigned char *rvb;
+    ImageMac f;
     FSSpec fs;
+    OSErr e;
+    short vref;
+    long dir;
     char m[300], t[40];
-    int incomplet = gR.incomplet, coupee = gR.incomplet;   /* 1.0d21 : liaison coupée avant la longueur annoncée */
-    long attendu = gR.attendu, rouge = -1;
-    unsigned char note[CV_NOTE_MAX];
-    size_t nn = 0;
 
-    memset(&img, 0, sizeof img);
-    if (incomplet && (type == CV_WEBP || type == CV_NONE || n < 64)) {   /* rien d'utilisable */
-        journal_n("Images : image incomplete, octets recus", (long)n);
-        req_liberer(&gR);
-        etat(L("Image incomplète (liaison coupée) : rien n'est enregistré. Réessayez.",
-               "Incomplete image (connection cut): nothing saved. Try again."));
+    r = image_lire(&f, (const unsigned char *)gR.corps, n, coupee, attendu);   /* commun avec PlumeWeb : commun/image_mac.c */
+    if (r || f.converti) req_liberer(&gR);       /* le WebP reçu n'est plus utile */
+    if (r) {
+        if (r == IMG_MEMOIRE) memoire_manque(f.besoin);
+        else etat(r == IMG_COUPEE ? L("Image incomplète (liaison coupée) : rien n'est enregistré. Réessayez.",
+                                      "Incomplete image (connection cut): nothing saved. Try again.")
+                : r == IMG_ILLISIBLE ? L("WebP illisible.", "Unreadable WebP.")
+                                     : L("Format d'image non pris en charge.", "Image format not supported."));
         return;
     }
-    if (type == CV_WEBP) {                       /* comme Convertir WebP : JPG 99 ou PNG */
-        cv_infos inf;
-        unsigned long besoin;
-        if (cv_webp_infos(buf, n, &inf)) { req_liberer(&gR); etat(L("WebP illisible.", "Unreadable WebP.")); return; }
-        besoin = cv_besoin_decodage(&inf, n);
-        if (besoin - n / 1024 > cv_mem_libre_ko()) { req_liberer(&gR); memoire_manque(besoin); return; }
-        r = cv_decode(buf, n, CV_WEBP, &img);
-        req_liberer(&gR);                        /* le WebP reçu n'est plus utile */
-        if (r == CV_MEMOIRE) { memoire_manque(besoin); return; }
-        if (r) { etat(L("WebP illisible.", "Unreadable WebP.")); return; }
-        w = img.w; h = img.h;
-        converti = img.alpha || cv_jpeg_faux ? 2 : 1;    /* PNG si l'encodeur JPEG est faux ici */
-        ext = converti == 2 ? "png" : "jpg";
-        tmac = converti == 2 ? "PNGf" : "JPEG";
-    } else if (type == CV_EPS || !cv_format_accepte(type, &ext, &tmac)) {
-        req_liberer(&gR);
-        etat(L("Format d'image non pris en charge.", "Image format not supported."));
-        return;
-    } else if (incomplet || !cv_complet(buf, n, type)) {
-        /* 1.0d21 : JPEG sans sa fin, PNG sans IEND, GIF coupé : enregistré
-         * quand même, et dit (1.0d20 : refusé) ; icône rouge en bas ; JPEG
-         * refermé par une note et sa marque de fin (cv_note_incomplet) */
-        incomplet = 1;
-        rouge = rouge_millieme(buf, n, type, attendu);
-        if (type == CV_JPEG && !(n >= 2 && buf[n - 2] == 0xFF && buf[n - 1] == 0xD9))
-            nn = cv_note_incomplet((unsigned long)n, attendu > 0 ? (unsigned long)attendu : 0, note);
-        journal_n("Images : image incomplete, octets recus", (long)n);
-        if (attendu > 0) journal_n("  octets annonces", attendu);
-    }
-    if (nom_libre(im->titre, ext, &fs)) {
-        req_liberer(&gR); cv_free(&img);
+    converti = f.converti; incomplet = f.incomplet; rouge = f.rouge;
+    w = converti ? f.w : gRenduW ? gRenduW : im->w;
+    h = converti ? f.h : gRenduW ? gRenduH : im->h;
+    if (!f.w && w > 0 && h > 0) { f.w = w; f.h = h; }
+    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir) || image_nom(im->titre, f.ext, vref, dir, &fs)) {
+        req_liberer(&gR); image_rendre(&f);
         etat(L("Bureau introuvable ou nom impossible.", "Desktop not found, or no usable name."));
         return;
     }
-    if (type != CV_TIFF) ni = icone_pour(im, converti ? &img : NULL, icone, rouge, w, h);
-    if (converti) {
-        unsigned long t0 = TickCount();
-        r = ecrire(&fs, ostype(tmac), &img, converti == 2, NULL, 0, NULL, 0);
-        journal_n("Images : WebP converti, ms", (long)((TickCount() - t0) * 1000 / 60));
-        if (r == CV_MEMOIRE) memoire_manque(cv_besoin_encodage(img.w, img.h, converti == 2));
-        cv_free(&img);
-    } else {
-        r = ecrire(&fs, ostype(tmac), NULL, 0, buf, n, note, nn);
-        req_liberer(&gR);
-    }
-    if (r) {
-        if (r != CV_MEMOIRE)
-            etat(r == dskFulErr ? L("Disque plein : rien n'a été enregistré.", "Disk full: nothing was saved.")
-                                : L("Écriture sur le bureau impossible.", "Could not write to the desktop."));
+    rvb = vignette_rvb(im);
+    e = image_ecrire(&f, &fs, 0, rvb, im->tw, im->th);
+    cv_mem_free(rvb);
+    image_rendre(&f);
+    req_liberer(&gR);
+    if (e) {
+        if (e == memFullErr && f.besoin) memoire_manque(f.besoin);
+        else etat(e == dskFulErr ? L("Disque plein : rien n'a été enregistré.", "Disk full: nothing was saved.")
+                                 : L("Écriture sur le bureau impossible.", "Could not write to the desktop."));
         return;
     }
-    if (ni) journal(cv_icone_poser(&fs, icone, ni) ? "Images : icône impossible." : "Images : icône posée.");
     {   /* « Sur le bureau : Crew-12 patch.png (2000 x 2000, PNG rendu par Commons) — CC BY-SA 4.0, NASA » */
         char nom[100];
         mr_vers_utf8(fs.name + 1, fs.name[0], nom, sizeof nom);

@@ -147,6 +147,9 @@ OSErr FSClose(short ref) { (void)ref; return 0; }
 OSErr SetEOF(short ref, long n) { bureau[ref - 1].n = n; return 0; }
 OSErr FlushVol(void *n, short v) { (void)n; (void)v; return 0; }
 OSErr FSpDelete(const FSSpec *fs) { int i = cherche(fs->name); if (i >= 0) { free(bureau[i].d); free(bureau[i].rsrc); bureau[i].pris = 0; } return 0; }
+OSErr FSpGetFInfo(const FSSpec *fs, FInfo *f) { int i = cherche(fs->name); if (i < 0) return fnfErr; memset(f, 0, sizeof *f); f->fdType = bureau[i].type; f->fdCreator = bureau[i].cre; return 0; }
+OSErr FSpSetFInfo(const FSSpec *fs, const FInfo *f) { int i = cherche(fs->name); if (i < 0) return fnfErr; bureau[i].type = f->fdType; bureau[i].cre = f->fdCreator; return 0; }
+OSErr FSpRename(const FSSpec *fs, ConstStr255Param nom) { int i = cherche(fs->name); if (i < 0) return fnfErr; if (cherche(nom) >= 0) return dupFNErr; memcpy(bureau[i].nom, nom, (size_t)nom[0] + 1); return 0; }
 /* Icône : la fourche posée est gardée pour être examinée */
 OSErr cv_icone_poser(const FSSpec *fs, const unsigned char *f, long n)
 {
@@ -690,9 +693,9 @@ int main(int argc, char **argv)
             size_t np, k2, sos2 = 0;
             unsigned char *pg = lire_jeu("prog.jpg", &np);
             for (k2 = 0; k2 + 1 < np; k2++) if (pg[k2] == 0xFF && pg[k2 + 1] == 0xDA) { if (sos2) { sos2 = k2; break; } sos2 = 1; }
-            VERIFIE(sos2 > 1 && rouge_millieme(pg, sos2 + 40, CV_JPEG, (long)np) == 1000 &&
-                    rouge_millieme(pg, sos2 - 40, CV_JPEG, (long)np) == 0 &&
-                    labs(rouge_millieme(orig, n0 / 2, CV_JPEG, (long)n0) - 500) <= 1,
+            VERIFIE(sos2 > 1 && image_rouge(pg, sos2 + 40, CV_JPEG, (long)np) == 1000 &&
+                    image_rouge(pg, sos2 - 40, CV_JPEG, (long)np) == 0 &&
+                    labs(image_rouge(orig, n0 / 2, CV_JPEG, (long)n0) - 500) <= 1,
                     "partie manquante : JPEG progressif, 2e balayage commencé : rien en rouge (fin seule) ; 1er coupé : tout ; ordinaire : à 50 %");
             free(pg);
         }
@@ -729,6 +732,39 @@ int main(int argc, char **argv)
         img_bouton(gBtnSuiv);
         tourner();
         VERIFIE(gN == 4 && !gSuite && strstr(chemin_dem, "n26") == NULL, "page 2 : les 4 dernières");
+    }
+
+    {   /* image glissée hors de PlumeWeb : le fichier vide est promis d'abord, puis rempli par le même module */
+        static const struct { const char *jeu, *promis, *fini; OSType type; } G[] = {
+            { "original.webp",       "\014Fus\216e un.jpg", "\014Fus\216e un.jpg", 'JPEG' },
+            { "original_alpha.webp", "\010logo.jpg", "\010logo.png", 'PNGf' },
+            { "original.png",        "\012patch.jpeg", "\011patch.png", 'PNGf' },
+            { "large.jpg",           "\005bande", "\011bande.jpg", 'JPEG' },
+            { "coupe.jpg",           "\011coupe.jpg", "\011coupe.jpg", 'JPEG' } };
+        for (k = 0; k < 5; k++) {
+            size_t n; unsigned char *b = lire_jeu(G[k].jeu, &n);
+            ImageMac m; FSSpec fs; OSErr e;
+            FSMakeFSSpec(-1, 2, (const unsigned char *)G[k].promis, &fs);
+            FSpCreate(&fs, '8BIM', 'JPEG', smSystemScript);
+            VERIFIE(image_lire(&m, b, n, 0, 0) == IMG_BONNE, G[k].jeu);
+            e = image_ecrire(&m, &fs, 1, NULL, 0, 0);
+            image_rendre(&m);
+            f = bureau + (cherche((const unsigned char *)G[k].fini) < 0 ? 31 : cherche((const unsigned char *)G[k].fini));
+            VERIFIE(!e && !memcmp(fs.name, G[k].fini, (size_t)G[k].fini[0] + 1) && f->type == G[k].type && f->cre == '8BIM' && f->n > 64 &&
+                    cv_detect(f->d, (size_t)f->n) == (G[k].type == 'JPEG' ? CV_JPEG : CV_PNG),
+                    "  promis puis rempli : format, extension, type et créateur justes");
+            VERIFIE(f->rsrc && cv_icone_presente(f->rsrc, (size_t)f->nr) &&
+                    (k != 4 || (m.incomplet && pixel_icone(f, 16, 23, 0) == 255 && pixel_icone(f, 16, 23, 1) == 0)),
+                    "  icône posée (incomplète : le bas en rouge)");
+            FSpDelete(&fs); free(b);
+        }
+        {
+            FSSpec fs;
+            image_nom("Une image au nom vraiment tr\xC3\xA8s long : F\xC3\xA9vrier 2026.jpeg", "jpg", -1, 2, &fs);
+            VERIFIE(fs.name[0] == 31 && !memcmp(fs.name + 28, ".jpg", 4) && !memchr(fs.name + 1, ':', 31), "nom : 31 caractères au plus, MacRoman, sans « : »");
+            image_nom("Version 1.2", "png", -1, 2, &fs);
+            VERIFIE(!memcmp(fs.name, "\017Version 1.2.png", 16), "nom : « 1.2 » n'est pas une extension");
+        }
     }
 
     img_fin();

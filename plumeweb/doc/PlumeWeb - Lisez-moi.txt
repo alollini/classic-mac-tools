@@ -1,0 +1,171 @@
+PLUMEWEB - mode d'emploi                           version b3, 25 déc. 2026
+==========================================================================
+
+À QUOI SERT-IL ?
+  Lire le web d'aujourd'hui sous Mac OS 9, vite et avec peu de mémoire.
+  Il ne reproduit pas la page : il la recompose. Du site, il garde le
+  texte, les liens, les images, les formulaires et leur disposition
+  (gauche, droite, centré, justifié, colonnes, tableaux), dans les
+  polices du système : Geneva, Monaco, Charcoal ou Chicago.
+  C'est une version d'essai : tout peut encore changer.
+
+NOUVEAU DANS LA B3
+  - Le nom : Plume Browser devient PlumeWeb. Réglages, signets et
+    adresses des onglets de la b2 sont repris au premier lancement.
+  - Le titre : « PlumeWeb:titre de la page », sans %20 ni adresse brute ;
+    de même pour les onglets et les noms de fichiers.
+  - Images tirées ou enregistrées : le même traitement que dans Plume et
+    Iconizer. Nom de 31 caractères, WebP en JPEG ou PNG selon la
+    transparence, icône, double-clic vers Photoshop, relecture.
+    Image coupée en route : gardée, le bas en rouge sur son icône.
+  - ShapeShiftShaver r80 ou plus : l'ordinateur hôte fait les connexions
+    et le chiffrement. Préférences, dernière ligne, dit qui s'en charge.
+    Sur un vrai Mac, rien ne change.
+  - Un certificat refusé n'est plus jamais suivi d'un essai en http.
+  - Nouvelle icône.
+
+CE QU'IL FAUT
+  - Mac PowerPC ou SheepShaver, Mac OS 8.5 à 9.2.2 ; Classic
+  - 4 Mo de mémoire pour l'application ; pages et images vont dans la
+    mémoire libre du Mac (compter 20 Mo libres, 60 pour être à l'aise)
+  - TCP/IP réglé, date et heure justes (sinon les certificats sont
+    refusés). Inutile avec ShapeShiftShaver r80 ou plus : c'est l'hôte.
+
+INSTALLER
+  Déposer l'archive sur StuffIt Expander, mettre le dossier où l'on veut,
+  sur un disque non verrouillé : l'application crée à côté d'elle un
+  dossier « tabs » pour les onglets.
+  La b3 remplace la b2, dont le dossier peut être jeté.
+
+LA FENÊTRE
+  En haut    <  page précédente (immédiat, sans réseau)
+             maison  page d'accueil      loupe  page de recherche
+             le champ : une adresse, ou des mots à chercher ; puis Go
+  À gauche   les onglets. « -> » : l'onglet actif. Son bord se tire
+             (100 points au moins).
+  En bas     Tx et Rx tournent quand des octets partent et arrivent,
+             suivis de ce qui se passe, ou de l'adresse du lien survolé.
+             Taille > État dans la barre de titre : la ligne disparaît et
+             c'est le titre de la fenêtre qui s'anime. À comparer.
+
+LES ONGLETS
+  L'onglet actif est en mémoire ; les autres sont des fichiers du dossier
+  « tabs ». Un onglet s'enregistre quand on en choisit un autre, ou en
+  quittant. Rouvert, il s'affiche tel quel : la page n'est redemandée que
+  par Cmd-R. (Seules les images jamais vues sont cherchées, en y arrivant.)
+    Cmd-N  nouvel onglet            Cmd-S  archiver : quitte la colonne,
+    Cmd-O  ouvrir un onglet                mais reste dans « tabs »
+    Cmd-W  fermer : le fichier      Fichier > Ouvrir récent : les 20
+           est effacé                      derniers archivés
+    Cmd-clic sur un lien : onglet ajouté, chargé quand on y va
+  Au lancement, les onglets de la dernière fois reviennent.
+
+LE RESTE
+  Cmd-R recharger    Cmd-. arrêter    Cmd-L adresse    Cmd-D signet
+  Taille : 9, 10, 12 ou 14 points (les images suivent un peu)
+  Historique et Signets : les 20 derniers, les plus anciens s'oublient.
+  Image  la tirer sur le bureau ou dans un dossier, ou Ctrl-clic >
+         Enregistrer l'image : en pleine taille, prête pour Photoshop.
+  Autres fichiers (.sit, .pdf...) : enregistrés sur le bureau.
+  Recherche : DuckDuckGo, FrogFind, Bing, Wikipédia, et des planches
+         d'images de Bing et de Wikimedia Commons.
+  Publicité : presque toute la publicité est posée par du JavaScript ;
+         comme il n'est pas exécuté, elle n'est même pas demandée.
+
+CE QU'IL NE FAIT PAS
+  - JavaScript : il n'est pas exécuté. Une page fabriquée entièrement par
+    lui est vide, et c'est dit. YouTube, Google Images : impossible.
+  - Quelques sites demandent de prouver qu'on n'est pas un robot : ils
+    restent fermés.
+  - Vidéo, son, dessins SVG et images AVIF.
+  - Un mot de passe tapé dans une page n'est jamais écrit sur le disque ;
+    les cookies s'oublient en quittant.
+
+EN CAS DE PROBLÈME
+  Dossier Préférences : « PlumeWeb Journal » (à joindre à la question,
+  avec l'adresse du site) et « PlumeWeb Prefs » (réglages, en texte).
+  Chaque étape du lancement et de chaque page y laisse une ligne : la
+  dernière dit où cela s'est arrêté.
+
+SOURCES ET LICENCES
+  PlumeWeb : libre, licence MIT, Espace Lollini, avec Claude.
+  Certainly et BearSSL (MIT), libwebp (BSD), icônes d'après les calculs de
+  Pillow (MIT-CMU) : textes ci-dessous. stb (domaine public), racines de
+  confiance de Mozilla. Terre de l'icône : NASA, Blue Marble (R. Stockli,
+  Goddard Space Flight Center), domaine public, dans les sources ; image
+  choisie par Alex dans cette version d'essai.
+
+  Copyright (c) 2026 Matt Baker (Certainly)
+  Copyright (c) 2016 Thomas Pornin <pornin@bolet.org> (BearSSL)
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+  libwebp : Copyright (c) 2010, Google Inc. All rights reserved.
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met: Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+  Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution. Neither the name
+  of Google nor the names of its contributors may be used to endorse or
+  promote products derived from this software without specific prior
+  written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS
+  AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING,
+  BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+  FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+  HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+  TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  Pillow :
+  The Python Imaging Library (PIL) is
+
+      Copyright © 1997-2011 by Secret Labs AB
+      Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+  Pillow is the friendly PIL fork. It is
+
+      Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+  Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+  By obtaining, using, and/or copying this software and/or its associated
+  documentation, you agree that you have read, understood, and will comply
+  with the following terms and conditions:
+
+  Permission to use, copy, modify and distribute this software and its
+  documentation for any purpose and without fee is hereby granted,
+  provided that the above copyright notice appears in all copies, and that
+  both that copyright notice and this permission notice appear in supporting
+  documentation, and that the name of Secret Labs AB or the author not be
+  used in advertising or publicity pertaining to distribution of the software
+  without specific, written prior permission.
+
+  SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+  SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+  IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+  INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  PERFORMANCE OF THIS SOFTWARE.

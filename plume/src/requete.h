@@ -15,6 +15,9 @@ typedef struct {
     int    clair;                 /* 1 : http://, port 80, sans chiffrement */
     int    fin_tcp;               /* en clair : le serveur a fini d'envoyer */
     int    nom_trouve;            /* en clair : le nom du serveur a été résolu */
+    long   hote;                  /* d24 : numéro de la demande chez l'ordinateur hôte ('SSSh'), 0 sinon */
+    int    hote_plein;            /* il en a déjà huit : on redemande */
+    char  *site;                  /* le site demandé, pour redemander */
     char  *entete; size_t entete_n;   /* en-têtes HTTP */
     char  *json;   size_t json_n;     /* corps de la demande (pris en charge, pas copié) */
     size_t envoye;                    /* octets envoyés (en-têtes puis corps) */

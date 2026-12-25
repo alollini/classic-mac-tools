@@ -6,11 +6,12 @@
 #
 #   python3 -I tools/paquet_sit.py <sortie.sit> <nom du dossier> \
 #       app:<Retro68.bin>:<nom de l'app>:<créateur> \
-#       texte:<fichier UTF-8>:<nom dans le dossier> \
+#       ascii:<fichier UTF-8>:<nom dans le dossier> \   (accents ôtés : la règle)
+#       texte:<fichier UTF-8>:<nom dans le dossier> \   (MacRoman, avec ses accents)
 #       conv:<fichier>:<nom>     (conversation Plume : gardée en UTF-8, TEXT/Plum)
 #
 # Vérification : lsar -t <sortie.sit> (The Unarchiver) contrôle chaque CRC.
-import struct, sys, time
+import struct, sys, time, unicodedata
 
 HAS_BUNDLE = 0x2000
 DEBUT_DOSSIER, FIN_DOSSIER = 32, 33
@@ -36,6 +37,15 @@ def texte_mac(path):
     """UTF-8, fins LF -> MacRoman, fins CR (SimpleText)."""
     t = open(path, encoding="utf-8").read().replace("\r\n", "\n").replace("\n", "\r")
     return t.encode("mac_roman")
+
+def texte_ascii(path):
+    """UTF-8 -> ASCII pur, fins CR : lisible quel que soit l'encodage supposé par le lecteur."""
+    t = open(path, encoding="utf-8").read().replace("\u00a0", " ")
+    for a, b in (("« ", '"'), (" »", '"'), ("«", '"'), ("»", '"'), ("“", '"'), ("”", '"'), ("’", "'"), ("‘", "'"), ("‹", "<"), ("›", ">"),
+                 ("œ", "oe"), ("Œ", "OE"), ("…", "..."), ("—", "-"), ("–", "-"), ("·", "-"), ("•", "-"), ("≈", "~"), ("×", "x"), ("©", "(c)"), ("°", " deg")):
+        t = t.replace(a, b)
+    t = "".join(c for c in unicodedata.normalize("NFD", t) if not unicodedata.combining(c))
+    return t.replace("\n", "\r").encode("ascii")      # erreur ici : un signe de plus à mettre dans la liste
 
 def entete(nom, m_rsrc, m_data, typ=b"\0\0\0\0", cre=b"\0\0\0\0", drapeaux=0,
            rsrc=b"", data=b"", date=0, taille_dossier=0):
@@ -112,5 +122,5 @@ if __name__ == "__main__":
             elements.append((b"TEXT", b"Plum", 0, nom, b"", open(chemin, "rb").read()))
         else:
             chemin, nom = reste.rsplit(":", 1)
-            elements.append((b"TEXT", b"ttxt", 0, nom, b"", texte_mac(chemin)))
+            elements.append((b"TEXT", b"ttxt", 0, nom, b"", (texte_ascii if genre == "ascii" else texte_mac)(chemin)))
     print("%s : %d octets" % (sortie, archive(sortie, nom_dossier, elements)))

@@ -73,6 +73,10 @@ OSErr FSpOpenDF(const FSSpec *fs, char perm, short *ref);
 OSErr FSWrite(short ref, long *n, const void *p); OSErr FSRead(short ref, long *n, void *p);
 OSErr FSClose(short ref); OSErr SetEOF(short ref, long n); OSErr FlushVol(void *n, short vref);
 OSErr FSpDelete(const FSSpec *fs);
+/* commun/image_mac.c */
+typedef struct { OSType fdType, fdCreator; unsigned short fdFlags; Point fdLocation; short fdFldr; } FInfo;
+OSErr FSpGetFInfo(const FSSpec *fs, FInfo *f); OSErr FSpSetFInfo(const FSSpec *fs, const FInfo *f);
+OSErr FSpRename(const FSSpec *fs, ConstStr255Param nom);
 typedef struct { short ascent, descent, widMax, leading; } FontInfo;
 void GetFontInfo(FontInfo *f);
 /* onglet Web (web.c) : listes déroulantes et menus */

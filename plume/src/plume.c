@@ -34,6 +34,7 @@
 #include <DateTimeUtils.h>
 #include <string.h>
 #include <stdlib.h>
+#include "reseau.h"
 #include "certainly.h"
 #include "api.h"
 #include "texte.h"
@@ -44,7 +45,7 @@
 #include "conv.h"
 #include "images.h"
 #include "web.h"
-#include "cv_jpeg.h"          /* cv_altivec : encodeur JPEG vectoriel sur G4/G5 */
+#include "image_mac.h"        /* image_encodeur ; commun avec PlumeWeb */
 #include <Gestalt.h>
 #include <OpenTransport.h>
 
@@ -61,7 +62,7 @@ enum { RQ_AUCUNE = 0, RQ_TRAD, RQ_TEST, RQ_CHAT, RQ_RESUME, RQ_REFORM };
 
 /* Dialogue des préférences : numéros d'éléments */
 enum { dOK = 1, dAnnuler = 2, dCle = 4, dModele = 6, dTester = 7, dResultat = 8,
-       dContexte = 10, dTraduction = 12, dFrancais = 15, dEnglish = 16 };
+       dContexte = 10, dTraduction = 12, dFrancais = 15, dEnglish = 16, dChiffre = 17 };
 
 #define LARGEUR_MIN 640
 #define HAUTEUR_MIN 340
@@ -633,14 +634,24 @@ static void liste_police(void)
     TextFont(kFontIDGeneva); TextSize(gP.taille); TextFace(0);
 }
 
+static const char *nom_onglet(short o)               /* 1 à NB_ONGLETS, dans la langue choisie */
+{
+    static const char *const fr[NB_ONGLETS] = { "Chat", "Traduction", "Reformuler", "Web", "Images" };
+    static const char *const en[NB_ONGLETS] = { "Chat", "Translation", "Rewrite", "Web", "Images" };
+    return o < 1 || o > NB_ONGLETS ? "" : L(fr[o - 1], en[o - 1]);
+}
+
+/* d24 : la fenêtre porte le nom de son onglet (« Plume Web »), et celui de la
+ * conversation dans le Chat, écrit comme dans PlumeWeb : « Plume Chat:nom » */
 static void titre_fenetre(void)
 {
-    unsigned char t[80];
-    char u[100];
+    unsigned char t[256];
+    char u[120];
+    strcpy(u, "Plume "); strcat(u, nom_onglet(onglet()));
     if (onglet() == ongletChat && gConv.nom[0]) {
-        strcpy(u, "Plume — ");
+        strcat(u, ":");
         nom_affiche(gConv.nom, u + strlen(u), sizeof u - strlen(u));
-    } else strcpy(u, "Plume");
+    }
     pstr(u, t);
     SetWTitle(gFen, t);
 }
@@ -1616,6 +1627,12 @@ static Boolean dialogue_prefs(void)
     p[0] = (unsigned char)strlen(gP.modele); memcpy(p + 1, gP.modele, p[0]); dial_texte(dModele, p);
     dial_texte_long(dContexte, gP.contexte);
     dial_texte_long(dTraduction, gP.traduction);
+    {   /* d24 : qui fait le chiffrement, ce Mac ou l'ordinateur hôte de l'émulateur */
+        char u[200];
+        strcpy(u, L("Chiffrement : ", "Encryption: "));
+        reseau_qui(u + strlen(u), 160);
+        pstr(u, p); dial_texte(dChiffre, p);
+    }
     SetControlValue(dial_controle(dFrancais), gP.langue == LANGUE_FR);
     SetControlValue(dial_controle(dEnglish), gP.langue == LANGUE_EN);
     SelectDialogItemText(gDial, dCle, 0, 32767);
@@ -1657,8 +1674,6 @@ static void cocher_taille(void);
 /* Applique gP.langue tout de suite : menus, boutons, onglets, aide, textes */
 static void appliquer_langue(void)
 {
-    static const char *const fr[NB_ONGLETS] = { "Chat", "Traduction", "Reformuler", "Web", "Images" };
-    static const char *const en[NB_ONGLETS] = { "Chat", "Translation", "Rewrite", "Web", "Images" };
     short k;
     g_langue = gP.langue;
     DeleteMenu(mPomme); DeleteMenu(mFichier); DeleteMenu(mEdition); DeleteMenu(mTaille);
@@ -1673,7 +1688,7 @@ static void appliquer_langue(void)
         ControlTabInfoRec t;
         t.version = kControlTabInfoVersionZero;
         t.iconSuiteID = 0;
-        pstr(L(fr[k], en[k]), t.name);
+        pstr(nom_onglet((short)(k + 1)), t.name);
         SetControlData(gOnglets, (ControlPartCode)(k + 1), kControlTabInfoTag, sizeof t, (Ptr)&t);
     }
     bouton_titre(gPopSrc, L("De :", "From:"));
@@ -2539,15 +2554,7 @@ int main(void)
     TEFromScrap();
 
     journal_ouvrir();
-    if (InitOpenTransport() != noErr) {
-        alerte_u8(rAlerteErreur, L("Open Transport n'a pas pu démarrer.", "Open Transport could not start."),
-                  L("Vérifiez que TCP/IP est configuré (tableau de bord TCP/IP).",
-                    "Check that TCP/IP is configured (TCP/IP control panel)."));
-        return 0;
-    }
-    journal("Open Transport démarré.");
-    MacTLS_Trace = journal_detail;          /* étapes TLS : en mémoire, écrites en cas d'échec */
-    if (MacTLS_Init() != kMacTLS_OK) {
+    if (reseau_ouvrir()) {                  /* Open Transport et chiffrement : ../commun/reseau.c */
         alerte_u8(rAlerteErreur, L("Open Transport n'a pas pu démarrer.", "Open Transport could not start."),
                   L("Vérifiez que TCP/IP est configuré (tableau de bord TCP/IP).",
                     "Check that TCP/IP is configured (TCP/IP control panel)."));
@@ -2569,16 +2576,7 @@ int main(void)
         etat(L("Bienvenue : renseignez votre clé API dans Fichier > Préférences et connexion.",
                "Welcome: enter your API key in File > Preferences and Connection."));
 
-    {   /* AltiVec (G4, G5) : encodeur JPEG vectoriel pour les WebP téléchargés */
-        long f = 0;
-        int c;
-        cv_altivec = Gestalt(gestaltPowerPCProcessorFeatures, &f) == noErr &&
-                     (f & (1L << gestaltPowerPCHasVectorInstructions)) != 0;
-        journal(cv_altivec ? "AltiVec présent." : "Pas d'AltiVec.");
-        c = cv_jpeg_controler();        /* image d'essai : AltiVec d'émulateur faux -> écarté */
-        if (c & 1) journal("AltiVec écarté : l'encodeur JPEG y calcule faux (émulateur).");
-        if (c & 2) journal("Encodeur JPEG faux : les WebP seront enregistrés en PNG.");
-    }
+    image_encodeur();                       /* JPEG des WebP téléchargés : AltiVec s'il calcule juste */
 
     while (!gQuitter) {
         /* Pendant une demande : si rien n'arrive, on cède le processeur un
@@ -2611,8 +2609,7 @@ int main(void)
     img_fin();
     web_fin();
     req_liberer(&gReq);
-    MacTLS_Shutdown();
-    CloseOpenTransport();
+    reseau_fermer();
     journal("Fin normale.");
     return 0;
 }

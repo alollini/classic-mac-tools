@@ -54,7 +54,7 @@ resource 'tab#' (129) {
 
 /* Préférences et connexion (128 : français ; 131 : anglais, mêmes numéros d'éléments) */
 resource 'DLOG' (128) {
-	{ 0, 0, 418, 480 }, movableDBoxProc, invisible, noGoAway, 0x0, 128,
+	{ 0, 0, 436, 480 }, movableDBoxProc, invisible, noGoAway, 0x0, 128,
 	"Préférences et connexion", centerMainScreen
 };
 resource 'dlgx' (128) {
@@ -62,27 +62,28 @@ resource 'dlgx' (128) {
 };
 resource 'DITL' (128) {
 	{
-		{ 384, 390, 404, 464 }, Button { enabled, "OK" };
-		{ 384, 300, 404, 374 }, Button { enabled, "Annuler" };
+		{ 402, 390, 422, 464 }, Button { enabled, "OK" };
+		{ 402, 300, 422, 374 }, Button { enabled, "Annuler" };
 		{ 12, 16, 28, 464 }, StaticText { disabled, "Clé API (à créer sur console.anthropic.com) :" };
 		{ 34, 19, 66, 461 }, EditText { enabled, "" };
 		{ 80, 16, 96, 80 }, StaticText { disabled, "Modèle :" };
 		{ 80, 83, 96, 290 }, EditText { enabled, "" };
 		{ 77, 310, 97, 464 }, Button { enabled, "Tester la connexion" };
 		{ 102, 16, 118, 464 }, StaticText { disabled, "Le test se déroule dans la fenêtre principale (ligne d'état en bas)." };
-		{ 128, 16, 160, 464 }, StaticText { disabled, "Consignes générales, pour le chat, la traduction et la reformulation (contexte, style, ce que Claude doit savoir) :" };
-		{ 164, 19, 228, 461 }, EditText { enabled, "" };
-		{ 240, 16, 256, 464 }, StaticText { disabled, "Consignes propres à la traduction :" };
-		{ 260, 19, 308, 461 }, EditText { enabled, "" };
-		{ 320, 16, 338, 464 }, StaticText { disabled, "Internet : case « Sur Internet » du chat, pour un message à la fois." };
-		{ 351, 16, 367, 74 }, StaticText { disabled, "Langue :" };
-		{ 350, 76, 368, 156 }, RadioButton { enabled, "Français" };
-		{ 350, 158, 368, 240 }, RadioButton { enabled, "English" }
+		{ 146, 16, 178, 464 }, StaticText { disabled, "Consignes générales, pour le chat, la traduction et la reformulation (contexte, style, ce que Claude doit savoir) :" };
+		{ 182, 19, 246, 461 }, EditText { enabled, "" };
+		{ 258, 16, 274, 464 }, StaticText { disabled, "Consignes propres à la traduction :" };
+		{ 278, 19, 326, 461 }, EditText { enabled, "" };
+		{ 338, 16, 356, 464 }, StaticText { disabled, "Internet : case « Sur Internet » du chat, pour un message à la fois." };
+		{ 369, 16, 385, 74 }, StaticText { disabled, "Langue :" };
+		{ 368, 76, 386, 156 }, RadioButton { enabled, "Français" };
+		{ 368, 158, 386, 240 }, RadioButton { enabled, "English" };
+		{ 120, 16, 136, 464 }, StaticText { disabled, "" }
 	}
 };
 
 resource 'DLOG' (131) {
-	{ 0, 0, 418, 480 }, movableDBoxProc, invisible, noGoAway, 0x0, 131,
+	{ 0, 0, 436, 480 }, movableDBoxProc, invisible, noGoAway, 0x0, 131,
 	"Preferences and Connection", centerMainScreen
 };
 resource 'dlgx' (131) {
@@ -90,22 +91,23 @@ resource 'dlgx' (131) {
 };
 resource 'DITL' (131) {
 	{
-		{ 384, 390, 404, 464 }, Button { enabled, "OK" };
-		{ 384, 300, 404, 374 }, Button { enabled, "Cancel" };
+		{ 402, 390, 422, 464 }, Button { enabled, "OK" };
+		{ 402, 300, 422, 374 }, Button { enabled, "Cancel" };
 		{ 12, 16, 28, 464 }, StaticText { disabled, "API key (create one at console.anthropic.com):" };
 		{ 34, 19, 66, 461 }, EditText { enabled, "" };
 		{ 80, 16, 96, 80 }, StaticText { disabled, "Model:" };
 		{ 80, 83, 96, 290 }, EditText { enabled, "" };
 		{ 77, 310, 97, 464 }, Button { enabled, "Test the Connection" };
 		{ 102, 16, 118, 464 }, StaticText { disabled, "The test runs in the main window (status line at the bottom)." };
-		{ 128, 16, 160, 464 }, StaticText { disabled, "General instructions, for chat, translation and rewriting (context, style, what Claude should know):" };
-		{ 164, 19, 228, 461 }, EditText { enabled, "" };
-		{ 240, 16, 256, 464 }, StaticText { disabled, "Instructions for translation only:" };
-		{ 260, 19, 308, 461 }, EditText { enabled, "" };
-		{ 320, 16, 338, 464 }, StaticText { disabled, "Web search: the “Web search” box in the chat, one message at a time." };
-		{ 351, 16, 367, 74 }, StaticText { disabled, "Language:" };
-		{ 350, 76, 368, 156 }, RadioButton { enabled, "Français" };
-		{ 350, 158, 368, 240 }, RadioButton { enabled, "English" }
+		{ 146, 16, 178, 464 }, StaticText { disabled, "General instructions, for chat, translation and rewriting (context, style, what Claude should know):" };
+		{ 182, 19, 246, 461 }, EditText { enabled, "" };
+		{ 258, 16, 274, 464 }, StaticText { disabled, "Instructions for translation only:" };
+		{ 278, 19, 326, 461 }, EditText { enabled, "" };
+		{ 338, 16, 356, 464 }, StaticText { disabled, "Web: the “Web search” box in the chat, one message at a time." };
+		{ 369, 16, 385, 86 }, StaticText { disabled, "Language:" };
+		{ 368, 88, 386, 168 }, RadioButton { enabled, "Français" };
+		{ 368, 170, 386, 252 }, RadioButton { enabled, "English" };
+		{ 120, 16, 136, 464 }, StaticText { disabled, "" }
 	}
 };
 
@@ -151,9 +153,9 @@ resource 'FREF' (130) { '****', 0, "" };
 data 'Plum' (0, "Owner resource") { $"00" };
 
 resource 'vers' (1) {
-	0x01, 0x00, development, 0x16, verFrance,
-	"1.0d23",
-	"1.0d23, décembre 2026 — Plume : chat, traduction, reformulation, web, images / chat, translation, rewriting, web, images"
+	0x01, 0x00, development, 0x18, verFrance,
+	"1.0d24",
+	"1.0d24, décembre 2026 — Plume : chat, traduction, reformulation, web, images / chat, translation, rewriting, web, images"
 };
 
 #include "icone.r"

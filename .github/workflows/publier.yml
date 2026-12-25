@@ -44,13 +44,15 @@ jobs:
           git clone -q https://github.com/zserge/jsmn.git third_party/jsmn
           (cd third_party/jsmn && git checkout -q 25647e6)
 
-      - name: Tests - Plume (Web tab, Images tab, requests, long https download)
+      - name: Tests - Plume (Web tab, Images tab, requests, long https download, the web by the host computer)
         run: |
           set -o pipefail
           cd plume
           bash tests/web.sh 2>&1 | tee ../essais-plume.txt
           bash tests/images.sh 2>&1 | tee -a ../essais-plume.txt
           bash tests/tls_long.sh 2>&1 | tee -a ../essais-plume.txt
+          bash tests/hote.sh 2>&1 | tee -a ../essais-plume.txt
+          sh ../commun/hote_web/essais/essai.sh linux 2>&1 | tee -a ../essais-plume.txt
           ! grep -q "ÉCHEC" ../essais-plume.txt
 
       - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG, 1/8 JPEG, EPS previews)

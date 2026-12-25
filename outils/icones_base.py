@@ -9,7 +9,7 @@
 #   python3 -I tools/gen_icones.py res/icone.r apercus/
 import math, os, struct, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SS = 8  # suréchantillonnage
 
@@ -94,7 +94,8 @@ def degrade_vertical(haut, bas, y0, y1):
     return f
 
 # Plume d'oie entre A (pointe des barbes, en haut) et B (bec)
-def plume(t, A, B, larg, ep, details=True, barbes=False):
+def plume(t, A, B, larg, ep, details=True, barbes=False, teintes=((0x77, 0xAA, 0xFF), (0x22, 0x44, 0xAA), (0xAA, 0xCC, 0xFF)),
+          bout=(0x33, 0x33, 0x33), tuyau_l=None):
     ax, ay = A; bx, by = B
     L = math.hypot(bx - ax, by - ay)
     dx, dy = (bx - ax) / L, (by - ay) / L
@@ -119,26 +120,26 @@ def plume(t, A, B, larg, ep, details=True, barbes=False):
         Y = (np.arange(t.N) / t.u)[:, None]
         o = (X - ax) * nx + (Y - ay) * ny
         k = np.clip(0.5 + o / (2 * larg), 0, 1)[..., None]
-        clair, fonce = np.array((0x77, 0xAA, 0xFF)), np.array((0x22, 0x44, 0xAA))
+        clair, fonce = np.array(teintes[0]), np.array(teintes[1])
         return (fonce * (1 - k) + clair * k) / 255.0
     t.peindre(m, degrade)
     if barbes:                             # quelques barbes plus claires (grandes tailles)
         for s in (0.18, 0.32, 0.46):
             l = t.masque(lambda d, t, s=s: d.line(pts([P(s * tv, 0.2), P((s - 0.09) * tv, larg * 0.85)]),
                                                   fill=255, width=max(1, int(t.u * 0.45))))
-            t.peindre(l, (0xAA, 0xCC, 0xFF))
+            t.peindre(ImageChops.multiply(l, m), teintes[2])      # jamais hors de la plume
     t.peindre(t.contour(m, ep), (0, 0, 0))
     # tuyau : clair dans les barbes, ivoire et cerné au-delà
     r = t.masque(lambda d, t: d.line(pts([P(0.04, 0), P(tv, 0)]), fill=255, width=max(1, int(t.u * 0.55))))
     t.peindre(r, (0xFF, 0xFF, 0xEE))
-    w = 0.85 if details else 0.9
+    w = tuyau_l or (0.85 if details else 0.9)      # bout : couleur du bec, claire sur un fond noir
     tuyau = [P(tv - 0.02, w), P(tb, w * 0.9), P(tb, -w * 0.9), P(tv - 0.02, -w)]
     mt = t.masque(lambda d, t: d.polygon(pts(tuyau), fill=255))
     t.peindre(mt, (0xFF, 0xEE, 0xBB))
     t.peindre(t.contour(mt, ep), (0, 0, 0))
     bec = [P(tb, w * 0.9), P(1.0, 0), P(tb, -w * 0.9)]
     mb = t.masque(lambda d, t: d.polygon(pts(bec), fill=255))
-    t.peindre(mb, (0x33, 0x33, 0x33))
+    t.peindre(mb, bout)
     t.peindre(t.contour(mb, ep), (0, 0, 0))
 
 def bulle(t, x0, y0, x1, y1, rayon, queue, ep, lignes):
