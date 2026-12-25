@@ -18,14 +18,14 @@ release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
 Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
-Boîtes aux lettres, à lire au début de chaque tour : ShapeShiftShaver et
-Ptolemy-Ports, docs/threads.txt ; la nôtre : plume/FILS.txt.
+Fil Plume (branche plume-web-hote) : Plume d24 et PlumeWeb b3 (plumeweb/, ex
+Plume Browser) à essayer par Alex ; le Web chiffré par l'hôte
+(commun/hote_web/) attend SSS r80. Réseau, pages et images du web : dans
+commun/ seulement (REPRISE.txt, 2b). Boîtes aux lettres à lire à chaque tour :
+ShapeShiftShaver et Ptolemy-Ports, docs/threads.txt, et ux-fixer/FILS.txt ; la
+nôtre : plume/FILS.txt. Avant livraison : outils/verifier_app.py.
 
-État (25 déc.) : Plume d24 et PlumeWeb b3 (plumeweb/, ex Plume Browser) à
-essayer par Alex. Web chiffré par l'hôte (commun/hote_web/) : attend SSS
-r80. Réseau, moteur de page et enregistrement des images dans commun/ pour
-Plume et PlumeWeb (REPRISE.txt, « Un seul code ») ; avant livraison :
-outils/verifier_app.py. Plume d23 et Iconizer d9 testés ; UX fixer d6 testé
-et validé (conseillé à la place de Power Windows), d8 sans défaut chez Alex
-(22 déc.), d9 (mode ShapeShiftShaver) validé avec SSS r76, d10 (pointeur,
-textes) dans le paquet ; Super alias supprimé.
+État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
+(conseillé à la place de Power Windows), d8 sans défaut chez Alex
+(22 déc.), d9 (mode ShapeShiftShaver) validé avec SSS r76,
+d10 (pointeur, textes) dans le paquet ; Super alias supprimé.
