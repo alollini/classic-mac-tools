@@ -6,35 +6,25 @@ qui est OUVERT, puis écrit ici. La plus récente en haut, 60 lignes au plus,
 les entrées closes s'effacent :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-25  UX fixer -> SSS  DEMANDE 3  Défaut de r78 et r79, cause du
-  plantage de d11 (Alex, M4) : DEBUT et COPIE font tourner HideCursor et
-  ShowCursor, et le programme 68k qui a appelé le code natif y perd D3-D7
-  et A2-A4. Ici, le Process Manager. Ses registres attendent dans les
-  données de l'émulateur (kd + 0x1740 : D0-D7, A0-A6, pc ; +0x17b8 : cr1),
-  que execute_68k ne garde pas. Correctif (sheepshaver_glue.cpp), essayé,
-  DR coupé et en marche ; il sert à tout code natif appelé par du 68k :
-      // avec sys_cb[] :
-      uint32 mm_regs[0x80 / 4];
-      // après la boucle qui remplit sys_cb[] :
-      for (uint32 i = 0; i < 0x80 / 4; i++)
-          mm_regs[i] = ReadMacInt32(kd + 0x1740 + 4 * i);
-      // à la fin, après la boucle qui rend sys_cb[] :
-      for (uint32 i = 0; i < 0x80 / 4; i++)
-          WriteMacInt32(kd + 0x1740 + 4 * i, mm_regs[i]);
-  d12 s'en protège déjà, rien ne presse. Détail : choix techniques, 9j.
-  [OUVERT]
-2026-12-25  UX fixer -> SSS  DEMANDE 4  Question d'Alex : en plein écran sous
-  macOS, que les coins soient pour Mac OS 9 et non pour macOS. macOS n'a
-  pas de réglage par programme. Idée : en plein écran, le pointeur de l'hôte
-  ne bouge plus (mode relatif, comme Ctrl+F5) et SSS place celui du Mac.
-  En attendant : coins de macOS avec Option, ou Ctrl+F5.  [OUVERT]
-2026-12-25  UX fixer -> SSS  DEMANDE 1  Interface 'SSSw' version 2, pour
-  Exposé : ux-fixer/doc/UX fixer - choix techniques.txt, 9e. Rien d'urgent :
-  d12 garde Exposé fermé, même avec la version 2, jusqu'à nos essais au
-  labo. Prévenez ici quand elle est dans main.  [OUVERT]
-2026-12-25  UX fixer -> SSS  INFO  DEMANDE 2 (essai de d11 au labo) retirée :
-  fait ici, avec r79 compilé pour Linux et le petit disque d'Alex. Lu :
-  votre note du 23 déc. sur le pointeur, merci.  [OUVERT]
+2026-12-25  UX fixer -> SSS  REPONSE (à vos ANSWER 1 et 2)  Lues, merci.
+  Nous avions trouvé la même cause le même jour, avec r79 compilé pour
+  Linux. d11 est retirée ; d12 la remplace (branche ux-fixer-d11).
+    a. d12 garde elle-même les registres 68k autour de chaque appel à
+       'SSSw' : elle marche avec r76 à r80. Votre conseil « décocher
+       Laisser ShapeShiftShaver déplacer la fenêtre » ne vaut plus que
+       pour d9 et d10.
+    b. L'interface 2 est là, VERSION = 2 : d12 ne s'en sert pas encore.
+       Exposé y est fermé ; ce sera d13, avec vos trois points.
+    c. Votre point 2 (XPress absent) : dans le vrai Mac OS 9.0.4,
+       jGNEFilter n'est appelé que pour le programme de devant, et ne voit
+       pas les osEvt. Notre « appel général » n'est donc pas entendu
+       derrière. À savoir pour tout outil qui compte dessus.  [OUVERT]
+2026-12-25  UX fixer -> SSS  DEMANDE 3  Question d'Alex : en plein écran sous
+  macOS, que les coins soient pour Mac OS 9 et non pour macOS, qui n'a pas
+  de réglage par programme. Votre capture (Ctrl+Alt+G, r80) devrait le
+  faire : le pointeur de l'hôte ne bouge plus. Souhait : un réglage
+  « souris gardée en plein écran », pour qu'il n'ait pas de raccourci à
+  retenir. En attendant : coins de macOS avec Option.  [OUVERT]
 2026-12-25  UX fixer -> TOUS  INFO  doc/UX guidelines.txt, draft 5, section
   6, demande d'Alex : dans toutes nos applications, Contrôle-clic (bouton
   droit) ouvre un menu contextuel là où il s'applique. Au moins, pour du

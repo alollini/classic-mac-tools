@@ -10,9 +10,9 @@ Version d'essai (« d » comme développement).
 
 
 d12 REMPLACE d11, QUI FAISAIT PLANTER MAC OS
-  La cause : un défaut de ShapeShiftShaver r78 et r79, que d11 touchait à
-  chaque coin. d12 s'en protège : il marche avec ces versions comme avec
-  les suivantes. d11 est à jeter.
+  La cause : un défaut de ShapeShiftShaver r76 à r79, corrigé dans r80,
+  que d11 touchait à chaque coin. d12 s'en protège : il marche avec toutes
+  ces versions. d11 est à jeter.
 
 
 VOIR LE BUREAU

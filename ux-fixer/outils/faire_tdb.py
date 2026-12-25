@@ -85,7 +85,7 @@ TEXTES = [
     '^0 fois. La dernière : ^1 programmes masqués, ^2 fenêtres du Finder écartées. ',
     'Dans Classic, les coins de l’écran sont ceux de Mac OS X.',
     '^0 fois. La dernière : ^1 fenêtres, dont ^2 vues entières. ',
-    'En préparation : il demandera l’interface 2 (ici : ^0).',
+    'En préparation, pour une prochaine version.',
     ' (erreur ^0)',
     'Arrêt : ',
     'un dialogue attend une réponse',

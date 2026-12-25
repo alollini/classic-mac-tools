@@ -54,14 +54,15 @@ ses lignes ; Alex fait les fusions, l'une après l'autre.
   - d11 (25 déc., ORCHESTRE 005) : coins de l'écran, voir le bureau
     (bas-droit), Exposé (haut-droit). NE PAS UTILISER : plantait Mac OS
     chez Alex (SSS r79) ; essayé dans un Mac simulé seulement. Cause : un
-    défaut de SSS r78 et r79 (choix techniques, 9j).
-  - d12 (25 déc., branche ux-fixer-d11, PR 9) : s'en protège ; voir le
-    bureau refait d'après le vrai Mac OS 9.0.4 ; bouton droit dans la
-    liste des exclus ; Exposé verrouillé (HOTE_EXPOSE). Rien n'est plus
+    défaut de SSS r76 à r79, corrigé dans r80 (choix techniques, 9j).
+  - d12 (25 déc., branche ux-fixer-d11, PR 9) : s'en protège (r76 à r80) ;
+    voir le bureau refait d'après le vrai Mac OS 9.0.4 ; bouton droit dans
+    la liste des exclus ; Exposé verrouillé (HOTE_EXPOSE). Rien n'est plus
     livré sans avoir tourné au labo (9j, ux-fixer/tests/labo.py : il faut
     la ROM et un disque d'Alex, à lui demander). À FAIRE : essai d'Alex,
-    puis fusion ; correctif et version 2 chez SSS (ux-fixer/FILS.txt) ;
-    puis Exposé au labo.
+    puis fusion.
+  - Ensuite, d13 : Exposé. SSS r80 a l'interface 2 ; ce qui reste à
+    refaire de notre côté est dans les choix techniques, 9h.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

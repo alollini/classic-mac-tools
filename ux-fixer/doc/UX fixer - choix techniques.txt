@@ -250,7 +250,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Non résolu ici : ce que la fenêtre couvrait au départ, dans le même
    programme, reste au fond uni jusqu'au relâchement (9b).
 
-9e. L'INTERFACE 'SSSw', VERSION 2 (demandée à ShapeShiftShaver, d11)
+9e. L'INTERFACE 'SSSw', VERSION 2 (demandée pour d11, faite dans SSS r80)
    Mêmes conventions que la version 1 (9d) : long f(op, a, b, c, d),
    négatif = refus, rectangles haut, gauche, bas, droite (4 x 16 bits),
    coordonnées de l'écran principal du Mac. Opérations 0 à 5 inchangées ;
@@ -335,7 +335,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Règle de sécurité : aucune fenêtre du Finder ne reste hors de l'écran
    quand un ordre peut la viser, ni quand il s'en va (il enregistre leurs
    places). D'où le retour à tout clic dans la barre des menus.
-   Mesuré (labo, r79) : 1,3 à 1,5 s pour dégager avec 5 programmes ouverts,
+   Mesuré (labo) : 1,3 à 1,5 s pour dégager avec 5 programmes ouverts,
    délai du coin compris (0,2 s de moins par programme) ; 0,2 à 0,3 s pour
    revenir. L'écran change en une seule image (film à 60 images/s).
 
@@ -361,13 +361,18 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    événements d'activation par CurActivate / CurDeactive.
    d12 : verrouillé (HOTE_EXPOSE dans ux_fixer.h ; seul l'hôte des essais
    ouvre le verrou), même si un ShapeShiftShaver annonce la version 2.
-   Avant de l'ouvrir, au labo, avec une vraie interface 2 :
+   Avant de l'ouvrir, au labo, avec r80 :
    - refaire l'appel général (Appeler, fenetres.c) : les programmes de
      derrière n'entendent pas, le filtre n'y est pas appelé (9f). Voie
      probable : notre repère (9g), envoyé à chacun ; et l'image des fenêtres
      d'un programme à prendre avant qu'il cède la place, sans osEvt ;
    - la fenêtre « bureau » du Finder a une région de structure vide : son
      image se prend par son cadre (FenetreBureau, fenetres.c) ;
+   - ce que le fil SSS a vu en l'ouvrant avec r80 : la case de taille
+     grise (contRgn n'est pas un rectangle : soustraire la région, pas son
+     cadre) ; XPress absent après « Masquer » puis « Tout afficher »
+     (l'appel général, ci-dessus) ; une touche Esc plus courte qu'un tick
+     manquée (lire aussi GetOSEvent) ;
    - les mêmes gestes au hasard que pour voir le bureau (9j).
    Confiance : 85 % pour la logique, 65 % pour l'ensemble avant cela.
 
@@ -392,29 +397,30 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Vu par Alex : SSS r79, M4, plantage au premier coin touché. Refait au
    labo avec r79 compilé pour Linux et une copie de son petit disque
    9.0.4 : à tous les coups, processeur dynamique (DR) ou non.
-   Cause, dans SSS r78 et r79 : DEBUT et COPIE y font tourner du code 68k
+   Cause, dans SSS r76 à r79 : DEBUT et COPIE y font tourner du code 68k
    (HideCursor, ShowCursor) depuis du code natif. execute_68k garde le
    bloc de contexte, pas les registres 68k du programme qui a appelé le
    code natif : Mixed Mode les laisse dans les données de l'émulateur
    68k (0x68FFF740 : D0-D7, A0-A6, pc ; 0x68FFF7B8 : cr1). Au retour, ce
    programme retrouvait D3-D7 et A2-A4 à zéro. Pour un coin, c'est le
    Process Manager (68k), qui appelle notre filtre : il plantait.
-   d10 a le même défaut caché avec r78 et r79 quand un programme 68k
-   déplace une fenêtre (vu dans ResEdit : D5, D7, A2-A4 à zéro) ; ces
-   programmes n'en souffraient pas, par chance.
+   d9 et d10 ont le même défaut caché avec ces versions quand un programme
+   68k déplace une fenêtre (vu dans ResEdit : D5, D7, A2-A4 à zéro).
+   Le fil SSS l'a trouvé le même jour de son côté : corrigé dans r80.
    Parade (d12) : hote() garde ces 128 octets et les remet après chaque
-   appel. Sans SSS, il n'y a pas d'appel, donc rien à garder. Correctif
-   pour SSS : FILS.txt ; essayé, d11 n'y plante plus.
+   appel ; d12 marche donc avec r76 à r79 aussi. Sans SSS, il n'y a pas
+   d'appel, donc rien à garder.
    Règle depuis d12 : rien n'est livré sans avoir tourné dans le vrai Mac
    OS 9 : tests/labo.py (SSS sous Linux dans un écran virtuel, gestes
    simulés, écran relu, état de l'INIT lu dans sa mémoire). La ROM et le
    disque viennent d'Alex, le temps d'une session, jamais dans le dépôt.
-   Passé par d12, sur r79 non corrigé, DR coupé puis en marche, cinq
+   Passé par d12, sur r79 (non corrigé) et r80, DR coupé et en marche, cinq
    programmes ouverts (Finder, XPress, SimpleText, ResEdit, Omnis 7) et
    le tableau de bord :
-   - 877 gestes au hasard, dont 333 fois le coin : aucun plantage, l'état
-     de l'INIT, lu dans sa mémoire après chaque geste, toujours juste ;
-   - 25 façons de quitter le bureau dégagé, ou en train de se dégager
+   - 1133 gestes au hasard sur r79, 301 sur r80, dont 531 fois le coin :
+     aucun plantage, l'état de l'INIT, lu dans sa mémoire après chaque
+     geste, toujours juste ;
+   - 23 façons de quitter le bureau dégagé, ou en train de se dégager
      (Commande-Tab, menu Application, Esc, barre des menus), chacune
      suivie d'un aller-retour : le même écran, à l'horloge près ;
    - 40 allers-retours, puis Éteindre : arrêt propre, disque sain ;

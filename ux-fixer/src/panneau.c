@@ -170,7 +170,7 @@ static void EtatCoins(DialogPtr d, short n)
     SetDialogItemText(Element(d, n, iBureauEtat), s);
 
     s[0] = 0;
-    if (version < HOTE_EXPOSE) { v[0] = version; Modele(s, S_EXPOSE_NON, v, 1, NULL); }
+    if (version < HOTE_EXPOSE) AjouterIndex(s, S_EXPOSE_NON);
     else if (f) {
         if (f->exposes) {
             v[0] = f->exposes; v[1] = f->fenetres; v[2] = f->entieres;

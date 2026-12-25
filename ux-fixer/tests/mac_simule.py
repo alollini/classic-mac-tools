@@ -683,7 +683,7 @@ class Imports:
             if not s.millions: return -2
             for r in rects(a, b):
                 if r[0] < 0 or r[1] < 0 or r[2] > HAUTEUR or r[3] > LARGEUR or r[2] <= r[0] or r[3] <= r[1]: return -3
-            s.uc.mem_write(REGS68K, bytes(len(MOTIF)))      # r78, r79 : DEBUT et COPIE font passer Mac OS
+            s.uc.mem_write(REGS68K, bytes(len(MOTIF)))      # r76 à r79 : DEBUT et COPIE font passer Mac OS
             s.gele, s.fin_a = 'photo', None; return 0
         if op == 3: s.uc.mem_write(REGS68K, bytes(len(MOTIF)))
         if op in (2, 3): return 0 if s.gele else -1

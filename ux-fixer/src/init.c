@@ -396,7 +396,7 @@ long Hote(void)
     return fiche.hote;
 }
 
-/* Toute demande à l'hôte passe ici (d12). Dans ShapeShiftShaver r78 et r79,
+/* Toute demande à l'hôte passe ici (d12). Dans ShapeShiftShaver r76 à r79,
  * DEBUT et COPIE font passer un instant Mac OS (son pointeur) et perdent les
  * registres du programme 68k qui nous a appelés : l'émulateur 68k les tient
  * dans ses données, à partir de 68FFF740 (D0 à D7, A0 à A6, puis l'état du
