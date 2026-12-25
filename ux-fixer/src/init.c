@@ -11,6 +11,7 @@
  *    fenêtre déplacée (voir « La photo »).
  *  - d9 : dans ShapeShiftShaver, c'est l'émulateur qui déplace l'image de
  *    la fenêtre (voir « L'hôte ») ; ailleurs, rien ne change.
+ *  - d11 : les coins de l'écran, voir le bureau, Exposé (interne.h dit où).
  *
  * Chargement : la ressource 'INIT' est un « code accéléré » (en-tête Mixed
  * Mode + fragment PEF). Le Start Manager l'appelle comme du code 68k ; Mixed
@@ -20,7 +21,7 @@
  *
  * Règle d'or : au moindre doute, l'appel d'origine (le contour gris), et le
  * compteur de sa raison pour le tableau de bord. */
-#include "ux_fixer.h"
+#include "interne.h"
 
 /* Absents des Multiversal ; dans InterfaceLib (NewGestaltValue : Mac OS 8.5) */
 extern pascal OSErr NewGestaltValue(OSType selector, long newValue);
@@ -31,7 +32,7 @@ extern pascal WindowRef LMGetWindowList(void);
 /* Première fenêtre de la liste (WindowList). Multiversal : macro qui lit la
  * mémoire basse (0x9D6), comme le fait InterfaceLib ; l'asm vide empêche le
  * compilateur de raisonner sur une adresse si proche de zéro. */
-static WindowPeek PremiereFenetre(void)
+WindowPeek PremiereFenetre(void)
 {
 #ifdef LMGetWindowList
     WindowPeek *a = (WindowPeek *)0x09D6;
@@ -51,15 +52,16 @@ static WindowPeek PremiereFenetre(void)
 enum { INFO_DRAG = 0x0FC0, TRAP_DRAG = 0xA925,
        INFO_GRIS = 0x3BFF0, TRAP_GRIS = 0xA905,
        INFO_PAINT = 0x00C0, TRAP_PAINT = 0xA8D3,
-       INFO_FILTRE = 0x00C0 };
+       INFO_FILTRE = 0x00C0,
+       INFO_TACHE = 0x9802 };           /* VBL : pascal void (VBLTaskPtr en A0) */
 
-static Fiche fiche;                  /* dans les données du fragment (tas système) */
+Fiche fiche;                         /* dans les données du fragment (tas système) */
 static UniversalProcPtr ancien;      /* DragWindow d'origine */
 static UniversalProcPtr ancienGris;  /* DragGrayRgn d'origine */
 static UniversalProcPtr ancienPaint; /* PaintRgn d'origine */
-static Boolean enCours;              /* notre déplacement, ou un contour d'origine en cours */
+Boolean enCours;                     /* notre déplacement, ou un contour d'origine en cours */
 
-static Boolean ToucheTenue(short code)
+Boolean ToucheTenue(short code)
 {
     unsigned char km[16];                 /* KeyMap : 128 touches, 1 bit chacune */
     GetKeys((void *)km);
@@ -72,7 +74,7 @@ static Boolean DansTasSysteme(const void *p)
     return (Ptr)p > (Ptr)z && (Ptr)p < z->bkLim;
 }
 
-static Boolean Existe(WindowRef w)               /* encore dans la liste des fenêtres */
+Boolean Existe(WindowRef w)                      /* encore dans la liste des fenêtres */
 {
     WindowPeek p;
     for (p = PremiereFenetre(); p; p = p->nextWindow)
@@ -152,7 +154,7 @@ static void Contour(short raison)                /* compte un contour, et pourqu
 
 /* Souris en coordonnées globales : le port du Window Manager a son origine
  * en haut à gauche de l'écran principal. */
-static void Souris(Point *pt)
+void Souris(Point *pt)
 {
     GrafPtr garde, wm;
     GetPort(&garde);
@@ -171,8 +173,8 @@ static void Souris(Point *pt)
  * Sinon : on surveille Ticks, comme le contour d'origine (DragGrayRgn)
  * surveille la souris. */
 /* d9 : l'hôte, s'il mène ce geste (voir « L'hôte », plus bas) */
-enum { HT_RECTS = 32, HT_LOIN = 20000 };
-static HoteProc hote;                  /* fonction de ShapeShiftShaver, ou NULL */
+enum { HT_RECTS = 32 };
+HoteProc hote;                         /* fonction de ShapeShiftShaver, ou NULL */
 static struct {
     Boolean actif;                     /* l'hôte montre l'image, la fenêtre est hors écran */
     WindowRef w;
@@ -192,10 +194,6 @@ static long pauses;                    /* WaitNextEvent de ce geste */
  * (Une application qui appelle DragWindow ne s'attend pas à ce que
  * d'autres tournent ; au moindre doute on ne cède pas, le geste reste
  * plein, seules les animations attendent.) */
-static Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b);
-/* absente des Multiversal Interfaces, présente dans InterfaceLib */
-extern pascal OSErr GetFrontProcess(ProcessSerialNumber *psn);
-
 static void Debut(void)
 {
     ProcessSerialNumber moi, devant;
@@ -380,11 +378,22 @@ static void PhotoFin(void)
  * le geste continue comme en d8.
  * Sur un vrai Mac, le sélecteur Gestalt n'existe pas : rien de tout cela.
  * ------------------------------------------------------------------------- */
-static short HauteurMenus(void)
+short HauteurMenus(void) { return *Basse(0x0BAA); }  /* MBarHeight */
+
+/* La fonction de l'hôte est posée par lui après les extensions : cherchée au
+ * premier besoin, puis, tant qu'elle manque, toutes les 5 s au plus. */
+long Hote(void)
 {
-    short *a = (short *)0x0BAA;                      /* MBarHeight */
-    __asm__("" : "+r"(a));
-    return *a;
+    static unsigned long essai;
+    long v = 0;
+    if (!hote && !fiche.classic && (essai == 0 || TickCount() - essai >= 300)) {
+        essai = TickCount() | 1;
+        if (Gestalt(UX_HOTE, &v) == noErr && v != 0) {
+            hote = (HoteProc)v;
+            fiche.hote = hote(H_VERSION, 0, 0, 0, 0);
+        }
+    }
+    return fiche.hote;
 }
 
 static void HoteRegions(Boolean creer)
@@ -426,17 +435,11 @@ static Boolean HoteDebut(WindowRef w, Point o)
     WindowPeek x = (WindowPeek)w;
     Rect bb, ecran;
     Point z;
-    long v = 0;
+    long v;
 
     ht.actif = false;
     fiche.photos = -1;
-    if (!fiche.r.hote || fiche.classic) return false;
-    if (!hote) {                                     /* posé par l'hôte après les extensions */
-        if (Gestalt(UX_HOTE, &v) != noErr || v == 0) return false;
-        hote = (HoteProc)v;
-        fiche.hote = hote(H_VERSION, 0, 0, 0, 0);
-    }
-    if (fiche.hote < 1) return false;
+    if (!fiche.r.hote || Hote() < 1) return false;
 
     bb = (**x->strucRgn).rgnBBox;
     ecran = (**GetMainDevice()).gdRect;
@@ -530,7 +533,7 @@ static void Deplacer(WindowRef w, short h, short v)
 /* Coin haut-gauche du portRect, en global : exactement ce que MoveWindow
  * attend (d4 ; d3 prenait le cadre du contenu, égal chez les fenêtres
  * ordinaires, mais rien ne l'oblige). */
-static Point Origine(WindowRef w)
+Point Origine(WindowRef w)
 {
     GrafPtr garde;
     Point o;
@@ -687,18 +690,21 @@ static WindowRef geFenetre;            /* ARME : fenêtre cliquée */
 static Point geClic;                   /* ARME : point du clic, global */
 static ProcessSerialNumber gePsn;      /* SUIVI : le Finder (ses contours sont tus) */
 
-static Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b)
+Boolean MemePsn(const ProcessSerialNumber *a, const ProcessSerialNumber *b)
 {
     return a->highLongOfPSN == b->highLongOfPSN && a->lowLongOfPSN == b->lowLongOfPSN;
 }
 
 /* Appelé (par le relais 68k ci-dessous) pour chaque événement que GetNextEvent
  * ou WaitNextEvent rend, dans toutes les applications. Un clic finit le
- * geste précédent. */
+ * geste précédent. Les événements vides, les plus nombreux, ne coûtent que
+ * ces quelques tests. */
 static pascal void Filtre(EventRecord *e)
 {
     WindowRef w = NULL;
-    if (!e || dansWNE || e->what != mouseDown) return;
+    if (!e || dansWNE) return;
+    if (e->what != nullEvent || coins.demande || coins.reveil || coins.photo) Passage(e);   /* d11 */
+    if (e->what != mouseDown) return;
     geste = LIBRE;
     if (enCours || !fiche.r.plein) return;
     if (FindWindow(e->where, &w) == inDrag && w) {
@@ -908,7 +914,7 @@ void Demarrer(void)
 {
     long v;
     Handle moi;
-    UniversalProcPtr nouveau, nouveauGris, nouveauPaint, filtre;
+    UniversalProcPtr nouveau, nouveauGris, nouveauPaint, filtre, tache;
     unsigned short relais[18], *jgne;
     unsigned long precedent;
     Ptr bloc;
@@ -942,9 +948,10 @@ void Demarrer(void)
     nouveauGris = NewRoutineDescriptor((ProcPtr)NouveauDragGrayRgn, INFO_GRIS, kPowerPCISA);
     nouveauPaint = NewRoutineDescriptor((ProcPtr)NouveauPaintRgn, INFO_PAINT, kPowerPCISA);
     filtre = NewRoutineDescriptor((ProcPtr)Filtre, INFO_FILTRE, kPowerPCISA);
+    tache = NewRoutineDescriptor((ProcPtr)CoinsTache, INFO_TACHE, kPowerPCISA);
     bloc = NewPtrSys(sizeof(relais));
     SetZone(zone);
-    if (!nouveau || !nouveauGris || !nouveauPaint || !filtre || !bloc) {
+    if (!nouveau || !nouveauGris || !nouveauPaint || !filtre || !tache || !bloc) {
         NewGestaltValue(UX_SIGNATURE, UX_MEMOIRE);
         return;
     }
@@ -969,6 +976,7 @@ void Demarrer(void)
     BlockMove(relais, bloc, sizeof(relais));
     jgne[0] = (unsigned long)bloc >> 16;
     jgne[1] = (unsigned long)bloc & 0xFFFF;
+    if (!fiche.classic) CoinsDemarrer(tache);       /* Classic : les coins sont ceux de Mac OS X */
 
     NewGestaltValue(UX_SIGNATURE, (long)&fiche);
 }

@@ -7,11 +7,14 @@
 enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
        mUndo, mCut, mCopy, mPaste, mClear, mCursor };
 /* Éléments du DITL, dans l'ordre */
-enum { iPlein = 1, iRedessiner, iHote, iHoteEtat, iTitreExclues, iExclues, iEtat, iAide, iVersion };
+enum { iPlein = 1, iRedessiner, iHote, iHoteEtat, iBureau, iBureauEtat, iExpose, iAnime, iExposeEtat,
+       iTitreExclues, iExclues, iEtat, iAide, iVersion };
 
 static Reglages r;
 static long vu = -1;               /* somme des compteurs déjà affichée */
 static long vuHote = -1;           /* de même pour la ligne de l'hôte (d9) */
+static long vuCoins = -1;          /* et pour celles des coins (d11) */
+static long version;               /* interface de ShapeShiftShaver, 0 : non détecté */
 
 static Fiche *LaFiche(long *code)
 {
@@ -112,7 +115,6 @@ static void EtatHote(DialogPtr d, short n)
     Str255 s;
     long code, v[4], t = 0, somme;
     Fiche *f = LaFiche(&code);
-    static long version;
     if (vuHote == -1) {                                /* une fois par ouverture du tableau de bord */
         version = 0;
         if (Gestalt(UX_HOTE, &t) == noErr && t != 0)
@@ -132,6 +134,53 @@ static void EtatHote(DialogPtr d, short n)
     SetDialogItemText(Element(d, n, iHoteEtat), s);
 }
 
+/* d11 : sous « Voir le bureau » et « Exposé » : la dernière fois, et ce qui
+ * a manqué. Exposé est grisé sans l'interface 2, et la ligne dit pourquoi. */
+static void Raison(Str255 s, long x)
+{
+    if (x <= 0 || x >= X_NB) return;
+    AjouterIndex(s, S_ARRET);
+    AjouterIndex(s, S_ARRET + (short)x);
+}
+
+static void EtatCoins(DialogPtr d, short n)
+{
+    Str255 s;
+    long code, v[3], somme;
+    Fiche *f = LaFiche(&code);
+    Boolean classic = f && f->classic;
+    somme = version * 1000003 + (f ? f->bureaux * 1009 + f->bureauArret * 7 + f->erreurAE + f->exposes * 10007
+                                     + f->exposeArret * 77 + f->fenetres : 0);
+    if (somme == vuCoins) return;
+    vuCoins = somme;
+    HiliteControl((ControlHandle)Element(d, n, iBureau), classic ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iExpose), classic || version < 2 ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iAnime), classic || version < 2 ? 255 : 0);
+
+    s[0] = 0;
+    if (classic) AjouterIndex(s, S_COINS_CLASSIC);
+    else if (f) {
+        if (f->bureaux) {
+            v[0] = f->bureaux; v[1] = f->masques; v[2] = f->poussees;
+            Modele(s, S_BUREAU, v, 3, NULL);
+        }
+        Raison(s, f->bureauArret);
+        if (f->erreurAE) { v[0] = f->erreurAE; Modele(s, S_ERREUR, v, 1, NULL); }
+    }
+    SetDialogItemText(Element(d, n, iBureauEtat), s);
+
+    s[0] = 0;
+    if (version < 2) { v[0] = version; Modele(s, S_EXPOSE_NON, v, 1, NULL); }
+    else if (f) {
+        if (f->exposes) {
+            v[0] = f->exposes; v[1] = f->fenetres; v[2] = f->entieres;
+            Modele(s, S_EXPOSE, v, 3, NULL);
+        }
+        Raison(s, f->exposeArret);
+    }
+    SetDialogItemText(Element(d, n, iExposeEtat), s);
+}
+
 static void Appliquer(void)
 {
     long code;
@@ -145,6 +194,9 @@ static void Cases(DialogPtr d, short n)
     SetControlValue((ControlHandle)Element(d, n, iPlein), r.plein);
     SetControlValue((ControlHandle)Element(d, n, iRedessiner), r.redessiner);
     SetControlValue((ControlHandle)Element(d, n, iHote), r.hote);
+    SetControlValue((ControlHandle)Element(d, n, iBureau), r.bureau);
+    SetControlValue((ControlHandle)Element(d, n, iExpose), r.expose);
+    SetControlValue((ControlHandle)Element(d, n, iAnime), r.anime);
 }
 
 /* Point d'entrée du fragment du tableau de bord */
@@ -164,14 +216,18 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         else LireReglages(&r);
         Cases(d, n);
         SetDialogItemText(Element(d, n, iExclues), r.exclues);
-        vu = vuHote = -1;
+        vu = vuHote = vuCoins = -1;
         Etat(d, n);
         EtatHote(d, n);
+        EtatCoins(d, n);
         break;
     case mHit:
         if (item - n == iPlein) r.plein = !r.plein;
         else if (item - n == iRedessiner) r.redessiner = !r.redessiner;
         else if (item - n == iHote) r.hote = !r.hote;
+        else if (item - n == iBureau) r.bureau = !r.bureau;
+        else if (item - n == iExpose) r.expose = !r.expose;
+        else if (item - n == iAnime) r.anime = !r.anime;
         else break;
         Cases(d, n);                  /* pas le texte : une saisie en cours reste */
         Appliquer();
@@ -187,6 +243,7 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
     case mNul:                        /* compteurs à jour pendant les essais */
         Etat(d, n);
         EtatHote(d, n);
+        EtatCoins(d, n);
         break;
     case mCut:   DialogCut(d);    break;
     case mCopy:  DialogCopy(d);   break;

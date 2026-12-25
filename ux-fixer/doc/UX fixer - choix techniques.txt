@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d5)
+UX FIXER - CHOIX TECHNIQUES (d1 à d11)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -247,16 +247,124 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Non résolu ici : ce que la fenêtre couvrait au départ, dans le même
    programme, reste au fond uni jusqu'au relâchement (9b).
 
-10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 20 déc. 2026)
+9e. L'INTERFACE 'SSSw', VERSION 2 (demandée à ShapeShiftShaver, d11)
+   Mêmes conventions que la version 1 (9d) : long f(op, a, b, c, d),
+   négatif = refus, rectangles haut, gauche, bas, droite (4 x 16 bits),
+   coordonnées de l'écran principal du Mac. Opérations 0 à 5 inchangées ;
+   0 (VERSION) rend 2 quand TOUTES celles-ci y sont :
+   6 PHOTO(id, cadre, n, rects)  garde l'image d'une partie de l'écran.
+       id : numéro (32 bits). cadre : adresse du rectangle entier de la
+       fenêtre ; l'image a sa taille, comptée depuis son coin haut-gauche
+       (la fenêtre peut avoir bougé). n = 0 : tout le cadre est lu ;
+       sinon seulement les n rectangles (32 au plus) à l'adresse rects.
+       Les autres points gardent l'image d'avant (même id, même taille) ;
+       jamais vus : gris moyen. Hors de l'écran : non lu. Sans le
+       pointeur du Mac (comme DEBUT en r79).
+   7 OUBLIE(id)                  0 : toutes les images.
+   8 MONTRE(n, fiches, noir, k)  l'écran du Mac, puis les k premières
+       fiches, puis un voile noir (0 à 100 %), puis les autres fiches, la
+       dernière au-dessus, le pointeur du Mac par-dessus tout. Fiche :
+       id (32 bits), rectangle d'arrivée ; 64 au plus ; numéro inconnu :
+       rectangle gris. L'image est mise à l'échelle du rectangle.
+       Rappelée à chaque tick, elle anime ; au repos, 2 fois par seconde.
+   9 IMAGE(id, pixels, octets par ligne, cadre)  une image dessinée par
+       le Mac dans sa mémoire (32 bits xRVB, gros-boutiste) : les noms des
+       fenêtres, le cadre bleu de la fenêtre pointée.
+   FIN(ticks) retire ce que montre MONTRE, tout de suite ou après 60 ticks
+   au plus ; FIN(0) après FIN(n) : tout de suite. Les images gardées
+   restent. Garde de 2 s sans appel, comme avant.
+   Différences avec le point de départ (ORCHESTRE 005, 3c), et pourquoi :
+   - PHOTO partielle : une fenêtre est souvent en partie couverte ; ce qui
+     se voit est à jour, ce qui est caché garde l'image d'avant. Avec
+     n = 0 c'est la forme proposée.
+   - k fiches sous le voile : la première est l'image du bureau (id 1). Sans
+     elle, les vraies fenêtres se verraient en double sous les réduites.
+   - IMAGE : SSS n'a pas à dessiner de texte Mac.
+   Mémoire : l'hôte peut oublier les plus anciennes ; elles seront grises.
+
+9f. LES COINS (d11)
+   Où est la souris : une tâche VBL (un regard tous les 2 ticks), pas le
+   filtre d'événements seul : un programme endormi dans WaitNextEvent
+   peut ne rien demander pendant une seconde. La tâche ne fait que lire la
+   mémoire basse, compter, et réveiller le programme en charge
+   (WakeUpProcess, permis sous interruption). Le travail se fait ensuite
+   dans le filtre, à un moment où Mac OS le permet. Premier délai 16
+   ticks, retour 4 ticks pendant 10 s. Une demande non servie en une
+   seconde est oubliée. Plutôt que PostEvent : aucun faux événement ne
+   traîne dans la file d'un programme.
+
+9g. VOIR LE BUREAU (d11)
+   Les programmes sont masqués par le Finder : Apple event Set Data
+   ('core' 'setd') sur la propriété 'pvis' de « process <nom> », ce que
+   fait AppleScript depuis Mac OS 8. Le Finder se l'envoie à lui-même, à
+   son vrai numéro de processus : l'événement passe par sa file et il le
+   traite dans sa boucle (avec kCurrentProcess il serait exécuté au milieu
+   de notre filtre). Plutôt que de pousser aussi les fenêtres des autres
+   programmes : un programme qui ne travaille pas en arrière-plan ne
+   recevrait pas la main, et leurs palettes suivraient mal.
+   Il n'existe pas d'appel public du Process Manager pour masquer.
+   Déjà masqués avant : reconnus parce que rien ne se voit de leurs
+   fenêtres alors que rien ne les couvre ; ils le restent au retour.
+   Ordre au retour : les programmes qui étaient au-dessus du Finder
+   repassent devant, du plus bas au plus haut.
+   Règle de sécurité : aucune fenêtre du Finder ne reste hors de l'écran
+   quand un ordre peut la viser, ni quand il s'en va (il enregistre leurs
+   places). D'où le retour à tout clic dans la barre des menus.
+   Vérifié par la documentation (Finder Dictionary, codes 'prcs' 'pvis',
+   échanges d'utilisateurs sous 8.6, 9.0.4 et 9.1), pas encore sur le Mac
+   d'Alex. Confiance : 80 %. Si le Finder refuse, le tableau de bord donne
+   le code d'erreur.
+
+9h. EXPOSÉ (d11)
+   Table commune (fenetres.c) : une fenêtre n'est lue que dans son
+   programme. Recensement au départ de chaque programme et, coin touché,
+   à la demande : tous répondent en 1 à 2 ticks (dans le Mac simulé) ;
+   ceux qui ne travaillent pas en arrière-plan sont attendus 8 ticks la
+   première fois, plus ensuite (leurs fenêtres n'ont pas pu bouger).
+   Images : à chaque clic et touche Commande (2 par seconde au plus pour
+   la même fenêtre), quand un programme cède la place, toutes les 5 s, et
+   au moment d'ouvrir. Le contenu visible vient de visRgn, que Mac OS
+   tient à jour, moins updateRgn (pas encore redessiné) : jamais une
+   autre fenêtre, ni du blanc, à la place. Le Finder donne aussi son
+   bureau, qui sert de fond.
+   Places (places.c) : méthode en tête du fichier. Essayé sur 1920 cas.
+   La boucle tourne dans le programme de devant sans rendre la main, comme
+   un menu : les vraies fenêtres ne peuvent pas changer pendant qu'on
+   montre leur image, et il n'y a rien à remettre en cas d'annulation.
+   Activation : SetFrontProcess, puis dans le programme choisi
+   SelectWindow ; s'il a des palettes devant, SendBehind derrière elles
+   (avec PaintOne et CalcVis, comme le demande Inside Macintosh) et les
+   événements d'activation par CurActivate / CurDeactive.
+   Confiance : 85 % pour la logique, 65 % pour l'ensemble avant d'avoir
+   vu l'interface 2 et XPress.
+
+9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
+   Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
+   script joue Mac OS : programmes, couches, fenêtres, régions,
+   événements, Finder, et 'SSSw' versions 1 et 2 avec de vraies images.
+   Il refuse ce qui est interdit : appel sous interruption, fenêtre lue
+   dans un autre programme, région ou descripteur non rendu, image prise
+   au mauvais endroit. Une cinquantaine de scénarios et de pannes, puis
+   des suites d'actions au hasard. Il ne prouve que ce que dit la
+   documentation d'Apple : le vrai Finder reste à essayer.
+   Réglages de compilation : -Os au lieu de -O2 (un quart de code en moins).
+
+10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 25 déc. 2026)
    Respecté : section 6, déplacement plein (d6, essayé et validé) ;
    Command enfoncé garde le contour, sans rien imposer d'autre.
    Écarts connus :
    - Le tableau de bord n'a ni OK ni Annuler : comme tout tableau de bord
      Mac OS 9, chaque case agit tout de suite, rien à valider. La
      section 9 du guide (dialogues) ne s'y applique donc pas.
-   - Pas encore faits (sections 2, 3, 5, 6) : coins actifs, bouton du
-     milieu, Exposé, enroulement de fenêtre, fenêtres pop-up, Option-clic
-     qui masque l'application, Cmd-Tab qui masque la précédente.
+   - Faits en d11 (sections 2 et 3) : coins haut-droit et bas-droit,
+     délais, voir le bureau, Exposé. Écarts : dans « voir le bureau »,
+     « un clic = retour » ne vaut que pour la barre des menus (le bureau
+     doit rester utilisable) ; délais fixes, pas encore réglables ;
+     réglages dans un fichier 'pref' et non en texte.
+   - Pas encore faits : coins de gauche, bouton du milieu, poser un
+     fichier sur une fenêtre d'Exposé, enroulement de fenêtre, fenêtres
+     pop-up, Option-clic qui masque l'application, Cmd-Tab qui masque la
+     précédente.
    - Section 6 (draft 4), « une animation continue pendant qu'une autre
      fenêtre est déplacée » : oui pour les autres applications, case
      « Redessiner » cochée ; non pour celle de la fenêtre déplacée (9b).

@@ -7,7 +7,8 @@
 #     prévues (une fonction de CarbonLib ou de Mac OS 9.1 empêcherait le
 #     démarrage sur 9.0.4) ;
 #   - DITL et STR# ont autant d'éléments que les enum du code C.
-#   python3 -I ux-fixer/tests/verifier.py <archive.sit> <dossier extrait par unar -k visible>
+#   python3 -I ux-fixer/tests/verifier.py <archive.sit> <dossier extrait par unar -k visible> [dossier]
+# Avec un troisième argument, y range INIT.pef et cdev.pef, pour essai_init.py.
 import os, re, struct, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +36,11 @@ PERMISES = set('''
     DialogCopy DialogCut DialogDelete DialogPaste GetDialogItem GetDialogItemText
     NumToString SetControlValue SetDialogItemText GetIndString
     FindFolder FSMakeFSSpec FSpCreate FSpOpenDF FSRead FSWrite FSClose SetEOF
+    AECoerceDesc AECreateAppleEvent AECreateDesc AECreateList AEDisposeDesc AEPutParamDesc AEPutParamPtr AESend
+    GetNextProcess SetFrontProcess WakeUpProcess VInstall FlushEvents InitCursor
+    CalcVis PaintOne SendBehind HiliteWindow HiliteControl GetWTitle RectRgn
+    GetGWorld SetGWorld GetPixBaseAddr RGBBackColor RGBForeColor EraseRect MoveTo DrawString StringWidth
+    TextFace TextFont TextMode TextSize
 '''.split())
 
 def fourche_appledouble(chemin):
@@ -164,6 +170,7 @@ for (t, i, info, attrs) in ((b'INIT', tdb.ID_INIT, tdb.INFO_INIT, tdb.SYS_HEAP |
     verifier(a & attrs == attrs, '%s %d : attributs 0x%02X' % (t.decode(), i, attrs))
     pef = d[32:]
     ok_rdes[t] = pef
+    if len(sys.argv) > 3: open(os.path.join(sys.argv[3], t.decode() + '.pef'), 'wb').write(pef)
     raison = en_place(pef)
     verifier(raison is None, '%s : prêt à être préparé sur place par CFM (zéros rangés, relocations dans les données, entrée dans le code)%s'
              % (t.decode(), (' : ' + raison) if raison else ''))
@@ -184,7 +191,7 @@ n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')
 verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iVersion'),
          'DITL : %d éléments, comme l\'enum de panneau.c' % n_ditl)
-verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_HOTE_NON'),
+verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_A_HOTE'),
          'STR# : %d textes, comme l\'enum de ux_fixer.h' % n_str)
 
 nom_lm = 'UX fixer %s - Lisez-moi.txt' % v

@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       7        /* format de la fiche Gestalt (d9 : mode hôte) */
+#define UX_FICHE       8        /* format de la fiche Gestalt (d11 : Exposé, bureau) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -38,13 +38,23 @@ enum {
     S_RYTHME,         /* d6 : « Dernier geste : ^0 images en ^1 ticks. » */
     S_PHOTO,          /* d8 : « Photo : ^0 pas. » */
     S_HOTE_OUI,       /* d9 : « ShapeShiftShaver détecté (interface ^0)... » */
-    S_HOTE_NON        /* d9 : « ShapeShiftShaver non détecté... » */
+    S_HOTE_NON,       /* d9 : « ShapeShiftShaver non détecté... » */
+    S_BUREAU,         /* d11 : « ^0 fois. La dernière : ... » */
+    S_COINS_CLASSIC,  /* d11 : dans Classic, les coins sont ceux de Mac OS X */
+    S_EXPOSE,         /* d11 : « ^0 fois. La dernière : ... » */
+    S_EXPOSE_NON,     /* d11 : pourquoi Exposé est grisé */
+    S_ERREUR,         /* d11 : « (erreur ^0) » */
+    S_ARRET,          /* d11 : « Arrêt : » ; les raisons X_* suivent, dans l'ordre */
+    S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE
 };
 
 typedef struct {
     Boolean plein;        /* déplacement plein des fenêtres */
     Boolean redessiner;   /* laisser les autres applications se redessiner */
     Boolean hote;         /* d9 : laisser ShapeShiftShaver déplacer l'image de la fenêtre */
+    Boolean expose;       /* d11 : coin haut-droit, toutes les fenêtres */
+    Boolean bureau;       /* d11 : coin bas-droit, voir le bureau */
+    Boolean anime;        /* d11 : animation d'Exposé */
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
 } Reglages;
 
@@ -82,7 +92,26 @@ typedef struct {
     long     hotes;       /* d9 : gestes menés par l'hôte */
     long     refus;       /* d9 : gestes laissés à Mac OS alors que l'hôte est là */
     long     raisonRefus; /* d9 : pourquoi le dernier (H_REFUS_*) */
+    long     exposes;     /* d11 : fois où Exposé s'est ouvert */
+    long     fenetres;    /* d11 : fenêtres montrées la dernière fois */
+    long     entieres;    /* d11 : dont image complète */
+    long     exposeArret; /* d11 : pourquoi le dernier n'a pas eu lieu (X_*), ou 0 */
+    long     bureaux;     /* d11 : fois où le bureau a été dégagé */
+    long     masques;     /* d11 : programmes masqués la dernière fois */
+    long     poussees;    /* d11 : fenêtres du Finder écartées la dernière fois */
+    long     bureauArret; /* d11 : ce qui a manqué la dernière fois (X_*), ou 0 */
+    long     erreurAE;    /* d11 : dernière erreur d'Apple event, ou 0 */
 } Fiche;
+
+/* d11 : pourquoi Exposé ou « voir le bureau » n'a pas (tout) fait */
+enum { X_MODALE = 1,      /* un dialogue attend une réponse */
+       X_VIDE,            /* rien à montrer, ou bureau déjà libre */
+       X_EXCLU,           /* programme exclu devant */
+       X_FINDER,          /* pas de Finder, ou disparu en route */
+       X_DELAI,           /* un programme ou le Finder n'a pas répondu à temps */
+       X_AE,              /* Apple event refusé */
+       X_HOTE,            /* l'hôte a refusé (écran pas en millions de couleurs...) */
+       X_NB };
 
 /* d9 : l'hôte (ShapeShiftShaver). Gestalt 'SSSw' rend l'adresse d'une
  * fonction de l'émulateur, appelée comme une fonction C PowerPC :
@@ -90,7 +119,8 @@ typedef struct {
  * Résultat négatif : refus ou erreur. Coordonnées : pixels de l'écran
  * principal du Mac. Rectangles : haut, gauche,
  * bas, droite (4 x 16 bits), 32 au plus. L'hôte retire l'image après 2 s
- * sans appel. Détail : docs/manual.txt de ShapeShiftShaver, 'SSSw'. */
+ * sans appel. Détail : docs/manual.txt de ShapeShiftShaver, 'SSSw' ; la
+ * version 2 : ux-fixer/doc/UX fixer - choix techniques.txt, section 9e. */
 #define UX_HOTE 'SSSw'
 typedef long (*HoteProc)(long op, long a, long b, long c, long d);
 enum {
@@ -99,8 +129,14 @@ enum {
     H_BOUGE,          /* a = dx, b = dy : l'image est montrée décalée d'autant */
     H_COPIE,          /* a = dx, b = dy, c = nombre, d = rectangles : image -> écran du Mac */
     H_FIN,            /* a = ticks pendant lesquels l'image reste encore affichée */
-    H_ATTEND          /* dort jusqu'au prochain tick du Mac au plus tard */
+    H_ATTEND,         /* dort jusqu'au prochain tick du Mac au plus tard */
+    /* version 2 (d11, demandée dans ux-fixer/FILS.txt) */
+    H_PHOTO,          /* a = numéro, b = cadre, c = nombre, d = rectangles qui se voient */
+    H_OUBLIE,         /* a = numéro ; 0 : tous */
+    H_MONTRE,         /* a = nombre de fiches, b = fiches, c = noir (0 à 100), d = dont sous le noir */
+    H_IMAGE           /* a = numéro, b = pixels en mémoire, c = octets par ligne, d = cadre */
 };
+typedef struct { long id; Rect r; } HoteFiche;   /* image à montrer, et où (12 octets) */
 enum { H_REFUS_ECRAN = 1, H_REFUS_COUVERTE, H_REFUS_FORME, H_REFUS_HOTE };
 
 /* glisse.c : géométrie, sans appel au Mac */
@@ -109,6 +145,12 @@ long    Decalage(Point fin, Point debut, Boolean dedans);
 Boolean MemeForme(const Rect *a, const Rect *b);
 Boolean MemeTaille(const Rect *a, const Rect *b);
 short RectsRegion(const short *r, Rect *out, short max);   /* d8 */
+
+/* places.c : les places d'Exposé, sans appel au Mac (d11) */
+#define UX_FENETRES 48                  /* au plus dans Exposé */
+void  Places(const Rect *f, const short *rang, short n, const Rect *z, Rect *s);
+short SousPoint(const Rect *s, short n, Point p);
+void  Entre(const Rect *a, const Rect *b, short i, short n, Rect *r);
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);

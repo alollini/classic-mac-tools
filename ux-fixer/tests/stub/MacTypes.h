@@ -12,6 +12,7 @@ typedef const unsigned char *ConstStr255Param;
 typedef char *Ptr;
 enum { true = 1, false = 0 };
 #define noErr 0
+#define eofErr (-39)
 #define fnfErr (-43)
 #define dupFNErr (-48)
 #define resNotFound (-192)

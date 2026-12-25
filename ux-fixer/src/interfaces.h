@@ -11,6 +11,7 @@
 #include <Multiverse.h>
 #else
 #include <MacTypes.h>
+#include <AppleEvents.h>
 #include <Controls.h>
 #include <Dialogs.h>
 #include <Events.h>
@@ -24,7 +25,9 @@
 #include <OSUtils.h>
 #include <Patches.h>
 #include <Processes.h>
+#include <QDOffscreen.h>
 #include <Resources.h>
+#include <Retrace.h>
 #include <TextUtils.h>
 #include <Traps.h>
 #endif

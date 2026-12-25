@@ -1,18 +1,22 @@
 /* Réglages : valeurs par défaut, fichier de préférences, liste d'exclusion. */
 #include "ux_fixer.h"
 
-/* Fichier « UX fixer Préférences » (dossier Préférences) : 264 octets,
+/* Fichier « UX fixer Préférences » (dossier Préférences) : 268 octets,
  * 'UXfx', version (2 octets), plein, redessiner, liste (Str255).
  * d9 : l'octet 4 (haut de la version, toujours 0 jusque-là) vaut 1 quand
  * le mode hôte est décoché : les fichiers d'avant d9 restent lisibles, et
- * le mode hôte y est coché. */
-enum { TAILLE = 264 };
+ * le mode hôte y est coché.
+ * d11 : 4 octets de plus (Exposé, voir le bureau, animation, réserve). d10
+ * lit les 264 premiers et ignore la suite ; un fichier d'avant d11 donne
+ * ces trois cases cochées. */
+enum { AVANT = 264, TAILLE = 268 };
 
 void ReglagesParDefaut(Reglages *r)
 {
     r->plein = true;
     r->redessiner = false;    /* prudence : à cocher pendant les essais */
     r->hote = true;           /* sans effet hors de ShapeShiftShaver */
+    r->expose = r->bureau = r->anime = true;
     GetIndString(r->exclues, UX_ID, S_EXCLUES);
 }
 
@@ -30,17 +34,23 @@ static OSErr Fichier(FSSpec *f)
 
 Boolean LireReglages(Reglages *r)
 {
-    FSSpec f; short ref; long n = TAILLE; unsigned char b[TAILLE]; short i;
+    FSSpec f; short ref; long n = TAILLE; unsigned char b[TAILLE]; short i; OSErr e;
     ReglagesParDefaut(r);
     if (Fichier(&f) || FSpOpenDF(&f, fsRdPerm, &ref)) return false;
-    if (FSRead(ref, &n, b) || n != TAILLE) n = 0;
+    e = FSRead(ref, &n, b);
+    if ((e && e != eofErr) || (n != TAILLE && n != AVANT)) n = 0;
     FSClose(ref);
-    if (n != TAILLE || b[0] != 'U' || b[1] != 'X' || b[2] != 'f' || b[3] != 'x' || b[4] > 1 || b[5] != UX_VERSION)
+    if (n == 0 || b[0] != 'U' || b[1] != 'X' || b[2] != 'f' || b[3] != 'x' || b[4] > 1 || b[5] != UX_VERSION)
         return false;                       /* format inconnu : valeurs par défaut */
     r->plein = b[6] != 0;
     r->redessiner = b[7] != 0;
     r->hote = b[4] == 0;
     for (i = 0; i <= b[8]; i++) r->exclues[i] = b[8 + i];
+    if (n == TAILLE) {
+        r->expose = b[AVANT] != 0;
+        r->bureau = b[AVANT + 1] != 0;
+        r->anime = b[AVANT + 2] != 0;
+    }
     return true;
 }
 
@@ -52,6 +62,7 @@ OSErr EcrireReglages(const Reglages *r)
     b[4] = r->hote ? 0 : 1;
     b[6] = r->plein; b[7] = r->redessiner;
     for (i = 0; i <= r->exclues[0]; i++) b[8 + i] = r->exclues[i];
+    b[AVANT] = r->expose; b[AVANT + 1] = r->bureau; b[AVANT + 2] = r->anime;
     if ((e = Fichier(&f)) != noErr) return e;
     e = FSpCreate(&f, UX_SIGNATURE, 'pref', smSystemScript);
     if (e && e != dupFNErr) return e;

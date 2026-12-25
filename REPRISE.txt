@@ -1,8 +1,14 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      22 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      25 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
 ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
+Au début de CHAQUE tour (ORCHESTRE 005), lire les boîtes aux lettres :
+  ShapeShiftShaver/docs/threads.txt      (dépôt alollini/ShapeShiftShaver)
+  plume/FILS.txt                         (ici, branche plume-web-hote)
+et répondre dans ux-fixer/FILS.txt (fil UX fixer) ou plume/FILS.txt (fil
+Plume + Iconizer). Deux fils partagent ce dépôt : chacun ses dossiers et
+ses lignes ; Alex fait les fusions, l'une après l'autre.
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
@@ -17,7 +23,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d10    d9 validé avec SSS r76         (ux-fixer/)
+  UX fixer d11    d10 validé ; d11 à essayer     (ux-fixer/)
   En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
   leur propre fil.
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
@@ -43,8 +49,15 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     pendant le geste : dessiné par SSS, accepté.
   - d10 (22 déc.) : pointeur masqué pendant les copies de SSS (d9
     effaçait un morceau de la fenêtre), fenêtres enroulées acceptées,
-    textes raccourcis. Publié à la demande d'Alex ; pas de retour
-    d'essai noté à cette date.
+    textes raccourcis. Avec SSS r79 : le modèle, dit Alex (25 déc.) :
+    « l'outil demande, l'hôte fait le gros travail d'un coup ».
+  - d11 (25 déc., ORCHESTRE 005, branche ux-fixer-d11) : coins de
+    l'écran ; voir le bureau (bas-droit), Finder et Apple events, sans
+    SSS ; Exposé (haut-droit), avec l'interface 'SSSw' version 2, demandée
+    à SSS (ux-fixer/FILS.txt) : grisé en attendant. Essayé dans un Mac
+    OS 9 simulé seulement (tests/mac_simule.py). À FAIRE : essai au labo
+    de SSS, puis essai d'Alex, puis fusion ; Exposé quand SSS a sa
+    version 2 dans main.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
@@ -53,7 +66,8 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     réglages Apparence par défaut (Platinum, surlignage Poppy variante
     Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
     Smart Scrolling, double-clic barre de titre pour enrouler), molette,
-    bouton du milieu (Calculette), coins actifs, Dashboard, Exposé.
+    bouton du milieu (Calculette), coins de gauche (économiseur,
+    Dashboard), poser un fichier sur une fenêtre d'Exposé.
     Guide de conception : doc/UX guidelines.txt.
 
 4. RÈGLES PERMANENTES (voulues par Alex)
@@ -132,6 +146,17 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     vérifié sur la version du 20 déc. Rien à faire à la main.
   - Dépôt : une seule branche durable, « main » ; une branche de travail
     se supprime après son merge. Une seule version en ligne.
+
+8b. DÉCISIONS DU 25 DÉC. 2026 (ORCHESTRE 005)
+  - Exposé, toutes les fenêtres, jamais groupées : anciennes à gauche et
+    plus réduites, récentes à droite, chacune près de sa vraie place, sans
+    recouvrement. Clic : cette fenêtre devant. Voir le bureau : le vrai
+    bureau, utilisable. Coins haut-droit et bas-droit.
+  - Écarté : ramener chaque fenêtre devant pour la photographier.
+  - Prudence : pas d'Exposé quand un dialogue modal est devant ; palettes
+    de XPress avec leur programme ; programmes exclus respectés ; aucun
+    plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
+  - Alex seul fusionne et publie ; un essai à la fois.
 
 9. ÉCARTS À "doc/UX guidelines.txt" (draft 4 ; section 9 : dialogues)
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.

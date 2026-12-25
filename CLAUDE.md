@@ -18,6 +18,8 @@ Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
-(conseillé à la place de Power Windows), d8 sans défaut chez Alex
-(22 déc.), d9 (mode ShapeShiftShaver) validé avec SSS r76,
-d10 (pointeur, textes) dans le paquet ; Super alias supprimé.
+(conseillé à la place de Power Windows), d10 (mode ShapeShiftShaver)
+validé, d11 (coins, voir le bureau, Exposé) à essayer ; Super alias
+supprimé.
+Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt
+(branche plume-web-hote), répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).

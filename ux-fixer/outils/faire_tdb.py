@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd10'
+VERSION = 'd11'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -81,6 +81,20 @@ TEXTES = [
     ' Photo : ^0 pas.',
     'ShapeShiftShaver détecté (interface ^0). Gestes menés par lui : ^1 ; laissés à Mac OS : ^2 (dernière raison : ^3).',
     'ShapeShiftShaver non détecté, ou trop ancien : Mac OS déplace les fenêtres.',
+    # d11 : deux lignes de 55 caractères environ sous chaque case
+    '^0 fois. La dernière : ^1 programmes masqués, ^2 fenêtres du Finder écartées. ',
+    'Dans Classic, les coins de l’écran sont ceux de Mac OS X.',
+    '^0 fois. La dernière : ^1 fenêtres, dont ^2 vues entières. ',
+    'Grisé : demande ShapeShiftShaver, interface 2 (ici : ^0 ; 0 = non détecté).',
+    ' (erreur ^0)',
+    'Arrêt : ',
+    'un dialogue attend une réponse',
+    'rien à déplacer',
+    'programme exclu devant',
+    'pas de Finder',
+    'pas de réponse à temps',
+    'Apple event refusé',
+    'ShapeShiftShaver refuse (millions de couleurs ?)',
 ]
 
 def str_liste(textes):
@@ -105,15 +119,20 @@ ELEMENTS = [  # même ordre que iPlein... dans panneau.c
     ((28, GAUCHE, 46, DROITE), CASE, True, 'Redessiner les fenêtres découvertes pendant le déplacement'),
     ((48, GAUCHE, 66, DROITE), CASE, True, 'Laisser ShapeShiftShaver déplacer la fenêtre'),
     ((68, GAUCHE + 18, 100, DROITE), STATIQUE, False, ''),      # d9 : détection, compteurs de l'hôte
-    ((108, GAUCHE, 124, DROITE), STATIQUE, False, 'Applications exclues (noms séparés par des virgules) :'),
-    ((128, GAUCHE + 3, 144, DROITE - 3), SAISIE, True, ''),
-    ((152, GAUCHE, 232, DROITE), STATIQUE, False, ''),          # d5 : 5 lignes (raisons, appels)
-    ((236, GAUCHE, 268, DROITE), STATIQUE, False,
+    ((106, GAUCHE, 124, DROITE), CASE, True, 'Voir le bureau : coin bas-droit (retour : même coin)'),
+    ((126, GAUCHE + 18, 158, DROITE), STATIQUE, False, ''),     # d11 : la dernière fois
+    ((164, GAUCHE, 182, DROITE), CASE, True, 'Exposé, toutes les fenêtres : coin haut-droit'),
+    ((184, GAUCHE, 202, DROITE), CASE, True, 'Animation d’Exposé'),
+    ((204, GAUCHE + 18, 236, DROITE), STATIQUE, False, ''),     # d11 : la dernière fois, ou pourquoi grisé
+    ((242, GAUCHE, 258, DROITE), STATIQUE, False, 'Programmes exclus (noms séparés par des virgules) :'),
+    ((262, GAUCHE + 3, 278, DROITE - 3), SAISIE, True, ''),
+    ((286, GAUCHE, 366, DROITE), STATIQUE, False, ''),          # d5 : 5 lignes (raisons, appels)
+    ((370, GAUCHE, 402, DROITE), STATIQUE, False,
      'Commande enfoncée : le contour habituel. Contrôle tenu au démarrage : '
      'UX fixer ne se charge pas.'),
-    ((274, GAUCHE, 290, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
+    ((406, GAUCHE, 422, DROITE), STATIQUE, False, 'UX fixer %s' % VERSION),
 ]
-NRCT = struct.pack('>H4h', 1, -1, 87, 298, DROITE + 8)
+NRCT = struct.pack('>H4h', 1, -1, 87, 430, DROITE + 8)
 MACH = bytes.fromhex('FFFF0000')            # tous les Mac
 
 def vers(court, long_):
