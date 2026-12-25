@@ -174,7 +174,7 @@ void Souris(Point *pt)
  * surveille la souris. */
 /* d9 : l'hôte, s'il mène ce geste (voir « L'hôte », plus bas) */
 enum { HT_RECTS = 32 };
-HoteProc hote;                         /* fonction de ShapeShiftShaver, ou NULL */
+static HoteProc brut;                  /* fonction de ShapeShiftShaver, ou NULL */
 static struct {
     Boolean actif;                     /* l'hôte montre l'image, la fenêtre est hors écran */
     WindowRef w;
@@ -386,14 +386,33 @@ long Hote(void)
 {
     static unsigned long essai;
     long v = 0;
-    if (!hote && !fiche.classic && (essai == 0 || TickCount() - essai >= 300)) {
+    if (!brut && !fiche.classic && (essai == 0 || TickCount() - essai >= 300)) {
         essai = TickCount() | 1;
         if (Gestalt(UX_HOTE, &v) == noErr && v != 0) {
-            hote = (HoteProc)v;
+            brut = (HoteProc)v;
             fiche.hote = hote(H_VERSION, 0, 0, 0, 0);
         }
     }
     return fiche.hote;
+}
+
+/* Toute demande à l'hôte passe ici (d12). Dans ShapeShiftShaver r78 et r79,
+ * DEBUT et COPIE font passer un instant Mac OS (son pointeur) et perdent les
+ * registres du programme 68k qui nous a appelés : l'émulateur 68k les tient
+ * dans ses données, à partir de 68FFF740 (D0 à D7, A0 à A6, puis l'état du
+ * DR). C'est ce qui faisait planter d11 : notre filtre est appelé par le
+ * Process Manager, qui est en 68k. On les garde donc, et on les remet. */
+long hote(long op, long a, long b, long c, long d)
+{
+    enum { MOTS = 32 };
+    volatile long *la = (volatile long *)0x68FFF740;
+    long garde[MOTS], r;
+    short i;
+    if (!brut) return -1;
+    for (i = 0; i < MOTS; i++) garde[i] = la[i];
+    r = brut(op, a, b, c, d);
+    for (i = 0; i < MOTS; i++) la[i] = garde[i];
+    return r;
 }
 
 static void HoteRegions(Boolean creer)
@@ -703,8 +722,22 @@ static pascal void Filtre(EventRecord *e)
 {
     WindowRef w = NULL;
     if (!e || dansWNE) return;
-    if (e->what != nullEvent || coins.demande || coins.reveil || coins.photo) Passage(e);   /* d11 */
+    if (e->what != nullEvent || coins.demande || coins.reveil || coins.photo || bureauOuvert
+        || coins.clique || coins.a5 != A5()) Passage(e);    /* d11 ; autre programme (d12) */
     if (e->what != mouseDown) return;
+    if ((e->modifiers & 0x1000) && fiche.panneau && FrontWindow() == fiche.panneau) {
+        GrafPtr garde;                 /* d12 : Contrôle-clic dans la zone de texte du tableau de bord */
+        Point p = e->where;
+        GetPort(&garde);
+        SetPort(fiche.panneau);
+        GlobalToLocal(&p);
+        SetPort(garde);
+        if (PtInRect(p, &fiche.zone)) {
+            fiche.clic = e->where;     /* il ouvrira son menu à l'événement vide que voici, bouton encore enfoncé */
+            Avaler(e);
+            return;
+        }
+    }
     geste = LIBRE;
     if (enCours || !fiche.r.plein) return;
     if (FindWindow(e->where, &w) == inDrag && w) {
@@ -720,11 +753,11 @@ static pascal void Filtre(EventRecord *e)
  * 68040 émulé (tests/essai_filtre.py). Les deux derniers mots longs sont
  * remplis au démarrage. */
 static const unsigned short RELAIS[18] = {
-    0x48E7, 0xE0C0,      /*  0  movem.l d0-d2/a0-a1,-(sp)                    */
+    0x48E7, 0xFFFE,      /*  0  movem.l d0-d7/a0-a6,-(sp)  : tous (d12)       */
     0x2F09,              /*  4  move.l  a1,-(sp)       : l'événement          */
     0x207A, 0x0014,      /*  6  movea.l filtre(pc),a0                         */
     0x4E90,              /* 10  jsr     (a0)           : Mixed Mode -> Filtre */
-    0x4CDF, 0x0307,      /* 12  movem.l (sp)+,d0-d2/a0-a1                     */
+    0x4CDF, 0x7FFF,      /* 12  movem.l (sp)+,d0-d7/a0-a6                     */
     0x2F3A, 0x000E,      /* 16  move.l  precedent(pc),-(sp)                   */
     0x6604,              /* 20  bne.s   26                                    */
     0x588F,              /* 22  addq.l  #4,sp          : pas de précédent     */
@@ -920,6 +953,7 @@ void Demarrer(void)
     Ptr bloc;
     THz zone;
     short i;
+    Boolean tout;
 
     if (Gestalt(UX_SIGNATURE, &v) == noErr) return;           /* déjà chargé */
     if (ToucheTenue(0x3B)) {                                  /* Contrôle */
@@ -950,8 +984,9 @@ void Demarrer(void)
     filtre = NewRoutineDescriptor((ProcPtr)Filtre, INFO_FILTRE, kPowerPCISA);
     tache = NewRoutineDescriptor((ProcPtr)CoinsTache, INFO_TACHE, kPowerPCISA);
     bloc = NewPtrSys(sizeof(relais));
+    tout = BureauPreparer();
     SetZone(zone);
-    if (!nouveau || !nouveauGris || !nouveauPaint || !filtre || !tache || !bloc) {
+    if (!nouveau || !nouveauGris || !nouveauPaint || !filtre || !tache || !bloc || !tout) {
         NewGestaltValue(UX_SIGNATURE, UX_MEMOIRE);
         return;
     }

@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd11'
+VERSION = 'd12'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -85,7 +85,7 @@ TEXTES = [
     '^0 fois. La dernière : ^1 programmes masqués, ^2 fenêtres du Finder écartées. ',
     'Dans Classic, les coins de l’écran sont ceux de Mac OS X.',
     '^0 fois. La dernière : ^1 fenêtres, dont ^2 vues entières. ',
-    'Grisé : demande ShapeShiftShaver, interface 2 (ici : ^0 ; 0 = non détecté).',
+    'En préparation : il demandera l’interface 2 (ici : ^0).',
     ' (erreur ^0)',
     'Arrêt : ',
     'un dialogue attend une réponse',
@@ -95,6 +95,7 @@ TEXTES = [
     'pas de réponse à temps',
     'Apple event refusé',
     'ShapeShiftShaver refuse (millions de couleurs ?)',
+    'Couper', 'Copier', 'Coller',         # d12 : Contrôle-clic dans la liste des programmes exclus
 ]
 
 def str_liste(textes):

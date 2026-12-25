@@ -1,18 +1,25 @@
-UX FIXER d11
+UX FIXER d12
 Tableau de bord pour Mac OS 9 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 
   1. Déplacer les fenêtres avec leur contenu, au lieu du contour gris.
   2. Voir le bureau : la souris dans le coin bas-droit de l'écran.
-  3. Exposé, toutes les fenêtres : le coin haut-droit (seulement dans
-     ShapeShiftShaver, quand sa version le permettra).
+  3. Exposé, toutes les fenêtres : le coin haut-droit. En préparation,
+     sa case est grisée.
 Version d'essai (« d » comme développement).
 
 
-VOIR LE BUREAU (nouveau, d11)
+d12 REMPLACE d11, QUI FAISAIT PLANTER MAC OS
+  La cause : un défaut de ShapeShiftShaver r78 et r79, que d11 touchait à
+  chaque coin. d12 s'en protège : il marche avec ces versions comme avec
+  les suivantes. d11 est à jeter.
+
+
+VOIR LE BUREAU
   Poussez la souris dans le coin BAS-DROIT et laissez-l'y un quart de
-  seconde : toutes les fenêtres s'en vont. Le vrai bureau est là : ouvrez,
-  glissez, renommez ce que vous voulez.
+  seconde : toutes les fenêtres s'en vont, en une seconde environ quand
+  trois programmes sont ouverts. Le vrai bureau est là : ouvrez, glissez,
+  renommez ce que vous voulez.
 
   Pour revenir, tout comme avant (places, ordre, fenêtre de devant) :
   - même coin (presque sans délai dans les 10 secondes) ;
@@ -27,22 +34,13 @@ VOIR LE BUREAU (nouveau, d11)
   Rien que des moyens prévus par Apple : les autres programmes sont
   masqués par le Finder, comme par le menu Application ; les fenêtres du
   Finder, qui ne peut pas se masquer sans son bureau, attendent hors de
-  l'écran. Marche aussi sur un vrai Mac.
+  l'écran. Un programme que vous aviez déjà masqué le reste au retour.
 
 
-EXPOSÉ (nouveau, d11 ; demande ShapeShiftShaver, interface 2)
-  Même geste dans le coin HAUT-DROIT : toutes les fenêtres de tous les
-  programmes se réduisent et s'étalent, sans se couvrir. Les plus récentes
-  sont à droite et les moins réduites, les plus anciennes à gauche.
-  - Clic sur une fenêtre : elle devient active, au premier plan.
-  - Même coin, Esc, clic à côté, ou une minute sans rien : tout reste comme
-    avant.
-  Mac OS 9 ne garde pas ce qui est caché : c'est ShapeShiftShaver qui
-  garde l'image des fenêtres, prise quand elles sont visibles. Une fenêtre
-  jamais vue entière montre ce qui en a été vu, sur fond gris, avec son
-  nom. Les palettes restent avec les fenêtres de leur programme.
-  Ailleurs (vrai Mac, ShapeShiftShaver plus ancien), la case est grisée et
-  la ligne du dessous dit pourquoi.
+SI macOS PREND LES MÊMES COINS
+  Réglages Système > Bureau et Dock > Coins actifs : choisir l'action de
+  chaque coin en tenant la touche Option. macOS n'obéit alors qu'avec
+  Option ; sans Option, le coin est pour Mac OS 9.
 
 
 LES COINS NE RÉPONDENT PAS
@@ -82,11 +80,12 @@ LE TABLEAU DE BORD
     ailleurs. Dessous : détection et compteurs. Un geste laissé à Mac OS :
     1 fenêtre pas entière à l'écran ; 2 en partie couverte ; 3 forme trop
     découpée ; 4 refus de ShapeShiftShaver.
-  - Voir le bureau, Exposé, Animation d'Exposé : cochées. Dessous : la
-    dernière fois, et ce qui a manqué.
-  - Programmes exclus : noms séparés par des virgules, une partie du nom
-    suffit. Ni déplacement plein, ni Exposé. La liste s'applique à la
-    fermeture du tableau de bord.
+  - Voir le bureau : cochée. Dessous : la dernière fois, et ce qui a
+    manqué. Exposé et son animation : grisées, en préparation.
+  - Programmes exclus du déplacement plein : noms séparés par des
+    virgules, une partie du nom suffit. Contrôle-clic (bouton droit) dans
+    la liste : Couper, Copier, Coller. Elle s'applique à la fermeture du
+    tableau de bord.
   - Ligne d'état : déplacements pleins, contours et pourquoi, rythme du
     dernier geste (images, ticks, pauses).
 
@@ -96,38 +95,38 @@ AU DÉMARRAGE
   Majuscule tenue : aucune extension (règle de Mac OS).
 
 
-ESSAIS DE d11 (sur une copie du disque)
-  1. Finder, XPress et un autre programme ouverts. Coin bas-droit : le
-     bureau est vide ? Même coin : tout est revenu à sa place, XPress
-     devant ?
-  2. De nouveau ; ouvrir un dossier du bureau ; même coin.
-  3. De nouveau ; double-cliquer un document du bureau.
-  Une copie d'écran du tableau de bord dit le reste.
+ESSAI DE d12 (sur une copie du disque)
+  Travaillez comme d'habitude et touchez souvent le coin bas-droit : tout
+  revient à sa place ? Une copie d'écran du tableau de bord dit le reste.
 
 
 LIMITES CONNUES
   - Les programmes sans barre de menus (barre des réglages, sélecteur
     d'applications) restent sur le bureau, comme avec « Masquer les
     autres ».
-  - Exposé : pendant qu'il est ouvert, rien d'autre ne tourne, comme sous
-    un menu déroulé. Pas encore : poser un fichier sur une fenêtre réduite.
+  - Le Finder met 0,2 seconde à masquer un programme, et l'anime. Dans
+    ShapeShiftShaver l'écran reste figé pendant ce temps : on ne voit que
+    le résultat. Ailleurs, on voit l'animation.
   - Déplacement : ce qui passe sous une palette ou hors de l'écran revient
     vide jusqu'au relâchement. Pas de redimensionnement en direct.
 
 
 VERSIONS
-  d11 voir le bureau, Exposé. d10 pointeur et textes. d9 mode
-  ShapeShiftShaver. d8 photo de l'écran. d7 les autres programmes tournent.
-  d6 60 images par seconde. d5 fenêtres du Finder. d4 programmes qui
-  déplacent eux-mêmes leurs fenêtres. d3 premier démarrage réussi.
+  d12 plantage de d11 corrigé, bouton droit dans la liste. d11 voir le
+  bureau (retirée : plantait). d10 pointeur et textes. d9 mode
+  ShapeShiftShaver. d8 photo de l'écran. d7 les autres programmes
+  tournent. d6 60 images par seconde. d5 fenêtres du Finder. d4
+  programmes qui déplacent eux-mêmes leurs fenêtres. d3 premier démarrage
+  réussi.
 
 
 TECHNIQUE
   Un seul fichier : un tableau de bord et une ressource INIT, en PowerPC.
   L'INIT remplace DragWindow, DragGrayRgn et PaintRgn, écoute les
-  événements (jGNEFilter) et regarde où est la souris (tâche VBL) ; 60 Ko
+  événements (jGNEFilter) et regarde où est la souris (tâche VBL) ; 62 Ko
   de mémoire système. Avant livraison, ce même code est essayé dans un
-  petit Mac OS 9 simulé. Détails et sources : sur GitHub, ux-fixer/.
+  petit Mac OS 9 simulé et, depuis d12, dans le vrai 9.0.4 sous
+  ShapeShiftShaver. Détails et sources : sur GitHub, ux-fixer/.
 
 
 LICENCE

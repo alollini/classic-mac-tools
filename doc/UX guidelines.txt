@@ -1,6 +1,6 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 4  -  20 December 2026
+  Alex Lollini  -  draft 5  -  25 December 2026
 ======================================================================
 
 PURPOSE
@@ -17,6 +17,7 @@ PURPOSE
   Cmd-Tab, my way of working with windows (1.5).
   Draft 3: dialogs and buttons, the classic Mac rules (new section 9).
   Draft 4: inactive windows, animation in the background (section 6).
+  Draft 5: contextual menu, right button (section 6).
 
 
 ----------------------------------------------------------------------
@@ -165,6 +166,17 @@ PURPOSE
       is in the background, and while another window is being moved.
     - It does NOT DRAW when its window is rolled up (window shade) or
       hidden, and never outside its own visible area.
+
+  Contextual menu
+    - CONTROL-CLICK (the right button) opens a contextual menu in ALL
+      applications, wherever it applies. What it offers depends on
+      where I click.
+    - The minimum, for text:
+        COPY                     : when text is selected;
+        PASTE                    : where text can be typed;
+        PASTE WITHOUT FORMATTING : there too, when that text has a
+                                   formatting; the words only, in the
+                                   style of the text around them.
 
 
 ----------------------------------------------------------------------

@@ -20,12 +20,13 @@ static inline volatile short *Basse(unsigned long a)
     __asm__("" : "+r"(p));
     return p;
 }
+static inline long A5(void) { return *(volatile long *)Basse(0x0904); }      /* CurrentA5 : à chaque programme le sien */
 
 /* --- init.c --- */
 extern Fiche fiche;
-extern HoteProc hote;
 extern Boolean enCours;                  /* un déplacement de fenêtre est en cours */
 long       Hote(void);                   /* version de l'interface de l'hôte ; 0 : pas d'hôte */
+long       hote(long op, long a, long b, long c, long d);    /* lui demander H_* ; -1 : pas d'hôte */
 WindowPeek PremiereFenetre(void);
 Boolean    Existe(WindowRef w);
 Boolean    ToucheTenue(short code);
@@ -48,6 +49,8 @@ typedef struct {
     ProcessSerialNumber qui;             /* le programme à réveiller */
     ProcessSerialNumber devant;          /* le programme de devant, vu par le filtre */
     Rect ecran;                          /* écran principal */
+    long a5;                             /* CurrentA5 du dernier programme vu par le filtre */
+    Boolean clique;                      /* clic depuis le dernier recensement : une fenêtre a pu bouger */
 } Coins;
 extern Coins coins;
 OSErr CoinsDemarrer(UniversalProcPtr tache);
@@ -87,15 +90,18 @@ extern Boolean appelPhotos;              /* les réponses à l'appel comprennent
 short   Recenser(const ProcessSerialNumber *moi);   /* le programme en cours ; rend sa ligne ou -1 */
 void    Photographier(short p);          /* ses fenêtres, juste après */
 void    Appeler(Boolean photos);         /* demande à tous les programmes de se recenser */
+void    Purger(void);                    /* oublie les programmes qui ont quitté */
 Boolean Complet(Boolean fini);           /* tous ont répondu ; fini : ne plus attendre les autres */
 void    Examiner(Boolean bureau);        /* quels programmes sont masqués */
 short   Pile(short *idx);                /* lignes, de la plus haute à la plus basse */
 short   LigneFinder(void);               /* ou -1 */
 Boolean EstDocument(WindowPeek x, Boolean finder);  /* vraie fenêtre, ni palette ni bureau */
+WindowPeek FenetreBureau(void);          /* dans le Finder : la fenêtre du bureau, ou NULL */
 long    Active(short p);                 /* numéro de sa fenêtre du dessus, ou 0 */
 
 /* --- bureau.c --- */
 extern Boolean bureauOuvert;             /* le bureau est dégagé, ou en train de l'être */
+Boolean BureauPreparer(void);
 void BureauDemande(const ProcessSerialNumber *moi);
 void BureauEvenement(EventRecord *e, const ProcessSerialNumber *moi);
 

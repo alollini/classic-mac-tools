@@ -8,6 +8,7 @@ typedef uint32_t OSType;
 typedef unsigned char Str255[256], Str63[64], Str31[32];
 typedef struct { short v, h; } Point;
 typedef struct { short top, left, bottom, right; } Rect;
+typedef void *WindowRef;
 typedef const unsigned char *ConstStr255Param;
 typedef char *Ptr;
 enum { true = 1, false = 0 };

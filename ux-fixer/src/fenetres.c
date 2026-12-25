@@ -1,14 +1,15 @@
 /* UX fixer - la table des fenêtres de tous les programmes (d11).
  *
  * WindowList ne contient que les fenêtres du programme en cours. Mais notre
- * filtre d'événements passe dans chaque programme, tour à tour : chacun y
+ * filtre d'événements passe dans chaque programme quand il est devant : il y
  * recense les siennes. Règle : une fenêtre n'est lue que dans son programme ;
  * ailleurs, son adresse n'est qu'un nom (elle a pu être fermée).
  *
- * Quand : au moment de quitter le premier plan ; et à la demande (Appeler),
- * quand un coin est touché. Un programme qui ne travaille pas en arrière-
- * plan ne répond pas à l'appel : sa ligne date de son départ, et ses fenêtres
- * n'ont pas pu bouger depuis.
+ * Quand : à son arrivée au premier plan, quand une de ses fenêtres devient
+ * active, et après un clic (elle a pu être déplacée).
+ * Appeler, pour Exposé, demande à tous de se recenser : dans le vrai Mac OS,
+ * ceux de derrière n'entendent pas, le filtre n'y est pas appelé (d12). À
+ * refaire avec un Apple event, comme Repere (bureau.c), avant d'ouvrir Exposé.
  *
  * L'ordre des programmes sur l'écran est celui de leur dernier passage
  * devant (Mac OS 9 amène toutes les fenêtres d'un programme à la fois). */
@@ -26,13 +27,13 @@ enum { TITRE_MIN = 16 };                 /* barre d'une palette : 12 ou 13 pixel
 
 static void Oublier(short i)
 {
-    if (fens[i].photo && hote) hote(H_OUBLIE, fens[i].id, 0, 0, 0);
+    if (fens[i].photo) hote(H_OUBLIE, fens[i].id, 0, 0, 0);
     fens[i].photo = false;
     fens[i].w = NULL;
 }
 
 /* Rend les lignes des programmes qui ont quitté */
-static void Purger(void)
+void Purger(void)
 {
     ProcessInfoRec info;
     short i, k;
@@ -108,6 +109,17 @@ static Boolean EstBureau(WindowPeek x)
     return !Vide(&c) && c.top - s.top < TITRE_MIN
         && s.right - s.left >= (coins.ecran.right - coins.ecran.left) * 3L / 4
         && s.bottom - s.top >= (coins.ecran.bottom - coins.ecran.top) * 3L / 4;
+}
+
+/* Dans le Finder : la fenêtre du bureau, ou NULL. La dernière de sa liste ;
+ * sous 9.0.4 elle n'a pas de structure (d12, vu dans le vrai Mac OS). Sa
+ * région visible dit où le bureau se voit, compte tenu des fenêtres de tous
+ * les programmes. */
+WindowPeek FenetreBureau(void)
+{
+    WindowPeek x, b = NULL;
+    for (x = PremiereFenetre(); x; x = x->nextWindow) if (x->visible) b = x;
+    return b && b->strucRgn && b->contRgn && (EmptyRgn(b->strucRgn) || EstBureau(b)) ? b : NULL;
 }
 
 /* Genre d'une fenêtre visible du programme en cours, d'après ses mesures (le
@@ -217,7 +229,7 @@ short Recenser(const ProcessSerialNumber *moi)
         for (k = 0; k <= t[0] && t[k] == f->nom[k]; k++) ;
         if (k <= t[0]) {                                          /* autre titre : peut-être une autre fenêtre */
             for (k = 0; k <= t[0]; k++) f->nom[k] = t[k];
-            if (f->photo && hote) hote(H_OUBLIE, f->id, 0, 0, 0);
+            if (f->photo) hote(H_OUBLIE, f->id, 0, 0, 0);
             f->photo = f->entiere = false;
         }
         if (devant && !active && f->doc) {
@@ -356,12 +368,11 @@ void Photographier(short p)
         }
     }
     if (r && progs[p].finder) {
-        WindowPeek x;
+        WindowPeek x = FenetreBureau();
         Point z;
         GrafPtr garde;
         GetPort(&garde);
-        for (x = PremiereFenetre(); x; x = x->nextWindow) {
-            if (!x->visible || !x->strucRgn || !x->contRgn || !EstBureau(x)) continue;
+        if (x) {
             SetPort((GrafPtr)x);
             z.h = z.v = 0;
             LocalToGlobal(&z);

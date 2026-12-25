@@ -7,6 +7,11 @@
 # Ce n'est pas Mac OS : il fait ce que dit Inside Macintosh, et se plaint quand
 # l'INIT demande autre chose (adresse hors mémoire, région ou curseur non rendu,
 # appel interdit sous interruption, image prise au mauvais endroit...).
+# Corrigé d'après le vrai 9.0.4 (d12, au labo) : le filtre d'événements n'est
+# appelé que pour le programme de devant, et ne voit pas les osEvt ; la fenêtre
+# du bureau n'a pas de structure, elle est sous toutes les couches ; DEBUT et
+# COPIE perdent les registres du programme 68k. « partout » rend l'ancien
+# modèle, faux, dont vivent encore les essais d'Exposé (fermé, à refaire).
 import struct
 import numpy as np
 from unicorn import Uc, UcError, UC_ARCH_PPC, UC_MODE_PPC32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
@@ -16,6 +21,8 @@ LARGEUR, HAUTEUR, MENUS = 1024, 768, 20
 CODE, DONNEES, TAS, IMPORTS, RETOUR, PILES = 0x100000, 0x180000, 0x400000, 0x31000000, 0x32000000, 0x2000000
 nullEvent, mouseDown, mouseUp, keyDown, updateEvt, activateEvt, osEvt, hautNiveau = 0, 1, 2, 3, 6, 8, 15, 23
 
+
+REGS68K, MOTIF = 0x68FFF740, bytes(range(1, 129))    # données de l'émulateur 68k (EmulatorData + 740)
 
 class Faute(Exception):
     """L'INIT a fait quelque chose d'interdit."""
@@ -99,6 +106,7 @@ class Fenetre:
 
     def struc(s):
         t, l, b, r = s.r
+        if s.genre == 'bureau': return []            # vu dans le vrai 9.0.4 (d12) : pas de structure
         if s.genre == 'onglet' and b - t > 40:       # ouverte : l'onglet, puis la fenêtre
             return union(rect_bandes(t, l + 10, t + 18, l + 80), rect_bandes(t + 18, l, b, r))
         if s.genre in ('doc', 'palette') and b - t > 30:           # ombre : deux points de moins
@@ -110,6 +118,7 @@ class Fenetre:
         t, l, b, r = s.r
         return rect_bandes(t + s.haut, l + s.bord, b - s.bord, r - s.bord)
 
+    def emprise(s): return s.cont() if s.genre == 'bureau' else s.struc()
     def origine(s): return s.r[1] + s.bord, s.r[0] + s.haut          # h, v du contenu
 
     def ecrire(s):
@@ -137,8 +146,9 @@ class Fenetre:
 
 
 class Programme:
-    def __init__(s, mac, nom, sig, typ='APPL', fond=True, faceless=False):
-        s.mac, s.nom, s.sig, s.typ, s.fond, s.faceless = mac, nom, sig, typ, fond, faceless
+    def __init__(s, mac, nom, sig, typ='APPL', fond=True, faceless=False, ae=True):
+        s.mac, s.nom, s.sig, s.typ, s.fond, s.faceless, s.ae = mac, nom, sig, typ, fond, faceless, ae    # ae : connaît les Apple events
+        s.poignees = {}                              # sa table d'Apple events : (classe, id) -> (routine, refcon)
         s.psn = (0, 0x2000 + len(mac.tous) * 7)
         s.pile = PILES + 0x20000 * (len(mac.tous) + 1) - 0x100
         s.fens, s.evts, s.cache, s.vivant, s.bloque = [], [], False, True, False
@@ -164,10 +174,11 @@ class Programme:
 
 
 class Mac:
-    def __init__(s, pef, hote=0, millions=True, graine=1, imports_permis=None):
+    def __init__(s, pef, hote=0, millions=True, graine=1, partout=False):
+        s.partout = partout
         s.alea = np.random.default_rng(graine)
         s.uc = uc = Uc(UC_ARCH_PPC, UC_MODE_PPC32 | UC_MODE_BIG_ENDIAN)
-        for a, n in ((0, 0x10000), (CODE, 0x100000), (TAS, 0x1800000), (PILES, 0x400000), (IMPORTS, 0x10000), (RETOUR, 0x1000)):
+        for a, n in ((0, 0x10000), (CODE, 0x100000), (TAS, 0x1800000), (PILES, 0x400000), (IMPORTS, 0x10000), (RETOUR, 0x1000), (0x68FFF000, 0x1000)):
             uc.mem_map(a, n)
         uc.reg_write(P.UC_PPC_REG_MSR, uc.reg_read(P.UC_PPC_REG_MSR) | 0x2000)       # flottants permis
         s.libre = TAS
@@ -297,7 +308,8 @@ class Mac:
 
     # --- l'écran : couches, régions visibles, dessin
     def pile(s):                                     # du dessus au dessous ; les fenêtres flottantes d'abord
-        return [f for p in [q for q in s.tous if q.faceless and q.vivant] + [q for q in s.couches if not q.cache] for f in p.fens if f.visible]
+        r = [f for p in [q for q in s.tous if q.faceless and q.vivant] + [q for q in s.couches if not q.cache] for f in p.fens if f.visible]
+        return sorted(r, key=lambda f: f.genre == 'bureau')          # le bureau, sous toutes les couches (vu dans le vrai 9.0.4)
     def calculer(s):
         libre = rect_bandes(MENUS, 0, HAUTEUR, LARGEUR)
         for p in s.tous:
@@ -317,7 +329,7 @@ class Mac:
     def ecran(s):
         e = np.empty((HAUTEUR, LARGEUR, 3), np.uint8); e[:] = (110, 130, 170); e[:MENUS] = 235
         for f in reversed(s.pile()):
-            poser(e, f.image(), f.r, f.struc())
+            poser(e, f.image(), f.r, f.emprise())
             for y0, y1, xs in decaler(f.maj, *f.origine()):          # blanc tant que son programme n'a pas dessiné
                 for x0, x1 in zip(xs[::2], xs[1::2]): e[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = 255
         e[:MENUS] = 235
@@ -325,7 +337,7 @@ class Mac:
 
     # --- programmes
     def entrer(s, p):
-        s.courant = p; s.port = 0; s.chainer(p)
+        s.courant = p; s.port = 0; s.chainer(p); s.ecrit(0x0904, '>I', p.pile)
         s.uc.reg_write(P.UC_PPC_REG_1, p.pile)
     def filtre(s, p, what, message=0, where=None, modifiers=0):
         """Rend l'événement à p, en passant par le filtre ; rend ce que p en voit."""
@@ -334,7 +346,9 @@ class Mac:
         w = where if isinstance(where, bytes) else struct.pack('>2h', y, x)
         e = s.allouer(16); s.uc.mem_write(e, struct.pack('>HII', what, message, s.ticks) + w + struct.pack('>H', modifiers))
         avant = (len(s.regions), s.curseur, len(s.descs), len(s.gworlds))
+        s.uc.mem_write(REGS68K, MOTIF)                # les registres du programme 68k qui attend (Mixed Mode)
         s.appel(s.lit(s.gne, '>I')[0], e, pile=p.pile)
+        if bytes(s.uc.mem_read(REGS68K, len(MOTIF))) != MOTIF: raise Faute('registres du programme 68k perdus (d11 : plantage du Process Manager)')
         if (len(s.regions), s.curseur, len(s.descs), len(s.gworlds)) != avant:
             raise Faute('régions, curseur, descripteurs ou GWorlds non rendus : %s -> %s' % (avant, (len(s.regions), s.curseur, len(s.descs), len(s.gworlds))))
         if s.port: raise Faute('port non rendu')
@@ -354,12 +368,12 @@ class Mac:
         if p is a or not p.vivant: return
         t = a.premiere() or next((f for f in a.fens if f.visible), None)
         if t and t.genre == 'dialogue': return       # un dialogue modal garde la main
-        s.filtre(a, osEvt, 0x01000000)
+        if s.partout: s.filtre(a, osEvt, 0x01000000)
         for f in a.fens:
             if f.genre != 'palette' and f.active: f.active = False; f.ecrire()
         p.cache = False
         s.couches.remove(p); s.couches.insert(0, p); s.calculer()
-        s.filtre(p, osEvt, 0x01000001)
+        if s.partout: s.filtre(p, osEvt, 0x01000001)
         t = p.premiere()
         if t and not t.active: t.active = True; t.ecrire()
     def tour(s):
@@ -377,7 +391,8 @@ class Mac:
             if evt is None: continue
             p.dort = s.ticks + (12 if p is a else 60)
             if evt[0] == mouseDown and p is a and s.clic_ailleurs(evt): continue
-            w = s.filtre(p, evt[0], evt[1], evt[2], evt[3])
+            if p is a or s.partout: w = s.filtre(p, evt[0], evt[1], evt[2], evt[3])
+            else: w = evt[0]                         # derrière : Mac OS n'appelle pas le filtre
             if w: s.reagir(p, evt)
             elif evt[0]: p.vus.append(('avalé', evt[0]))
     def a_dessiner(s, p): return next((f for f in p.fens if f.maj and f.visible and not p.cache), None)
@@ -387,11 +402,17 @@ class Mac:
         return False
     def sous(s, pt):
         for f in s.pile():
-            if any(y0 <= pt[1] < y1 and dans(xs, pt[0]) for y0, y1, xs in f.struc()): return f
+            if any(y0 <= pt[1] < y1 and dans(xs, pt[0]) for y0, y1, xs in f.emprise()): return f
     def reagir(s, p, evt):                           # ce que fait un programme ordinaire
         if evt[0] == updateEvt:
             f = s.fenetres[evt[1]]; f.maj = []; s.region(f.rgn['maj'], []); return
         if evt[0] in p.sur and p.sur[evt[0]](evt): return
+        if evt[0] == hautNiveau and (evt[1], evt[2]) in p.poignees:      # AEProcessAppleEvent : la routine inscrite
+            v, ref = p.poignees[evt[1], evt[2]]; s.entrer(p); s.uc.mem_write(REGS68K, MOTIF)
+            avant = (len(s.regions), s.curseur, len(s.descs), len(s.gworlds)); s.appel(v, 0, 0, ref, pile=p.pile)
+            if (len(s.regions), s.curseur, len(s.descs), len(s.gworlds)) != avant or s.port or bytes(s.uc.mem_read(REGS68K, len(MOTIF))) != MOTIF:
+                raise Faute('Apple event : quelque chose n\'est pas rendu')
+            return
         if evt[0] == mouseDown and evt[2][1] >= MENUS:
             f = s.sous(evt[2])
             if f and f.prog is p and f.genre == 'bureau':
@@ -411,7 +432,7 @@ class Mac:
         p = Programme(s, *a, **k)
         if not p.faceless:
             if s.couches:
-                s.filtre(s.devant(), osEvt, 0x01000000)
+                if s.partout: s.filtre(s.devant(), osEvt, 0x01000000)
                 for f in s.devant().fens:
                     if f.genre != 'palette' and f.active: f.active = False; f.ecrire()
             s.couches.insert(0, p)
@@ -539,7 +560,10 @@ class Imports:
     def i_GetMainDevice(s): return s.gdevice
     def i_LocalToGlobal(s, a):
         f = s.fenetres[s.port]; h, v = f.origine(); y, x = s.lit(a, '>2h'); s.ecrit(a, '>2h', y + v, x + h)
+    def i_GlobalToLocal(s, a):
+        f = s.fenetres[s.port]; h, v = f.origine(); y, x = s.lit(a, '>2h'); s.ecrit(a, '>2h', y - v, x - h)
     def i_NewRgn(s): return s.nouvelle_region()
+    def i_SetEmptyRgn(s, a): s.region(a, [])
     def i_DisposeRgn(s, h):
         if h not in s.regions: raise Faute('région rendue deux fois ou étrangère')
         s.regions.discard(h)
@@ -550,6 +574,8 @@ class Imports:
     def i_DiffRgn(s, a, b, c): s.region(c, moins(s.bandes(a), s.bandes(b)))
     def i_OffsetRgn(s, a, h, v): s.region(a, decaler(s.bandes(a), signe(h), signe(v)))
     def i_RectRgn(s, a, r): s.region(a, rect_bandes(*s.lit(r, '>4h')))
+    def i_InsetRect(s, r, h, v): t, l, b, d = s.lit(r, '>4h'); s.ecrit(r, '>4h', t + signe(v), l + signe(h), b - signe(v), d - signe(h))
+    def i_PtInRect(s, pt, r): t, l, b, d = s.lit(r, '>4h'); return int(t <= signe(pt >> 16) < b and l <= signe(pt) < d)
     def i_EmptyRgn(s, a): return int(not s.bandes(a))
     def i_EqualRgn(s, a, b): return int(s.bandes(a) == s.bandes(b))
     # Fenêtres
@@ -604,6 +630,10 @@ class Imports:
     def i_HiliteControl(s, c, p): s.gris[c - 0x9000] = signe(p) == 255
     def i_NumToString(s, v, a): s.ecrit_pstr(a, str(v - (1 << 32) if v >> 31 else v))
     # Apple events
+    def i_AEInstallEventHandler(s, c, i, upp, ref, systeme):
+        if systeme & 0xFF: raise Faute('table du système')
+        if s.lit(upp + 4, '>I')[0] != 0x0FE0: raise Faute('procInfo d\'une routine d\'Apple event')
+        s.courant.poignees[c, struct.pack('>I', i)] = (s.lit(upp, '>I')[0], ref); return 0
     def i_AECreateDesc(s, t, d, n, a): return s.desc(a, t, bytes(s.uc.mem_read(d, n)) if n else b'')
     def desc(s, a, t, v): h = s.allouer(4); s.descs[h] = v; s.ecrit(a, '>2I', t, h); return 0
     def valeur(s, a): t, h = s.lit(a, '>2I'); return struct.pack('>I', t).decode('mac_roman'), (s.descs[h] if h else None)
@@ -628,7 +658,12 @@ class Imports:
         if s.ae_refuse: return s.ae_refuse
         if mode != 0x1011: raise Faute('AESend mode 0x%X' % mode)
         q = s.par_psn(ev['cible'])
-        if q is not s.courant or q.typ != 'FNDR': raise Faute('Apple event : ni du Finder, ni au Finder')
+        if not s.courant.ae: return -903             # noPortErr : programme d'avant le Système 7
+        if q is None: return -600
+        if q.typ != 'FNDR': raise Faute('Apple event : pas au Finder')
+        if ev['classe'] == 0x55586678:               # 'UXfx' : notre repère
+            q.evts.append((hautNiveau, ev['classe'], struct.pack('>I', ev['id']), 0)); return 0
+        if q is not s.courant: raise Faute('Apple event : pas du Finder à lui-même')
         t, o = ev['----']; assert t == 'obj ' and o['want'] == ('type', b'prop') and o['form'] == ('enum', b'prop') and o['seld'] == ('type', b'pvis'), o
         t, c = o['from']; assert t == 'obj ' and c['want'] == ('type', b'prcs') and c['form'] == ('enum', b'name') and c['seld'][0] == 'TEXT' and c['from'] == ('null', None), c
         assert ev['data'][0] == 'bool' and len(ev['data'][1]) == 1
@@ -648,7 +683,9 @@ class Imports:
             if not s.millions: return -2
             for r in rects(a, b):
                 if r[0] < 0 or r[1] < 0 or r[2] > HAUTEUR or r[3] > LARGEUR or r[2] <= r[0] or r[3] <= r[1]: return -3
+            s.uc.mem_write(REGS68K, bytes(len(MOTIF)))      # r78, r79 : DEBUT et COPIE font passer Mac OS
             s.gele, s.fin_a = 'photo', None; return 0
+        if op == 3: s.uc.mem_write(REGS68K, bytes(len(MOTIF)))
         if op in (2, 3): return 0 if s.gele else -1
         if op == 4:
             if a == 0: s.gele = s.fin_a = None

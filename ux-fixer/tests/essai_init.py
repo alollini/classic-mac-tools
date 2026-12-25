@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Essai de l'INIT de UX fixer (d11) dans un petit Mac OS 9 simulé
+# Essai de l'INIT de UX fixer dans un petit Mac OS 9 simulé
 # (mac_simule.py) : les coins, voir le bureau, Exposé, avec et sans
 # ShapeShiftShaver, les cas prévus, les pannes, puis des actions au hasard.
 #   python3 -I ux-fixer/tests/essai_init.py <init.pef> <panneau.pef> [--vues dossier] [--hasard n] [--depart graine]
@@ -88,6 +88,7 @@ class Monde(Mac):
         return res
 
 def scenario(titre, f, **k):
+    if k.get('hote') == 1002: k.setdefault('partout', True)       # Exposé : essayé dans l'ancien modèle (mac_simule.py)
     try:
         m = Monde(**k); r = f(m)
     except Faute as e: r = 'FAUTE : %s' % e
@@ -140,6 +141,21 @@ def b_esc(m):
     return egal(('comme avant', m.etat(), av), ('Esc avalée', [v for v in m.f.vus if v[0] == keyDown], []))
 scenario('Esc : retour, et le Finder ne la voit pas', b_esc)
 
+def b_esc_tot(m):                                    # pendant que le bureau se dégage
+    av = m.etat(); m.coin(BUREAU); m.jusque(lambda: any(p.cache for p in m.couches)); m.aller(*MILIEU); m.vider(); m.touche(27, 0x35); m.calme(90)
+    return egal(('comme avant', m.etat(), av), ('Esc avalée', [v for v in m.f.vus if v[0] == keyDown], []), ('photo', m.gele, None))
+scenario('Esc pendant que le bureau se dégage : retour aussi', b_esc_tot, hote=1)
+
+def b_change_tot(m):                                 # Commande-Tab pendant que le bureau se dégage
+    av = m.places(); m.coin(BUREAU); m.jusque(lambda: any(p.cache for p in m.couches)); m.aller(*MILIEU); m.bascule = m.p; m.calme(120)
+    return egal(('Photoshop devant', m.devant() is m.p, True), ('les autres revenus', any(p.cache for p in m.couches), False), ('places', m.places(), av), ('photo', m.gele, None))
+scenario('passer dans un autre programme pendant que le bureau se dégage : tout revient', b_change_tot, hote=1)
+
+def b_parti(m):                                      # le Finder devant, et l'utilisateur ailleurs juste après le coin
+    m.bascule = m.f; m.calme(10); m.coin(BUREAU); m.jusque(lambda: m.lire('masques') == 0 and m.gele); m.f.dort = m.ticks + 500; m.bascule = m.p; m.aller(*MILIEU); m.tourner(12)
+    return egal(('Photoshop devant', m.devant() is m.p, True), ('rien de caché', any(p.cache for p in m.couches), False), ('photo retirée tout de suite', m.gele, None), ('Documents', m.places()['Documents'], (200, 300, 600, 860)))
+scenario('l\'utilisateur quitte le Finder juste après le coin : abandon immédiat', b_parti, hote=1)
+
 def b_touche(m):
     av = m.etat(); m.degager(); m.vider(); m.touche(ord('w'), 0x0D, 0x100); m.calme()
     return egal(('comme avant', m.etat(), av), ('avalée', [v for v in m.f.vus if v[0] == keyDown], []))
@@ -167,6 +183,30 @@ def b_menu_application(m):
     return egal(('Photoshop devant', m.devant() is m.p, True), ('les autres revenus', any(p.cache for p in m.couches), False),
                 ('Documents rentrée', m.places()['Documents'][0], 200))
 scenario('menu Application : le programme choisi reste devant, le reste revient derrière', b_menu_application)
+
+def b_ailleurs(m, qui=None):                         # Commande-Tab, clic sur une fenêtre... : le Finder reste derrière
+    q = getattr(m, qui or 'p'); av = m.places(); m.degager(); devants = []; m.bascule = q
+    for i in range(90): m.tour(); devants.append(m.devant().nom)
+    suite = [n for i, n in enumerate(devants) if i == 0 or devants[i - 1] != n]
+    return egal(('devant', suite, [q.nom] if q.ae else [q.nom, 'Finder', q.nom]), ('les autres revenus', any(p.cache for p in m.couches), False),
+                ('places', m.places(), av), ('photo retirée', m.gele, None), ('incidents', m.incidents, []), ('arrêt', m.lire('bureauArret'), 0))
+scenario('passer dans un autre programme : tout revient derrière lui, il ne quitte pas le premier plan', b_ailleurs)
+scenario('de même dans ShapeShiftShaver', b_ailleurs, hote=1)
+def b_ailleurs_ancien(m): m.t.ae = False; return b_ailleurs(m, 't')
+scenario('... un programme sans Apple events : le Finder passe devant un instant', b_ailleurs_ancien)
+
+def b_deplacee(m):                                   # la table ne le sait pas encore
+    m.lisez.r = [420, 30, 700, 330]; m.lisez.ecrire(); m.p.cache = True; m.calculer(); av = m.etat(); n = m.degager()
+    r = egal(('dégagé', n > 0, True), ('masqués', m.lire('masques'), 2)); m.coin(BUREAU); m.calme(80)
+    return r if r is not True else egal(('comme avant', [e for e in m.etat() if not e[1]], [e for e in av if not e[1]]), ('Photoshop toujours masqué', m.p.cache, True))
+scenario('fenêtre déplacée à l\'insu de la table : masquée quand même, et elle revient', b_deplacee)
+
+def b_refus_devant(m):                               # un dialogue que nous n'avons pas reconnu garde le premier plan
+    f = m.x.fenetre('Étrange', (200, 200, 400, 600), 'dialogue'); m.tourner(2)
+    m.ecrit(f.adr + 112, '>B', 1); av = m.etat(); m.coin(BUREAU); m.calme(200); r = egal(('rien', m.etat(), av), ('raison', m.lire('bureauArret'), 5))
+    m.x.fens.remove(f); m.calculer(); m.aller(*MILIEU); m.bascule = m.f; m.calme(60)
+    return r if r is not True else egal(('le Finder devant : rien ne se passe après coup', [p.cache for p in m.couches], [False] * 4), ('Documents', m.places()['Documents'], (200, 300, 600, 860)))
+scenario('le Finder ne peut pas passer devant : abandon, et rien ne se passe plus tard', b_refus_devant)
 
 def b_change(m):
     m.degager(); m.touche(27, 0x35); m.tourner(3); m.bascule = m.p; m.calme(120)
@@ -293,35 +333,35 @@ def e_ouvre(m):
                 ('la plus récente la moins réduite', max(vu, key=ech), 'Catalogue'), ('la plus ancienne la plus réduite', min(vu, key=ech), 'Macintosh HD'),
                 ('comme avant', m.etat(), av), ('image retirée', m.gele, None), ('clic avalé', [v for v in m.x.vus if v[0] == mouseDown], []),
                 ('noms oubliés', [n for n in m.photos if n >= 0x40000000], []))
-scenario('coin haut-droit : toutes les fenêtres, sans palettes, images justes ; clic à côté : tout comme avant', e_ouvre, hote=2)
+scenario('coin haut-droit : toutes les fenêtres, sans palettes, images justes ; clic à côté : tout comme avant', e_ouvre, hote=1002)
 
 def e_flottante(m):                                  # une fenêtre flottante, inconnue de la table (programme de fond)
     b = next(p for p in m.tous if p.faceless); b.fenetre('Barre', (100, 100, 300, 160), 'palette'); m.p.fenetre('Neuve.tif', (90, 90, 600, 800)); m.bascule = m.p; m.calme(20)
     ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100)
     return egal(('images fausses', photos_justes(m), []), ('image de Neuve.tif', any(g.titre == 'Neuve.tif' and n in m.photos for n, g in m.numeros().items()), True))
-scenario('fenêtre flottante d\'un programme de fond : elle n\'est pas prise pour le contenu', e_flottante, hote=2)
+scenario('fenêtre flottante d\'un programme de fond : elle n\'est pas prise pour le contenu', e_flottante, hote=1002)
 
 def e_clic(m):
     ouvrir(m, cliquer(m, 'Documents')); m.calme(150)
     return egal(('Finder devant', m.devant() is m.f, True), ('Documents active', m.docs.active, True), ('ordre', m.ordre()[:2], ['Finder', 'QuarkXPress™']),
                 ('image retirée', m.gele, None), ('XPress n\'a pas vu le clic', [v for v in m.x.vus if v[0] == mouseDown], []), ('arrêt', m.lire('exposeArret'), 0),
                 ('places', m.places()['Documents'], (200, 300, 600, 860)), ('noms oubliés', [n for n in m.photos if n >= 0x40000000], []))
-scenario('clic sur une fenêtre d\'un autre programme : il passe devant, elle est active', e_clic, hote=2)
+scenario('clic sur une fenêtre d\'un autre programme : il passe devant, elle est active', e_clic, hote=1002)
 def e_clic2(m):
     ouvrir(m, cliquer(m, 'Macintosh HD')); m.calme(150)
     return egal(('Finder devant', m.devant() is m.f, True), ('fenêtre active', [g.titre for g in m.f.fens if g.active], ['Macintosh HD']),
                 ('ordre des fenêtres', [g.titre for g in m.f.fens][:3], ['Macintosh HD', 'Documents', 'Lanceur']))
-scenario('... même si ce n\'était pas la première de ce programme', e_clic2, hote=2)
+scenario('... même si ce n\'était pas la première de ce programme', e_clic2, hote=1002)
 def e_clic3(m):
     ouvrir(m, cliquer(m, 'Lisez-moi')); m.calme(150)
     return egal(('SimpleText devant', m.devant() is m.t, True), ('image retirée', m.gele, None))
-scenario('... et si ce programme ne travaille pas en arrière-plan', e_clic3, hote=2)
+scenario('... et si ce programme ne travaille pas en arrière-plan', e_clic3, hote=1002)
 
 def e_palettes(m):
     m.vider(); ouvrir(m, cliquer(m, 'Revue 84')); m.calme(150)
     return egal(('fenêtres de XPress', [(g.titre, g.active) for g in m.x.fens], [('Mesures', True), ('Outils', True), ('Revue 84', True), ('Catalogue', False)]),
                 ('événements d\'activation', [v for v in m.x.vus if v[0] == activateEvt], [(activateEvt, m.cata.adr), (activateEvt, m.revue.adr)]), ('image retirée', m.gele, None))
-scenario('XPress, autre document : activé, les palettes restent devant', e_palettes, hote=2)
+scenario('XPress, autre document : activé, les palettes restent devant', e_palettes, hote=1002)
 
 def sans_effet(agir):
     def g(m):
@@ -329,9 +369,9 @@ def sans_effet(agir):
         return egal(('ouvert', m.lire('exposes'), 1), ('comme avant', m.etat(), av), ('refermé', (m.gele, m.montres), (None, k)),
                     ('rien de vu', [v for v in m.x.vus if v[0] in (mouseDown, keyDown)], []), ('incidents', m.incidents, []))
     return g
-scenario('Esc : tout comme avant', sans_effet(lambda m: m.touche(27, 0x35)), hote=2)
+scenario('Esc : tout comme avant', sans_effet(lambda m: m.touche(27, 0x35)), hote=1002)
 def meme_coin(m): m.aller(700, 300); m.dans(10, lambda: m.coin(EXPOSE))
-scenario('même coin : tout comme avant', sans_effet(meme_coin), hote=2)
+scenario('même coin : tout comme avant', sans_effet(meme_coin), hote=1002)
 def e_glisse(m):                                     # bouton enfoncé sur une fenêtre, relâché ailleurs : sans effet
     av = m.etat(); vu = []
     def a():
@@ -339,38 +379,38 @@ def e_glisse(m):                                     # bouton enfoncé sur une f
         m.dans(10, lambda: vu.append(m.gele)); m.dans(12, lambda: m.touche(27, 0x35))
     ouvrir(m, a); m.calme(120)
     return egal(('toujours ouvert après', vu, ['montre']), ('comme avant', m.etat(), av))
-scenario('bouton relâché ailleurs : sans effet', e_glisse, hote=2)
+scenario('bouton relâché ailleurs : sans effet', e_glisse, hote=1002)
 def e_oubli(m):
     av = m.etat(); d = m.ticks; m.coin(EXPOSE); m.dans(30, lambda: m.aller(*MILIEU)); m.jusque(lambda: m.lire('exposes') and m.gele is None, 400)
     return egal(('refermé après une minute', 3600 < m.ticks - d < 3800, True), ('comme avant', m.etat(), av), ('chien de garde', m.incidents, []))
-scenario('une minute sans rien : refermé', e_oubli, hote=2)
+scenario('une minute sans rien : refermé', e_oubli, hote=1002)
 
 def e_modale(m):
     m.x.fenetre('Enregistrer', (200, 200, 400, 600), 'dialogue', False); m.tourner(5); m.coin(EXPOSE); m.calme()
     return egal(('exposes', m.lire('exposes'), 0), ('raison', m.lire('exposeArret'), MODALE))
-scenario('un dialogue attend une réponse : rien', e_modale, hote=2)
+scenario('un dialogue attend une réponse : rien', e_modale, hote=1002)
 def e_modale_ailleurs(m):
     m.p.fenetre('Taille de l\'image', (200, 200, 400, 600), 'dialogue_titre', False).active = False; m.tourner(5)
     ouvrir(m, cliquer(m, 'Ariane.tif')); m.calme(150)
     return egal(('Photoshop devant', m.devant() is m.p, True), ('son dialogue reste le premier', m.p.fens[0].titre, 'Taille de l\'image'), ('image retirée', m.gele, None))
-scenario('le programme choisi a un dialogue ouvert : il passe devant, le dialogue reste le premier', e_modale_ailleurs, hote=2)
+scenario('le programme choisi a un dialogue ouvert : il passe devant, le dialogue reste le premier', e_modale_ailleurs, hote=1002)
 
 def e_exclu(m):
     m.exclure('Photoshop'); vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35))); m.calme(100)
     r = egal(('Ariane absente', 'Ariane.tif' in vu, False), ('les autres', len(vu), 5))
     m.exclure('xpress'); m.aller(*MILIEU); m.tourner(5); m.coin(EXPOSE); m.calme()
     return r if r is not True else egal(('exclu devant : rien', m.lire('exposes'), 1), ('raison', m.lire('exposeArret'), EXCLU))
-scenario('programmes exclus : absents d\'Exposé ; devant, rien ne se passe', e_exclu, hote=2)
+scenario('programmes exclus : absents d\'Exposé ; devant, rien ne se passe', e_exclu, hote=1002)
 def e_nue(m):                                        # Omnis : fenêtre sans barre de titre ni case de fermeture
     o = m.lancer('Omnis 7', 'Q7$$'); n = o.fenetre('Clients', (60, 60, 500, 800), 'nue', False); m.tourner(5)
     vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35))); m.calme(100)
     m.aller(*MILIEU); m.tourner(5); r = egal(('montrée', 'Clients' in vu, True), ('les autres', len(vu), 7), ('arrêt', m.lire('exposeArret'), 0))
     m.coin(BUREAU); m.calme(80); return r if r is not True else egal(('bureau dégagé', m.degage(), True), ('arrêt', m.lire('bureauArret'), 0))
-scenario('fenêtre sans barre de titre (Omnis) devant : ni dialogue ni palette', e_nue, hote=2)
+scenario('fenêtre sans barre de titre (Omnis) devant : ni dialogue ni palette', e_nue, hote=1002)
 def e_masque(m):
     m.p.cache = True; m.calculer(); vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35))); m.calme(100)
     return egal(('Ariane absente', 'Ariane.tif' in vu, False), ('les autres', len(vu), 5))
-scenario('programme masqué : absent d\'Exposé', e_masque, hote=2)
+scenario('programme masqué : absent d\'Exposé', e_masque, hote=1002)
 
 def e_rapide(m):                                     # SimpleText ne répond pas : attendu une fois, pas deux
     t = []
@@ -383,26 +423,26 @@ def e_rapide(m):                                     # SimpleText ne répond pas
         m.dans(1, sonde); m.calme(130); m.aller(*MILIEU); m.calme(620)
     print('    première image %d ticks après l\'arrivée dans le coin, puis %d la fois suivante (dont 16 de délai)' % tuple(t))
     return egal(('plus vite', t[1] <= t[0] and t[1] <= 22, True))
-scenario('un programme qui ne répond pas n\'est attendu qu\'une fois', e_rapide, hote=2)
+scenario('un programme qui ne répond pas n\'est attendu qu\'une fois', e_rapide, hote=1002)
 
 def e_refus(m): m.millions = False; av = m.etat(); m.coin(EXPOSE); m.calme(); return egal(('raison', m.lire('exposeArret'), HOTE), ('comme avant', m.etat(), av), ('image', m.gele, None))
-scenario('écran pas en millions de couleurs : l\'hôte refuse, rien ne reste affiché', e_refus, hote=2)
+scenario('écran pas en millions de couleurs : l\'hôte refuse, rien ne reste affiché', e_refus, hote=1002)
 def e_anime(m):
     m.regler('anime', 0); ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100); return egal(('ouvert', m.lire('exposes'), 1), ('peu d\'images', m.montres < 6, True))
-scenario('animation décochée : tout de suite en place', e_anime, hote=2)
+scenario('animation décochée : tout de suite en place', e_anime, hote=1002)
 def e_beaucoup(m):
     for i in range(70): m.f.fenetre('Dossier %d' % i, (50 + i * 5, 40 + i * 7, 250 + i * 5, 340 + i * 7)) if i < 40 else m.p.fenetre('Image %d' % i, (60 + i, 40 + i, 300 + i, 400 + i))
     m.tourner(20); vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35)), 60); m.calme(140)
     return egal(('au plus 48', len(vu), 48), ('compte', m.lire('fenetres'), 48))
-scenario('76 fenêtres : les 48 du dessus', e_beaucoup, hote=2)
+scenario('76 fenêtres : les 48 du dessus', e_beaucoup, hote=1002)
 def e_fermee(m):
     n = {g.titre: k for k, g in m.numeros().items()}['Catalogue']; m.x.fens.remove(m.cata); m.calculer(); m.bascule = m.p; m.calme(10)
     return egal(('image oubliée', n in m.photos, False))
-scenario('fenêtre fermée : son image est oubliée', e_fermee, hote=2)
+scenario('fenêtre fermée : son image est oubliée', e_fermee, hote=1002)
 def e_coins_melanges(m):
     av = m.etat(); m.degager(); m.coin(EXPOSE); m.calme(); r = egal(('Exposé, bureau dégagé : rien', m.lire('exposes'), 0)); m.coin(BUREAU); m.calme(100)
     return r if r is not True else egal(('comme avant', m.etat(), av))
-scenario('les deux coins ne se mélangent pas', e_coins_melanges, hote=2)
+scenario('les deux coins ne se mélangent pas', e_coins_melanges, hote=1002)
 
 # ------------------------------------------------------------------ d10 : le déplacement plein
 print('- Déplacement d\'une fenêtre (d10)')
@@ -417,7 +457,7 @@ def d_glisser(m):
                 ('mené par l\'hôte', m.lire('hotes'), 1 if m.version else 0), ('refus', m.lire('refus'), 0))
 scenario('sans hôte : la fenêtre suit la souris', d_glisser)
 scenario('mené par ShapeShiftShaver, interface 1', d_glisser, hote=1)
-scenario('... et interface 2', d_glisser, hote=2)
+scenario('... et interface 2', d_glisser, hote=1002)
 
 # ------------------------------------------------------------------ le tableau de bord
 print('- Tableau de bord')
@@ -443,7 +483,7 @@ def t_avec(m):
     panneau(m, [(CLIC, N['expose']), (CLIC, N['anime'])])
     return egal(('Exposé permis', (g['expose'], g['anime']), (False, False)), ('compteurs', '1 fois.' in d['eexpose'] and '6 fenêtres' in d['eexpose'], True),
                 ('décoché aussitôt dans l\'INIT', (m.lire('expose'), m.lire('anime'), m.lire('bureau')), (0, 0, 1)))
-scenario('interface 2 : Exposé permis ; une case s\'applique tout de suite', t_avec, hote=2)
+scenario('interface 2 : Exposé permis ; une case s\'applique tout de suite', t_avec, hote=1002)
 def t_erreurs(m):
     m.ae_refuse = -903; m.coin(BUREAU); m.calme(60); d, _ = panneau(m, [(OUVRE, 0)]); print('    Bureau : « %s »' % d['ebureau'])
     return egal(('dit', 'refusé' in d['ebureau'] and '-903' in d['ebureau'], True))
@@ -471,15 +511,16 @@ def hasards(graine, hote):
     if any(g.r[0] > 10000 for g in m.f.fens):        # resté dégagé : on revient
         m.coin(BUREAU); m.calme(250)
     perdues = [g.titre for p in m.couches for g in p.fens if g.r[0] > 10000]
-    faux = photos_justes(m) if hote == 2 else []
+    faux = photos_justes(m) if hote == 1002 else []
     if perdues or m.gele or faux: raise Faute('perdues %s, image %s, fausses %s ; %s' % (perdues, m.gele, faux, fait))
 
 n = 24 if hasard is None else hasard
 print('- Au hasard : %d suites de 45 actions' % n)
 t0, bons = time.time(), 0
 for g in range(n):
-    try: hasards(depart + g, g % 3); bons += 1
-    except Faute as e: print('  suite %d (hôte %d) : %s' % (depart + g, g % 3, e))
+    h = (0, 1, 1002)[g % 3]
+    try: hasards(depart + g, h); bons += 1
+    except Faute as e: print('  suite %d (hôte %d) : %s' % (depart + g, h, e))
 verifier(bons == n, '%d suites sans faute : ni fenêtre perdue, ni image restée, ni image fausse, ni mémoire, régions ou curseur oubliés' % bons)
 print('INIT : %d échec(s)' % echecs if echecs else 'INIT : tout est bon')
 sys.exit(1 if echecs else 0)

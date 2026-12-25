@@ -1,4 +1,4 @@
-UX FIXER - CHOIX TECHNIQUES (d1 à d11)
+UX FIXER - CHOIX TECHNIQUES (d1 à d12)
 Pour chaque choix : ce qui a été fait, pourquoi plutôt que l'autre, et la
 confiance quand ce n'est pas encore vérifié sur un Mac.
 
@@ -109,9 +109,10 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Confiance 70 % que d5 marche du premier coup avec le Finder.
    Le filtre : jGNEFilter (mémoire basse 0x29A) appelle du code 68k, A1 =
    l'événement, tous les registres à préserver, puis le filtre précédent.
-   Un relais 68k de 28 octets (init.c, RELAIS) sauve D0-D2/A0-A1, appelle
-   notre filtre PowerPC par son descripteur (Mixed Mode, convention
-   Pascal), rend les registres et saute au filtre précédent. Assemblé à
+   Un relais 68k de 28 octets (init.c, RELAIS) sauve tous les registres
+   (d12 ; avant, D0-D2/A0-A1), appelle notre filtre PowerPC par son
+   descripteur (Mixed Mode, convention Pascal), rend les registres et
+   saute au filtre précédent. Assemblé à
    la main, exécuté tel quel dans un 68040 émulé (Unicorn) par
    tests/essai_filtre.py, qui vérifie aussi qu'une erreur de codage s'y
    voit (essayé : masque, déplacements, saut). Copié par BlockMove, qui
@@ -244,6 +245,8 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
      fenêtre et le geste continue comme en d8.
    - ATTEND : sans la case « Redessiner », la boucle ne tourne plus à
      vide entre deux ticks, c'est l'hôte qui fait reposer le processeur.
+   - Tous les appels à l'hôte passent par hote() (init.c, d12) : voir 9j,
+     le plantage de d11.
    Non résolu ici : ce que la fenêtre couvrait au départ, dans le même
    programme, reste au fond uni jusqu'au relâchement (9b).
 
@@ -293,27 +296,48 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    seconde est oubliée. Plutôt que PostEvent : aucun faux événement ne
    traîne dans la file d'un programme.
 
-9g. VOIR LE BUREAU (d11)
+   d12 : dans le vrai Mac OS 9.0.4, le filtre d'événements n'est appelé
+   que pour le programme de devant, et ne voit jamais les osEvt (« tu
+   passes devant », « tu cèdes la place »). Un changement de programme se
+   reconnaît donc à CurrentA5, différent pour chacun.
+
+9g. VOIR LE BUREAU (d11, refait en d12 d'après le vrai Mac OS 9)
    Les programmes sont masqués par le Finder : Apple event Set Data
    ('core' 'setd') sur la propriété 'pvis' de « process <nom> », ce que
    fait AppleScript depuis Mac OS 8. Le Finder se l'envoie à lui-même, à
    son vrai numéro de processus : l'événement passe par sa file et il le
    traite dans sa boucle (avec kCurrentProcess il serait exécuté au milieu
    de notre filtre). Plutôt que de pousser aussi les fenêtres des autres
-   programmes : un programme qui ne travaille pas en arrière-plan ne
-   recevrait pas la main, et leurs palettes suivraient mal.
-   Il n'existe pas d'appel public du Process Manager pour masquer.
-   Déjà masqués avant : reconnus parce que rien ne se voit de leurs
-   fenêtres alors que rien ne les couvre ; ils le restent au retour.
+   programmes : il faudrait que chacun soit devant à son tour.
+   Il n'existe pas d'appel public du Process Manager pour masquer, ni pour
+   savoir qui l'est.
+   Un programme à la fois (d12) : le Finder anime chacun (13 ticks). Entre
+   deux, on regarde le bureau : là où les fenêtres d'un programme seraient
+   seules, la région visible de la fenêtre « bureau » dit si on les voit
+   (SeVoit). D'abord ceux qui se voient. Puis les autres : masqués par
+   l'utilisateur, ou ailleurs que là où la table les croit ? On demande
+   quand même, et l'on compare ce qui se voit du bureau avant et après :
+   sans gain, il était déjà masqué et le reste au retour. Enfin, ceux qui
+   ont résisté sont redemandés pendant 1 seconde (le Finder ne connaît pas
+   tout de suite un programme qui vient de s'ouvrir).
    Ordre au retour : les programmes qui étaient au-dessus du Finder
    repassent devant, du plus bas au plus haut.
+   L'utilisateur passé dans un autre programme (Commande-Tab, document
+   ouvert) : le Finder est derrière, notre filtre n'y passe plus. C'est ce
+   programme qui lui envoie notre repère, un Apple event 'UXfx' ; le Finder
+   le confie à notre routine, inscrite dans sa table à lui
+   (AEInstallEventHandler, pas la table du système : les autres programmes
+   n'en savent rien), et tout revient derrière, sans que le premier plan
+   change. Plutôt que de ramener le Finder devant : pas de clignotement,
+   rien de tapé au clavier ne se perd chez lui, et un dialogue ouvert ne
+   bloque pas le retour. Un programme d'avant le Système 7 ne sait pas
+   envoyer d'Apple event : là seulement, le Finder repasse devant un instant.
    Règle de sécurité : aucune fenêtre du Finder ne reste hors de l'écran
    quand un ordre peut la viser, ni quand il s'en va (il enregistre leurs
    places). D'où le retour à tout clic dans la barre des menus.
-   Vérifié par la documentation (Finder Dictionary, codes 'prcs' 'pvis',
-   échanges d'utilisateurs sous 8.6, 9.0.4 et 9.1), pas encore sur le Mac
-   d'Alex. Confiance : 80 %. Si le Finder refuse, le tableau de bord donne
-   le code d'erreur.
+   Mesuré (labo, r79) : 1,3 à 1,5 s pour dégager avec 5 programmes ouverts,
+   délai du coin compris (0,2 s de moins par programme) ; 0,2 à 0,3 s pour
+   revenir. L'écran change en une seule image (film à 60 images/s).
 
 9h. EXPOSÉ (d11)
    Table commune (fenetres.c) : une fenêtre n'est lue que dans son
@@ -335,8 +359,17 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    SelectWindow ; s'il a des palettes devant, SendBehind derrière elles
    (avec PaintOne et CalcVis, comme le demande Inside Macintosh) et les
    événements d'activation par CurActivate / CurDeactive.
-   Confiance : 85 % pour la logique, 65 % pour l'ensemble avant d'avoir
-   vu l'interface 2 et XPress.
+   d12 : verrouillé (HOTE_EXPOSE dans ux_fixer.h ; seul l'hôte des essais
+   ouvre le verrou), même si un ShapeShiftShaver annonce la version 2.
+   Avant de l'ouvrir, au labo, avec une vraie interface 2 :
+   - refaire l'appel général (Appeler, fenetres.c) : les programmes de
+     derrière n'entendent pas, le filtre n'y est pas appelé (9f). Voie
+     probable : notre repère (9g), envoyé à chacun ; et l'image des fenêtres
+     d'un programme à prendre avant qu'il cède la place, sans osEvt ;
+   - la fenêtre « bureau » du Finder a une région de structure vide : son
+     image se prend par son cadre (FenetreBureau, fenetres.c) ;
+   - les mêmes gestes au hasard que pour voir le bureau (9j).
+   Confiance : 85 % pour la logique, 65 % pour l'ensemble avant cela.
 
 9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
    Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
@@ -345,11 +378,55 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Il refuse ce qui est interdit : appel sous interruption, fenêtre lue
    dans un autre programme, région ou descripteur non rendu, image prise
    au mauvais endroit. Une cinquantaine de scénarios et de pannes, puis
-   des suites d'actions au hasard. Il ne prouve que ce que dit la
-   documentation d'Apple : le vrai Finder reste à essayer.
+   des suites d'actions au hasard.
+   Il ne prouve que ce que l'on sait déjà de Mac OS : d11 y passait tout,
+   et plantait dans le vrai. d12 y ajoute ce que le vrai a montré :
+   registres du programme 68k perdus ; filtre appelé pour le seul
+   programme de devant, sans osEvt ; bureau sans région de structure et
+   sous toutes les couches. Il sert à ne pas revenir en arrière ; il ne
+   remplace pas le labo (9j). Les essais d'Exposé y vivent encore dans
+   l'ancien modèle (« partout »).
    Réglages de compilation : -Os au lieu de -O2 (un quart de code en moins).
 
-10. ÉCARTS AVEC doc/UX guidelines.txt (draft 4, relu le 25 déc. 2026)
+9j. LE PLANTAGE DE d11 (25 déc. 2026), ET LE LABO
+   Vu par Alex : SSS r79, M4, plantage au premier coin touché. Refait au
+   labo avec r79 compilé pour Linux et une copie de son petit disque
+   9.0.4 : à tous les coups, processeur dynamique (DR) ou non.
+   Cause, dans SSS r78 et r79 : DEBUT et COPIE y font tourner du code 68k
+   (HideCursor, ShowCursor) depuis du code natif. execute_68k garde le
+   bloc de contexte, pas les registres 68k du programme qui a appelé le
+   code natif : Mixed Mode les laisse dans les données de l'émulateur
+   68k (0x68FFF740 : D0-D7, A0-A6, pc ; 0x68FFF7B8 : cr1). Au retour, ce
+   programme retrouvait D3-D7 et A2-A4 à zéro. Pour un coin, c'est le
+   Process Manager (68k), qui appelle notre filtre : il plantait.
+   d10 a le même défaut caché avec r78 et r79 quand un programme 68k
+   déplace une fenêtre (vu dans ResEdit : D5, D7, A2-A4 à zéro) ; ces
+   programmes n'en souffraient pas, par chance.
+   Parade (d12) : hote() garde ces 128 octets et les remet après chaque
+   appel. Sans SSS, il n'y a pas d'appel, donc rien à garder. Correctif
+   pour SSS : FILS.txt ; essayé, d11 n'y plante plus.
+   Règle depuis d12 : rien n'est livré sans avoir tourné dans le vrai Mac
+   OS 9 : tests/labo.py (SSS sous Linux dans un écran virtuel, gestes
+   simulés, écran relu, état de l'INIT lu dans sa mémoire). La ROM et le
+   disque viennent d'Alex, le temps d'une session, jamais dans le dépôt.
+   Passé par d12, sur r79 non corrigé, DR coupé puis en marche, cinq
+   programmes ouverts (Finder, XPress, SimpleText, ResEdit, Omnis 7) et
+   le tableau de bord :
+   - 877 gestes au hasard, dont 333 fois le coin : aucun plantage, l'état
+     de l'INIT, lu dans sa mémoire après chaque geste, toujours juste ;
+   - 25 façons de quitter le bureau dégagé, ou en train de se dégager
+     (Commande-Tab, menu Application, Esc, barre des menus), chacune
+     suivie d'un aller-retour : le même écran, à l'horloge près ;
+   - 40 allers-retours, puis Éteindre : arrêt propre, disque sain ;
+   - Éteindre pendant que le bureau est dégagé : au redémarrage, les
+     dossiers sont à leur place ;
+   - 16 déplacements pleins (PowerPC et 68k), place et contenu justes, et
+     4 en contour dans XPress, sous ses palettes : place juste.
+   Ces gestes au hasard ont trouvé ce que le Mac simulé ne pouvait pas
+   dire : le filtre n'est pas appelé derrière (9f). Avant le repère (9g),
+   un Commande-Tab bloquait tout jusqu'au retour dans le Finder.
+
+10. ÉCARTS AVEC doc/UX guidelines.txt (draft 5, relu le 25 déc. 2026)
    Respecté : section 6, déplacement plein (d6, essayé et validé) ;
    Command enfoncé garde le contour, sans rien imposer d'autre.
    Écarts connus :
@@ -361,6 +438,13 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
      « un clic = retour » ne vaut que pour la barre des menus (le bureau
      doit rester utilisable) ; délais fixes, pas encore réglables ;
      réglages dans un fichier 'pref' et non en texte.
+   - Section 6, menu contextuel (draft 5) : fait en d12 dans le seul texte
+     du tableau de bord, la liste des exclus. Couper et Copier s'il y a
+     une sélection, Coller si le presse-papiers a du texte. Pas de
+     « Coller sans mise en forme » : cette liste n'en a pas. Le clic est
+     pris par le filtre de l'INIT : TextEdit, appelé avant nous par le
+     Dialog Manager, garderait la souris jusqu'au relâchement et
+     perdrait la sélection. L'INIT non chargé : pas de menu.
    - Pas encore faits : coins de gauche, bouton du milieu, poser un
      fichier sur une fenêtre d'Exposé, enroulement de fenêtre, fenêtres
      pop-up, Option-clic qui masque l'application, Cmd-Tab qui masque la

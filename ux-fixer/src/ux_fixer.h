@@ -8,7 +8,7 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       8        /* format de la fiche Gestalt (d11 : Exposé, bureau) */
+#define UX_FICHE       9        /* format de la fiche Gestalt (d12 : clic droit du tableau de bord) */
 #define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
 #define UX_ID_INIT     (-4048)
 
@@ -45,7 +45,8 @@ enum {
     S_EXPOSE_NON,     /* d11 : pourquoi Exposé est grisé */
     S_ERREUR,         /* d11 : « (erreur ^0) » */
     S_ARRET,          /* d11 : « Arrêt : » ; les raisons X_* suivent, dans l'ordre */
-    S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE
+    S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE,
+    S_COUPER, S_COPIER, S_COLLER   /* d12 : menu contextuel de la liste des programmes exclus */
 };
 
 typedef struct {
@@ -101,6 +102,9 @@ typedef struct {
     long     poussees;    /* d11 : fenêtres du Finder écartées la dernière fois */
     long     bureauArret; /* d11 : ce qui a manqué la dernière fois (X_*), ou 0 */
     long     erreurAE;    /* d11 : dernière erreur d'Apple event, ou 0 */
+    WindowRef panneau;    /* d12 : le tableau de bord ouvert, sa zone de texte (locale), */
+    Rect     zone;        /*       et le dernier Contrôle-clic reçu là (global ; 0 : aucun) */
+    Point    clic;
 } Fiche;
 
 /* d11 : pourquoi Exposé ou « voir le bureau » n'a pas (tout) fait */
@@ -137,6 +141,10 @@ enum {
     H_IMAGE           /* a = numéro, b = pixels en mémoire, c = octets par ligne, d = cadre */
 };
 typedef struct { long id; Rect r; } HoteFiche;   /* image à montrer, et où (12 octets) */
+/* Exposé demande l'interface 2. Fermé en d12, même si l'hôte répond 2 : il
+ * n'a tourné que dans un Mac simulé, et d11 a montré que cela ne suffit pas.
+ * D'ici là, seuls nos hôtes d'essai l'ouvrent : ils répondent 1002. */
+#define HOTE_EXPOSE 1000
 enum { H_REFUS_ECRAN = 1, H_REFUS_COUVERTE, H_REFUS_FORME, H_REFUS_HOTE };
 
 /* glisse.c : géométrie, sans appel au Mac */

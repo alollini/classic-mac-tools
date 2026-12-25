@@ -135,7 +135,7 @@ static void EtatHote(DialogPtr d, short n)
 }
 
 /* d11 : sous « Voir le bureau » et « Exposé » : la dernière fois, et ce qui
- * a manqué. Exposé est grisé sans l'interface 2, et la ligne dit pourquoi. */
+ * a manqué. Exposé est grisé (HOTE_EXPOSE), et la ligne dit pourquoi. */
 static void Raison(Str255 s, long x)
 {
     if (x <= 0 || x >= X_NB) return;
@@ -154,8 +154,8 @@ static void EtatCoins(DialogPtr d, short n)
     if (somme == vuCoins) return;
     vuCoins = somme;
     HiliteControl((ControlHandle)Element(d, n, iBureau), classic ? 255 : 0);
-    HiliteControl((ControlHandle)Element(d, n, iExpose), classic || version < 2 ? 255 : 0);
-    HiliteControl((ControlHandle)Element(d, n, iAnime), classic || version < 2 ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iExpose), classic || version < HOTE_EXPOSE ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iAnime), classic || version < HOTE_EXPOSE ? 255 : 0);
 
     s[0] = 0;
     if (classic) AjouterIndex(s, S_COINS_CLASSIC);
@@ -170,7 +170,7 @@ static void EtatCoins(DialogPtr d, short n)
     SetDialogItemText(Element(d, n, iBureauEtat), s);
 
     s[0] = 0;
-    if (version < 2) { v[0] = version; Modele(s, S_EXPOSE_NON, v, 1, NULL); }
+    if (version < HOTE_EXPOSE) { v[0] = version; Modele(s, S_EXPOSE_NON, v, 1, NULL); }
     else if (f) {
         if (f->exposes) {
             v[0] = f->exposes; v[1] = f->fenetres; v[2] = f->entieres;
@@ -179,6 +179,52 @@ static void EtatCoins(DialogPtr d, short n)
         Raison(s, f->exposeArret);
     }
     SetDialogItemText(Element(d, n, iExposeEtat), s);
+}
+
+/* d12 : Contrôle-clic (bouton droit) dans la liste des programmes exclus, le
+ * seul texte à saisir ici : Couper et Copier s'il y a une sélection, Coller si
+ * le presse-papiers contient du texte (doc/UX guidelines.txt, section 6 ; sans
+ * style, « Coller sans mise en forme » ferait la même chose que Coller).
+ * C'est l'INIT qui prend ce clic, dans son filtre d'événements : sinon le
+ * Dialog Manager le suivrait jusqu'au relâchement, et la sélection serait
+ * perdue. INIT absent : un clic ordinaire. */
+static void MenuTexte(DialogPtr d, Point ou)
+{
+    enum { MENU = 20123 };
+    TEHandle te = ((DialogPeek)d)->textH;
+    MenuHandle m;
+    GrafPtr garde;
+    Point p = ou;
+    Str255 t;
+    long off;
+    short i, clic, choix, n = 0, quoi[3];
+    if (!te) return;
+    GetPort(&garde);
+    SetPort((GrafPtr)d);
+    GlobalToLocal(&p);
+    clic = TEGetOffset(p, te);
+    if (clic < (**te).selStart || clic > (**te).selEnd) TESetSelect(clic, clic, te);   /* hors de la sélection */
+    SetPort(garde);
+    if ((**te).selEnd > (**te).selStart) { quoi[n++] = S_COUPER; quoi[n++] = S_COPIER; }
+    if (GetScrap(NULL, 'TEXT', &off) > 0) quoi[n++] = S_COLLER;
+    if (n == 0) return;
+    t[0] = 0;
+    m = NewMenu(MENU, t);
+    if (!m) return;
+    for (i = 0; i < n; i++) {
+        GetIndString(t, UX_ID, quoi[i]);
+        AppendMenu(m, t);
+    }
+    InsertMenu(m, -1);                               /* -1 : hors de la barre des menus */
+    choix = (short)PopUpMenuSelect(m, ou.v, ou.h + 1, 0);    /* mot bas : la commande, ou 0 */
+    DeleteMenu(MENU);
+    DisposeMenu(m);
+    if (choix < 1 || choix > n) return;
+    switch (quoi[choix - 1]) {
+    case S_COUPER: DialogCut(d);   ZeroScrap(); TEToScrap(); break;
+    case S_COPIER: DialogCopy(d);  ZeroScrap(); TEToScrap(); break;
+    case S_COLLER: if (TEFromScrap() == noErr) DialogPaste(d); break;
+    }
 }
 
 static void Appliquer(void)
@@ -207,6 +253,8 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
     Fiche *f;
     Str255 t;
     short i;
+    Point ou;
+    Handle h;
     (void)id; (void)ev;
 
     switch (message) {
@@ -216,6 +264,11 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         else LireReglages(&r);
         Cases(d, n);
         SetDialogItemText(Element(d, n, iExclues), r.exclues);
+        if (f) {
+            GetDialogItem(d, n + iExclues, &i, &h, &f->zone);
+            f->clic.v = f->clic.h = 0;
+            f->panneau = (WindowRef)d;
+        }
         vu = vuHote = vuCoins = -1;
         Etat(d, n);
         EtatHote(d, n);
@@ -233,6 +286,8 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         Appliquer();
         break;
     case mClose:                      /* la liste d'exclusion s'applique ici */
+        f = LaFiche(&code);
+        if (f) f->panneau = NULL;
         GetDialogItemText(Element(d, n, iExclues), t);
         for (i = 0; i <= t[0] && t[i] == r.exclues[i]; i++) ;
         if (i <= t[0]) {
@@ -241,6 +296,12 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         }
         break;
     case mNul:                        /* compteurs à jour pendant les essais */
+        f = LaFiche(&code);
+        if (f && (f->clic.v || f->clic.h)) {
+            ou = f->clic;
+            f->clic.v = f->clic.h = 0;
+            MenuTexte(d, ou);
+        }
         Etat(d, n);
         EtatHote(d, n);
         EtatCoins(d, n);

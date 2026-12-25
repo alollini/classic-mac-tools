@@ -42,7 +42,7 @@ static Rect taille;                              /* du nom affiché */
 
 Boolean ExposePossible(void)
 {
-    return fiche.r.expose && !fiche.classic && Hote() >= 2;
+    return fiche.r.expose && !fiche.classic && Hote() >= HOTE_EXPOSE;
 }
 
 static void Fermer(void)

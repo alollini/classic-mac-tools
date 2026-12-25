@@ -6,8 +6,10 @@
  *     coin, et réveille le programme en charge (WakeUpProcess, permis sous
  *     interruption : sans cela un programme endormi répondrait en retard).
  *     Elle ne fait que lire et lever un drapeau.
- *  2. Passage, appelé par le filtre d'événements, dans les programmes : tout
- *     le travail est fait là, à un moment où Mac OS le permet.
+ *  2. Passage, appelé par le filtre d'événements : tout le travail est fait
+ *     là, à un moment où Mac OS le permet. Vu dans le vrai Mac OS 9.0.4 (d12) :
+ *     le filtre n'est appelé que pour le programme de devant, et ne voit pas
+ *     les événements « tu passes devant », « tu cèdes la place » (osEvt).
  *
  * Un coin ne répond pas : bouton enfoncé (on déplace quelque chose), après un
  * clic dans le coin tant que la souris n'en est pas sortie (menu Application),
@@ -32,7 +34,8 @@ static short Coin(void)                          /* où est la souris */
     short v = m[0], h = m[1];
     if (*Basse(0x0BAA) <= 0) return COIN_AUCUN;  /* MBarHeight : pas de barre des menus */
     if (h < coins.ecran.right - BORD || h >= coins.ecran.right) return COIN_AUCUN;
-    if (v >= coins.ecran.top && v < coins.ecran.top + BORD) return fiche.r.expose ? COIN_EXPOSE : COIN_AUCUN;
+    if (v >= coins.ecran.top && v < coins.ecran.top + BORD)
+        return fiche.r.expose && fiche.hote >= HOTE_EXPOSE ? COIN_EXPOSE : COIN_AUCUN;
     if (v >= coins.ecran.bottom - BORD && v < coins.ecran.bottom) return fiche.r.bureau ? COIN_BUREAU : COIN_AUCUN;
     return COIN_AUCUN;
 }
@@ -59,7 +62,7 @@ pascal void CoinsTache(VBLTaskPtr t)
             coins.demande = c;
         }
     }
-    if ((image += PAS) >= PHOTO) { image = 0; coins.photo = fiche.r.expose && fiche.hote >= 2; }
+    if ((image += PAS) >= PHOTO) { image = 0; coins.photo = fiche.r.expose && fiche.hote >= HOTE_EXPOSE; }
     if (coins.demande != COIN_AUCUN) WakeUpProcess(&coins.devant);
     else if (coins.reveil) WakeUpProcess(&coins.qui);
 }
@@ -102,7 +105,8 @@ void Passage(EventRecord *e)
     long pile;
     short p = -1, quoi = e->what;
     Boolean commande = quoi == keyDown && (e->modifiers & cmdKey);
-    Boolean bascule = quoi == osEvt && (((unsigned long)e->message >> 24) & 0xFF) == 1;
+    Boolean bascule = quoi == osEvt && (((unsigned long)e->message >> 24) & 0xFF) == 1;   /* jamais vu (plus haut) */
+    Boolean arrive = coins.a5 != A5();           /* premier événement d'un autre programme */
     static unsigned long derniere;               /* dernières images : quand... */
     static long derniereFen;                     /* ... et quelle fenêtre était active */
 
@@ -113,16 +117,24 @@ void Passage(EventRecord *e)
         Hote();
     }
     if (!coins.reveil && coins.demande == COIN_AUCUN && !bureauOuvert && !exposeAttend    /* rien en route */
-        && !bascule && !commande && quoi != mouseDown && quoi != activateEvt
-        && !(quoi == nullEvent && coins.photo)) return;
+        && !arrive && !bascule && !commande && quoi != mouseDown && quoi != activateEvt && quoi != updateEvt
+        && !(quoi == nullEvent && (coins.photo || coins.clique))) return;
     pile = StackSpace();                         /* négatif : pile d'un « thread », sans mesure possible */
     if ((pile >= 0 && pile < 8000) || GetCurrentProcess(&moi) != noErr) return;    /* peu de pile : ne rien risquer */
 
     /* 1. Qui est devant, et sa ligne dans la table */
-    if (quoi != nullEvent) coins.ecran = (**GetMainDevice()).gdRect;
+    coins.a5 = A5();
+    if (quoi != nullEvent || arrive) {
+        coins.ecran = (**GetMainDevice()).gdRect;
+        GetFrontProcess(&coins.devant);
+    }
     if (bascule) coins.devant = moi;             /* il passe devant, ou va céder la place */
-    else if (quoi != nullEvent) GetFrontProcess(&coins.devant);
-    if (bascule || quoi == activateEvt) p = Recenser(&moi);
+    if (arrive || bascule || quoi == activateEvt || (quoi == nullEvent && coins.clique)
+        || (quoi == updateEvt && !MemePsn(&moi, &coins.devant))) {
+        p = Recenser(&moi);
+        coins.clique = false;
+    }
+    if (quoi == mouseDown) coins.clique = true;  /* il va peut-être déplacer une fenêtre : voir après */
 
     /* 2. Exposé possible : l'image des fenêtres du programme de devant, avant
      * qu'un clic, une commande au clavier ou un départ ne les couvre (deux

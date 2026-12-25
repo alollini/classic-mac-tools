@@ -41,6 +41,9 @@ PERMISES = set('''
     CalcVis PaintOne SendBehind HiliteWindow HiliteControl GetWTitle RectRgn
     GetGWorld SetGWorld GetPixBaseAddr RGBBackColor RGBForeColor EraseRect MoveTo DrawString StringWidth
     TextFace TextFont TextMode TextSize
+    AEInstallEventHandler GlobalToLocal InsetRect PtInRect
+    AppendMenu DeleteMenu DisposeMenu GetScrap InsertMenu NewMenu PopUpMenuSelect
+    TEFromScrap TEGetOffset TESetSelect TEToScrap ZeroScrap
 '''.split())
 
 def fourche_appledouble(chemin):
@@ -191,7 +194,7 @@ n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')
 verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iVersion'),
          'DITL : %d éléments, comme l\'enum de panneau.c' % n_ditl)
-verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_A_HOTE'),
+verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_COLLER'),
          'STR# : %d textes, comme l\'enum de ux_fixer.h' % n_str)
 
 nom_lm = 'UX fixer %s - Lisez-moi.txt' % v

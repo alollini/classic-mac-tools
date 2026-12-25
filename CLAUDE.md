@@ -19,7 +19,7 @@ Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
 (conseillé à la place de Power Windows), d10 (mode ShapeShiftShaver)
-validé, d11 (coins, voir le bureau, Exposé) à essayer ; Super alias
-supprimé.
+validé, d11 plantait (à jeter), d12 (voir le bureau) à essayer ; Super
+alias supprimé.
 Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt
 (branche plume-web-hote), répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).
