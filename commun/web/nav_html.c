@@ -160,10 +160,10 @@ size_t nav_decoder(const char *s, size_t n, char *o, size_t cap)
 {
     const char *fin = s + n;
     size_t k = 0;
-    while (s < fin && k + 5 < cap) {
+    while (s < fin && k + 1 < cap) {                    /* b4 : une réserve de 5 octets coupait « post » en « pos » : formulaires partis en GET */
         unsigned long cp;
         int e;
-        if (*s == '&' && (e = nav_entite(s, fin, &cp)) > 0) { k += (size_t)nav_utf8(cp, o + k); s += e; }
+        if (*s == '&' && (e = nav_entite(s, fin, &cp)) > 0) { if (k + 5 > cap) break; k += (size_t)nav_utf8(cp, o + k); s += e; }
         else o[k++] = *s++;
     }
     if (cap) o[k] = 0;

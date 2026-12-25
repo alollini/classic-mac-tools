@@ -18,7 +18,7 @@ release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
 Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
-Fil Plume (branche plume-web-hote) : Plume d24 et PlumeWeb b3 (plumeweb/, ex
+Fil Plume (branche plume-web-hote) : Plume d25 et PlumeWeb b4 (plumeweb/, ex
 Plume Browser) à essayer par Alex ; le Web chiffré par l'hôte
 (commun/hote_web/) attend SSS r80. Réseau, pages et images du web : dans
 commun/ seulement (REPRISE.txt, 2b). Boîtes aux lettres à lire à chaque tour :

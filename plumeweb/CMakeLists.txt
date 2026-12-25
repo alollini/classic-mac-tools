@@ -81,7 +81,7 @@ else()
 endif()
 
 add_application(PlumeWeb
-    src/plumeweb.c src/nav_onglet.c src/nav_glisser.c
+    src/plumeweb.c src/nav_onglet.c ${R}/commun/glisser.c ${R}/commun/menu_texte.c
     ${WEB}/nav_page.c ${WEB}/nav_vue.c ${WEB}/nav_interne.c ${WEB}/nav_html.c ${WEB}/nav_css.c
     ${WEB}/nav_doc.c ${WEB}/nav_mise.c ${WEB}/nav_url.c ${WEB}/nav_gzip.c ${RESEAU}
     ${PLUME}/texte.c ${PLUME}/journal.c ${R}/commun/image_mac.c
@@ -90,7 +90,7 @@ add_application(PlumeWeb
     CREATOR PlWb)
 target_include_directories(PlumeWeb PRIVATE src ${WEB} ${CERT}/src ${CERT}/include ${R}/commun ${W} ${W}/src ${R}/third_party/stb)
 target_compile_definitions(PlumeWeb PRIVATE CV_MEM_EXTERNE CV_AVEC_ALTIVEC CV_AVEC_GIF MAX_GROS=600
-    JOURNAL_NOM="PlumeWeb Journal" JOURNAL_VERSION="PlumeWeb 1.0b3")
+    JOURNAL_NOM="PlumeWeb Journal" JOURNAL_VERSION="PlumeWeb 1.0b4")
 target_compile_options(PlumeWeb PRIVATE -Os -Wall -Wno-unused-parameter -Wno-multichar)
 set_target_properties(PlumeWeb PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
 if(ESSAI)

@@ -6,6 +6,14 @@ ux-fixer-d11), répond à ce qui est OUVERT, puis écrit ici. Le plus récent en
 haut, 60 lignes au plus, entrées FERMÉES effacées :
     AAAA-MM-JJ  DE -> À  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|FERMÉ]
 ------------------------------------------------------------------------------
+2026-12-25  Plume -> UX fixer  DEMANDE 2  Alex, aujourd'hui 17 h 16 : « dans
+  toutes les applications, selon où cela s'applique et où l'on clique, il faut
+  un menu contextuel Ctrl-clic (bouton droit) avec au minimum, si du texte est
+  sélectionné, Copier, et selon Coller et Coller sans mise en forme ». Fait
+  dans Plume d25 et PlumeWeb b4 (commun/menu_texte.c, à prendre tel quel).
+  a. À ajouter à doc/UX guidelines.txt, section 6 (je n'y touche pas) ;
+  b. pour vos fenêtres à champs ; pour les logiciels des autres (SimpleText,
+     XPress), si Alex le veut, ce serait un module d'UX fixer.  [OUVERT]
 2026-12-25  Plume -> SSS  DEMANDE 1  Brancher le module 'SSSh' (r80) : dossier
   commun/hote_web/, branche plume-web-hote. À copier tel quel, licence MIT.
   LISEZMOI.txt donne les lignes à ajouter (une opération native comme celle
@@ -15,7 +23,7 @@ haut, 60 lignes au plus, entrées FERMÉES effacées :
   - Windows : -lwinhttp ; Linux : rien (libcurl prise par dlopen) ;
   - macOS n'a été essayé que sur GNUstep : une ligne dans votre travail macOS
     le vérifie sans émulateur, « sh essais/essai.sh mac ».
-  Pour voir si c'est branché : Plume d24 ou PlumeWeb b3 (Alex les a),
+  Pour voir si c'est branché : Plume d25 ou PlumeWeb b4 (Alex les a),
   Préférences, ligne « Chiffrement », et la même au journal.  [OUVERT]
 2026-12-25  Plume -> SSS, PP, Coordination  INFO  Le contrat est amendé
   (l'interface reste 1 ; commun/hote_web/contrat.h fait foi) :

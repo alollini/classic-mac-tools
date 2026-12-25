@@ -72,8 +72,11 @@ SRC=$(cd $W && sed -n '/^\(DEC\|DSP_DEC\|UTILS_DEC\|DEMUX\)_OBJS/,/^$/p' makefil
 WEBP=$(for s in $SRC; do echo $W/$s; done)
 gcc -std=gnu99 -O1 -g -fsanitize=address,undefined -Wall -Wno-multichar -Wno-unused-parameter -Wno-unused-function \
     -DCV_AVEC_GIF -DIMAGE_ESSAI -Itests/stub_img -Itests/stub -Isrc -I$R/commun -I$R/third_party/jsmn -I$W -I$W/src -I$R/third_party/stb \
-    tests/test_images.c src/api.c src/texte.c src/format.c $R/commun/cv_core.c $R/commun/cv_jpeg.c $R/commun/cv_icone.c $R/commun/image_mac.c \
+    tests/test_images.c src/api.c src/texte.c src/format.c $R/commun/cv_core.c $R/commun/cv_jpeg.c $R/commun/cv_icone.c $R/commun/image_mac.c $R/commun/glisser.c \
     $WEBP -lm -o $T/essai 2>&1 \
     | grep -v "third_party\|commun/cv_core\|^In file\|^ *|\|^ *[0-9]* |" | head -30 || true
 ASAN_OPTIONS=detect_leaks=1 $T/essai $T
+gcc -std=gnu99 -O1 -g -fsanitize=address,undefined -Wall -Wno-multichar -Wno-unused-parameter -Wno-misleading-indentation \
+    -Itests/stub_img -Itests/stub -Isrc -I$R/commun tests/test_menu.c $R/commun/menu_texte.c src/texte.c -o $T/menu
+$T/menu
 rm -rf $T

@@ -24,6 +24,8 @@ int  nav_memes_pages(const char *a, const char *b);      /* mêmes adresses, à 
 void nav_lisible(const char *s, char *o, size_t cap);
 /* Nom de fichier au bout d'une adresse, lisible : « .../Mars%202020.jpg?x=1 » -> « Mars 2020.jpg », ou "" */
 void nav_nom_fichier(const char *url, char *o, size_t cap);
+/* Nom d'une image à enregistrer : celui de l'adresse s'il se lit ; un numéro (« 5156_fe94_b.jpg ») : son texte, alt */
+void nav_nom_image(const char *url, const char *alt, char *o, size_t cap);
 
 /* Contenu d'un formulaire « a=1&b=2 » (par malloc), bouton : numéro du contrôle pressé ou -1 */
 char *nav_form_donnees(const NavDoc *d, int form, long bouton);

@@ -64,7 +64,7 @@ set_property(SOURCE ${R}/commun/cv_altivec.c APPEND PROPERTY COMPILE_OPTIONS
 
 add_application(Plume
     src/plume.c src/requete.c src/api.c src/texte.c src/prefs.c src/journal.c src/format.c src/conv.c
-    src/images.c src/web.c src/web_doc.c ${R}/commun/reseau.c ${R}/commun/image_mac.c
+    src/images.c src/web.c src/web_doc.c ${R}/commun/reseau.c ${R}/commun/image_mac.c ${R}/commun/glisser.c ${R}/commun/menu_texte.c
     ${PARTAGE} ${WEBP_SRC}
     ${CERT}/examples/postman/http.c
     ${CMAKE_BINARY_DIR}/plume_mr.r

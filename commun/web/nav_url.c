@@ -192,6 +192,19 @@ void nav_nom_fichier(const char *url, char *o, size_t cap)
     propre(t, n, o, cap);
 }
 
+void nav_nom_image(const char *url, const char *alt, char *o, size_t cap)
+{
+    const char *p;
+    size_t n, i, lettres = 0, chiffres = 0, dit = 0;
+    nav_nom_fichier(url, o, cap);
+    p = strrchr(o, '.');
+    n = p ? (size_t)(p - o) : strlen(o);
+    if (strcspn(o, "~") < n) n = strcspn(o, "~");             /* « GRC-2012-C-01689~orig.jpg » */
+    for (i = 0; i < n; i++) { if (o[i] >= '0' && o[i] <= '9') chiffres++; else if ((o[i] | 32) >= 'a' && (o[i] | 32) <= 'z') lettres++; }
+    for (p = alt; *p; p++) if ((*p | 32) >= 'a' && (*p | 32) <= 'z') dit++;
+    if (dit >= 3 && (n < 3 || chiffres > lettres)) nav_lisible(alt, o, cap);
+}
+
 void nav_url_ajout(char *out, size_t cap, const char *s)
 {
     static const char H[] = "0123456789ABCDEF";

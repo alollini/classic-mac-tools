@@ -58,22 +58,28 @@ static int parametre(const char *url, const char *nom, char *o, size_t cap)
 
 /* --- Moteurs --------------------------------------------------------------------- */
 
+/* Ceux qui répondent juste à un navigateur sans JavaScript, qui dit son nom. Pas Bing (b4) :
+ * à celui-là il ne répond que sur le premier mot (« crew-12 spacex patch » : tout sur « crew »),
+ * pages et images, quoi qu'on lui envoie. Ni Google, Startpage, Brave, Ecosia : refus.
+ * DuckDuckGo demande de cocher des images ; Mojeek a son propre index. */
 static const struct { const char *code, *fr, *en, *url; } MOT[] = {
-    {"ddg",     "DuckDuckGo",                 "DuckDuckGo",                "https://lite.duckduckgo.com/lite/?q="},
     {"frog",    "FrogFind",                   "FrogFind",                  "http://frogfind.com/?q="},
-    {"bing",    "Bing",                       "Bing",                      "https://www.bing.com/search?q="},
-    {"wiki",    "Wikipédia",        "Wikipedia",                 "https://fr.wikipedia.org/w/index.php?search="},
-    {"bingimg", "Images : Bing",              "Images: Bing",              "https://www.bing.com/images/search?q="},
+    {"mojeek",  "Mojeek",                     "Mojeek",                    "https://www.mojeek.com/search?q="},
+    {"ddg",     "DuckDuckGo",                 "DuckDuckGo",                "https://lite.duckduckgo.com/lite/?q="},
+    {"wiki",    "Wikipédia",                  "Wikipedia",                 "https://fr.wikipedia.org/w/index.php?search="},
+    {"flickr",  "Images : Flickr",            "Images: Flickr",            "https://www.flickr.com/search/?text="},
     {"commons", "Images : Wikimedia Commons", "Images: Wikimedia Commons",
      "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6"
-     "&gsrlimit=40&prop=imageinfo&iiprop=url%7Csize%7Cmime&iiurlwidth=250&gsrsearch="},
+     "&gsrlimit=40&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiextmetadatafilter=LicenseShortName&iiurlwidth=250&gsrsearch="},
+    {"nasa",    "Images : NASA",              "Images: NASA",              "https://images-api.nasa.gov/search?media_type=image&page_size=40&q="},
+    {"esa",     "Images : ESA",               "Images: ESA",               "https://www.esa.int/api/search?category=multimedia&contentType=image&pageSize=40&q="},
 };
 #define NB_MOT ((int)(sizeof MOT / sizeof MOT[0]))
-static char dernier[12] = "ddg";                    /* le choix reste d'une recherche à l'autre */
+static char dernier[12] = "frog";                    /* le choix reste d'une recherche à l'autre */
 
 void nav_recherche(const char *mots, char *url, size_t cap)
 {
-    const char *b = nav_page_recherche[0] ? nav_page_recherche : MOT[0].url;
+    const char *b = !strncmp(nav_page_recherche, "http", 4) ? nav_page_recherche : MOT[0].url;
     if (strlen(b) + 1 >= cap) { url[0] = 0; return; }
     strcpy(url, b);
     nav_url_ajout(url, cap, mots);
@@ -96,9 +102,9 @@ static void page_recherche(Txt *x)
 {
     aj(x, "<title>"); aj(x, L("Recherche", "Search")); aj(x, "</title><h1>PlumeWeb</h1>\n");
     formulaire(x, "", dernier);
-    aj(x, L("<p>Tapez aussi vos mots, ou une adresse, directement dans le champ du haut.</p>"
+    aj(x, L("<p>Le champ du haut prend aussi des mots (cherchés par FrogFind, ou par le moteur choisi dans les Préférences) ou une adresse.</p>"
             "<h3>Quelques sites</h3>",
-            "<p>You can also type words, or an address, straight into the field at the top.</p><h3>A few sites</h3>"));
+            "<p>The field at the top also takes words (searched with FrogFind, or with the engine set in the Preferences) or an address.</p><h3>A few sites</h3>"));
     aj(x, "<ul><li><a href=\"https://www.espacelollini.com/\">Espace Lollini</a>"
           "<li><a href=\"https://www.esa.int/\">ESA</a>"
           "<li><a href=\"https://spaceflightnow.com/\">Spaceflight Now</a>"
@@ -225,24 +231,30 @@ static int cle(const char *p, const char *fin, const char *nom, char *o, size_t 
     return 0;
 }
 
-/* Une case : vignette (lien vers l'image, gardée pour l'enregistrement en pleine taille), dimensions, site */
-static void vignette(Txt *x, const char *mini, const char *grande, const char *page, long w, long h)
+static const char *trouve(const char *p, const char *fin, const char *mot);
+static void texte_seul(char *s, size_t cap, size_t max);
+
+/* Une case : vignette (lien vers la page ou l'image ; « data-g » : celle qui s'enregistre ou se glisse),
+ * titre, dimensions, licence, site. w négatif : proportions seulement (la vraie taille n'est pas dite). */
+static void vignette(Txt *x, const char *mini, const char *grande, const char *page, char *titre, size_t ct, long w, long h, const char *licence)
 {
     long tw = 160, th = 120;
+    int dire = w > 0 && h > 0;
     char hote[200];
     NavAdresse a;
+    if (w < 0) w = -w;
     if (w > 0 && h > 0) { if (w * 120 > h * 160) { tw = 160; th = 160 * h / w; } else { th = 120; tw = 120 * w / h; } if (th < 8) th = 8; if (tw < 8) tw = 8; }
-    aj(x, "<div style=\"float:left;width:172px;text-align:center\"><a href=\""); ajh(x, grande); aj(x, "\"><img src=\"");
-    /* Bing répartit ses vignettes sur quatre serveurs identiques : toutes au même,
-     * deux liaisons suffisent au lieu de vingt-cinq (autant de poignées de main en moins) */
-    if (strstr(mini, ".mm.bing.net/")) { aj(x, "https://tse1"); ajh(x, strstr(mini, ".mm.bing.net/")); } else ajh(x, mini);
-    if (strstr(mini, "bing.net/")) { aj(x, "&amp;w="); ajd(x, tw * 5 / 4); aj(x, "&amp;h="); ajd(x, th * 5 / 4); }
-    aj(x, "\" data-g=\""); ajh(x, grande); aj(x, "\" width="); ajd(x, tw); aj(x, " height="); ajd(x, th); aj(x, "></a><br><small>");
-    if (w > 0 && h > 0) { ajd(x, w); aj(x, " x "); ajd(x, h); aj(x, "<br>"); }
+    aj(x, "<div style=\"float:left;width:172px;text-align:center\"><a href=\""); ajh(x, page); aj(x, "\"><img src=\""); ajh(x, mini);
+    aj(x, "\" data-g=\""); ajh(x, grande); aj(x, "\" width="); ajd(x, tw); aj(x, " height="); ajd(x, th);
+    if (titre && titre[0]) { texte_seul(titre, ct, 100); aj(x, " alt=\""); ajh(x, titre); aj(x, "\""); }      /* nom du fichier enregistré */
+    aj(x, "></a><br><small>");
+    if (titre && titre[0]) { texte_seul(titre, ct, 42); ajh(x, titre); aj(x, "<br>"); }
+    if (dire) { ajd(x, w); aj(x, " x "); ajd(x, h); }
+    if (licence[0]) { if (dire) aj(x, "<br>"); ajh(x, licence); }
     hote[0] = 0;
     if (!nav_adresse(page, &a)) strcpy(hote, !strncmp(a.hote, "www.", 4) ? a.hote + 4 : a.hote);
-    if (strlen(hote) > 26) strcpy(hote + 24, "..");
-    aj(x, "<a href=\""); ajh(x, page); aj(x, "\">"); ajh(x, hote); aj(x, "</a></small></div>\n");
+    if (!titre) { if (strlen(hote) > 26) strcpy(hote + 24, ".."); aj(x, "<br><a href=\""); ajh(x, page); aj(x, "\">"); ajh(x, hote); aj(x, "</a>"); }
+    aj(x, "</small></div>\n");
 }
 
 static void tete(Txt *x, const char *mots, const char *nom, const char *choix)
@@ -251,66 +263,198 @@ static void tete(Txt *x, const char *mots, const char *nom, const char *choix)
     formulaire(x, mots, choix);
 }
 
-static char *bing(const char *url, const char *s, size_t n)
+/* « Suite -> » : la même adresse, où « nom » (« &page= ») vaut maintenant no */
+static void suite(Txt *x, const char *url, const char *nom, long no)
 {
+    const char *p = strstr(url, nom);
+    char *u = (char *)malloc(strlen(url) + 1);
+    if (!u) return;
+    strcpy(u, url);
+    if (p) { size_t l = strlen(nom); strcpy(u + (p - url), p + l + strspn(p + l, "0123456789")); }
+    aj(x, "<br clear=all><p><b><a href=\""); ajh(x, u); ajh(x, nom); ajd(x, no); aj(x, "\">"); aj(x, L("Suite ->", "More ->")); aj(x, "</a></b></p>");
+    free(u);
+}
+static long page_apres(const char *url) { char v[12]; long k; parametre(url, "page", v, sizeof v); k = atol(v); return k < 1 ? 2 : k + 1; }
+static void rien(Txt *x) { aj(x, L("<br clear=all><p>Aucune image trouvée.</p>", "<br clear=all><p>No pictures found.</p>")); }
+
+/* Licences de Flickr, par numéro (flickr.photos.licenses.getInfo). À lire avant de publier. */
+static const char *licence_flickr(const char *v)
+{
+    static const char *const T[] = { "", "CC BY-NC-SA", "CC BY-NC", "CC BY-NC-ND", "CC BY", "CC BY-SA", "CC BY-ND", "", "", "CC0", "", "CC BY", "CC BY-SA" };
+    int k = atoi(v);
+    if (v[0] < '0' || v[0] > '9') return "";
+    if (!k) return L("tous droits réservés", "all rights reserved");
+    if (k == 7) return L("sans droits connus", "no known copyright");
+    if (k == 8 || k == 10) return L("domaine public", "public domain");
+    return k > 0 && k <= 12 ? T[k] : L("CC : voir la page", "CC: see the page");
+}
+
+/* Flickr : sa page porte, pour ses propres scripts, la liste des photos en JSON */
+static char *flickr(const char *url, const char *s, size_t n)
+{
+    static const char M[] = "\"_flickrModelRegistry\":\"photo-lite-models\"";
+    static const char *const T[] = { "\"o\":{", "\"k\":{", "\"h\":{", "\"l\":{", "\"c\":{", "\"z\":{", "\"m\":{", "\"w\":{", "\"n\":{", "\"s\":{" };   /* de la plus grande à 240 pixels */
     Txt x = { NULL, 0, 0 };
-    char q[400], prem[12];
-    const char *p = s, *fin = s + n;
+    const char *fin = s + n, *p, *f;
+    char q[400];
     int nb = 0;
-    long debut;
-    parametre(url, "q", q, sizeof q); parametre(url, "first", prem, sizeof prem);
-    debut = atol(prem); if (debut < 1) debut = 1;
-    tete(&x, q, "Images (Bing)", "bingimg");
-    while (p + 20 < fin && nb < 60) {
-        const char *m, *f;
-        char *js; size_t k;
-        char mini[600], grande[NAV_URL], page[NAV_URL];
+    parametre(url, "text", q, sizeof q);
+    tete(&x, q, "Images (Flickr)", "flickr");
+    for (p = trouve(s, fin, M); p && nb < 60; p = f) {
+        char mini[400] = "https:", grande[400] = "https:", page[300], titre[300], qui[80], v[12];
+        const char *e, *t, *a = NULL, *z;
         long w = 0, h = 0;
-        p = (const char *)memchr(p, 'm', (size_t)(fin - p));       /* attribut m="{...}" */
-        if (!p || p + 10 >= fin) break;
-        if (strncmp(p, "m=\"{&quot;", 10)) { p++; continue; }
-        m = p + 3;
-        f = (const char *)memchr(m, '"', (size_t)(fin - m));
-        if (!f) break;
-        js = (char *)malloc((size_t)(f - m) + 1);
-        if (!js) break;
-        k = nav_decoder(m, (size_t)(f - m), js, (size_t)(f - m) + 1);
-        if (cle(js, js + k, "murl", grande, sizeof grande) && cle(js, js + k, "turl", mini, sizeof mini)) {
-            const char *z = f, *zf = fin - f > 1600 ? f + 1600 : fin;
-            if (!cle(js, js + k, "purl", page, sizeof page)) strcpy(page, grande);
-            for (; z + 6 < zf; z++) { if (!strncmp(z, "expw=", 5)) w = atol(z + 5); else if (!strncmp(z, "exph=", 5)) h = atol(z + 5); if (w && h) break; }
-            vignette(&x, mini, grande, page, w, h);
-            nb++;
-        }
-        free(js);
-        p = f;
+        size_t l;
+        int k;
+        f = trouve(p + 20, fin, M);
+        e = f ? f : fin;
+        if (!(t = trouve(p, e, "\"sizes\":"))) continue;
+        for (k = 0; k < 10 && !(a = trouve(t, e, T[k])); k++) ;
+        if (!a || !cle(a, e, "displayUrl", grande + 6, sizeof grande - 6)) continue;
+        if (cle(a, e, "width", v, sizeof v)) w = atol(v);
+        if (cle(a, e, "height", v, sizeof v)) h = atol(v);
+        a = trouve(t, e, T[9]);
+        if (!a || !cle(a, e, "displayUrl", mini + 6, sizeof mini - 6)) strcpy(mini, grande);
+        if (!strncmp(grande + 6, "http", 4)) memmove(grande, grande + 6, strlen(grande + 6) + 1);
+        if (!strncmp(mini + 6, "http", 4)) memmove(mini, mini + 6, strlen(mini + 6) + 1);
+        if (!cle(p, t, "pathAlias", qui, sizeof qui) || !qui[0] || !strcmp(qui, "null")) cle(p, t, "ownerNsid", qui, sizeof qui);
+        if (!cle(p, t, "title", titre, sizeof titre)) titre[0] = 0;
+        z = strrchr(grande, '/'); l = z ? strspn(z + 1, "0123456789") : 0;      /* « .../51565498498_fe94_b.jpg » : le numéro de la photo */
+        if (l && l < 30 && qui[0]) { strcpy(page, "https://www.flickr.com/photos/"); strcat(page, qui); strcat(page, "/"); strncat(page, z + 1, l); strcat(page, "/"); }
+        else strcpy(page, grande);
+        cle(p, t, "license", v, sizeof v);
+        vignette(&x, mini, grande, page, titre, sizeof titre, w, h, licence_flickr(v));
+        nb++;
     }
-    aj(&x, "<br clear=all>");
-    if (nb) {
-        aj(&x, "<p><b><a href=\"https://www.bing.com/images/search?q=");
-        { char u[1300]; u[0] = 0; nav_url_ajout(u, sizeof u, q); aj(&x, u); }
-        aj(&x, "&amp;first="); ajd(&x, debut + nb); if (strstr(url, "setlang=en")) aj(&x, "&amp;setlang=en"); aj(&x, "\">"); aj(&x, L("Suite ->", "More ->")); aj(&x, "</a></b></p>");
-    } else if (!strstr(url, "setlang=")) {              /* rien dans cette langue : une seconde demande, élargie à l'anglais */
-        aj(&x, "<meta http-equiv=refresh content=\"0;url="); ajh(&x, url); aj(&x, "&amp;setlang=en\">");
-        aj(&x, L("<p>Rien pour le moment : recherche élargie...</p>", "<p>Nothing yet: widening the search...</p>"));
-    } else aj(&x, L("<p>Bing n'a donné aucune image. Il refuse parfois un navigateur qu'il ne connaît pas : essayez Wikimedia Commons dans la liste.</p>",
-                    "<p>Bing returned no pictures. It sometimes refuses a browser it does not know: try Wikimedia Commons in the list.</p>"));
+    if (nb >= 20) suite(&x, url, "&page=", page_apres(url)); else if (!nb) rien(&x);
     return x.t;
 }
+
+/* NASA : https://images.nasa.gov, par son service pour programmes. Sa page de détail demande du
+ * JavaScript : la vignette mène à l'image de 1920 pixels. Ce qui se glisse ou s'enregistre est
+ * l'original, jusqu'à 25 Mo ; au-delà, ou en TIFF, l'image de 1920 pixels */
+static char *nasa(const char *url, const char *s, size_t n)
+{
+    Txt x = { NULL, 0, 0 };
+    const char *fin = s + n, *p, *f;
+    char q[400];
+    int nb = 0;
+    parametre(url, "q", q, sizeof q);
+    tete(&x, q, "Images (NASA)", "nasa");
+    for (p = trouve(s, fin, "/collection.json\""); p && nb < 60; p = f) {
+        char mini[NAV_URL], vue[NAV_URL], grande[NAV_URL], u[NAV_URL], titre[400], v[12];
+        const char *e, *a, *t;
+        long w = 0, h = 0, vw = 0, vh = 0;
+        f = trouve(p + 10, fin, "/collection.json\"");
+        e = f ? f : fin;
+        mini[0] = vue[0] = grande[0] = 0;
+        if (!cle(p, e, "title", titre, sizeof titre)) titre[0] = 0;
+        t = trouve(p, e, "\"links\"");
+        for (a = t ? trouve(t, e, "\"href\"") : NULL; a; ) {
+            const char *b = trouve(a + 6, e, "\"href\""), *c = b ? b : e;
+            long lw = 0, lh = 0, oct = 0;
+            if (cle(a, c, "href", u, sizeof u) && strstr(u, "nasa.gov/")) {
+                const char *m = strrchr(u, '~');
+                if (cle(a, c, "width", v, sizeof v)) lw = atol(v);
+                if (cle(a, c, "height", v, sizeof v)) lh = atol(v);
+                if (cle(a, c, "size", v, sizeof v)) oct = atol(v);
+                if (m && !strncmp(m, "~thumb", 6)) strcpy(mini, u);
+                if (m && (!strcmp(m, "~orig.jpg") || !strcmp(m, "~orig.png")) && oct <= 25L * 1024 * 1024) { strcpy(grande, u); w = lw; h = lh; }
+                else if (m && (!strncmp(m, "~large", 6) || (!strncmp(m, "~medium", 7) && !strstr(vue, "~large")))) { strcpy(vue, u); vw = lw; vh = lh; }
+            }
+            a = b;
+        }
+        if (!mini[0]) continue;
+        if (!vue[0]) strcpy(vue, grande[0] ? grande : mini);
+        if (!grande[0]) { strcpy(grande, vue); w = vw; h = vh; }
+        if (w <= 0 || h <= 0) { w = -vw; h = vh; }                  /* original sans dimensions : celles de l'autre, sans les dire */
+        vignette(&x, mini, grande, vue, titre, sizeof titre, w, h, "");
+        nb++;
+    }
+    if (nb >= 40) suite(&x, url, "&page=", page_apres(url)); else if (!nb) rien(&x);
+    return x.t;
+}
+
+/* ESA : la recherche de www.esa.int, sans son JavaScript ; l'original se télécharge */
+static char *esa(const char *url, const char *s, size_t n)
+{
+    Txt x = { NULL, 0, 0 };
+    const char *fin = s + n, *p, *f;
+    char q[400];
+    int nb = 0;
+    parametre(url, "q", q, sizeof q);
+    tete(&x, q, "Images (ESA)", "esa");
+    for (p = trouve(s, fin, "\"contentType\":\"image\""); p && nb < 60; p = f) {
+        char mini[NAV_URL], grande[NAV_URL], page[NAV_URL], titre[400], v[12];
+        const char *e, *a, *b;
+        long w = 0, h = 0;
+        f = trouve(p + 10, fin, "\"contentType\":\"image\"");
+        e = f ? f : fin;
+        if (!cle(p, e, "title", titre, sizeof titre)) titre[0] = 0;
+        a = trouve(p, e, "\"thumbnail\"");
+        b = trouve(p, e, "\"cta\"");
+        if (!a || !cle(a, e, "url", mini, sizeof mini)) continue;
+        if (cle(a, e, "width", v, sizeof v)) w = atol(v);
+        if (cle(a, e, "height", v, sizeof v)) h = atol(v);
+        strcpy(grande, mini); strcpy(page, mini);
+        if (b) for (a = trouve(b, e, "\"url\""); a; a = trouve(a + 5, e, "\"url\"")) {      /* « .../Hera.jpg?dl » : l'original ; « /media/hera » : la page */
+            char u[NAV_URL];
+            if (!cle(a, e, "url", u, sizeof u)) break;
+            if (!strncmp(u, "https://", 8) && strstr(u, "?dl")) { *strstr(u, "?dl") = 0; strcpy(grande, u); }
+            else if (u[0] == '/' && strlen(u) + 20 < sizeof page) { strcpy(page, "https://www.esa.int"); strcat(page, u); }
+        }
+        vignette(&x, mini, grande, page, titre, sizeof titre, -w, h, "");       /* celles de la vignette */
+        nb++;
+    }
+    if (nb >= 40) suite(&x, url, "&page=", page_apres(url)); else if (!nb) rien(&x);
+    return x.t;
+}
+
+/* FrogFind : ses résultats mènent à ses pages simplifiées, faites pour des navigateurs plus vieux
+ * que celui-ci. Le lien va droit au site ; la page simplifiée reste à un clic, à côté. */
+static char *frogfind(const char *s, size_t n)
+{
+    Txt x = { NULL, 0, 0 };
+    const char *fin = s + n, *p = s, *q;
+    while ((q = trouve(p, fin, "read.php?")) != NULL) {
+        const char *d = q, *f;
+        char v[NAV_URL * 2], u[NAV_URL];
+        char g;
+        while (d > p && d[-1] != '\'' && d[-1] != '"' && d[-1] != '>' && d[-1] != '<') d--;
+        g = d > p ? d[-1] : 0;
+        f = g == '\'' || g == '"' ? (const char *)memchr(q, g, (size_t)(fin - q)) : NULL;
+        if (!f || (size_t)(f - d) >= sizeof v) { ajn(&x, p, (size_t)(q + 9 - p)); p = q + 9; continue; }
+        nav_decoder(d, (size_t)(f - d), v, sizeof v);
+        if (!parametre(v, "a", u, sizeof u) || strncmp(u, "http", 4) || strpbrk(u, "\"'<> ")) { ajn(&x, p, (size_t)(f - p)); p = f; continue; }
+        ajn(&x, p, (size_t)(d - p)); ajh(&x, u);
+        q = trouve(f, fin, "</a>");
+        if (!q) { p = f; continue; }
+        ajn(&x, f, (size_t)(q + 4 - f));
+        aj(&x, " <small><a href=\""); ajh(&x, v); aj(&x, L("\">[texte seul]</a></small>", "\">[text only]</a></small>"));
+        p = q + 4;
+    }
+    if (p == s) return NULL;                                        /* rien de reconnu : la page telle quelle */
+    ajn(&x, p, (size_t)(fin - p));
+    return x.t;
+}
+
+static long nombre(const char *p, const char *fin) { long v = 0; while (p < fin && *p >= '0' && *p <= '9' && v < 100000000L) v = v * 10 + (*p++ - '0'); return v; }
 
 static char *commons(const char *url, const char *s, size_t n)
 {
     Txt x = { NULL, 0, 0 };
-    char q[400];
+    char q[400], v[16];
     const char *fin = s + n, *p;
-    int rang, nb = 0;
+    long rang, un = 0;
+    int nb = 0;
     parametre(url, "gsrsearch", q, sizeof q);
     tete(&x, q, "Images (Wikimedia Commons)", "commons");
-    for (rang = 1; rang <= 50; rang++) {                            /* le JSON n'est pas dans l'ordre : on suit "index" */
+    for (p = s; (p = trouve(p, fin, "\"index\":")) != NULL; p += 8) if (!un || nombre(p + 8, fin) < un) un = nombre(p + 8, fin);     /* 1, ou 41 page suivante */
+    for (rang = un; rang <= un + 50; rang++) {                      /* le JSON n'est pas dans l'ordre : on suit "index" */
         for (p = s; p + 10 < fin; p++) {
-            char mini[NAV_URL], grande[NAV_URL], page[NAV_URL], v[16];
-            const char *f;
-            if (*p != '"' || strncmp(p, "\"index\":", 8) || atoi(p + 8) != rang) continue;
+            char mini[NAV_URL], grande[NAV_URL], page[NAV_URL], lic[60];
+            const char *f, *f2;
+            if (*p != '"' || strncmp(p, "\"index\":", 8) || nombre(p + 8, fin) != rang) continue;
             for (f = p + 8; f + 8 < fin && strncmp(f, "\"index\":", 8); f++) ;
             if (f + 8 >= fin) f = fin;
             if (cle(p, f, "thumburl", mini, sizeof mini) && cle(p, f, "url", grande, sizeof grande)) {
@@ -318,14 +462,16 @@ static char *commons(const char *url, const char *s, size_t n)
                 if (cle(p, f, "width", v, sizeof v)) w = atol(v);
                 if (cle(p, f, "height", v, sizeof v)) h = atol(v);
                 if (!cle(p, f, "descriptionurl", page, sizeof page)) strcpy(page, grande);
-                vignette(&x, mini, grande, page, w, h);
+                f2 = trouve(p, f, "\"LicenseShortName\"");
+                if (!f2 || !cle(f2, f, "value", lic, sizeof lic)) lic[0] = 0;
+                vignette(&x, mini, grande, page, NULL, 0, w, h, lic);
                 nb++;
             }
             break;
         }
     }
-    aj(&x, "<br clear=all>");
-    if (!nb) aj(&x, L("<p>Aucune image trouvée.</p>", "<p>No pictures found.</p>"));
+    if (!nb) rien(&x);
+    else if (cle(s, fin, "gsroffset", v, sizeof v) && atol(v) > 0) suite(&x, url, "&gsroffset=", atol(v));
     return x.t;
 }
 
@@ -418,8 +564,11 @@ char *nav_resultats(const char *url, const char *s, size_t n, const char **jeu)
     const char *f = s + (n < 1500 ? n : 1500);
     char *h = NULL;
     if (trouve(s, f, "<rss") || trouve(s, f, "<feed") || trouve(s, f, "<rdf:RDF")) return flux(s, n);
-    if (strstr(url, "bing.com/images/search")) h = bing(url, s, n);
+    if (strstr(url, "www.flickr.com/search/")) h = flickr(url, s, n);
+    else if (strstr(url, "images-api.nasa.gov/search")) h = nasa(url, s, n);
+    else if (strstr(url, "www.esa.int/api/search")) h = esa(url, s, n);
     else if (strstr(url, "commons.wikimedia.org/w/api.php")) h = commons(url, s, n);
+    else if (strstr(url, "frogfind.com/?")) return frogfind(s, n);  /* même jeu de caractères */
     if (h) *jeu = "utf-8";
     return h;
 }

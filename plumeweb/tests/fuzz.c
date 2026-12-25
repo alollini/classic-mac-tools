@@ -1,7 +1,7 @@
 /* fuzz.c - entrées abîmées au hasard, sous ASAN et UBSAN : sur Mac OS 9 rien ne
  * protège la mémoire, une page malveillante ou cassée ne doit donc jamais faire
  * lire ou écrire hors des blocs.
- *   fuzz <secondes> <graine> <page.html | onglet | css | réponse Bing...> ...
+ *   fuzz <secondes> <graine> <page.html | onglet | css | réponse d'un moteur...> ...
  * Quatre cibles : page entière (réduction, styles, document, mise en page, clics,
  * formulaires), onglet sur disque, réponse HTTP (morceaux, gzip ; du câble ou de
  * l'ordinateur hôte), adresses. */
@@ -66,7 +66,13 @@ void reseau_hote_fermer(long no) { (void)no; }
 typedef struct { char *b; size_t n; } Bloc;
 static Bloc F[400]; static int nF;
 static const char *const MOTS[] = { "<table>", "</table>", "<tr>", "<td colspan=99999>", "<td rowspan=\"-3\" width=1%>", "<div style=\"float:left;width:9999999px\">", "<div style='float:right'>", "</div>", "<ul>", "<li>", "<p>", "&#x110000;", "&#0;", "&", "&amp", "\xF0\x9F\x98\x80", "\xC3", "\xFF\xFE", "<img src=a width=30000 height=1>", "<img width=1 height=30000 src='b'>", "<img src=\"", "<input type=radio name=a>", "<select><option>", "<option selected>", "</select>", "<textarea>", "<form action=//x>", "<a href=\"javascript:x\">", "<a href='#a'>", "<h1>", "<pre>", "\t", "\r\n\r\n", "<!--", "-->", "<![CDATA[", "<script>", "</script>", "<style>", "@media (max-width:", "{", "}", ";", "display:none", "width:calc(100% - 2px)", "text-align:justify", "<br clear=all>", "<noscript>", "<frame src=x>", "<svg>", "<iframe src=y>", "<base href=", "%", "=\"\"", "srcset=\"a 1w,b 99999999999w,,\"", "<center>", "<blockquote>", "<nav>", "\0\0", "m=\"{&quot;murl&quot;:&quot;", "\\u00e9", "<meta http-equiv=refresh content='0;url=", "<td style=\"width:0\">",
-    "<rss>", "<feed>", "<item>", "</item>", "<entry>", "</entry>", "<title>", "</title>", "<link href=\"", "<link/>", "<description>", "</description>", "]]>", "<pubDate>, T", "<updated>2026-", "&lt;b&gt;" };
+    "<rss>", "<feed>", "<item>", "</item>", "<entry>", "</entry>", "<title>", "</title>", "<link href=\"", "<link/>", "<description>", "</description>", "]]>", "<pubDate>, T", "<updated>2026-", "&lt;b&gt;",
+    "<label>", "<label for=a>", "</label>", "<input type=checkbox id=a name=b style=display:none>", "<input type=radio id=a name=c>", "<form method=\"POST\" action='//x?q=a b'>",
+    "\"_flickrModelRegistry\":\"photo-lite-models\"", "\"sizes\":", "\"s\":{", "\"displayUrl\":\"\\/\\/a.fr\\/12_m.jpg\"", "/collection.json\"", "\"links\"", "\"href\":\"https://a.nasa.gov/b~orig.jpg\"", "~large.jpg",
+    "\"contentType\":\"image\"", "\"thumbnail\"", "\"cta\"", "\"url\":\"https:\\/\\/a.fr\\/b.jpg?dl\"", "\"width\":", "\"index\":", "\"gsroffset\":", "read.php?a=http%3A%2F%2Fa", "'" };
+/* une adresse sur quatre : un moteur, dont la réponse devient une planche ou des liens directs */
+static const char *const MOTEURS[] = { "https://www.flickr.com/search/?text=a%2", "https://commons.wikimedia.org/w/api.php?gsrsearch=x&gsroffset=40", "https://images-api.nasa.gov/search?q=a&page=9",
+    "https://www.esa.int/api/search?q=%", "http://frogfind.com/?q=a" };
 
 static Bloc abimer(const Bloc *s)                      /* copie abîmée ; exactement n octets + un zéro, pour qu'ASAN voie tout dépassement */
 {
@@ -88,6 +94,15 @@ static Bloc abimer(const Bloc *s)                      /* copie abîmée ; exact
 }
 
 static NavPolices pol;
+static long tours;
+/* Une incohérence : dite, avec la page en cause. (abort() seul mourait sans un mot : ASAN ne le raconte pas.) */
+static void faute(const NavPage *p, const char *quoi)
+{
+    FILE *f = fopen("/tmp/fuzz_faute.html", "wb");
+    if (f) { fwrite(p->html, 1, p->html_n, f); fclose(f); }
+    printf("FAUTE au tour %ld : %s. Page reduite : /tmp/fuzz_faute.html\n", tours, quoi); fflush(stdout);
+    abort();
+}
 static void parcourir(NavPage *p)
 {
     int l = 40 + (int)(rnd() % 1200); long k, a, b;
@@ -97,14 +112,15 @@ static void parcourir(NavPage *p)
     for (k = 0; k < 6; k++) {
         long y = (long)(rnd() % (unsigned)(p->mise.haut + 200)) - 100, s = nav_mise_sous(&p->mise, (int)(rnd() % 1300) - 50, y), c;
         nav_mise_entre(&p->mise, y, y + 600, &a, &b);
-        if (a < 0 || b > p->mise.ns || a > b) abort();
+        if (a < 0 || b > p->mise.ns || a > b) faute(p, "tranche visible");
         c = nav_mise_car(&p->mise, &p->doc, &pol, (int)(rnd() % 1300) - 50, y);
-        if (c > p->doc.n) abort();
+        if (c > p->doc.n) faute(p, "lettre sous la souris");
         if (s >= 0 && p->mise.s[s].genre == SG_TEXTE && p->mise.s[s].n) nav_mise_x(&p->mise.s[s], &p->doc, &pol, (long)(rnd() % (unsigned)(p->mise.s[s].n + 1)));
     }
     if (p->doc.nop) nav_mise_op(&p->mise, &p->doc, (long)(rnd() % (unsigned)p->doc.nop));
+    for (k = 0; k < p->doc.ne; k++) { const NavEtiq *z = &p->doc.etiq[k]; if (z->ch < 0 || z->ch >= p->doc.nc || z->t0 > z->t1 || z->t1 > p->doc.n || z->i0 > z->i1 || z->i1 > p->doc.ni) faute(p, "label"); }
     for (k = 0; k < p->doc.nf && k < 3; k++) free(nav_form_donnees(&p->doc, (int)k, p->doc.nc ? (long)(rnd() % (unsigned)p->doc.nc) : -1));
-    for (k = 0; k < p->mise.ns; k++) { const NavSeg *s = &p->mise.s[k]; if (s->genre == SG_TEXTE && (s->a < 0 || s->a + s->n > p->doc.n)) abort(); if (s->lien < 0 || s->lien >= (p->doc.nl ? p->doc.nl : 1)) abort(); }
+    for (k = 0; k < p->mise.ns; k++) { const NavSeg *s = &p->mise.s[k]; if (s->genre == SG_TEXTE && (s->a < 0 || s->a + s->n > p->doc.n)) faute(p, "texte d'un segment"); if (s->lien < 0 || s->lien >= (p->doc.nl ? p->doc.nl : 1)) faute(p, "lien d'un segment"); }
 }
 
 typedef struct { const char *b; size_t n, p; } Lec;
@@ -114,7 +130,7 @@ static int ecr(void *c, void *p, long n) { Ecr *e = c; e->b = realloc(e->b, e->n
 
 int main(int c, char **v)
 {
-    time_t fin = time(NULL) + atoi(v[1]); long tours = 0; int k, i, ev, b;
+    time_t fin = time(NULL) + atoi(v[1]); int k, i, ev, b;
     static NavPage p, q; Bloc ong = { NULL, 0 };
     g = (unsigned long long)atoll(v[2]) * 2654435761u + 88172645463325252ULL;
     for (k = 0; k < NAV_POLICES; k++) { for (i = 0; i < 256; i++) pol.p[k].l[i] = (unsigned char)(i < 32 ? 0 : 3 + (i * 7 + k) % 9); pol.p[k].asc = 10; pol.p[k].desc = 3; pol.p[k].inter = 1; }
@@ -122,7 +138,7 @@ int main(int c, char **v)
     nav_page_init(&p);
     while (time(NULL) < fin) {
         Bloc x = abimer(&F[rnd() % (unsigned)nF]);
-        const char *u = rnd() % 8 ? "http://exemple.fr/a/b?c=d" : rnd() % 2 ? "https://www.bing.com/images/search?q=a%2" : "https://commons.wikimedia.org/w/api.php?gsrsearch=x";
+        const char *u = rnd() % 4 ? "http://exemple.fr/a/b?c=d" : MOTEURS[rnd() % 5];
         tours++;
         g_langue = rnd() & 1;
         if (tours % 4 == 3) {                              /* réponse HTTP */
@@ -132,7 +148,7 @@ int main(int c, char **v)
             z = malloc(l + x.n + 1); memcpy(z, t, l); memcpy(z + l, x.b, x.n); z[l + x.n] = 0;
             if (rnd() % 3 == 0 && l) z[rnd() % l] = (char)rnd();
             rep = z; rep_n = l + x.n; rep_p = 0; par_hote = (int)(rnd() & 1);
-            nav_page_aller(&p, u[4] == 's' ? "http://www.bing.com/images/search?q=a" : u, rnd() % 5 ? NULL : strdup("a=b"), "http://exemple.fr/");
+            nav_page_aller(&p, u[4] == 's' ? "http://www.flickr.com/search/?text=a" : u, rnd() % 5 ? NULL : strdup("a=b"), rnd() & 1 ? "http://exemple.fr/" : "https://exemple.fr:8443/x?y=z");
             for (i = 0; i < 400 && p.page; i++) { ev = nav_page_pomper(&p, 500, &b); if (ev & NP_FICHIER) { cv_mem_free(p.fichier); p.fichier = NULL; } if (p.redirs) break; rep_p = rep_p >= rep_n && !p.page ? 0 : rep_p; }
             if (p.doc.nop) parcourir(&p);
             nav_page_vider(&p);

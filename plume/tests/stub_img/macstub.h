@@ -30,7 +30,7 @@ typedef struct { unsigned char *ioNamePtr; short ioVRefNum; short ioVolIndex; un
                  unsigned short ioVFrBlk; long ioVAlBlkSiz; } HVolumeParam;              /* 1.0d23 */
 typedef union { HVolumeParam volumeParam; } HParamBlockRec;
 OSErr PBHGetVInfoSync(HParamBlockRec *pb);
-typedef struct { Pattern white; } QDGlobals;
+typedef struct { Pattern white, arrow; } QDGlobals;
 extern QDGlobals qd;
 enum { noErr = 0, ioErr = -36, eofErr = -39, fnfErr = -43, dupFNErr = -48, dskFulErr = -34, memFullErr = -108 };
 enum { fsRdPerm = 1, fsRdWrPerm = 3, fsFromStart = 1 };
@@ -62,6 +62,7 @@ void CopyBits(const BitMap *s, const BitMap *d, const Rect *sr, const Rect *dr, 
 ControlHandle NewControl(WindowPtr w, const Rect *r, ConstStr255Param t, Boolean vis, short v, short mi, short ma, short proc, long ref);
 OSErr SetControlData(ControlHandle c, short part, long tag, Size n, Ptr p);
 OSErr EmbedControl(ControlHandle c, ControlHandle dans);
+void LocalToGlobal(Point *p);
 void MoveControl(ControlHandle c, short h, short v); void SizeControl(ControlHandle c, short w, short h);
 Boolean IsControlActive(ControlHandle c); OSErr ActivateControl(ControlHandle c); OSErr DeactivateControl(ControlHandle c);
 void SetControlTitle(ControlHandle c, ConstStr255Param t);
@@ -87,4 +88,5 @@ short GetControlValue(ControlHandle c); void SetControlValue(ControlHandle c, sh
 ControlPartCode TrackControl(ControlHandle c, Point pt, ControlActionUPP a);
 MenuHandle NewMenu(short id, ConstStr255Param t); void AppendMenu(MenuHandle m, ConstStr255Param t);
 void InsertMenu(MenuHandle m, short avant); void SetMenuItemText(MenuHandle m, short i, ConstStr255Param t);
+void DeleteMenu(short id); void DisposeMenu(MenuHandle m); long PopUpMenuSelect(MenuHandle m, short v, short h, short i); void SetCursor(const void *c);
 #endif

@@ -140,7 +140,8 @@ typedef struct {
     unsigned char fin;                   /* NO_FIN_... à poser à la fermeture, 0 : rien */
     unsigned char liste, enfants;        /* 1 puces, 2 numéros, 3 sans marque */
     unsigned char flotte;                /* 1 gauche, 2 droite : l'image qu'il contient flottera */
-    short lien, num;
+    short lien, num;                     /* num : liste, son dernier numéro ; <label>, son rang + 1 */
+    short larg;                          /* largeur fixée par le style, en pixels */
     long op;                             /* instruction ouvrante à compléter */
 } Elem;
 
@@ -376,6 +377,7 @@ static void depiler(Lecteur *L)
     if (e->aff == AFF_BLOC && !cache) par(L, e->esp_bas);
     if (e->nette && !cache) { op(L, NO_NET); L->nouveau = 1; }
     if (e->tag == T_FORM) L->form = -1;
+    if (e->tag == T_LABEL && e->num) { NavEtiq *q = &L->d->etiq[e->num - 1]; q->t1 = L->d->n; q->i1 = L->d->ni; q->chfin = (short)L->d->nc; }
     rendre(L, e);
     L->s--;
 }
@@ -451,7 +453,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     const char *a = j->att, *f = j->att_fin;
     NavImg im;
     NavOp *q;
-    int place = IM_CENTRE, k, pc, flot = 0, n;
+    int place = IM_CENTRE, k, pc, flot = 0, n, cote = 0;
     const char *u;
     if (L->cache || d->ni > 3000) return;
     memset(&im, 0, sizeof im);
@@ -493,6 +495,20 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     } else if (im.w && im.w < 200 && im.h && im.h < 120) place = IM_LIGNE;
     if (L->cellule && (place == IM_VIGNETTE || place == IM_CENTRE)) place = IM_LIGNE;
 
+    /* image d'un <label>, juste après sa case : côte à côte, à la suite de la précédente, à la taille prévue */
+    if (d->nop && d->op[d->nop - 1].op == NO_CHAMP && (d->ch[d->op[d->nop - 1].x].genre == CH_CASE || d->ch[d->op[d->nop - 1].x].genre == CH_RADIO)) {
+        for (k = L->s; k > 0 && L->e[k].tag != T_LABEL; k--) ;
+        if (k > 0) {
+            NavOp *z = &d->op[d->nop - 1];
+            short l = 160;
+            for (k = L->s; k > 0 && k > L->s - 4; k--) if (L->e[k].larg >= 24) { l = L->e[k].larg; break; }
+            if (l < 140) l = 140;                       /* il faut y reconnaître quelque chose */
+            if (im.lcss <= 0 || im.lcss > l) im.lcss = l;
+            place = IM_LIGNE; cote = 1; L->blanc = 0;
+            if (d->nop >= 3 && z[-1].op == NO_BLOC && z[-2].op == NO_IMAGE && z[-2].b) { z[-1] = *z; d->nop--; }
+        }
+    }
+
     /* deux images de suite, rien entre elles : côte à côte, en petit */
     if ((place == IM_CENTRE || place == IM_VIGNETTE) && L->dern_img >= 0 && !L->texte_depuis) {
         NavOp *pr = &d->op[L->dern_img];
@@ -509,7 +525,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     if (place == IM_GAUCHE || place == IM_DROITE || place == IM_VIGNETTE) { if (L->nouveau) poser_par(L); }
     else avant(L);
     q = op(L, NO_IMAGE);
-    q->a = (unsigned char)place; q->lien = L->lien; q->x = d->ni++;
+    q->a = (unsigned char)place; q->b = (unsigned char)cote; q->lien = L->lien; q->x = d->ni++;
     L->dern_img = d->nop - 1; L->texte_depuis = 0;
     if (place == IM_CENTRE) { L->nouveau = 1; L->esp = 2; }
 }
@@ -535,6 +551,7 @@ static NavChamp *champ(Lecteur *L, int genre, const NavJeton *j)
     c->form = (short)L->form;
     c->nom = att_pool(L, j, "name", 0);
     c->valeur = -1;
+    c->id = L->nd[L->s + 1].id;
     c->inactif = nav_att(j->att, j->att_fin, "disabled", NULL, 0) >= 0;
     if (genre != CH_CACHE) {
         avant(L);
@@ -553,7 +570,17 @@ static void entree(Lecteur *L, const NavJeton *j)
     if (nav_att(j->att, j->att_fin, "type", t, sizeof t) <= 0) strcpy(t, "text");
     n = (int)strlen(t);
     if (nav_egal(t, n, "hidden")) { c = champ(L, CH_CACHE, j); if (c) c->valeur = c->valeur0 = att_pool(L, j, "value", 0); return; }
-    if (L->cache) return;
+    if (L->cache) {                                     /* caché par le style : envoyé quand même, comme le fait un navigateur */
+        const int boite = nav_egal(t, n, "checkbox") || nav_egal(t, n, "radio");
+        if (L->form < 0 || nav_egal(t, n, "submit") || nav_egal(t, n, "image") || nav_egal(t, n, "reset") || nav_egal(t, n, "button") || nav_egal(t, n, "file") ||
+            (boite && nav_att(j->att, j->att_fin, "checked", NULL, 0) < 0)) return;
+        c = champ(L, CH_CACHE, j);
+        if (!c) return;
+        c->valeur = att_pool(L, j, "value", boite ? -1 : 0);
+        if (c->valeur < 0) c->valeur = nav_pool(L->d, "on", 2);
+        c->valeur0 = c->valeur;
+        return;
+    }
     if (nav_egal(t, n, "submit") || nav_egal(t, n, "image") || nav_egal(t, n, "reset")) {
         if (L->form < 0) return;
         c = champ(L, nav_egal(t, n, "reset") ? CH_EFFACE : CH_BOUTON, j);
@@ -580,6 +607,23 @@ static void entree(Lecteur *L, const NavJeton *j)
     n = nav_att_nombre(j->att, j->att_fin, "size", NULL);
     c->taille = (short)(n > 0 && n < 200 ? n : 24);
     L->blanc = 1;
+}
+
+/* Case (ou bouton radio) que le style cache parce que son <label>, une image ou un dessin,
+ * en tient lieu : on montre la vraie. Sans nom, elle ne sert qu'à ouvrir un menu : non. */
+static int case_doublee(const Lecteur *L, const NavJeton *j)
+{
+    char t[20], v[200], w[200];
+    NavJeton s;
+    int n, k, g;
+    if (L->form < 0 || (n = nav_att(j->att, j->att_fin, "type", t, sizeof t)) <= 0) return 0;
+    if ((!nav_egal(t, n, "checkbox") && !nav_egal(t, n, "radio")) || nav_att(j->att, j->att_fin, "name", v, sizeof v) <= 0) return 0;
+    for (k = L->s; k > 0; k--) if (L->e[k].tag == T_LABEL) return 1;
+    if (nav_att(j->att, j->att_fin, "id", v, sizeof v) <= 0) return 0;
+    nav_jetons(&s, j->p, (size_t)(L->fin - j->p > 3000 ? 3000 : L->fin - j->p));
+    while ((g = nav_jeton(&s)) != NJ_FIN)
+        if (g == NJ_OUVRE && s.tag == T_LABEL && nav_att(s.att, s.att_fin, "for", w, sizeof w) > 0 && !strcmp(v, w)) return 1;
+    return 0;
 }
 
 /* <select> : lu d'un trait jusqu'à </select> */
@@ -738,7 +782,7 @@ static void ouvrir(Lecteur *L, NavJeton *j)
             break;
         case T_HR: if (!L->enligne) { L->nouveau = 1; op(L, NO_TRAIT); L->esp = 0; } break;
         case T_IMG: image(L, j, &st); break;
-        case T_INPUT: if (cache) { unsigned char c0 = L->cache; L->cache = 1; entree(L, j); L->cache = c0; } else entree(L, j); break;
+        case T_INPUT: if (cache && !case_doublee(L, j)) { unsigned char c0 = L->cache; L->cache = 1; entree(L, j); L->cache = c0; } else entree(L, j); break;
         case T_AREA: {                              /* image cliquable par zones : ses zones deviennent un menu */
             char u[NAV_URL], v[120];
             int n = nav_att(j->att, j->att_fin, "href", u, sizeof u), m = nav_att(j->att, j->att_fin, "alt", v, sizeof v);
@@ -788,6 +832,7 @@ static void ouvrir(Lecteur *L, NavJeton *j)
     e->citation = L->citation; e->enligne = L->enligne; e->cache = L->cache; e->flex = L->flex; e->lien = L->lien;
     if (cache) L->cache = 1;
     if (L->cache) { if (t == T_FORM) L->form = -1; return; }
+    e->larg = st.v[P_LARG] > 0 ? st.v[P_LARG] : 0;
 
     /* enfant d'une boîte « flex » : au moins un blanc entre voisins */
     if (L->flex && !L->nouveau && !L->vide) L->blanc = 1;
@@ -933,6 +978,17 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         } else L->lien = 0;
         break;
     }
+    case T_LABEL: {
+        char v[200];
+        NavEtiq *q;
+        if (d->ne >= 3000 || !agrandir(d, (void **)&d->etiq, &d->cape, d->ne + 1, sizeof(NavEtiq))) break;
+        q = &d->etiq[d->ne++];
+        k = nav_att(j->att, j->att_fin, "for", v, sizeof v);
+        q->pour = k > 0 ? nav_empreinte(v, (size_t)k) : 0;
+        q->t0 = q->t1 = d->n; q->i0 = q->i1 = d->ni; q->ch = q->chfin = (short)d->nc;
+        e->num = (short)d->ne;
+        break;
+    }
     case T_FORM: {
         char v[8];
         if (agrandir(d, (void **)&d->form, &d->capf, d->nf + 1, sizeof(NavForm))) {
@@ -1009,6 +1065,23 @@ static void articles(NavDoc *d)
     }
 }
 
+/* Chaque <label> trouve son contrôle : celui de son « for », ou le premier qu'il contient */
+static void etiquettes(NavDoc *d)
+{
+    long i, k, n = 0;
+    for (i = 0; i < d->ne; i++) {
+        NavEtiq q = d->etiq[i];
+        const long fin = q.pour ? d->nc : q.chfin;
+        if (q.t1 > d->n) q.t1 = d->n;                   /* un lien répété, retiré (poser_par), a raccourci le texte */
+        if (q.t0 > q.t1) q.t0 = q.t1;
+        for (k = q.pour ? 0 : q.ch; k < fin && (d->ch[k].genre == CH_CACHE || (q.pour && d->ch[k].id != q.pour)); k++) ;
+        if (k >= fin || (q.t1 <= q.t0 && q.i1 <= q.i0)) continue;
+        q.ch = (short)k;
+        d->etiq[n++] = q;
+    }
+    d->ne = n;
+}
+
 /* --- Entrée ------------------------------------------------------------------------------------------- */
 
 int nav_doc_lire(NavDoc *d, const char *s, size_t n, const NavCss *css)
@@ -1033,6 +1106,7 @@ int nav_doc_lire(NavDoc *d, const char *s, size_t n, const NavCss *css)
     }
     while (L->s > 0) depiler(L);
     articles(d);
+    etiquettes(d);
     /* instructions ouvrantes jamais refermées (mémoire) : elles vont jusqu'à la fin */
     for (g = 0; g < d->nop; g++)
         if ((d->op[g].op == NO_TABLE || d->op[g].op == NO_CASE || d->op[g].op == NO_FLOT) && (d->op[g].x <= g || d->op[g].x >= d->nop)) d->op[g].x = d->nop - 1;
@@ -1043,6 +1117,6 @@ int nav_doc_lire(NavDoc *d, const char *s, size_t n, const NavCss *css)
 void nav_doc_liberer(NavDoc *d)
 {
     cv_mem_free(d->t); cv_mem_free(d->op); cv_mem_free(d->lien); cv_mem_free(d->img); cv_mem_free(d->ch);
-    cv_mem_free(d->form); cv_mem_free(d->anc); cv_mem_free(d->pool);
+    cv_mem_free(d->form); cv_mem_free(d->etiq); cv_mem_free(d->anc); cv_mem_free(d->pool);
     memset(d, 0, sizeof *d);
 }

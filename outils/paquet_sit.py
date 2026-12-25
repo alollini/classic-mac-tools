@@ -122,5 +122,7 @@ if __name__ == "__main__":
             elements.append((b"TEXT", b"Plum", 0, nom, b"", open(chemin, "rb").read()))
         else:
             chemin, nom = reste.rsplit(":", 1)
-            elements.append((b"TEXT", b"ttxt", 0, nom, b"", (texte_ascii if genre == "ascii" else texte_mac)(chemin)))
+            t = (texte_ascii if genre == "ascii" else texte_mac)(chemin)
+            if len(t) > 32000: raise SystemExit("%s : %d octets, SimpleText n'ouvre pas plus de 32 Ko : à raccourcir" % (nom, len(t)))
+            elements.append((b"TEXT", b"ttxt", 0, nom, b"", t))
     print("%s : %d octets" % (sortie, archive(sortie, nom_dossier, elements)))

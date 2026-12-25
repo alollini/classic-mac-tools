@@ -33,14 +33,19 @@ ses lignes ; Alex fait les fusions, l'une après l'autre.
 2b. PLUME, PLUMEWEB, ICONIZER : OÙ EN EST-ON (25 déc. 2026)
   Branche plume-web-hote : plume/, plumeweb/, iconizer/, convertir-webp/,
   commun/. Ce fil lit aussi Ptolemy-Ports/docs/threads.txt.
-  Plume d24       à essayer : le titre suit l'onglet ; le Web par l'hôte.
-                  downloads/ garde la d23 jusqu'à l'accord d'Alex.
-  PlumeWeb b3     à essayer ; d'abord nommé Plume Browser. b1 : Open
+  Plume d25       à essayer : images tirées de l'onglet Images vers le Finder,
+                  menu contextuel (Ctrl-clic) partout, demande d'Alex (d24 : le titre suit l'onglet, vu par Alex ; le Web par
+                  l'hôte). downloads/ garde la d23 jusqu'à l'accord d'Alex.
+  PlumeWeb b4     à essayer ; d'abord nommé Plume Browser. b1 : Open
                   Transport jamais ouvert, aucun site ; b2 : marche sous SSS
                   r79 (Alex, 25 déc.), pas de nouvelles du G4 sous Classic ;
-                  b3 : nom, titres lisibles, images glissées comme dans
-                  Plume, l'hôte. Jamais publié. Pourquoi c'est fait ainsi :
-                  plumeweb/doc/PlumeWeb - choix techniques.txt.
+                  b3 : nom, titres lisibles, images glissées (vu par Alex :
+                  icône et Photoshop justes), l'hôte ; b4 : moteurs qui
+                  répondent juste (Bing ôté), planches Flickr, Commons, NASA,
+                  ESA, cases à image, POST réparé, menu contextuel dans les
+                  champs et les dialogues. Jamais publié. Pourquoi
+                  c'est fait ainsi : plumeweb/doc/PlumeWeb - choix
+                  techniques.txt.
                   Icône (choix d'Alex) : la Terre bleue de SON image, étoiles,
                   fond noir, la plume de Plume en vert léger ; dessin
                   original. Son image n'est pas dans ce dépôt public tant que
@@ -58,9 +63,10 @@ ses lignes ; Alex fait les fusions, l'une après l'autre.
   Un seul code    (demande d'Alex, 25 déc.) L'onglet Web de Plume et PlumeWeb
                   doivent profiter en continu l'un de l'autre. Règle : ce qui
                   lit ou affiche une page, parle au réseau ou enregistre une
-                  image va dans commun/ (web/, reseau.c, image_mac.c), jamais
-                  dans l'une des deux applications.
-                  Fait : réseau, certificats, images. Reste : l'onglet Web de
+                  image va dans commun/ (web/, reseau.c, image_mac.c,
+                  glisser.c, menu_texte.c), jamais dans l'une des deux
+                  applications.
+                  Fait : réseau, certificats, images, glisser, menu. Reste : l'onglet Web de
                   Plume sur commun/web/, à la place de web_doc.c et de
                   ca_racines.c (29 racines). À garder dans Plume : la liste
                   des sources, Wikipédia dans les deux langues, les images de

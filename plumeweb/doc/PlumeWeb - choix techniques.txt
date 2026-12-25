@@ -1,4 +1,4 @@
-PLUMEWEB (d'abord Plume Browser) - choix techniques           b3, 25 déc. 2026
+PLUMEWEB (d'abord Plume Browser) - choix techniques           b4, 25 déc. 2026
 ==============================================================================
 Pour reprendre le travail, ou comprendre pourquoi c'est fait ainsi.
 Le moteur et le réseau (nav_*.c, racines.c) sont dans ../commun/web : ils sont
@@ -15,7 +15,9 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
     nav_css.c   les feuilles de style -> les seules règles de disposition
                 (display, float, text-align, largeurs, gras, masqué...)
     nav_doc.c   page réduite + règles -> un petit programme : commence un
-                paragraphe centré, écris ce texte, pose cette image à droite
+                paragraphe centré, écris ce texte, pose cette image à droite ;
+                <label> : son texte et ses images valent un clic sur sa case,
+                et une case que le style cache derrière eux est montrée (b4)
     nav_mise.c  ce programme, déroulé pour une largeur de fenêtre
   La dernière passe suit l'idée de « pretext » (chenglou) : mesurer une fois,
   puis ne faire que de l'arithmétique. Les polices bitmap du Mac ont des
@@ -41,8 +43,8 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
   de fenêtre au plus ; à gauche ou à droite, 400 au plus et la moitié de la
   colonne ; vignette d'article, 200 et un tiers ; plusieurs de suite, en
   rangées. Chargées seulement près de l'écran.
-  Tirée ou enregistrée : ../commun/image_mac.c, le même code que l'onglet
-  Images de Plume (nom MacRoman de 31 caractères, WebP en JPG 99 ou PNG,
+  Tirée ou enregistrée : ../commun/glisser.c (le geste) et image_mac.c (le
+  fichier), le même code que l'onglet Images de Plume (nom MacRoman de 31 caractères, WebP en JPG 99 ou PNG,
   icône d'Iconizer, 8BIM, relecture, incomplète en rouge). L'image de la page
   est écrite entière pendant le lâcher, avant que le Finder ne la voie ; une
   grande version à télécharger laisse d'abord un fichier vide à sa place,
@@ -76,9 +78,23 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
     remises en ordre (images de nasa.gov). Rien n'est accepté sans signature
     vérifiée. outils/gen_racines.py --toutes les refait.
   - Flux RSS et Atom (nav_interne.c) : changés en une page HTML ordinaire.
-  - Vignettes de Bing : toutes demandées au même serveur (elles y sont
-    toutes) ; 25 liaisons avant, 4 maintenant. Recherche vide : élargie une
-    fois à l'anglais (setlang=en).
+  - Moteurs (nav_interne.c, b4) : seulement ceux qui répondent juste à un
+    navigateur sans JavaScript qui dit son nom. Bing ne lit alors que le
+    premier mot, pages, images et flux RSS, quoi qu'on change (guillemets,
+    cookies, langue, présentation) : ôté. Google, Brave, Startpage, Ecosia,
+    Qwant : JavaScript ou refus. FrogFind lit DuckDuckGo pour nous, en http ;
+    ses liens (« read.php?a= », d'après son code public, la version 1 ; le
+    site en est à la 2) sont remis droit vers les sites, sinon laissés. Mojeek refuse les centres de
+    calcul : à juger depuis une vraie connexion. DuckDuckGo demande de cocher
+    des images : c'est à la personne d'y répondre, jamais au programme.
+    Images : Flickr (la liste JSON que sa page porte pour ses scripts), NASA,
+    ESA et Commons (leurs services publics). Une planche unique, vignette().
+  - Formulaires : POST partait en GET de la b1 à la b3. nav_decoder() gardait 5
+    octets libres pour un caractère UTF-8, et « post » n'entrait plus dans une
+    zone de 8. La réserve ne vaut plus que pour une entité (&eacute;).
+  - Referer : envoyé dans le même site seulement. Vers un autre, rien : il n'a
+    pas à le savoir, et media.esa.int répond 403 à qui le lui dit (www.esa.int
+    demande « no-referrer »). Un formulaire posté dit son site (Origin).
   - Même présentation partout (NAV_UA), franche : PlumeWeb, Mac OS 9.0.4.
 
 5. ONGLETS (nav_onglet.c)
@@ -89,6 +105,10 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
   Pages quittées par un lien : même format, dossier temporaire du système.
 
 6. À L'ÉCRAN (nav_vue.c)
+  Menu contextuel : ../commun/menu_texte.c, le même que Plume, dialogues
+  compris. Il s'ouvre 3 points à côté de la souris : un clic bref ne choisit
+  pas le premier article. Un Ctrl-clic hors de la sélection y met le curseur,
+  sauf dans un texte à lire, où elle reste. Un mot de passe ne se copie pas.
   Bandes de 96 lignes peintes hors écran puis copiées ; défiler ne repeint
   que la bande découverte (ScrollRect). Boutons, cases, listes : contrôles du
   système, créés en arrivant à l'écran. Listes déroulantes jamais détruites
@@ -114,9 +134,10 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
                           tests/hote/porte.c)
   tests/hote/compiler_par_hote.sh  le chargeur sous Linux, relié au module
   tests/noms_test.c       titres et noms de fichiers lisibles
+  tests/recherche_test.c  formulaires (POST, cases à image), planches d'images
   outils/verifier_app.py  fonctions du système appelées : rien d'oublié ?
-  Reste à voir sur vos Mac : Open Transport lui-même, Appearance, glisser une
-  image vers le Finder.
+  Vu par Alex le 25 déc. (b3, ShapeShiftShaver r79) : une image tirée arrive
+  avec son icône et s'ouvre dans Photoshop. Reste à voir : Classic sur un G4.
   Executor : son instruction mtcrf était fausse (masque à l'envers) ; corrigée
   dans la copie d'essai, PowerCore/src/powerpc.ppcdef : 0x80>>i.
 

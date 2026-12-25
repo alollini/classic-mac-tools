@@ -34,7 +34,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "nav_vue.h"
-#include "nav_glisser.h"
+#include "glisser.h"
+#include "menu_texte.h"
 #include "reseau.h"
 #include "cv_core.h"
 #include "image_mac.h"        /* reçue du web -> fichier Mac : commun avec Plume */
@@ -844,7 +845,7 @@ static void page_erreur(void)
 /* Grande version en route. pose : son fichier existe déjà (glissée : le Finder l'a placé), vide */
 static struct { NavReq *r; FSSpec fs; Boolean pose; char nom[200]; } gDep[DEPOTS];
 /* Image glissée. entiere : fichier complet dès le lâcher ; cree : fichier vide, à remplir */
-static struct { long i; Boolean ici, cree, entiere; FSSpec fs; char nom[200], ext[8]; OSType type; unsigned long octets; } gTire;
+static struct { long i; FSSpec fs; char nom[200], ext[8]; OSType type; unsigned long octets; } gTire;
 
 static OSErr fichier_remplir(const FSSpec *fs, const void *p, long n)
 {
@@ -863,8 +864,7 @@ static OSErr fichier_remplir(const FSSpec *fs, const void *p, long n)
 /* Nom de fichier d'une image d'après son adresse, ou son texte de remplacement */
 static void nom_image(const char *url, const char *alt, char *o, size_t cap)
 {
-    nav_nom_fichier(url, o, cap);
-    if (strcspn(o, ".") < 3 && alt[0]) nav_lisible(alt, o, cap);
+    nav_nom_image(url, alt, o, cap);
     if (!o[0]) strcpy(o, "image");
 }
 
@@ -877,13 +877,13 @@ static int image_source(long i, char *url, size_t cap)
     return gP.pix[i].b ? 0 : url[0] ? 1 : -1;
 }
 
-static void image_preparer(long i, char *url, Boolean ici)         /* nom et type annoncés au Finder ; ici : c'est l'image de la page */
+static void image_preparer(long i, const char *url)               /* nom et type annoncés au Finder */
 {
     const char *ext = "jpg", *mac = "JPEG";
     int ty = gP.pix[i].b ? gP.pix[i].type : CV_JPEG;
     if (ty == CV_WEBP) ty = CV_JPEG;
     cv_format_accepte(ty, &ext, &mac);
-    gTire.i = i; gTire.ici = ici; gTire.cree = gTire.entiere = false;
+    gTire.i = i;
     nom_image(url, gP.doc.img[i].alt ? gP.doc.pool + gP.doc.img[i].alt : "", gTire.nom, sizeof gTire.nom);
     strcpy(gTire.ext, ext);
     memcpy(&gTire.type, mac, 4);
@@ -965,68 +965,27 @@ static Boolean depots_suivre(void)
     return reste;
 }
 
-/* Le Finder (ou une application) réclame le fichier promis : on le crée là où il est
- * tombé. L'image de la page est écrite tout de suite, avec son icône : le Finder ne voit
- * jamais qu'un fichier fini. Une grande version à télécharger : le fichier vide d'abord. */
-static pascal OSErr tire_envoyer(FlavorType type, void *ref, ItemReference item, DragReference drag)
-{
-    AEDesc lieu, d;
-    FSSpec dos;
-    CInfoPBRec pb;
-    OSErr e;
-    (void)ref;
-    if (type != 'fssP') return badDragFlavorErr;
-    if ((e = g_gl.GetDropLocation(drag, &lieu)) != noErr) return e;
-    e = AECoerceDesc(&lieu, typeFSS, &d);
-    AEDisposeDesc(&lieu);
-    if (e) return e;
-    memcpy(&dos, *d.dataHandle, sizeof dos);
-    AEDisposeDesc(&d);
-    memset(&pb, 0, sizeof pb);
-    pb.dirInfo.ioNamePtr = dos.name; pb.dirInfo.ioVRefNum = dos.vRefNum; pb.dirInfo.ioDrDirID = dos.parID;
-    if ((e = PBGetCatInfoSync(&pb)) != noErr) return e;
-    if (!(pb.dirInfo.ioFlAttrib & ioDirMask)) return dirNFErr;
-    if (image_disque(dos.vRefNum, gTire.octets, NULL)) return image_disque(dos.vRefNum, 0, NULL) == 1 ? vLckdErr : dskFulErr;   /* rien n'est téléchargé pour rien */
-    if (gTire.ici) {
-        gTire.fs.vRefNum = dos.vRefNum; gTire.fs.parID = pb.dirInfo.ioDrDirID;
-        if ((e = image_finir(&gTire.fs, gTire.nom, gP.pix[gTire.i].b, gP.pix[gTire.i].n, 0, 0)) != noErr) return e;
-        gTire.entiere = true;
-    } else {
-        if ((e = image_nom(gTire.nom, gTire.ext, dos.vRefNum, pb.dirInfo.ioDrDirID, &gTire.fs)) != noErr) return e;
-        if ((e = FSpCreate(&gTire.fs, '8BIM', gTire.type, smSystemScript)) != noErr) return e;      /* disque verrouillé : l'image revient à sa place */
-        gTire.cree = true;
-    }
-    return g_gl.SetDragItemFlavorData(drag, item, type, &gTire.fs, sizeof gTire.fs, 0);
-}
+/* Image tirée : le geste est dans commun/glisser.c, le même que dans l'onglet Images de Plume.
+ * Celle de la page est écrite dès le lâcher ; une grande version à télécharger remplit ensuite
+ * le fichier vide qui l'attend. */
+static OSErr tiree_ecrire(FSSpec *fs) { return image_finir(fs, gTire.nom, gP.pix[gTire.i].b, gP.pix[gTire.i].n, 0, 0); }
 
 void app_deposer(long i, const EventRecord *ev, const Rect *r)
 {
-    static DragSendDataUPP envoi;
     char url[NAV_URL * 2];
-    PromiseHFSFlavor pr;
-    DragReference drag;
-    RgnHandle a, b;
-    Rect g = *r;
-    int src = image_source(i, url, sizeof url);
+    int src = image_source(i, url, sizeof url), k;
+    GlisserImage g;
+    Rect q = *r;
     OSErr e;
-    if (src < 0 || g_gl.NewDrag(&drag)) { SysBeep(1); return; }
-    image_preparer(i, url, src == 0);
-    if (!envoi) envoi = NewDragSendDataUPP(tire_envoyer);
-    memset(&pr, 0, sizeof pr);
-    pr.fileType = gTire.type; pr.fileCreator = '8BIM'; pr.fdFlags = 0; pr.promisedFlavor = 'fssP';
-    e = g_gl.AddDragItemFlavor(drag, 1, flavorTypePromiseHFS, &pr, sizeof pr, flavorNotSaved);
-    if (!e) e = g_gl.AddDragItemFlavor(drag, 1, 'fssP', NULL, 0, 0);
-    if (!e) e = g_gl.SetDragSendProc(drag, envoi, NULL);
+    if (src < 0) { SysBeep(1); return; }
+    image_preparer(i, url);
+    g.nom = gTire.nom; g.ext = gTire.ext; g.type = gTire.type; g.octets = gTire.octets; g.ecrire = src ? NULL : tiree_ecrire;
     port();
-    LocalToGlobal((Point *)&g.top); LocalToGlobal((Point *)&g.bottom);
-    if (!e) e = g_gl.SetDragItemBounds(drag, 1, &g);
-    a = NewRgn(); b = NewRgn();
-    RectRgn(a, &g); InsetRect(&g, 1, 1); RectRgn(b, &g); DiffRgn(a, b, a);
-    if (!e) e = g_gl.TrackDrag(drag, ev, a);
-    DisposeRgn(a); DisposeRgn(b); g_gl.DisposeDrag(drag);
+    LocalToGlobal((Point *)&q.top); LocalToGlobal((Point *)&q.bottom);
+    k = glisser_image(&g, ev, &q, &gTire.fs, &e);
     port();
-    if (gTire.cree) image_demander(url, true);
-    else if (e && e != userCanceledErr && !gTire.entiere) journal_n("Glisser : erreur", e);
+    if (k == GLISSER_ATTENDUE) image_demander(url, true);
+    else if (e && (src || e == vLckdErr || e == dskFulErr)) dire(glisser_refus(e));      /* sinon image_finir l'a déjà dit */
 }
 
 static void image_sur_bureau(long i)
@@ -1035,7 +994,7 @@ static void image_sur_bureau(long i)
     int src = image_source(i, url, sizeof url), d;
     OSErr e;
     if (src < 0) { SysBeep(1); return; }
-    image_preparer(i, url, src == 0);
+    image_preparer(i, url);
     e = FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &gTire.fs.vRefNum, &gTire.fs.parID);
     d = e ? 1 : image_disque(gTire.fs.vRefNum, gTire.octets, NULL);
     if (d) {                                                      /* dit avant tout téléchargement, comme dans Plume */
@@ -1071,13 +1030,6 @@ static void fichier_recu(void)
     dire(m); journal(m);
 }
 
-static void presse_papiers(const char *u8)
-{
-    unsigned char t[NAV_URL * 2];
-    long n = (long)nav_mr(u8, strlen(u8), t, sizeof t);
-    ZeroScrap(); PutScrap(n, 'TEXT', t); TEFromScrap();
-}
-
 void app_autre_lien(const char *ref)
 {
     char m[300];
@@ -1093,23 +1045,19 @@ void app_autre_lien(const char *ref)
     dire(m);
 }
 
-void app_contexte(long i, const char *lien, Point ou)               /* Ctrl-clic */
+void app_contexte(long i, const char *lien, Point ou)               /* Ctrl-clic dans la page ; ses champs : nav_vue.c */
 {
-    MenuHandle m = NewMenu(150, P("\pX"));
-    unsigned char t[256];
-    char quoi[6]; int n = 0;
-    long r;
     char url[NAV_URL * 2];
-#define ARTICLE(c, fr, en) do { pstr(L(fr, en), t); AppendMenu(m, P("\pX")); SetMenuItemText(m, (short)(n + 1), t); quoi[n++] = c; } while (0)
-    if (lien[0]) { ARTICLE('o', "Ouvrir dans un nouvel onglet", "Open in a New Tab"); ARTICLE('l', "Copier l'adresse du lien", "Copy Link Address"); }
-    if (i >= 0) { ARTICLE('b', "Enregistrer l'image sur le bureau", "Save Image to the Desktop"); ARTICLE('i', "Copier l'adresse de l'image", "Copy Image Address"); }
-    if (!n) { ARTICLE('<', "Page précédente", "Back"); ARTICLE('r', "Recharger", "Reload"); if (vue_peut('c')) ARTICLE('c', "Copier", "Copy"); }
-#undef ARTICLE
-    InsertMenu(m, -1);
-    r = PopUpMenuSelect(m, ou.v, ou.h, 0);
-    DeleteMenu(150); DisposeMenu(m);
-    if (!(r >> 16)) return;
-    switch (quoi[(r & 0xFFFF) - 1]) {
+    menu_ctx_debut();
+    menu_ctx_texte(vue_peut('c'), false);                         /* du texte est sélectionné : Copier d'abord, où que l'on clique */
+    menu_ctx_groupe();
+    if (lien[0]) { menu_ctx_article('o', L("Ouvrir dans un nouvel onglet", "Open in a New Tab")); menu_ctx_article('l', L("Copier l'adresse du lien", "Copy Link Address")); }
+    menu_ctx_groupe();
+    if (i >= 0) { menu_ctx_article('b', L("Enregistrer l'image sur le bureau", "Save Image to the Desktop")); menu_ctx_article('i', L("Copier l'adresse de l'image", "Copy Image Address")); }
+    menu_ctx_groupe();
+    if (!lien[0] && i < 0) { menu_ctx_article('<', L("Page précédente", "Back")); menu_ctx_article('r', L("Recharger", "Reload")); }
+    menu_ctx_tout(vue_peut('a'));
+    switch (menu_ctx_choisir(ou)) {
     case 'o': app_suivre(lien, NULL, true); break;
     case 'l': presse_papiers(lien); break;
     case 'b': image_sur_bureau(i); break;
@@ -1117,6 +1065,7 @@ void app_contexte(long i, const char *lien, Point ou)               /* Ctrl-clic
     case '<': retour(); break;
     case 'r': recharger(); break;
     case 'c': vue_edition('c'); break;
+    case 'a': vue_edition('a'); break;
     }
 }
 
@@ -1343,6 +1292,19 @@ static void url_edition(char q)
     clip_tout();
 }
 
+/* Ctrl-clic dans le champ d'adresse */
+static void url_contexte(Point p, Point ou)
+{
+    Rect v = (**gUrl).viewRect;
+    char q;
+    if (!gUrlActif) url_activer(true);                                 /* toute l'adresse est alors choisie */
+    port(); ClipRect(&v); te_viser(gUrl, p); clip_tout();
+    menu_ctx_debut();
+    menu_ctx_texte((**gUrl).selEnd > (**gUrl).selStart, true);
+    menu_ctx_tout((**gUrl).teLength > 0);
+    if ((q = menu_ctx_choisir(ou)) != 0) url_edition(q);
+}
+
 static void changer_taille(short t) { gTaille = t; vue_taille(t); reglages_ecrire(); }
 
 /* --- Préférences --- */
@@ -1361,11 +1323,7 @@ static ControlHandle d_controle(DialogPtr d, short i) { short ty; Handle h; Rect
 
 static pascal Boolean d_filtre(DialogPtr d, EventRecord *ev, DialogItemIndex *i)
 {
-    if (ev->what == keyDown && (ev->modifiers & cmdKey)) switch ((ev->message & charCodeMask) | 32) {
-        case 'v': TEFromScrap(); DialogPaste(d); *i = 0; return true;
-        case 'c': DialogCopy(d); ZeroScrap(); TEToScrap(); *i = 0; return true;
-        case 'x': DialogCut(d); ZeroScrap(); TEToScrap(); *i = 0; return true;
-    }
+    if (dialogue_texte(d, ev)) { *i = 0; return true; }                /* Cmd-X, C, V, A et Ctrl-clic */
     if (ev->what == updateEvt && (WindowPtr)ev->message == gF) {       /* dialogue déplacé : ce qu'il découvre est redessiné */
         GrafPtr p; GetPort(&p); BeginUpdate(gF); port(); dessiner(); EndUpdate(gF); SetPort(p);
         return false;
@@ -1510,6 +1468,8 @@ static void tirer_bord(Point p)                                        /* largeu
     reglages_ecrire();
 }
 
+static short gZoneC = -1;                                             /* où est le curseur : voir curseur() */
+
 static void clic(const EventRecord *ev)
 {
     Point p = ev->where;
@@ -1517,9 +1477,11 @@ static void clic(const EventRecord *ev)
     short k;
     port(); clip_tout();
     GlobalToLocal(&p);
+    if (ev->modifiers & controlKey) { Point q = { -1, -1 }; vue_curseur(q); gZoneC = -1; }      /* la flèche pour le menu ; le bon curseur ensuite */
     if (p.v < H_BARRE) {
         if (PtInRect(p, &rUrl)) {
             Rect v = (**gUrl).viewRect;
+            if (ev->modifiers & controlKey) { url_contexte(p, ev->where); return; }
             if (!gUrlActif) { url_activer(true); while (StillDown()) ; }        /* premier clic : toute l'adresse */
             else { port(); ClipRect(&v); TEClick(p, (ev->modifiers & shiftKey) != 0, gUrl); clip_tout(); gAnnul.frappe = false; }
             return;
@@ -1673,18 +1635,17 @@ static void suite(int e)
 
 static void curseur(void)
 {
-    static short avant = -1;
     Point p;
     short z;
-    if (!gDevant || FrontWindow() != gF) { avant = -1; return; }
+    if (!gDevant || FrontWindow() != gF) { gZoneC = -1; return; }
     port();
     GetMouse(&p);
     if (!PtInRgn(p, gF->visRgn)) z = 0;
-    else if (PtInRect(p, &rPage)) { vue_curseur(p); avant = 9; return; }
+    else if (PtInRect(p, &rPage)) { vue_curseur(p); gZoneC = 9; return; }
     else z = PtInRect(p, &rSep) ? 1 : PtInRect(p, &rUrl) ? 2 : 0;
-    if (avant == 9) vue_curseur(p);                                       /* sorti de la page : plus de lien survolé */
-    if (z == avant) return;
-    avant = z;
+    if (gZoneC == 9) vue_curseur(p);                                      /* sorti de la page : plus de lien survolé */
+    if (z == gZoneC) return;
+    gZoneC = z;
     if (z == 2) SetCursor(*GetCursor(iBeamCursor));
     else if (z == 1 && g_appearance) SetThemeCursor(kThemeResizeLeftRightCursor);
     else SetCursor(&qd.arrow);

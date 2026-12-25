@@ -357,7 +357,7 @@ static void image(Mise *z, Col *c, const NavOp *o)
         break;
     }
     default:
-        boite(z, c, SG_IMAGE, o->x, w, h, h, o->lien, o->a == IM_GRILLE ? 8 : 3);
+        boite(z, c, SG_IMAGE, o->x, w, h, h, o->lien, o->a == IM_GRILLE ? 8 : o->b ? 10 : 3);
     }
 }
 
@@ -478,6 +478,12 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
         case NO_CHAMP: {
             int w, h, a;
             taille_champ(z, &z->doc->ch[p->x], larg, &w, &h, &a);
+            if (i + 1 < fin && op[i + 1].op == NO_IMAGE && op[i + 1].b) {       /* une case et son image ne se séparent pas */
+                int w2, h2;
+                nav_taille_image(&z->doc->img[op[i + 1].x], op[i + 1].a, larg, z->hvue, z->pol->taille, &w2, &h2);
+                ouvrir_ligne(z, c);
+                if (c->x + w + 4 + w2 > c->d && c->x > c->g) fin_ligne(z, c, 0);
+            }
             boite(z, c, SG_CHAMP, p->x, w, h, a, 0, 4);
             break;
         }

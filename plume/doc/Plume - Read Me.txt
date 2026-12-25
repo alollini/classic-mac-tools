@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d24, December 2026
+PLUME - user guide                                    version 1.0d25, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -36,10 +36,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d24.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d24" folder, with the application and its two
+  Drop "Plume d25.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d25" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d24"); the old one can stay
+  Updating: the version is in the name ("Plume d25"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -237,71 +237,39 @@ IMAGES (Wikimedia Commons)
                             Max, 1920 in Medium)
     The file is read back after writing. While downloading, the status
     line follows the MB received and the button becomes "Cancel" (or Cmd-.).
-  - Size (1.0d22), left of Download: Max, Large 3840, Medium 1920.
-    Commons keeps each image at its original size, often 4000 to 10,000
-    pixels and 5 to 50 MB, and can make reduced versions of it, at a few
-    fixed widths (960, 1280, 1920, 3840...). Max: the original, as before.
-    Large, Medium: the image reduced by Commons so that its long side is
-    3840 or 1920 pixels at most (a tall image becomes narrower: 4000 x
-    6000 in Medium gives 1280 x 1920). An image already smaller arrives as
-    it is. The reduced version of a JPEG is recompressed by Commons, a
-    TIFF becomes a JPEG, a PNG stays a PNG: for print, Max stays the best
-    choice. The choice
-    is kept in the settings; the status line says "reduced by Commons;
-    original 6000 x 4000". Images from other sites (Web tab): the original
-    only, the list is greyed out.
-  - partly received image (1.0d21): when the connection is cut on the way,
-    what arrived is saved anyway, and Plume says so: an alert ("Incomplete
-    image saved on the desktop... Received 1.6 MB of 2.5 MB"), the status
-    line ("INCOMPLETE, on the desktop: ...") and the log. Its icon shows the
-    missing part (usually the bottom) in pure red. A JPEG is closed with a
-    short note ("Plume: incomplete download, ...") and its end marker, so
-    that more programs open it up to the cut; Photoshop may still refuse
-    it. Iconizer d6 recognises it. An incomplete WebP cannot be read:
-    nothing is saved. To get the whole image: download it again.
-  - locked or full disk (1.0d23): before downloading, Plume checks the
-    desktop's disk. Locked (locked disk or disk image, CD-ROM), or with
-    too little room for the image (its size plus 0.5 MB): an alert says
-    so, and nothing is downloaded. Before, the whole image was received
-    for nothing and only saving failed.
-  - 1.0d21: an https download longer than 30 seconds was cut dead at 30 s
-    (a timer in the encryption library still counted it as "connecting"):
-    fixed. That is what cut large images, not the network.
-  - icon (new in 1.0d13): each downloaded image gets the same 32 x 32
-    icon as Iconizer's (a millions-of-colours thumbnail of the image),
-    made from the thumbnail already on screen: instant, even for a 50 MB
-    original. Except on a TIFF, whose resource fork stays empty
-    (Iconizer's rule for Quark XPress).
-  - WebP converted to JPG under SheepShaver (fixed in 1.0d14): before,
-    they came out riddled with a grid of dots, because the emulator
-    computes one AltiVec instruction wrongly. This is now avoided, and the
-    encoder is tried at launch on a test image: wrong AltiVec -> set
-    aside (noted in the log). JPGs from WebP images downloaded under
-    SheepShaver with earlier versions should be downloaded again.
-  - 1.0d17: denser grid, thumbnails up to 192 pixels (160 before), a
-    landscape photo uses the full width of its cell; the legend (size,
-    format) sits just under the image, and the selection frame surrounds
-    both.
-  - 1.0d16: "progressive" JPEGs (common on the web) all get their full
-    thumbnail (before: some stayed "?", others had a wrong bottom edge; a
-    fault of the decoding library, now fixed).
-  - images of the Web tab's page (new in 1.0d15): see WEB. The note at the
-    bottom then says "images 1 to 12 of 37 ·", the page's title and the
-    number of images left out (too small). The total "of 37" appears once
-    it is certain: all the page's images seen.
-  - 1.0d19: a too-small image leaves the grid and the next one takes its
-    place. Its size comes from Commons (Wikipedia, nothing downloaded),
-    from the page (srcset), or from the first bytes of the image received.
-    A clickable image leading to a larger original of unknown size is
-    kept. "Next >" waits until the page is complete. An image asked for by
-    its address is never left out.
+  - DRAG an image (new in 1.0d25) to the desktop, a folder or another disk:
+    it arrives there as with Download, with the same name, the same
+    conversion, the same icon and the same Size. An empty file marks its
+    place as soon as you let go, and fills when the original is received.
+    Twelve images in a row at most: they arrive one after the other. Cmd-.
+    cancels everything and removes the empty files.
+  - Size, left of Download: Max, Large 3840, Medium 1920. Max: the
+    original, often 4000 to 10,000 pixels and 5 to 50 MB. Large, Medium: a
+    version reduced by Commons, whose long side is 3840 or 1920 pixels at
+    most; a smaller image arrives as it is. A reduced JPEG is recompressed,
+    a TIFF becomes a JPEG: for print, keep Max. The choice is kept in the
+    settings. Images from other sites (Web tab): the original only.
+  - partly received image: if the connection is cut, what arrived is saved
+    anyway, and said (alert, status line, log). The icon shows the missing
+    part, usually the bottom, in pure red. Photoshop may refuse the file;
+    to get it whole, download it again. An incomplete WebP cannot be read:
+    nothing is saved.
+  - locked disk, or too full for the image (its size plus 0.5 MB): an alert
+    says so before downloading.
+  - icon: the same 32 x 32 as Iconizer's, made from the thumbnail on screen.
+    Except on a TIFF, whose resource fork stays empty (Iconizer's rule for
+    Quark XPress).
+  - images of the Web tab's page: see WEB. The note at the bottom then says
+    "images 1 to 12 of 37 ·", the page's title and the number of images left
+    out, too small. A clickable image leading to a larger original of
+    unknown size is kept; an image asked for by its address is never left
+    out. "Next >" waits until the page is complete.
   - "Next >" and "< Previous": 12 other images. The thumbnails of the page
     you leave are erased from memory. Nothing is written to disk before
-    Download.
-  - why thumbnails prepared by Commons rather than the originals: a
-    thumbnail weighs 5 to 30 KB, an original 0.5 to 50 MB. Twelve originals
-    per page would mean up to 600 MB to receive and decode only to show
-    160 x 160; the thumbnails fit in 1.2 MB of memory.
+    Download, or before you drag an image.
+  - why thumbnails prepared by Commons: a thumbnail weighs 5 to 30 KB, an
+    original 0.5 to 50 MB. Twelve originals per page would mean up to 600 MB
+    to receive only to show 160 x 160.
   - in Classic (Tiger), the desktop is Mac OS 9's: Tiger usually shows it
     in the "Desktop (Mac OS 9)" folder on its own desktop. In SheepShaver,
     it is the usual desktop.
@@ -310,11 +278,17 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d24 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d25 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 
 IN ALL TABS
+  - contextual menu (new in 1.0d25; Control-click, or the right button in
+    the emulator): what applies where you click. In a field, and in the
+    Preferences: Cut, Copy, Paste, Select All; in a text to read: Copy. On
+    a link: Open Link, Copy Link Address. On an image: Save Image to the
+    Desktop, Copy Title, License and Author (for the caption). Fields keep
+    text only: "Paste" is always without formatting there.
   - the window's title says where you are (1.0d24): "Plume Web", "Plume
     Images", "Plume Chat:name of the conversation"...
   - while waiting, the Mac stays usable; the button becomes "Cancel" (or

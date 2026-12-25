@@ -36,7 +36,7 @@ resource 'DITL' (128) {
 		{ 80, 19, 96, 421 }, EditText { enabled, "" };
 		{ 108, 16, 124, 424 }, StaticText { disabled, "Page de recherche (bouton loupe) :" };
 		{ 128, 19, 144, 421 }, EditText { enabled, "" };
-		{ 156, 16, 172, 424 }, StaticText { disabled, "Moteur de recherche (vide : DuckDuckGo) :" };
+		{ 156, 16, 172, 424 }, StaticText { disabled, "Moteur de recherche (vide : FrogFind) :" };
 		{ 176, 19, 192, 421 }, EditText { enabled, "" };
 		{ 208, 16, 224, 74 }, StaticText { disabled, "Langue :" };
 		{ 207, 76, 225, 160 }, RadioButton { enabled, "Français" };
@@ -59,7 +59,7 @@ resource 'DITL' (131) {
 		{ 80, 19, 96, 421 }, EditText { enabled, "" };
 		{ 108, 16, 124, 424 }, StaticText { disabled, "Search page (magnifier button):" };
 		{ 128, 19, 144, 421 }, EditText { enabled, "" };
-		{ 156, 16, 172, 424 }, StaticText { disabled, "Search engine (empty: DuckDuckGo):" };
+		{ 156, 16, 172, 424 }, StaticText { disabled, "Search engine (empty: FrogFind):" };
 		{ 176, 19, 192, 421 }, EditText { enabled, "" };
 		{ 208, 16, 224, 86 }, StaticText { disabled, "Language:" };
 		{ 207, 88, 225, 172 }, RadioButton { enabled, "Français" };
@@ -96,10 +96,10 @@ resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'FREF' (129) { 'PTab', 1, "" };
 
 resource 'vers' (1) {
-	0x01, 0x00, beta, 0x03, verFrance, "1.0b3", "1.0b3, Espace Lollini"
+	0x01, 0x00, beta, 0x04, verFrance, "1.0b4", "1.0b4, Espace Lollini"
 };
 resource 'vers' (2) {
-	0x01, 0x00, beta, 0x03, verFrance, "1.0b3", "PlumeWeb 1.0b3"
+	0x01, 0x00, beta, 0x04, verFrance, "1.0b4", "PlumeWeb 1.0b4"
 };
 
 #include "icones.r"

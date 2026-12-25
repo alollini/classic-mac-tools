@@ -46,6 +46,8 @@
 #include "images.h"
 #include "web.h"
 #include "image_mac.h"        /* image_encodeur ; commun avec PlumeWeb */
+#include "glisser.h"
+#include "menu_texte.h"       /* menu contextuel, le même que dans PlumeWeb */
 #include <Gestalt.h>
 #include <OpenTransport.h>
 
@@ -1597,16 +1599,7 @@ static ControlHandle dial_controle(short item)
 
 static pascal Boolean filtre_prefs(DialogPtr d, EventRecord *ev, DialogItemIndex *item)
 {
-    if (ev->what == keyDown && (ev->modifiers & cmdKey)) {
-        char k = (char)(ev->message & charCodeMask);
-        if (k == 'v' || k == 'V') { TEFromScrap(); DialogPaste(d); *item = 0; return true; }
-        if (k == 'c' || k == 'C') { DialogCopy(d); ZeroScrap(); TEToScrap(); *item = 0; return true; }
-        if (k == 'x' || k == 'X') { DialogCut(d); ZeroScrap(); TEToScrap(); *item = 0; return true; }
-        if (k == 'a' || k == 'A') {
-            SelectDialogItemText(d, GetDialogKeyboardFocusItem(d), 0, 32767);
-            *item = 0; return true;
-        }
-    }
+    if (dialogue_texte(d, ev)) { *item = 0; return true; }      /* Cmd-X, C, V, A ; Ctrl-clic */
     return StdFilterProc(d, ev, item);
 }
 
@@ -1980,6 +1973,37 @@ static void suivre_lien(int i, long car)
     }
 }
 
+static Boolean gMain;                            /* curseur main montré (sur un lien) */
+
+/* Ctrl-clic (bouton droit dans l'émulateur) dans un champ : ce qui s'applique là où l'on clique */
+static void contexte_champ(int i, Point pt, Point ou)
+{
+    static const struct { char q; short article; } T[] = { { 'x', iCouper }, { 'c', iCopier }, { 'v', iColler }, { 'a', iToutSel } };
+    TEHandle te = gC[i].te;
+    char u[1100], q;
+    long car = -1;
+    Boolean lien = false, adresse = false;
+    int k;
+    focus(te);
+    if (!gC[i].lecture) te_viser(te, pt);        /* texte à lire : la sélection reste, où que l'on clique */
+    if (i == cHist || i == cWeb) {
+        car = car_sous(te, pt);
+        adresse = i == cWeb ? web_lien_adresse(car, u, sizeof u) : url_sous(te, car, u, sizeof u);
+        lien = adresse || (i == cWeb && web_lien_sous(car));
+    }
+    menu_ctx_debut();
+    menu_ctx_texte((**te).selEnd > (**te).selStart, !gC[i].lecture);
+    menu_ctx_groupe();
+    if (lien) menu_ctx_article('o', L("Ouvrir le lien", "Open Link"));
+    if (adresse) menu_ctx_article('l', L("Copier l'adresse du lien", "Copy Link Address"));
+    menu_ctx_tout((**te).teLength > 0);
+    q = menu_ctx_choisir(ou);
+    gMain = false;                               /* la flèche a été remise */
+    if (q == 'o') suivre_lien(i, car);
+    else if (q == 'l') presse_papiers(u);
+    else for (k = 0; k < 4; k++) if (T[k].q == q) commande((long)mEdition << 16 | T[k].article);
+}
+
 static void clic_contenu(EventRecord *ev)
 {
     Point pt = ev->where;
@@ -1994,6 +2018,7 @@ static void clic_contenu(EventRecord *ev)
     for (i = 0; i < NB_CHAMPS; i++) {
         if (gC[i].onglet == o && PtInRect(pt, &(**gC[i].te).viewRect)) {
             long car = (i == cWeb || i == cHist) ? car_sous(gC[i].te, pt) : -1;
+            if (ev->modifiers & controlKey) { contexte_champ(i, pt, ev->where); return; }
             focus(gC[i].te);
             TEClick(pt, (ev->modifiers & shiftKey) != 0, gC[i].te);
             barre_suit(&gC[i]);
@@ -2343,7 +2368,6 @@ static void rw_images(void) { aller_onglet(ongletImages); }
 /* Curseur : une main sur les liens de la page web, la flèche ailleurs */
 static void curseur(void)
 {
-    static Boolean main_ = false;
     static Point avant;
     Boolean sur = false;
     Point pt;
@@ -2358,9 +2382,9 @@ static void curseur(void)
             sur = c >= 0 && web_lien_sous(c);
         }
     }
-    if (sur != main_) {
+    if (sur != gMain) {
         SetThemeCursor(sur ? kThemePointingHandCursor : kThemeArrowCursor);
-        main_ = sur;
+        gMain = sur;
     }
 }
 
@@ -2577,6 +2601,7 @@ int main(void)
                "Welcome: enter your API key in File > Preferences and Connection."));
 
     image_encodeur();                       /* JPEG des WebP téléchargés : AltiVec s'il calcule juste */
+    glisser_ouvrir();                       /* d25 : tirer une image de l'onglet Images */
 
     while (!gQuitter) {
         /* Pendant une demande : si rien n'arrive, on cède le processeur un

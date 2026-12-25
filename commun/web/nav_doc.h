@@ -19,7 +19,7 @@ enum {
     NO_BLOC = 1,     /* paragraphe : a align, b retraits, c drapeaux BL_, d puce, x espace avant (quarts de ligne), y citations */
     NO_TEXTE,        /* a style, b titre (0, 1 h1, 2 h2, 3 h3 et suivants), lien, x début, y longueur (dans t) */
     NO_BR,           /* à la ligne */
-    NO_IMAGE,        /* a place IM_, lien, x numéro */
+    NO_IMAGE,        /* a place IM_, b 1 : à côté de la case de son <label>, lien, x numéro */
     NO_CHAMP,        /* x numéro du contrôle de formulaire */
     NO_TRAIT,        /* <hr> */
     NO_NET,          /* sous les images flottantes */
@@ -55,7 +55,10 @@ typedef struct {
     long nom, valeur, valeur0;       /* pool, UTF-8 (valeur0 : au chargement) ; -1 : pas de valeur */
     long indice;                     /* texte gris (placeholder), ou titre du bouton */
     long options; short nopt, choix, choix0;   /* liste : « texte\0valeur\0 » × nopt */
+    unsigned long id;                /* empreinte de id="...", pour <label for> ; 0 : aucun */
 } NavChamp;
+/* <label> : un clic sur son texte ou sur ses images vaut un clic sur son contrôle */
+typedef struct { long t0, t1, i0, i1; unsigned long pour; short ch, chfin; } NavEtiq;      /* texte [t0, t1[, images [i0, i1[ -> ch */
 typedef struct { long action; char poste; } NavForm;
 typedef struct { unsigned long h; long op; } NavAncre;
 
@@ -66,6 +69,7 @@ typedef struct {
     NavImg *img;    long ni, capi;
     NavChamp *ch;   long nc, capc;
     NavForm *form;  long nf, capf;
+    NavEtiq *etiq;  long ne, cape;
     NavAncre *anc;  long na, capa;
     char *pool;     long np, capp;   /* chaînes UTF-8 terminées par 0 ; 0 = "" */
     int memoire;                     /* 1 : la mémoire a manqué */

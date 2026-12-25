@@ -7,6 +7,7 @@
  * quel, SVG demandé en PNG, noms MacRoman de 31 caractères, doublons),
  * et que changer de page rend toutes les vignettes. */
 #include "../src/images.c"
+#include "Drag.h"
 #include <stdio.h>
 
 /* --- Boîte à outils simulée ------------------------------------------------ */
@@ -95,11 +96,12 @@ static void r_taille(short t) { taille_gardee = t; }
 /* --- Bureau en mémoire ------------------------------------------------------ */
 typedef struct { unsigned char nom[64]; OSType type, cre; unsigned char *d; long n, pos; int pris;
                  unsigned char *rsrc; long nr; } Fichier;
-static Fichier bureau[32];
+static Fichier bureau[64];
+static long dossier_de[64];                     /* d25 : où chaque fichier a été créé */
 static int cherche(const unsigned char *nom)
 {
     int i;
-    for (i = 0; i < 32; i++) if (bureau[i].pris && !memcmp(bureau[i].nom, nom, (size_t)nom[0] + 1)) return i;
+    for (i = 0; i < 64; i++) if (bureau[i].pris && !memcmp(bureau[i].nom, nom, (size_t)nom[0] + 1)) return i;
     return -1;
 }
 OSErr FindFolder(short v, OSType t, Boolean c, short *vr, long *dir) { (void)v; (void)t; (void)c; *vr = -1; *dir = 2; return 0; }
@@ -121,8 +123,10 @@ OSErr FSpCreate(const FSSpec *fs, OSType cre, OSType type, short s)
     int i;
     (void)s;
     if (cherche(fs->name) >= 0) return dupFNErr;
-    for (i = 0; i < 32 && bureau[i].pris; i++) ;
+    for (i = 0; i < 64 && bureau[i].pris; i++) ;
+    if (i == 64) { printf("bureau d'essai plein\n"); exit(2); }
     memset(&bureau[i], 0, sizeof bureau[i]);
+    dossier_de[i] = fs->parID;
     memcpy(bureau[i].nom, fs->name, (size_t)fs->name[0] + 1);
     bureau[i].type = type; bureau[i].cre = cre; bureau[i].pris = 1;
     return noErr;
@@ -150,6 +154,72 @@ OSErr FSpDelete(const FSSpec *fs) { int i = cherche(fs->name); if (i >= 0) { fre
 OSErr FSpGetFInfo(const FSSpec *fs, FInfo *f) { int i = cherche(fs->name); if (i < 0) return fnfErr; memset(f, 0, sizeof *f); f->fdType = bureau[i].type; f->fdCreator = bureau[i].cre; return 0; }
 OSErr FSpSetFInfo(const FSSpec *fs, const FInfo *f) { int i = cherche(fs->name); if (i < 0) return fnfErr; bureau[i].type = f->fdType; bureau[i].cre = f->fdCreator; return 0; }
 OSErr FSpRename(const FSSpec *fs, ConstStr255Param nom) { int i = cherche(fs->name); if (i < 0) return fnfErr; if (cherche(nom) >= 0) return dupFNErr; memcpy(bureau[i].nom, nom, (size_t)nom[0] + 1); return 0; }
+/* --- menu contextuel simulé (d25 ; le vrai : test_menu.c) --------------------- */
+static char menu_vu[200], menu_choix, presse_vu[600];
+void menu_ctx_debut(void) { menu_vu[0] = 0; }
+void menu_ctx_article(char c, const char *u8) { (void)c; if (menu_vu[0]) strcat(menu_vu, "|"); strcat(menu_vu, u8); }
+char menu_ctx_choisir(Point p) { (void)p; return menu_choix; }
+void presse_papiers(const char *u8) { strncpy(presse_vu, u8, sizeof presse_vu - 1); }
+
+/* --- Drag Manager simulé (d25) : le vrai commun/glisser.c tourne ici ----------- */
+static int lacher;                               /* où tombe l'image : 0 ailleurs, 1 un dossier (55), 2 un fichier, 3 geste abandonné */
+static int bouge;                                /* la souris part-elle, bouton tenu ? */
+static int regions, descs;
+struct Glisse { DragSendDataUPP envoi; PromiseHFSFlavor promesse; Rect contour; FSSpec rendu; int demandes; };
+static struct Glisse gl;
+static Rect contour_vu; static FSSpec rendu; static PromiseHFSFlavor promesse_vue;
+void LocalToGlobal(Point *p) { p->h += 100; p->v += 40; }
+RgnHandle NewRgn(void) { RgnHandle r = malloc(sizeof *r); *r = calloc(1, sizeof(Rect)); regions++; return r; }
+void DisposeRgn(RgnHandle r) { free(*r); free(r); regions--; }
+void RectRgn(RgnHandle r, const Rect *q) { **r = *q; }
+void DiffRgn(RgnHandle a, RgnHandle b, RgnHandle c) { (void)b; **c = **a; }
+OSErr AECoerceDesc(const AEDesc *a, OSType t, AEDesc *b)
+{
+    if (a->descriptorType != 'alis' || t != typeFSS) return -1700;
+    b->descriptorType = t; b->dataHandle = malloc(sizeof(Ptr)); *b->dataHandle = malloc(sizeof(FSSpec));
+    memcpy(*b->dataHandle, *a->dataHandle, sizeof(FSSpec)); descs++;
+    return 0;
+}
+OSErr AEDisposeDesc(AEDesc *a) { if (a->dataHandle) { free(*a->dataHandle); free(a->dataHandle); a->dataHandle = NULL; descs--; } return 0; }
+OSErr PBGetCatInfoSync(CInfoPBRec *p) { p->dirInfo.ioFlAttrib = lacher == 2 ? 0 : ioDirMask; p->dirInfo.ioDrDirID = 55; return 0; }
+static OSErr f_nouveau(DragReference *d) { memset(&gl, 0, sizeof gl); *d = &gl; return 0; }
+static OSErr f_jeter(DragReference d) { (void)d; return 0; }
+static OSErr f_saveur(DragReference d, ItemReference i, FlavorType t, const void *p, Size n, FlavorFlags f) { (void)i; (void)f; if (t == 'phfs' && n == sizeof d->promesse) memcpy(&d->promesse, p, (size_t)n); return 0; }
+static OSErr f_envoi(DragReference d, DragSendDataUPP u, void *r) { (void)r; d->envoi = u; return 0; }
+static OSErr f_bords(DragReference d, ItemReference i, const Rect *r) { (void)i; d->contour = *r; return 0; }
+static OSErr f_lieu(DragReference d, AEDesc *a)
+{
+    FSSpec dos = { -1, 2, "\007Dossier" };
+    (void)d; a->descriptorType = 'alis'; a->dataHandle = malloc(sizeof(Ptr)); *a->dataHandle = malloc(sizeof dos); memcpy(*a->dataHandle, &dos, sizeof dos); descs++;
+    return 0;
+}
+static OSErr f_donner(DragReference d, ItemReference i, FlavorType t, const void *p, Size n, UInt32 o) { (void)i; (void)o; if (t == 'fssP' && n == sizeof d->rendu) memcpy(&d->rendu, p, (size_t)n); return 0; }
+static OSErr f_suivre(DragReference d, const EventRecord *ev, RgnHandle r)
+{
+    OSErr e;
+    (void)ev; (void)r;
+    contour_vu = d->contour; promesse_vue = d->promesse;
+    if (lacher == 0) return dragNotAcceptedErr;
+    if (lacher == 3) return userCanceledErr;
+    if (d->envoi('zzzz', NULL, 1, d) != badDragFlavorErr) return -1;
+    if ((e = d->envoi(d->promesse.promisedFlavor, NULL, 1, d)) != 0) return e;      /* le Finder réclame le fichier, */
+    if ((e = d->envoi(d->promesse.promisedFlavor, NULL, 1, d)) != 0) return e;      /* parfois deux fois */
+    rendu = d->rendu;
+    return 0;
+}
+static Boolean f_partie(Point p) { (void)p; return (Boolean)bouge; }
+OSErr GetSharedLibrary(ConstStr63Param n, int a, int b, CFragConnectionID *c, Ptr *p, Str255 e) { (void)n; (void)a; (void)b; (void)p; (void)e; *c = &gl; return 0; }
+OSErr FindSymbol(CFragConnectionID c, ConstStr255Param n, Ptr *p, CFragSymbolClass *k)
+{
+    static const struct { const char *nom; void *f; } T[] = { {"NewDrag", f_nouveau}, {"DisposeDrag", f_jeter}, {"AddDragItemFlavor", f_saveur}, {"SetDragSendProc", f_envoi},
+        {"SetDragItemBounds", f_bords}, {"TrackDrag", f_suivre}, {"GetDropLocation", f_lieu}, {"SetDragItemFlavorData", f_donner}, {"WaitMouseMoved", f_partie} };
+    size_t i;
+    (void)c; (void)k;
+    for (i = 0; i < sizeof T / sizeof T[0]; i++) if (!strcmp((const char *)n + 1, T[i].nom)) { *p = (Ptr)T[i].f; return 0; }     /* « \p » : un octet, ici comme là-bas */
+    return -1;
+}
+short Gestalt(unsigned long s, long *r) { *r = 1; return s == gestaltDragMgrAttr ? 0 : -5551; }
+
 /* Icône : la fourche posée est gardée pour être examinée */
 OSErr cv_icone_poser(const FSSpec *fs, const unsigned char *f, long n)
 {
@@ -461,7 +531,7 @@ int main(int argc, char **argv)
         vol_attributs = 0x0080;                  /* verrou matériel (CD-ROM, image disque verrouillée) */
         derniere_alerte[0] = 0;
         gSel = 0; telecharger();
-        VERIFIE(demandes_n == avant && gT == -1 && !telechargement() && strstr(dernier_etat, "verrouillé") &&
+        VERIFIE(demandes_n == avant && !gND && !telechargement() && strstr(dernier_etat, "verrouillé") &&
                 strstr(derniere_alerte, "verrouillé"), "bureau verrouillé : téléchargement non lancé, dit (alerte, ligne d'état)");
         vol_attributs = 0x8000;                  /* verrou logiciel */
         gSel = 0; telecharger();
@@ -767,7 +837,108 @@ int main(int argc, char **argv)
         }
     }
 
+    {   /* d25 : images tirées vers un dossier du Finder */
+        const char *g[3] = { "https://petites.fr/large-g1.jpg", "https://petites.fr/perdue.jpg", "https://petites.fr/coupure-g3.jpg" };
+        const char *pt[3] = { "https://petites.fr/large-g1.jpg", "https://petites.fr/large-g2.jpg", "https://petites.fr/large-g3.jpg" };
+        Point c[5];
+        int n0, i;
+        printf("  images tirées, menu contextuel (d25)\n");
+        for (i = 0; i < 64; i++) if (bureau[i].pris) { free(bureau[i].d); free(bureau[i].rsrc); bureau[i].pris = 0; }
+        saisie = "crew-12 SpaceX patch";
+        img_lancer(); tourner();
+        VERIFIE(gN == 5 && !gND, "page de Commons prête");
+        for (i = 0; i < 5; i++) { Rect cel, b; cellule(i, &cel, &b); c[i].h = (short)(b.left + 20); c[i].v = (short)(b.bottom - 20); }
+        memset(&ev, 0, sizeof ev); ev.when = 90000;
+
+        ev.modifiers = 4096; menu_choix = 'c'; n0 = nb_demandes;  /* Ctrl-clic */
+        img_clic_grille(c[0], &ev);
+        VERIFIE(gSel == 0 && nb_demandes == n0 && !strcmp(menu_vu, "Enregistrer l'image sur le bureau|Copier le titre, la licence et l'auteur"), "Ctrl-clic : l'image est choisie, le menu s'ouvre");
+        VERIFIE(!strcmp(presse_vu, "SpaceX Crew-12 mission patch.png \xE2\x80\x94 1000 x 1000, PNG, 80 Ko \xE2\x80\x94 CC BY-SA 4.0, Example & NASA"), "Copier : titre entier, taille, licence, auteur, prêts pour la légende");
+        menu_choix = 0; img_clic_grille(c[1], &ev);
+        VERIFIE(gSel == 1 && nb_demandes == n0 && !gND, "menu fermé sans choisir : rien");
+        menu_choix = 'b'; img_clic_grille(c[1], &ev); tourner();
+        VERIFIE(fichier("Crew-12 SpaceX patch.jpg") && fichier("Crew-12 SpaceX patch.jpg")->n > 64, "Enregistrer : sur le bureau, comme Télécharger");
+        for (i = 0; i < 64; i++) if (bureau[i].pris) { free(bureau[i].d); free(bureau[i].rsrc); bureau[i].pris = 0; }
+        ev.modifiers = 0;
+
+        bouge = 1; lacher = 1; n0 = nb_demandes;                 /* avant glisser_ouvrir : pas de Drag Manager */
+        img_clic_grille(c[1], &ev);
+        VERIFIE(gSel == 1 && !gND && nb_demandes == n0, "sans Drag Manager : un simple clic");
+        glisser_ouvrir();
+
+        bouge = 0; ev.when += 1000; img_clic_grille(c[1], &ev);
+        VERIFIE(!gND && !fichier("Crew-12 SpaceX patch.jpg"), "bouton relâché sur place : un clic, rien n'est tiré");
+        bouge = 1; lacher = 0; ev.when += 1000; strcpy(dernier_etat, "(avant)");
+        img_clic_grille(c[1], &ev);
+        VERIFIE(!gND && !fichier("Crew-12 SpaceX patch.jpg") && !strstr(dernier_etat, "pas pu"), "lâchée ailleurs que dans le Finder : rien, et rien n'est dit");
+        lacher = 3; ev.when += 1000; img_clic_grille(c[1], &ev);
+        VERIFIE(!gND && !strstr(dernier_etat, "pas pu"), "geste abandonné : rien");
+        lacher = 2; ev.when += 1000; img_clic_grille(c[1], &ev);
+        VERIFIE(!gND && strstr(dernier_etat, "pas pu"), "lâchée sur un fichier : dit");
+
+        lacher = 1; ev.when += 1000; img_clic_grille(c[1], &ev);
+        f = fichier("Crew-12 SpaceX patch.jpg");
+        VERIFIE(f && f->n == 0 && f->type == 'JPEG' && f->cre == '8BIM' && dossier_de[f - bureau] == 55 && telechargement() && gND == 1,
+                "tirée : un fichier vide l'attend dans le dossier où elle est tombée, l'original est demandé");
+        VERIFIE(promesse_vue.fileType == 'JPEG' && promesse_vue.fileCreator == '8BIM' && !memcmp(rendu.name, "\030Crew-12 SpaceX patch.jpg", 25) && rendu.parID == 55,
+                "le Finder reçoit le nom et l'endroit du fichier promis");
+        VERIFIE(contour_vu.right - contour_vu.left == gI[1].tw && contour_vu.bottom - contour_vu.top == gI[1].th && contour_vu.left >= 100, "contour : celui de l'image, en coordonnées de l'écran");
+        ev.when += 1000; img_clic_grille(c[4], &ev);             /* deux autres pendant ce temps : elles attendent leur tour */
+        gTaille = IMG_MOYENNE; ev.when += 1000; img_clic_grille(c[2], &ev); gTaille = IMG_MAX;      /* la taille est celle du moment du geste */
+        VERIFIE(gND == 3 && fichier("Logo transparent.jpg") && fichier("Crew-12 insignia.png"), "deux autres tirées pendant ce temps : trois en route, chacune son fichier");
+        gR.recu_n = 0; gDernier = 0; avancement();
+        VERIFIE(strstr(dernier_etat, ", puis 2 autres"), "l'avancement dit combien attendent");
+        tourner();
+        f = fichier("Crew-12 SpaceX patch.jpg");
+        VERIFIE(f && f->n > 64 && !cv_decode(f->d, (size_t)f->n, CV_JPEG, &img) && img.w == 400 && f->rsrc && pixel_icone(f, 16, 16, 0) > 200, "remplie : WebP converti en JPG, icône d'après la vignette");
+        cv_free(&img);
+        f = fichier("Logo transparent.png");
+        VERIFIE(f && f->type == 'PNGf' && f->n > 64 && f->rsrc && !fichier("Logo transparent.jpg"), "WebP transparent : devenu PNG, nom et type corrigés");
+        f = fichier("Crew-12 insignia.png");
+        VERIFIE(f && f->type == 'PNGf' && f->n > 64 && f->rsrc && strstr(dernier_etat, "Enregistrée : Crew-12 insignia.png"), "SVG : le PNG rendu par Commons ; ligne d'état « Enregistrée »");
+        VERIFIE(!gND && gEtape == E_LIBRE, "plus rien en attente");
+
+        n0 = nb_demandes; vol_attributs = 0x0080;                /* disque verrouillé */
+        ev.when += 1000; img_clic_grille(c[0], &ev);
+        VERIFIE(!gND && nb_demandes == n0 && strstr(dernier_etat, "verrouillé"), "dossier d'un disque verrouillé : rien n'est demandé, c'est dit");
+        vol_attributs = 0; vol_libres = 100;
+        ev.when += 1000; img_clic_grille(c[0], &ev);
+        VERIFIE(!gND && nb_demandes == n0 && strstr(dernier_etat, "place"), "disque trop plein : de même");
+        vol_libres = 60000;
+
+        for (i = 0; i < 3; i++) { ev.when += 1000; img_clic_grille(c[0], &ev); }
+        VERIFIE(gND == 3 && fichier("SpaceX Crew-12 mission patc.png") && fichier("SpaceX Crew-12 mission pa-2.png") && fichier("SpaceX Crew-12 mission pa-3.png"), "la même trois fois : trois noms");
+        img_annuler();
+        VERIFIE(!gND && !fichier("SpaceX Crew-12 mission patc.png") && !fichier("SpaceX Crew-12 mission pa-2.png") && !fichier("SpaceX Crew-12 mission pa-3.png"), "annuler : aucun fichier vide ne reste");
+        for (i = 0; i < 13; i++) { ev.when += 1000; img_clic_grille(c[0], &ev); }
+        for (i = 0, n0 = 0; i < 64; i++) n0 += bureau[i].pris && bureau[i].n == 0;
+        VERIFIE(gND == 12 && n0 == 12 && strstr(dernier_etat, "attente"), "treize de suite : douze en attente, la dernière refusée sans laisser de fichier");
+        img_annuler();
+        tourner();
+
+        img_page("Site", IMG_FILTRE, g, pt, NULL, 3);            /* images d'un site : adresse perdue, liaison coupée */
+        tourner();
+        VERIFIE(gN == 3, "page d'un site");
+        ev.when += 1000; img_clic_grille(c[1], &ev);
+        VERIFIE(gND == 1 && fichier("perdue.jpg"), "tirée");
+        tourner();
+        VERIFIE(!fichier("perdue.jpg") && strstr(dernier_etat, "404"), "le site refuse l'original : le fichier vide s'en va, c'est dit");
+        derniere_alerte[0] = 0;
+        ev.when += 1000; img_clic_grille(c[2], &ev);
+        ev.when += 1000; img_clic_grille(c[0], &ev);
+        img_page("Autre page", IMG_FILTRE, g, pt, NULL, 1);      /* la page change : les deux images arrivent quand même */
+        VERIFIE(gEnAttente && gND == 2, "page changée pendant ce temps");
+        tourner();
+        f = fichier("coupure-g3.jpg");
+        VERIFIE(f && f->n > 64 && pixel_icone(f, 2, 23, 0) == 255 && strstr(derniere_alerte, "Image incomplète enregistrée : coupure-g3.jpg"), "liaison coupée : gardée, le bas en rouge, dit");
+        VERIFIE(fichier("large-g1.jpg") && fichier("large-g1.jpg")->n > 64 && gN == 1 && !gEnAttente, "l'autre est arrivée aussi, puis la nouvelle page");
+        ev.when += 1000; img_clic_grille(c[0], &ev);
+        VERIFIE(gND == 1 && fichier("large-g1-2.jpg"), "tirée juste avant de quitter");
+    }
+
     img_fin();
+    VERIFIE(!gND && !fichier("large-g1-2.jpg"), "quitter : pas de fichier vide derrière soi");
+    VERIFIE(regions == 0 && descs == 0, "régions et descripteurs rendus");
     VERIFIE(gworlds_vivants == 0, "fin : rien ne reste");
     printf(echecs ? "\n%d ÉCHEC(S)\n" : "\nTOUT EST BON (0 échec)\n", echecs);
     return echecs != 0;

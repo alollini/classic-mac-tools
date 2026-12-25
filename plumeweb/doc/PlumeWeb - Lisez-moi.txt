@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b3, 25 déc. 2026
+PLUMEWEB - mode d'emploi                           version b4, 25 déc. 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -9,20 +9,36 @@ PLUMEWEB - mode d'emploi                           version b3, 25 déc. 2026
   polices du système : Geneva, Monaco, Charcoal ou Chicago.
   C'est une version d'essai : tout peut encore changer.
 
-NOUVEAU DANS LA B3
-  - Le nom : Plume Browser devient PlumeWeb. Réglages, signets et
-    adresses des onglets de la b2 sont repris au premier lancement.
-  - Le titre : « PlumeWeb:titre de la page », sans %20 ni adresse brute ;
-    de même pour les onglets et les noms de fichiers.
-  - Images tirées ou enregistrées : le même traitement que dans Plume et
-    Iconizer. Nom de 31 caractères, WebP en JPEG ou PNG selon la
-    transparence, icône, double-clic vers Photoshop, relecture.
-    Image coupée en route : gardée, le bas en rouge sur son icône.
+NOUVEAU DANS LA B4
+  - Menu contextuel (Ctrl-clic ; bouton droit dans l'émulateur) partout où
+    il y a quelque chose à faire : Copier dès que du texte est choisi, où
+    que l'on clique dans la page ; Couper, Copier, Coller dans les champs,
+    l'adresse et les Préférences ; liens et images comme avant.
+    Les champs ne gardent que le texte : « Coller » y est toujours sans
+    mise en forme, un second article ferait la même chose.
+  - Recherche : FrogFind d'abord, aussi pour les mots tapés dans le champ
+    du haut. Un résultat doit mener droit au site, et « [texte seul] », à
+    côté, à la page simplifiée par FrogFind (pas encore essayé en vrai).
+  - Bing n'y est plus : à un navigateur sans JavaScript, il ne répond que
+    sur le premier mot. C'est lui, et rien ne le corrige d'ici.
+  - Planches d'images : Flickr, Wikimedia Commons, NASA, ESA. Licence sous
+    la vignette quand elle est connue ; « Suite -> » en bas de page. Une
+    image dont l'adresse n'est qu'un numéro s'enregistre sous son titre.
+  - Cases à cocher tenues par une image ou un texte : un clic dessus les
+    coche. C'est ce que demande la page de DuckDuckGo.
+  - Formulaires : beaucoup partaient de la mauvaise façon (GET au lieu de
+    POST) depuis la b1. Corrigé : se connecter à un forum, par exemple.
+  - Images du site de l'ESA : une partie était refusée. Corrigé : on ne
+    dit plus à un site de quel autre site on vient.
+DEPUIS LA B3
+  - Le nom PlumeWeb, les titres lisibles, les images traitées comme dans
+    Plume et Iconizer : nom de 31 caractères, WebP en JPEG ou PNG selon la
+    transparence, icône, double-clic vers Photoshop, relecture. Image
+    coupée en route : gardée, le bas en rouge sur son icône.
   - ShapeShiftShaver r80 ou plus : l'ordinateur hôte fait les connexions
     et le chiffrement. Préférences, dernière ligne, dit qui s'en charge.
     Sur un vrai Mac, rien ne change.
-  - Un certificat refusé n'est plus jamais suivi d'un essai en http.
-  - Nouvelle icône.
+  - Un certificat refusé n'est jamais suivi d'un essai en http.
 
 CE QU'IL FAUT
   - Mac PowerPC ou SheepShaver, Mac OS 8.5 à 9.2.2 ; Classic
@@ -35,7 +51,7 @@ INSTALLER
   Déposer l'archive sur StuffIt Expander, mettre le dossier où l'on veut,
   sur un disque non verrouillé : l'application crée à côté d'elle un
   dossier « tabs » pour les onglets.
-  La b3 remplace la b2, dont le dossier peut être jeté.
+  La b4 remplace la b3, dont le dossier peut être jeté.
 
 LA FENÊTRE
   En haut    <  page précédente (immédiat, sans réseau)
@@ -64,19 +80,29 @@ LE RESTE
   Cmd-R recharger    Cmd-. arrêter    Cmd-L adresse    Cmd-D signet
   Taille : 9, 10, 12 ou 14 points (les images suivent un peu)
   Historique et Signets : les 20 derniers, les plus anciens s'oublient.
+  Ctrl-clic (bouton droit) : le menu de ce qui est sous la souris.
   Image  la tirer sur le bureau ou dans un dossier, ou Ctrl-clic >
          Enregistrer l'image : en pleine taille, prête pour Photoshop.
   Autres fichiers (.sit, .pdf...) : enregistrés sur le bureau.
-  Recherche : DuckDuckGo, FrogFind, Bing, Wikipédia, et des planches
-         d'images de Bing et de Wikimedia Commons.
+  Recherche : FrogFind, Mojeek, DuckDuckGo, Wikipédia ; planches d'images
+         de Flickr, Wikimedia Commons, NASA et ESA.
+         Enregistrée ou tirée, l'image est l'original chez Commons, la NASA
+         et l'ESA ; chez Flickr, 1024 points au plus. La licence se lit
+         avant de publier : beaucoup, chez Flickr, sont réservées.
+         FrogFind répond en http : les mots cherchés passent en clair.
+         Mojeek a son propre index, en https : à essayer. Pour qu'il
+         serve d'office, Préférences, Moteur de recherche :
+         https://www.mojeek.com/search?q=
   Publicité : presque toute la publicité est posée par du JavaScript ;
          comme il n'est pas exécuté, elle n'est même pas demandée.
 
 CE QU'IL NE FAIT PAS
   - JavaScript : il n'est pas exécuté. Une page fabriquée entièrement par
     lui est vide, et c'est dit. YouTube, Google Images : impossible.
-  - Quelques sites demandent de prouver qu'on n'est pas un robot : ils
-    restent fermés.
+  - Quelques sites demandent de prouver qu'on n'est pas un robot, presque
+    toujours par du JavaScript : ils restent fermés. DuckDuckGo montre de
+    simples images à cocher : y répondre est maintenant possible ; ce qui
+    vient après n'a pas pu être essayé.
   - Vidéo, son, dessins SVG et images AVIF.
   - Un mot de passe tapé dans une page n'est jamais écrit sur le disque ;
     les cookies s'oublient en quittant.

@@ -24,8 +24,22 @@ static void fichier(const char *s, const char *voulu)
     if (strcmp(o, voulu)) { echecs++; printf("ÉCHEC fichier : « %s »\n   obtenu « %s »\n   voulu  « %s »\n", s, o, voulu); }
 }
 
+static void image(const char *url, const char *alt, const char *voulu)
+{
+    char o[256];
+    nav_nom_image(url, alt, o, sizeof o);
+    if (strcmp(o, voulu)) { echecs++; printf("ÉCHEC image : « %s », « %s »\n   obtenu « %s »\n   voulu  « %s »\n", url, alt, o, voulu); }
+}
 int main(void)
 {
+    image("https://live.staticflickr.com/65535/51565498498_fe94f358bd_b.jpg", "Apollo 11 patch", "Apollo 11 patch");
+    image("https://images-assets.nasa.gov/image/GRC-2012-C-01689/GRC-2012-C-01689~orig.jpg", "Ariane 5 Payload Fairing Test", "Ariane 5 Payload Fairing Test");
+    image("https://media.esa.int/x/Ariane_6_takes_flight.jpg", "autre", "Ariane_6_takes_flight.jpg");
+    image("https://a.fr/IMG_4821.JPG", "", "IMG_4821.JPG");
+    image("https://a.fr/IMG_4821.JPG", "12", "IMG_4821.JPG");
+    image("https://a.fr/i/1.png", "Logo &amp; fus\303\251e", "Logo & fus\303\251e");
+    image("https://a.fr/", "Terre", "Terre");
+
     char o[12];
     int k;
     lisible("ESA - Homepage", "ESA - Homepage");

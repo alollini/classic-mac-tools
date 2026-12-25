@@ -143,6 +143,24 @@ static void echec(NavReq *r, Liaison *l)
 
 static void entier(char *o, unsigned long v) { char t[12]; int k = 0; do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v); while (k) *o++ = t[--k]; *o = 0; }
 
+/* D'où vient la demande : Referer dans le même site seulement. Un autre site n'a pas à savoir ce
+ * qu'on lisait ou cherchait, et certains le refusent : www.esa.int demande « no-referrer », et les
+ * images de media.esa.int répondent 403 à qui le leur dit (b4). Un formulaire posté dit son site. */
+static void provenance(const NavReq *r, char *t)
+{
+    static NavAdresse o;
+    char s[240];
+    int meme;
+    if (!r->origine[0] || nav_adresse(r->origine, &o) || o.schema == SCH_PLUME) return;
+    meme = o.schema == r->a.schema && o.port == r->a.port && !strcmp(o.hote, r->a.hote);
+    if (meme) { strcat(t, "Referer: "); strcat(t, r->origine); strcat(t, "\r\n"); }
+    if (!r->corps) return;
+    strcpy(s, o.schema == SCH_HTTP ? "http://" : "https://"); strcat(s, o.hote);
+    if (o.port != (o.schema == SCH_HTTP ? 80 : 443)) { strcat(s, ":"); entier(s + strlen(s), o.port); }
+    strcat(t, "Origin: "); strcat(t, s); strcat(t, "\r\n");
+    if (!meme) { strcat(t, "Referer: "); strcat(t, s); strcat(t, "/\r\n"); }
+}
+
 void nav_net_demander(NavReq *r)
 {
     size_t n;
@@ -150,7 +168,7 @@ void nav_net_demander(NavReq *r)
     r->etat = NR_ERREUR; r->liaison = -1; r->annonce = -1; r->premiere = 1; r->reste = -1;
     if (nav_adresse(r->url, &r->a) || r->a.schema == SCH_PLUME) { strcpy(r->erreur, L("Adresse illisible.", "Unreadable address.")); return; }
     if (nfile == 64) { strcpy(r->erreur, L("Trop de demandes.", "Too many requests.")); return; }
-    n = strlen(r->a.chemin) + strlen(r->a.hote) + strlen(r->origine) + sizeof NAV_UA + 4600;
+    n = strlen(r->a.chemin) + strlen(r->a.hote) + strlen(r->origine) + sizeof NAV_UA + 5200;
     t = r->tete = (char *)malloc(n);
     if (!t) { strcpy(r->erreur, L("Mémoire insuffisante.", "Not enough memory.")); return; }
     strcpy(t, r->corps ? "POST " : "GET ");
@@ -160,7 +178,7 @@ void nav_net_demander(NavReq *r)
     strcat(t, r->accepte ? r->accepte : "*/*");
     strcat(t, L("\r\nAccept-Language: fr,en;q=0.8", "\r\nAccept-Language: en,fr;q=0.8"));
     strcat(t, "\r\nAccept-Encoding: gzip\r\nConnection: keep-alive\r\n");
-    if (r->origine[0]) { strcat(t, "Referer: "); strcat(t, r->origine); strcat(t, "\r\n"); }
+    provenance(r, t);
     {
         char *c = t + strlen(t);
         strcpy(c, "Cookie: ");

@@ -30,6 +30,7 @@ void    web_retour(void);                       /* page précédente (Retour, Cm
 void    web_ouvrir(const char *cible);          /* https://..., « wiki:Titre », « page:2 »... */
 Boolean web_clic(long off);                     /* clic sur le caractère off : vrai si un lien a été suivi */
 Boolean web_lien_sous(long off);                /* un lien sous le caractère off (curseur main) */
+Boolean web_lien_adresse(long off, char *u8, size_t cap);   /* son adresse entière, à copier ; faux : aucune (« page suivante ») */
 Boolean web_controle(ControlHandle c, Point pt);/* vrai si c est à l'onglet (suivi fait ici) */
 void    web_annuler(void);                      /* Cmd-point */
 void    web_tache(void);                        /* à chaque tour de boucle */

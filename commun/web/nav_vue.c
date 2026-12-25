@@ -24,7 +24,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include "nav_vue.h"
-#include "nav_glisser.h"
+#include "glisser.h"
+#include "menu_texte.h"
 #include "cv_core.h"
 #include "../../plume/src/texte.h"
 
@@ -785,7 +786,8 @@ void te_coller_ligne(TEHandle te, Boolean adresse)
     TESelView(te);
 }
 
-static void champ_ouvrir(long ch, Point pt, Boolean tout)
+enum { AU_CLIC = 0, TOUT, AU_POINT };                              /* AU_POINT : sans suivre la souris (Ctrl-clic) */
+static void champ_ouvrir(long ch, Point pt, int ou)
 {
     NavChamp *c = &gP->doc.ch[ch];
     const char *u = c->valeur > 0 ? gP->doc.pool + c->valeur : "";
@@ -819,9 +821,21 @@ static void champ_ouvrir(long ch, Point pt, Boolean tout)
     cadre_champ(&r);
     TEUpdate(&t, gTE);
     if (gActif) TEActivate(gTE);
-    if (tout) TESetSelect(0, 32767, gTE); else TEClick(pt, false, gTE);
+    if (ou == TOUT) TESetSelect(0, 32767, gTE); else if (ou == AU_POINT) te_viser(gTE, pt); else TEClick(pt, false, gTE);
     clip_tout();
     annul_oublier(&gAnnul);
+}
+
+/* Ctrl-clic dans un champ de texte de la page */
+static void champ_contexte(long ch, Point pt, Point ou)
+{
+    char q;
+    if (ch == gChamp) { port_page(); clip_page(); te_viser(gTE, pt); clip_tout(); } else champ_ouvrir(ch, pt, AU_POINT);
+    if (!gTE) return;                                             /* champ grisé */
+    menu_ctx_debut();
+    menu_ctx_texte(vue_peut('c'), true);                          /* pas de copie d'un mot de passe */
+    menu_ctx_tout((**gTE).teLength > 0);
+    if ((q = menu_ctx_choisir(ou)) != 0) vue_edition(q);
 }
 
 void vue_champ_quitter(void)
@@ -890,6 +904,17 @@ static void effacer_form(int form)
     peindre(gR.top, gR.bottom);
 }
 
+static void basculer(long ch)                                    /* case ou bouton radio, cliqué lui-même ou par son <label> */
+{
+    NavChamp *c = &gP->doc.ch[ch];
+    long k;
+    if (c->genre == CH_CASE) { c->coche = !c->coche; valeur_controle(ch, c->coche); return; }
+    for (k = 0; k < gP->doc.nc; k++) {
+        NavChamp *q = &gP->doc.ch[k];
+        if (q->genre == CH_RADIO && q->form == c->form && !strcmp(gP->doc.pool + q->nom, gP->doc.pool + c->nom)) { q->coche = k == ch; valeur_controle(k, q->coche); }
+    }
+}
+
 Boolean vue_controle(ControlHandle h, Point pt, const EventRecord *ev)
 {
     int i;
@@ -929,15 +954,7 @@ Boolean vue_controle(ControlHandle h, Point pt, const EventRecord *ev)
     if (!TrackControl(h, pt, NULL)) { clip_tout(); return true; }
     clip_tout();
     switch (c->genre) {
-    case CH_CASE: c->coche = !c->coche; valeur_controle(ch, c->coche); break;
-    case CH_RADIO: {
-        long k;
-        for (k = 0; k < gP->doc.nc; k++) {
-            NavChamp *q = &gP->doc.ch[k];
-            if (q->genre == CH_RADIO && q->form == c->form && !strcmp(gP->doc.pool + q->nom, gP->doc.pool + c->nom)) { q->coche = k == ch; valeur_controle(k, q->coche); }
-        }
-        break;
-    }
+    case CH_CASE: case CH_RADIO: basculer(ch); break;
     case CH_BOUTON: envoyer(c->form, ch); break;
     case CH_EFFACE: vue_champ_quitter(); effacer_form(c->form); break;
     }
@@ -1016,6 +1033,20 @@ static Boolean adresse_lien(short lien, char *u, size_t cap)
     return nav_page_lien(gP, gP->doc.pool + gP->doc.lien[lien], u, cap) == 0;
 }
 
+/* Contrôle que commande le <label> sous la souris, ou -1 ; un lien dans un <label> reste un lien */
+static long etiquette_sous(const NavSeg *s, Point pt)
+{
+    const NavDoc *d = &gP->doc;
+    long k = d->ne, a;
+    if (!s || s->lien || !k || (s->genre != SG_TEXTE && s->genre != SG_IMAGE)) return -1;
+    a = s->genre == SG_IMAGE ? s->a : car_a(pt);
+    while (k-- > 0) {                                             /* le plus intérieur d'abord */
+        const NavEtiq *e = &d->etiq[k];
+        if (s->genre == SG_IMAGE ? a >= e->i0 && a < e->i1 : a >= e->t0 && a <= e->t1 && s->a < e->t1 && s->a + s->n > e->t0) return d->ch[e->ch].inactif ? -1 : e->ch;
+    }
+    return -1;
+}
+
 Boolean vue_clic(Point pt, const EventRecord *ev)
 {
     long k;
@@ -1027,8 +1058,9 @@ Boolean vue_clic(Point pt, const EventRecord *ev)
     if (s && s->genre == SG_CHAMP) {
         int g = gP->doc.ch[s->a].genre;
         if (g == CH_TEXTE || g == CH_SECRET || g == CH_ZONE) {
-            if (s->a == gChamp) { port_page(); clip_page(); TEClick(pt, (ev->modifiers & shiftKey) != 0, gTE); clip_tout(); gAnnul.frappe = false; }
-            else champ_ouvrir(s->a, pt, false);
+            if (ev->modifiers & controlKey) champ_contexte(s->a, pt, ev->where);
+            else if (s->a == gChamp) { port_page(); clip_page(); TEClick(pt, (ev->modifiers & shiftKey) != 0, gTE); clip_tout(); gAnnul.frappe = false; }
+            else champ_ouvrir(s->a, pt, AU_CLIC);
         }
         return true;
     }
@@ -1040,13 +1072,25 @@ Boolean vue_clic(Point pt, const EventRecord *ev)
         app_contexte(s && s->genre == SG_IMAGE && s->l ? s->a : -1, u, ev->where);
         return true;
     }
-    if (s && s->genre == SG_IMAGE && s->l) {
+    if ((k = etiquette_sous(s, pt)) >= 0) {                       /* texte ou image d'un <label> : comme un clic sur sa case */
+        const Boolean image = s->genre == SG_IMAGE;
+        const int g = gP->doc.ch[k].genre;
+        Point p = pt;
+        rect_seg(s, &r);
+        while (StillDown()) { port_page(); GetMouse(&p); if (!image && (abs(p.h - pt.h) > 6 || abs(p.v - pt.v) > 6)) break; }
+        if (!StillDown()) {
+            if (image && !PtInRect(p, &r)) return true;
+            if (g == CH_CASE || g == CH_RADIO) basculer(k);
+            else if (g == CH_TEXTE || g == CH_SECRET || g == CH_ZONE) champ_ouvrir(k, pt, TOUT);
+            return true;
+        }                                                         /* la souris est partie : une sélection de texte */
+    } else if (s && s->genre == SG_IMAGE && s->l) {
         long i = s->a;
         short lien = s->lien;
         rect_seg(s, &r);
         SectRect(&r, &gR, &r);
         port_page();
-        if (g_drag && g_gl.WaitMouseMoved(ev->where)) { app_deposer(i, ev, &r); return true; }        /* tirée : à enregistrer là où elle tombe */
+        if (glisser_commence(ev)) { app_deposer(i, ev, &r); return true; }        /* tirée : à enregistrer là où elle tombe */
         if (lien) {
             char u[NAV_URL * 2];
             if (adresse_lien(lien, u, sizeof u)) app_suivre(u, NULL, (ev->modifiers & cmdKey) != 0);
@@ -1126,7 +1170,7 @@ static void champ_suivant(Boolean avant)
                 const NavSeg *q = &gP->mise.s[s];
                 if (q->y < gP->defil || q->y + q->h > gP->defil + hauteur() - 20) vue_defiler(q->y - hauteur() / 3);
             }
-            champ_ouvrir(k, p, true);
+            champ_ouvrir(k, p, TOUT);
             return;
         }
     }
