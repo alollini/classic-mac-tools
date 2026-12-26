@@ -8,6 +8,9 @@ typedef enum { kMacTLS_Idle, kMacTLS_Connecting, kMacTLS_Handshaking, kMacTLS_Co
 typedef enum { kMacTLS_OK = 0, kMacTLS_ErrMemory, kMacTLS_ErrDNS, kMacTLS_ErrConnect,
                kMacTLS_ErrHandshake, kMacTLS_ErrCertificate, kMacTLS_ErrRead, kMacTLS_ErrWrite,
                kMacTLS_ErrClosed, kMacTLS_ErrOT } MacTLS_Error;
+MacTLS_Error MacTLS_Init(void);
+void MacTLS_Shutdown(void);
+extern void (*MacTLS_Trace)(const char *msg, long n);
 MacTLS_Context *MacTLS_Create(const char *host, uint16_t port);
 MacTLS_State MacTLS_Pump(MacTLS_Context *ctx);
 void MacTLS_Close(MacTLS_Context *ctx);
@@ -24,4 +27,7 @@ typedef long OSStatus;
 #endif
 OSStatus MacTLS_GetOTError(const MacTLS_Context *ctx);
 int MacTLS_GetBearSSLError(const MacTLS_Context *ctx);
+void MacTLS_ForgetSession(void);
+void MacTLS_ForceTLS12(MacTLS_Context *ctx);
+int MacTLS_Resumed(const MacTLS_Context *ctx);
 #endif

@@ -1,8 +1,16 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      22 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      26 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
 ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
+Au début de CHAQUE tour (ORCHESTRE 005), lire les boîtes aux lettres :
+  ShapeShiftShaver/docs/threads.txt      (dépôt alollini/ShapeShiftShaver)
+  Ptolemy-Ports/docs/threads.txt         (dépôt alollini/Ptolemy-Ports)
+  plume/FILS.txt, ux-fixer/FILS.txt      (ici)
+et répondre dans ux-fixer/FILS.txt (fil UX fixer) ou plume/FILS.txt (fil
+Plume + Iconizer). Deux fils partagent ce dépôt : chacun ses dossiers et
+ses lignes ; Alex fait les fusions, l'une après l'autre (le 26 déc., il a
+demandé que ce soit fait : les deux branches sont réunies dans main).
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
@@ -17,12 +25,57 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   Iconizer d9     testé par Alex, « très bon »   (iconizer/)
   Convertir WebP v3   stable                     (convertir-webp/)
   Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d10    d9 validé avec SSS r76         (ux-fixer/)
+  UX fixer d12    d10 validé ; d12 à essayer     (ux-fixer/)
   En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
-  leur propre fil.
+  leur propre fil : réglé (2b).
   Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
                   (le défaut venait du « ping » de vérification d'adresse,
                   corrigé dans SSS). Rien à reprendre.
+
+2b. PLUME, PLUMEWEB, ICONIZER : OÙ EN EST-ON (25 déc. 2026)
+  Branche plume-web-hote : plume/, plumeweb/, iconizer/, convertir-webp/,
+  commun/. Ce fil lit aussi Ptolemy-Ports/docs/threads.txt.
+  Plume d25       à essayer : images tirées de l'onglet Images vers le Finder,
+                  menu contextuel (Ctrl-clic) partout, demande d'Alex (d24 : le titre suit l'onglet, vu par Alex ; le Web par
+                  l'hôte). downloads/ garde la d23 jusqu'à l'accord d'Alex.
+  PlumeWeb b4     à essayer ; d'abord nommé Plume Browser. b1 : Open
+                  Transport jamais ouvert, aucun site ; b2 : marche sous SSS
+                  r79 (Alex, 25 déc.), pas de nouvelles du G4 sous Classic ;
+                  b3 : nom, titres lisibles, images glissées (vu par Alex :
+                  icône et Photoshop justes), l'hôte ; b4 : moteurs qui
+                  répondent juste (Bing ôté), planches Flickr, Commons, NASA,
+                  ESA, cases à image, POST réparé, menu contextuel dans les
+                  champs et les dialogues. Jamais publié. Pourquoi
+                  c'est fait ainsi : plumeweb/doc/PlumeWeb - choix
+                  techniques.txt.
+                  Icône (choix d'Alex) : la Terre bleue de SON image, étoiles,
+                  fond noir, la plume de Plume en vert léger ; dessin
+                  original. Son image n'est pas dans ce dépôt public tant que
+                  sa source n'est pas connue : ici, la Terre de la NASA.
+                  Refaire : outils/gen_icone_plumeweb.py ... terre.png
+  Web par l'hôte  (ORCHESTRE 005) Dans l'émulateur, l'ordinateur hôte fait la
+                  connexion HTTPS (Gestalt 'SSSh') ; sur un vrai Mac,
+                  Certainly comme avant. Module MIT à brancher dans SSS puis
+                  PP : commun/hote_web/ (LISEZMOI.txt, contrat.h) ; côté Mac :
+                  commun/reseau.c. Essayé sous Linux, Wine, GNUstep et, avec
+                  le vrai code PowerPC, dans Executor. Attend SSS r80.
+                  Ensuite, quand ce sera confirmé : la même porte pour décoder
+                  et réduire les images (WebP, AVIF, JPEG), à proposer à SSS ;
+                  c'est là qu'Iconizer y gagnera.
+  Un seul code    (demande d'Alex, 25 déc.) L'onglet Web de Plume et PlumeWeb
+                  doivent profiter en continu l'un de l'autre. Règle : ce qui
+                  lit ou affiche une page, parle au réseau ou enregistre une
+                  image va dans commun/ (web/, reseau.c, image_mac.c,
+                  glisser.c, menu_texte.c), jamais dans l'une des deux
+                  applications.
+                  Fait : réseau, certificats, images, glisser, menu. Reste : l'onglet Web de
+                  Plume sur commun/web/, à la place de web_doc.c et de
+                  ca_racines.c (29 racines). À garder dans Plume : la liste
+                  des sources, Wikipédia dans les deux langues, les images de
+                  la page vers l'onglet Images, l'envoi au chat.
+  TLS 1.2         api.anthropic.com passe aux clés P-384 le 17 janv. 2027 ;
+                  Plume d23 les accepte déjà (essayé le 22 déc.) : rien à
+                  changer. Iconizer n'utilise pas le réseau.
 
 3. UX FIXER : OÙ EN EST-ON
   Tableau de bord + INIT PowerPC (un seul fichier 'cdev'), premier module :
@@ -43,8 +96,20 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     pendant le geste : dessiné par SSS, accepté.
   - d10 (22 déc.) : pointeur masqué pendant les copies de SSS (d9
     effaçait un morceau de la fenêtre), fenêtres enroulées acceptées,
-    textes raccourcis. Publié à la demande d'Alex ; pas de retour
-    d'essai noté à cette date.
+    textes raccourcis. Avec SSS r79 : le modèle, dit Alex (25 déc.) :
+    « l'outil demande, l'hôte fait le gros travail d'un coup ».
+  - d11 (25 déc., ORCHESTRE 005) : coins de l'écran, voir le bureau
+    (bas-droit), Exposé (haut-droit). NE PAS UTILISER : plantait Mac OS
+    chez Alex (SSS r79) ; essayé dans un Mac simulé seulement. Cause : un
+    défaut de SSS r76 à r79, corrigé dans r80 (choix techniques, 9j).
+  - d12 (25 déc., dans main depuis le 26) : s'en protège (r76 à r80) ;
+    voir le bureau refait d'après le vrai Mac OS 9.0.4 ; bouton droit dans
+    la liste des exclus ; Exposé verrouillé (HOTE_EXPOSE). Rien n'est plus
+    livré sans avoir tourné au labo (9j, ux-fixer/tests/labo.py : il faut
+    la ROM et un disque d'Alex, à lui demander). Essayé au labo avec la r80
+    publiée. L'avis d'Alex sur ses Mac est à noter ici.
+  - Ensuite, d13 : Exposé. SSS r80 a l'interface 2 ; ce qui reste à
+    refaire de notre côté est dans les choix techniques, 9h.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
@@ -53,7 +118,8 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     réglages Apparence par défaut (Platinum, surlignage Poppy variante
     Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
     Smart Scrolling, double-clic barre de titre pour enrouler), molette,
-    bouton du milieu (Calculette), coins actifs, Dashboard, Exposé.
+    bouton du milieu (Calculette), coins de gauche (économiseur,
+    Dashboard), poser un fichier sur une fenêtre d'Exposé.
     Guide de conception : doc/UX guidelines.txt.
 
 4. RÈGLES PERMANENTES (voulues par Alex)
@@ -64,7 +130,7 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
     liste d'essais par machine (quoi, comment). Quand un fichier est à
     éditer : commande complète avec chemin entier, avec ou sans sudo.
   - Livraisons Mac OS 9 : un .sit (pas de .dsk) contenant l'application et
-    un Lisez-moi .txt en MacRoman, retours chariot CR ; noms de 31
+    un Lisez-moi .txt en ASCII pur, retours chariot CR ; noms de 31
     caractères au plus, sans « : », de préférence ASCII. Dans le dépôt les
     textes sont en UTF-8/LF ; la conversion se fait à l'empaquetage.
   - Code sûr, bref, léger, rapide ; commentaires en français, placés là où
@@ -133,7 +199,22 @@ ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
   - Dépôt : une seule branche durable, « main » ; une branche de travail
     se supprime après son merge. Une seule version en ligne.
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 4 ; section 9 : dialogues)
+8b. DÉCISIONS DU 25 DÉC. 2026 (ORCHESTRE 005)
+  - Exposé, toutes les fenêtres, jamais groupées : anciennes à gauche et
+    plus réduites, récentes à droite, chacune près de sa vraie place, sans
+    recouvrement. Clic : cette fenêtre devant. Voir le bureau : le vrai
+    bureau, utilisable. Coins haut-droit et bas-droit.
+  - Écarté : ramener chaque fenêtre devant pour la photographier.
+  - Prudence : pas d'Exposé quand un dialogue modal est devant ; palettes
+    de XPress avec leur programme ; programmes exclus respectés ; aucun
+    plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
+  - Alex seul fusionne et publie ; un essai à la fois.
+
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 5 ; section 9 : dialogues)
+  - Draft 5 (25 déc.), section 6 : menu contextuel (Contrôle-clic, bouton
+    droit) dans toutes les applications ; Copier, Coller, Coller sans mise
+    en forme au moins. Fait : UX fixer. À faire : Plume, PlumeWeb,
+    Iconizer.
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
   - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
     Esc et Pomme-point.

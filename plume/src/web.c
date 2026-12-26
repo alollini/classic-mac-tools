@@ -1122,6 +1122,24 @@ Boolean web_clic(long off)
 
 Boolean web_lien_sous(long off) { return web_lien(&gVue, off) != NULL; }
 
+Boolean web_lien_adresse(long off, char *u8, size_t cap)
+{
+    const char *c = web_lien(&gVue, off);
+    char t[300], *p;
+    if (!c) return false;
+    if (!strncmp(c, "wiki:", 5)) {               /* « wiki:Vol spatial » : l'article, sur le même Wikipédia */
+        const char *h = gHoteWiki[0] ? gHoteWiki : hote_source();
+        copier(t, c + 5, sizeof t);
+        for (p = t; *p; p++) if (*p == ' ') *p = '_';
+        if (strlen(h) + 20 >= cap) return false;
+        strcpy(u8, "https://"); strcat(u8, h); strcat(u8, "/wiki/");
+        return encoder_chemin(u8 + strlen(u8), cap - strlen(u8), t) == 0;
+    }
+    if (strncmp(c, "http", 4) || strlen(c) >= cap) return false;
+    strcpy(u8, c);
+    return true;
+}
+
 Boolean web_controle(ControlHandle c, Point pt)
 {
     if (c == gPop) {

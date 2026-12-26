@@ -18,6 +18,10 @@
  * la vignette déjà affichée : rien de plus à décoder, même pour un original
  * de 50 Mo. Pas d'icône sur un TIFF (règle d'Iconizer : fourche intouchée).
  *
+ * d25 : une image se tire aussi sur le bureau ou dans un dossier, comme dans
+ * PlumeWeb (commun/glisser.c) : un fichier vide l'attend, rempli à l'arrivée
+ * de l'original. Plusieurs de suite : elles attendent leur tour (gD).
+ *
  * Réseau : une demande à la fois pour l'onglet (gR), indépendante de celle
  * du chat, menée pas à pas depuis la boucle d'événements.
  *
@@ -53,9 +57,9 @@
 #include "journal.h"
 #include "cv_core.h"
 #include "cv_mem_mac.h"
-#include "cv_icone.h"
-#include "cv_icone_mac.h"
-#include "cv_jpeg.h"          /* cv_jpeg_faux */
+#include "image_mac.h"        /* reçue du web -> fichier Mac : commun avec PlumeWeb */
+#include "glisser.h"          /* tirer une image : pareil */
+#include "menu_texte.h"
 #define JSMN_STATIC
 #include "jsmn.h"
 #include "api.h"
@@ -67,8 +71,6 @@
 #define LEGENDE   12                  /* « 1024 x 768 · JPG » : 1 pixel sous l'image, Geneva 9 */
 #define MARGE     2                   /* autour de la case : la place du cadre de sélection */
 #define HOTE_API  "commons.wikimedia.org"
-#define TAMPON    (64L * 1024)
-#define CREATEUR  '8BIM'              /* double-clic : Photoshop */
 #define PIXELS_MAX 4000000L           /* vignette reçue : 4 Mpx au plus */
 #define PIXELS_PAGE 9000000L          /* image d'un site sans vignette : 9 Mpx (3000 x 3000) */
 
@@ -95,7 +97,7 @@ enum { E_LIBRE = 0, E_RECHERCHE, E_VIGNETTE, E_RENDU, E_ORIGINAL, E_SONDE };
 enum { M_COMMONS = 0, M_WIKI, M_DIRECT };     /* recherche ; images d'une page web */
 
 static Img   gI[PAR_PAGE];
-static int   gN, gPage, gSel = -1, gT = -1;   /* gT : image en téléchargement */
+static int   gN, gPage, gSel = -1;
 static Boolean gSuite, gAucune, gAnnonce;
 static char *gCherche;                    /* texte cherché, UTF-8, avec le filtre */
 static Requete gR;
@@ -128,6 +130,18 @@ static int   gCur;                        /* prochaine entrée de la liste à ex
 static int   gEcartees;                   /* entrées vues trop petites */
 static int   gSondeK = -1;                /* IMG_TOUT : entrée demandée hors de la page montrée */
 static const unsigned char VIDE[1] = { 0 };
+/* d25 : images à enregistrer, la première en route. Tout y est copié : la page de
+ * vignettes peut changer. pose : tirée, le fichier vide fs l'attend ; sinon : bureau. */
+#define DEPOTS 12
+typedef struct {
+    Img im;                               /* textes et adresses ; gw reste NULL */
+    unsigned char *rvb; short vw, vh;     /* la vignette, pour l'icône */
+    FSSpec fs;
+    Boolean pose, direct;                 /* direct : image d'un site ordinaire (M_DIRECT) */
+    short taille;
+} Depot;
+static Depot gD[DEPOTS];
+static int   gND;
 
 /* --- Petits outils ------------------------------------------------------- */
 
@@ -197,12 +211,6 @@ static char *encoder(char *d, const char *s)
     }
     *d = 0;
     return d;
-}
-
-static OSType ostype(const char *s)
-{
-    return ((OSType)(unsigned char)s[0] << 24) | ((OSType)(unsigned char)s[1] << 16) |
-           ((OSType)(unsigned char)s[2] << 8) | (OSType)(unsigned char)s[3];
 }
 
 static void titre_bouton(ControlHandle b, const char *u8)
@@ -492,10 +500,10 @@ static pascal void dessin_grille(ControlHandle c, SInt16 part)
                              : L("Tapez quelques mots en haut (en anglais, la recherche est plus riche : "
                                  "« crew-12 patch »), puis Chercher.\r"
                                  "Les images viennent de Wikimedia Commons, avec leur licence. "
-                                 "Télécharger les pose sur le bureau, prêtes pour Photoshop et XPress.",
+                                 "Tirez-les où vous voulez, ou Télécharger : sur le bureau, prêtes pour Photoshop et XPress.",
                                  "Type a few words at the top (for example “crew-12 patch”), then Search.\r"
                                  "The images come from Wikimedia Commons, with their license. "
-                                 "Download puts them on the desktop, ready for Photoshop and XPress."), &z);
+                                 "Drag them where you like, or Download: on the desktop, ready for Photoshop and XPress."), &z);
     }
     blanc();
 }
@@ -647,7 +655,6 @@ static void vider_page(void)
     for (k = 0; k < PAR_PAGE; k++) liberer(&gI[k]);
     gN = 0;
     gSel = -1;
-    gT = -1;
     gClicK = -1;
 }
 
@@ -686,10 +693,10 @@ static void message_page(void)
     if (!gN) return;
     strcpy(m, "Page ");
     nombre(m + strlen(m), (unsigned long)gPage + 1);
-    strcat(m, L(" : cliquez une image pour sa licence et sa taille ; double-clic ou Télécharger : "
-                "l'original va sur le bureau.",
-                ": click an image for its license and size; double-click or Download: "
-                "the original goes to the desktop."));
+    strcat(m, L(" : cliquez une image pour sa licence et sa taille ; tirez-la dans un dossier, "
+                "ou double-clic : bureau.",
+                ": click an image for its license and size; drag it to a folder, "
+                "or double-click: desktop."));
     etat(m);
 }
 
@@ -919,8 +926,8 @@ void img_visible(Boolean oui)
         strcat(m, L(" »", "”"));
         if (total_sur() >= 0) { strcat(m, " : "); nombre(m + strlen(m), (unsigned long)total_sur()); }
         if (filtre()) strcat(m, L(" (petites écartées)", " (small ones left out)"));
-        strcat(m, L(". Double-clic ou Télécharger : l'image va sur le bureau.",
-                    ". Double-click or Download: the image goes to the desktop."));
+        strcat(m, L(". Tirez une image dans un dossier, ou double-clic : bureau.",
+                    ". Drag a picture to a folder, or double-click: desktop."));
         etat(m);
     }
 }
@@ -1310,7 +1317,6 @@ static void ecarter(int k)
     memset(&gI[gN - 1], 0, sizeof(Img));
     gN--;
     if (gSel == k) gSel = -1; else if (gSel > k) gSel--;
-    if (gT > k) gT--;
     if (gClicK == k) gClicK = -1; else if (gClicK > k) gClicK--;
     ajouter_direct();
     gAucune = (gN == 0);
@@ -1387,16 +1393,14 @@ static void memoire_manque(unsigned long ko)
  * vérifiée) : dit par une alerte et dans la ligne d'état, rien n'est lancé. */
 static Boolean bureau_pret(unsigned long octets)
 {
-    HParamBlockRec pb;
+    unsigned long ko = 0;
     short vref;
     long dir;
     char m[160];
-    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir)) return true;   /* nom_libre le dira */
-    memset(&pb, 0, sizeof pb);
-    pb.volumeParam.ioVRefNum = vref;
-    pb.volumeParam.ioVolIndex = 0;
-    if (PBHGetVInfoSync(&pb)) return true;
-    if (pb.volumeParam.ioVAtrb & 0x8080) {          /* bit 7 : verrou matériel ; bit 15 : verrou logiciel */
+    int d;
+    if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir)) return true;   /* image_nom le dira */
+    d = image_disque(vref, octets, &ko);
+    if (d == 1) {
         journal("Images : bureau sur un disque verrouille, telechargement non lance.");
         etat(L("Le bureau est sur un disque verrouillé : rien ne peut y être enregistré. Téléchargement non lancé.",
                "The desktop is on a locked disk: nothing can be saved there. Download not started."));
@@ -1406,8 +1410,8 @@ static Boolean bureau_pret(unsigned long octets)
                                        "Nothing can be saved there: the download is not started."));
         return false;
     }
-    if (octets && (unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz < octets + 512UL * 1024) {
-        journal_n("Images : disque du bureau trop plein, Ko libres", (long)((unsigned long)pb.volumeParam.ioVFrBlk * (unsigned long)pb.volumeParam.ioVAlBlkSiz / 1024));
+    if (octets && d == 2) {
+        journal_n("Images : disque du bureau trop plein, Ko libres", (long)ko);
         strcpy(m, L("Il faudrait environ ", "About "));
         nombre(m + strlen(m), octets / 1048576UL + 1);
         strcat(m, L(" Mo libres sur le disque du bureau : téléchargement non lancé.", " MB free on the desktop's disk would be needed: download not started."));
@@ -1440,58 +1444,144 @@ static long largeur_reduite(long w, long h, short t)
     return l < w ? l : 0;
 }
 
-static void telecharger(void)
+/* Place demandée par l'image, en octets ; 0 : inconnue */
+static unsigned long octets_attendus(const Img *im)
 {
-    Img *im;
-    long lr = 0;
-    if (gSel < 0 || gSel >= gN || telechargement() || gEtape == E_RECHERCHE) return;
-    im = &gI[gSel];
-    req_liberer(&gR);                            /* vignette en cours : reprise après */
-    gSondeK = -1;                                /* d19 : visite complète, reprise après aussi */
-    gT = gSel;
-    gAnnonce = false;
-    if (gMode != M_DIRECT && direct(im->mime)) lr = largeur_reduite(im->w, im->h, gTaille);
-    if (!bureau_pret(lr > 0 ? (unsigned long)((double)lr * ((double)lr * im->h / im->w))      /* 1.0d23 */
-                            : (direct(im->mime) || gMode == M_DIRECT) && im->octets > 0 ? (unsigned long)im->octets : 0)) {
-        gT = -1;
-        reprendre_vignettes();
-        return;
-    }
+    long lr = gMode != M_DIRECT && direct(im->mime) ? largeur_reduite(im->w, im->h, gTaille) : 0;
+    if (lr > 0) return (unsigned long)((double)lr * ((double)lr * im->h / im->w));
+    return (direct(im->mime) || gMode == M_DIRECT) && im->octets > 0 ? (unsigned long)im->octets : 0;
+}
+
+/* --- d25 : les images à enregistrer, l'une après l'autre --- */
+
+static char *copie(const char *s)
+{
+    char *r = s ? (char *)malloc(strlen(s) + 1) : NULL;
+    if (r) strcpy(r, s);
+    return r;
+}
+
+static unsigned char *vignette_rvb(Img *im);
+
+static Boolean depot_ajouter(int k, const FSSpec *fs)
+{
+    Img *im = &gI[k];
+    Depot *d = &gD[gND];
+    if (gND >= DEPOTS) return false;
+    memset(d, 0, sizeof *d);
+    d->im = *im;
+    d->im.gw = NULL; d->im.vign = NULL;
+    d->im.titre = copie(im->titre); d->im.url = copie(im->url);
+    d->im.licence = copie(im->licence); d->im.auteur = copie(im->auteur);
+    if (!d->im.titre || !d->im.url) { liberer(&d->im); return false; }
+    d->rvb = vignette_rvb(im); d->vw = im->tw; d->vh = im->th;
+    d->direct = gMode == M_DIRECT; d->taille = gTaille;
+    if (fs) { d->fs = *fs; d->pose = true; }
+    gND++;
+    return true;
+}
+
+/* La première s'en va ; rate : le fichier vide qui l'attendait aussi */
+static void depot_oter(Boolean rate)
+{
+    if (!gND) return;
+    if (rate && gD[0].pose) FSpDelete(&gD[0].fs);
+    liberer(&gD[0].im);
+    cv_mem_free(gD[0].rvb);
+    gND--;
+    memmove(&gD[0], &gD[1], (size_t)gND * sizeof gD[0]);
+    gRenduW = gRenduH = 0;
+    gReduite = 0;
+}
+
+/* Demande l'original (ou la version réduite, ou le PNG d'un SVG) ; faux : dit pourquoi */
+static Boolean depot_partir(void)
+{
+    const Img *im = &gD[0].im;
+    Boolean image = direct(im->mime);
+    long lr = !gD[0].direct && image ? largeur_reduite(im->w, im->h, gD[0].taille) : 0;
+    gRenduW = gRenduH = 0;
     gReduite = lr > 0;
-    if (gReduite) {                              /* 1.0d22 : mémoire pour la version réduite (1 octet par pixel, large) */
-        unsigned long besoin = (unsigned long)((double)lr * ((double)lr * im->h / im->w) / 1024.0) + 1024;
-        if (besoin > cv_mem_libre_ko()) { memoire_manque(besoin); reprendre_vignettes(); return; }
-        journal_n("Images : version reduite par Commons, largeur", lr);
+    if (gReduite || gD[0].direct || image) {     /* 1.0d22 : version réduite : 1 octet par pixel, large */
+        unsigned long besoin = (gReduite ? (unsigned long)((double)lr * ((double)lr * im->h / im->w) / 1024.0)
+                                         : (unsigned long)im->octets / 1024) + 1024;
+        if (besoin > cv_mem_libre_ko()) { memoire_manque(besoin); return false; }
+        if (gReduite) journal_n("Images : version reduite par Commons, largeur", lr);
     }
-    if (gMode == M_DIRECT || (direct(im->mime) && !gReduite)) {
-        unsigned long besoin = (unsigned long)im->octets / 1024 + 1024;
-        if (besoin > cv_mem_libre_ko()) { memoire_manque(besoin); reprendre_vignettes(); return; }
-        gEtape = E_ORIGINAL;
-        gRenduW = gRenduH = 0;
-        if (lancer_url(im->url)) { etat(L("Adresse de l'image illisible.", "Unreadable image address.")); req_liberer(&gR); reprendre_vignettes(); return; }
+    if (gD[0].direct || (image && !gReduite)) {
+        if (lancer_url(im->url)) { etat(L("Adresse de l'image illisible.", "Unreadable image address.")); req_liberer(&gR); return false; }
         if (im->octets > 0) { gR.prevu = (size_t)im->octets; gR.max = (size_t)im->octets + 262144UL; }
+        gEtape = E_ORIGINAL;
     } else {                                     /* SVG et autres : rendu PNG par Commons ; 1.0d22 : ou version
                                                     réduite d'une image, à une largeur standard */
-        char *chemin = (char *)malloc(300 + 3 * strlen(im->titre)), *d, *t;
-        long l = gReduite ? lr : largeur_pas(im->w > 0 ? im->w : 1, im->h > 0 ? im->h : 1, gTaille == IMG_MOYENNE ? 1920 : 3840);
-        if (!chemin) return;
-        t = (char *)malloc(strlen(im->titre) + 6);
-        if (!t) { free(chemin); return; }
+        char *chemin = (char *)malloc(300 + 3 * strlen(im->titre)), *t = (char *)malloc(strlen(im->titre) + 6);
+        long l = gReduite ? lr : largeur_pas(im->w > 0 ? im->w : 1, im->h > 0 ? im->h : 1, gD[0].taille == IMG_MOYENNE ? 1920 : 3840);
+        if (!chemin || !t) { free(chemin); free(t); memoire_manque(1024); return false; }
         strcpy(t, "File:");
         strcat(t, im->titre);
         strcpy(chemin, "/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo"
                        "&iiprop=url&iiurlwidth=");
         nombre(chemin + strlen(chemin), (unsigned long)l);
         strcat(chemin, "&titles=");
-        d = encoder(chemin + strlen(chemin), t);
-        (void)d;
-        gEtape = E_RENDU;
+        encoder(chemin + strlen(chemin), t);
         lancer_api(chemin);
         free(chemin); free(t);
+        gEtape = E_RENDU;
     }
     gDernier = 0;
     etat(L("Téléchargement…", "Downloading…"));
-    boutons_maj();
+    return true;
+}
+
+/* La suivante ; plus aucune : les vignettes reprennent */
+static void depot_suite(void)
+{
+    req_liberer(&gR);
+    while (gND) {
+        if (depot_partir()) { boutons_maj(); return; }
+        depot_oter(true);
+    }
+    reprendre_vignettes();
+}
+
+/* Une image de plus : sur le bureau (fs NULL), ou dans le fichier vide où elle est tombée */
+static void deposer(int k, const FSSpec *fs)
+{
+    if (!fs && !bureau_pret(octets_attendus(&gI[k]))) return;      /* 1.0d23 */
+    if (!depot_ajouter(k, fs)) {
+        if (fs) FSpDelete(fs);
+        etat(L("Trop d'images en attente : laissez arriver les premières.", "Too many pictures waiting: let the first ones arrive."));
+        return;
+    }
+    gAnnonce = false;
+    if (telechargement()) { gDernier = 0; return; }                /* son tour viendra : l'avancement le dit */
+    gSondeK = -1;                                /* vignette en cours, visite complète (d19) : reprises après */
+    depot_suite();
+}
+
+static void telecharger(void) { if (gSel >= 0 && gSel < gN && gEtape != E_RECHERCHE) deposer(gSel, NULL); }
+
+/* Image tirée vers le bureau ou un dossier : le geste de PlumeWeb (commun/glisser.c) */
+static void tirer(int k, const EventRecord *ev)
+{
+    static const struct { const char *mime, *ext; OSType type; } T[] = {
+        { "image/jpeg", "jpg", 'JPEG' }, { "image/webp", "jpg", 'JPEG' }, { "image/gif", "gif", 'GIFf' }, { "image/tiff", "tif", 'TIFF' }, { "image/png", "png", 'PNGf' } };
+    const Img *im = &gI[k];
+    GlisserImage g;
+    Rect cel, boite, r;
+    FSSpec fs;
+    OSErr e;
+    int i, n = gMode == M_DIRECT ? 0 : 4;        /* format inconnu : JPEG ; SVG et autres de Commons : PNG. L'image reçue tranchera */
+    for (i = 0; i < 5; i++) if (!strcmp(im->mime, T[i].mime)) n = i;
+    g.nom = im->titre; g.ext = T[n].ext; g.type = T[n].type; g.octets = octets_attendus(im); g.ecrire = NULL;
+    cellule(k, &cel, &boite);
+    dans_boite(&boite, im->etat == 1 ? im->tw : im->w, im->etat == 1 ? im->th : im->h, &r);
+    SetPort((GrafPtr)gFen);
+    LocalToGlobal((Point *)&r.top); LocalToGlobal((Point *)&r.bottom);
+    i = glisser_image(&g, ev, &r, &fs, &e);
+    SetPort((GrafPtr)gFen);
+    if (i == GLISSER_ATTENDUE) deposer(k, &fs);
+    else if (e) etat(glisser_refus(e));
 }
 
 static void pas_de_rendu(void)
@@ -1499,10 +1589,8 @@ static void pas_de_rendu(void)
     etat(gReduite ? L("Commons n'a pas fourni de version réduite de cette image. Taille « Max » : l'original.",
                       "Commons gave no reduced version of this image. Size \"Max\": the original.")
                   : L("Commons n'a pas fourni de version PNG de cette image.", "Commons gave no PNG version of this image."));
-    gT = -1;
-    gRenduW = gRenduH = 0;
-    gReduite = 0;
-    reprendre_vignettes();
+    depot_oter(true);
+    depot_suite();
 }
 
 static void fin_rendu(EtatReq e)
@@ -1516,9 +1604,9 @@ static void fin_rendu(EtatReq e)
         return;
     }
     if (erreur_api(gR.corps, t, nt, msg, sizeof msg)) {
-        free(t); req_liberer(&gR); etat(msg);
-        gT = -1; gRenduW = gRenduH = 0; gReduite = 0;
-        reprendre_vignettes(); return;
+        free(t); etat(msg);
+        depot_oter(true);
+        depot_suite(); return;
     }
     q = json_cle(gR.corps, t, nt, 0, "query");
     p = q >= 0 ? json_cle(gR.corps, t, nt, q, "pages") : -1;
@@ -1543,270 +1631,79 @@ static void fin_rendu(EtatReq e)
     gR.max = 32L * 1024 * 1024;
 }
 
-/* Sortie de l'encodeur vers un fichier, par morceaux de 64 Ko (comme Convertir WebP) */
-typedef struct { cv_sortie s; short ref; unsigned char *t; long n; OSErr e; } SortieFichier;
-
-static OSErr vider(SortieFichier *o)
+/* Vignette du plan (GWorld 32 bits xRVB, 160 px au plus) en RVB, pour l'icône ;
+ * NULL : pas de vignette. À rendre par cv_mem_free. */
+static unsigned char *vignette_rvb(Img *im)
 {
-    long c = o->n;
-    if (!o->n || o->e) return o->e;
-    o->e = FSWrite(o->ref, &c, o->t);
-    if (!o->e && c != o->n) o->e = ioErr;
-    o->n = 0;
-    return o->e;
-}
-
-static int vers_fichier(cv_sortie *s, const unsigned char *p, size_t n)
-{
-    SortieFichier *o = (SortieFichier *)s;
-    while (n) {
-        long k = TAMPON - o->n;
-        if ((size_t)k > n) k = (long)n;
-        memcpy(o->t + o->n, p, (size_t)k);
-        o->n += k; p += k; n -= (size_t)k;
-        if (o->n == TAMPON && vider(o)) return -1;
+    PixMapHandle pm;
+    unsigned char *rvb;
+    if (!im->gw) return NULL;
+    pm = GetGWorldPixMap(im->gw);
+    rvb = (unsigned char *)cv_mem_malloc((size_t)im->tw * im->th * 3);
+    if (!rvb) return NULL;
+    if (!LockPixels(pm)) { cv_mem_free(rvb); return NULL; }
+    {
+        const unsigned char *base = (const unsigned char *)GetPixBaseAddr(pm);
+        long rb = (**pm).rowBytes & 0x3FFF, x, y;
+        unsigned char *d = rvb;
+        for (y = 0; y < im->th; y++)
+            for (x = 0; x < im->tw; x++, d += 3) {
+                const unsigned char *p = base + y * rb + x * 4;
+                d[0] = p[1]; d[1] = p[2]; d[2] = p[3];
+            }
     }
-    return 0;
+    UnlockPixels(pm);
+    return rvb;
 }
 
-static OSErr relire_crc(FSSpec *fs, unsigned long *crc, unsigned long *total)
+/* L'image reçue (dans gR) va sur le bureau, ou dans le fichier vide qui l'attend ;
+ * faux : rien n'est écrit, et c'est dit. gR est libérée ici. */
+static Boolean enregistrer(void)
 {
-    short ref;
-    long n;
+    const Img *im = &gD[0].im;
+    const Boolean pose = gD[0].pose;
+    size_t n = gR.corps_n;
+    int r, coupee = gR.incomplet, converti, incomplet;     /* coupee : liaison fermée avant la longueur annoncée */
+    long attendu = gR.attendu, rouge, w, h;
+    ImageMac f;
+    FSSpec fs = gD[0].fs;
     OSErr e;
-    unsigned char *t = (unsigned char *)cv_mem_malloc(TAMPON);
-    if (!t) return memFullErr;
-    *crc = CV_CRC_DEPART; *total = 0;
-    e = FSpOpenDF(fs, fsRdPerm, &ref);
-    if (e) { cv_mem_free(t); return e; }
-    do {
-        n = TAMPON;
-        e = FSRead(ref, &n, t);
-        if (n > 0) { *crc = cv_crc32(*crc, t, (size_t)n); *total += (unsigned long)n; }
-    } while (e == noErr);
-    FSClose(ref);
-    cv_mem_free(t);
-    return e == eofErr ? noErr : e;
-}
-
-/* Crée le fichier et y écrit : l'image encodée (img) ou les octets reçus (buf),
- * suivis de suite (ns octets, 0 : rien). Puis relit tout : mêmes octets,
- * sinon le fichier est effacé. */
-static int ecrire(FSSpec *fs, OSType type, const cv_image *img, int png,
-                  const unsigned char *buf, size_t n, const unsigned char *suite, size_t ns)
-{
-    SortieFichier o;
-    unsigned long crc = 0, total = 0, crc2, total2;
-    int r = 0;
-    OSErr e;
-    memset(&o, 0, sizeof o);
-    e = FSpCreate(fs, CREATEUR, type, smSystemScript);
-    if (e) return e;
-    e = FSpOpenDF(fs, fsRdWrPerm, &o.ref);
-    if (e) { FSpDelete(fs); return e; }
-    if (img) {
-        o.t = (unsigned char *)cv_mem_malloc(TAMPON);
-        if (!o.t) r = CV_MEMOIRE;
-        else {
-            o.s.ecrire = vers_fichier;
-            r = cv_encode_vers(img, png, &o.s);
-            if (!r && vider(&o)) r = CV_ERREUR;
-            crc = o.s.crc; total = o.s.total;
-        }
-    } else {
-        long c = (long)n, c2 = (long)ns;
-        e = FSWrite(o.ref, &c, buf);
-        if (e || c != (long)n) r = CV_ERREUR;
-        else if (ns && (FSWrite(o.ref, &c2, suite) || c2 != (long)ns)) r = CV_ERREUR;   /* 1.0d21 : fin ajoutée */
-        crc = cv_crc32(cv_crc32(CV_CRC_DEPART, buf, n), suite, ns); total = (unsigned long)(n + ns);
-    }
-    if (!r && SetEOF(o.ref, (long)total)) r = CV_ERREUR;
-    FSClose(o.ref);
-    cv_mem_free(o.t);
-    if (!r) {
-        FlushVol(NULL, fs->vRefNum);
-        if (relire_crc(fs, &crc2, &total2) || crc2 != crc || total2 != total) r = CV_ERREUR;
-    }
-    if (r) FSpDelete(fs);
-    return r == CV_MEMOIRE ? CV_MEMOIRE : (r ? (o.e ? o.e : ioErr) : 0);
-}
-
-/* Nom libre sur le bureau : titre sans son extension, MacRoman, 31 caractères */
-static OSErr nom_libre(const char *titre, const char *ext, FSSpec *fs)
-{
-    unsigned char mr[256], nom[32], p[33];
-    const char *point = strrchr(titre, '.');
-    size_t lg = strlen(titre), n, l;
     short vref;
     long dir;
-    int s;
-    OSErr e = FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir);
-    if (e) return e;
-    if (point && lg - (size_t)(point - titre) <= 6) lg = (size_t)(point - titre);   /* « .jpeg », « .svg »... */
-    {
-        char *racine = (char *)malloc(lg + 1);
-        if (!racine) return memFullErr;
-        memcpy(racine, titre, lg);
-        racine[lg] = 0;
-        n = cv_utf8_to_macroman(racine, mr, sizeof mr);
-        free(racine);
-    }
-    for (s = 1; s < 100; s++) {
-        l = cv_name31(mr, n, s, ext, nom);
-        p[0] = (unsigned char)l;
-        memcpy(p + 1, nom, l);
-        e = FSMakeFSSpec(vref, dir, p, fs);
-        if (e == fnfErr) return noErr;
-        if (e) return e;
-    }
-    return dupFNErr;
-}
-
-/* Icône d'après la vignette (GWorld 32 bits xRVB, 160 px au plus) ; sinon
- * d'après l'image décodée (WebP converti). 1.0d21 : image incomplète
- * (rouge >= 0) : rouge pur à partir de rouge millièmes de la hauteur (1000 :
- * les deux dernières lignes de l'icône seulement) ; sans vignette, un
- * rectangle rouge. Renvoie la taille de la fourche, 0 si rien n'a pu être
- * fait. */
-static long icone_pour(Img *im, const cv_image *img, unsigned char *f, long rouge, long w, long h)
-{
-    long n = 0;
-    if (im->gw) {
-        PixMapHandle pm = GetGWorldPixMap(im->gw);
-        unsigned char *rvb = (unsigned char *)cv_mem_malloc((size_t)im->tw * im->th * 3);
-        if (rvb && LockPixels(pm)) {
-            const unsigned char *base = (const unsigned char *)GetPixBaseAddr(pm);
-            long rb = (**pm).rowBytes & 0x3FFF, x, y;
-            unsigned char *d = rvb;
-            for (y = 0; y < im->th; y++)
-                for (x = 0; x < im->tw; x++, d += 3) {
-                    const unsigned char *p = base + y * rb + x * 4;
-                    d[0] = p[1]; d[1] = p[2]; d[2] = p[3];
-                }
-            UnlockPixels(pm);
-            n = (long)(rouge < 0 ? cv_icone(rvb, im->tw, im->th, 3, f)
-                                 : cv_icone_incomplete(rvb, im->tw, im->th, 3, rouge * im->th / 1000, f));
-        }
-        cv_mem_free(rvb);
-    }
-    if (!n && img && img->px) n = (long)cv_icone(img->px, img->w, img->h, img->comp, f);
-    if (!n && rouge >= 0 && w > 0 && h > 0 && w < 100000L && h < 100000L) n = (long)cv_icone_rouge((int)w, (int)h, f);
-    return n;
-}
-
-/* 1.0d21 : où commence la partie manquante d'une image reçue en partie, en
- * millièmes de sa hauteur ; 1000 : rien ne manque visiblement (fin seule).
- * JPEG ordinaire, PNG, GIF : les octets vont à peu près ligne par ligne ;
- * JPEG progressif : son premier balayage (couleurs moyennes de toute
- * l'image) est-il entier ? Sans longueur annoncée : 1000. */
-static long rouge_millieme(const unsigned char *b, size_t n, int type, long attendu)
-{
-    if (type == CV_JPEG) {
-        size_t i = 2;
-        int prog = 0;
-        while (i + 4 <= n && b[i] == 0xFF) {             /* segments jusqu'au premier balayage */
-            unsigned m = b[i + 1];
-            if (m == 0xFF) { i++; continue; }
-            if (m == 0xC2) prog = 1;
-            if (m == 0xDA) {
-                const unsigned char *q = b + i + 2, *fin = b + n - 1;
-                if (!prog) break;
-                while (q < fin && (q = (const unsigned char *)memchr(q, 0xFF, (size_t)(fin - q))) != NULL) {
-                    if (q[1] == 0xDA) return 1000;       /* 2e balayage commencé : toutes les lignes sont là */
-                    q++;
-                }
-                return 0;                                /* 1er balayage coupé : presque tout manque */
-            }
-            i += 2 + (((size_t)b[i + 2] << 8) | b[i + 3]);
-        }
-    }
-    if (attendu <= 0 || (long)n >= attendu) return 1000;
-    return (long)((double)n * 1000.0 / (double)attendu);
-}
-
-/* Le fichier reçu (dans gR) va sur le bureau ; gR est libérée ici */
-static void enregistrer(void)
-{
-    static unsigned char icone[CV_ICONE_MAX];
-    long ni = 0;
-    Img *im = &gI[gT];
-    const unsigned char *buf = (const unsigned char *)gR.corps;
-    size_t n = gR.corps_n;
-    int type = cv_detect(buf, n), r = CV_ERREUR, converti = 0;
-    long w = gRenduW ? gRenduW : im->w, h = gRenduW ? gRenduH : im->h;
-    const char *ext = NULL, *tmac = NULL;
-    cv_image img;
-    FSSpec fs;
     char m[300], t[40];
-    int incomplet = gR.incomplet, coupee = gR.incomplet;   /* 1.0d21 : liaison coupée avant la longueur annoncée */
-    long attendu = gR.attendu, rouge = -1;
-    unsigned char note[CV_NOTE_MAX];
-    size_t nn = 0;
 
-    memset(&img, 0, sizeof img);
-    if (incomplet && (type == CV_WEBP || type == CV_NONE || n < 64)) {   /* rien d'utilisable */
-        journal_n("Images : image incomplete, octets recus", (long)n);
-        req_liberer(&gR);
-        etat(L("Image incomplète (liaison coupée) : rien n'est enregistré. Réessayez.",
-               "Incomplete image (connection cut): nothing saved. Try again."));
-        return;
-    }
-    if (type == CV_WEBP) {                       /* comme Convertir WebP : JPG 99 ou PNG */
-        cv_infos inf;
-        unsigned long besoin;
-        if (cv_webp_infos(buf, n, &inf)) { req_liberer(&gR); etat(L("WebP illisible.", "Unreadable WebP.")); return; }
-        besoin = cv_besoin_decodage(&inf, n);
-        if (besoin - n / 1024 > cv_mem_libre_ko()) { req_liberer(&gR); memoire_manque(besoin); return; }
-        r = cv_decode(buf, n, CV_WEBP, &img);
-        req_liberer(&gR);                        /* le WebP reçu n'est plus utile */
-        if (r == CV_MEMOIRE) { memoire_manque(besoin); return; }
-        if (r) { etat(L("WebP illisible.", "Unreadable WebP.")); return; }
-        w = img.w; h = img.h;
-        converti = img.alpha || cv_jpeg_faux ? 2 : 1;    /* PNG si l'encodeur JPEG est faux ici */
-        ext = converti == 2 ? "png" : "jpg";
-        tmac = converti == 2 ? "PNGf" : "JPEG";
-    } else if (type == CV_EPS || !cv_format_accepte(type, &ext, &tmac)) {
-        req_liberer(&gR);
-        etat(L("Format d'image non pris en charge.", "Image format not supported."));
-        return;
-    } else if (incomplet || !cv_complet(buf, n, type)) {
-        /* 1.0d21 : JPEG sans sa fin, PNG sans IEND, GIF coupé : enregistré
-         * quand même, et dit (1.0d20 : refusé) ; icône rouge en bas ; JPEG
-         * refermé par une note et sa marque de fin (cv_note_incomplet) */
-        incomplet = 1;
-        rouge = rouge_millieme(buf, n, type, attendu);
-        if (type == CV_JPEG && !(n >= 2 && buf[n - 2] == 0xFF && buf[n - 1] == 0xD9))
-            nn = cv_note_incomplet((unsigned long)n, attendu > 0 ? (unsigned long)attendu : 0, note);
-        journal_n("Images : image incomplete, octets recus", (long)n);
-        if (attendu > 0) journal_n("  octets annonces", attendu);
-    }
-    if (nom_libre(im->titre, ext, &fs)) {
-        req_liberer(&gR); cv_free(&img);
-        etat(L("Bureau introuvable ou nom impossible.", "Desktop not found, or no usable name."));
-        return;
-    }
-    if (type != CV_TIFF) ni = icone_pour(im, converti ? &img : NULL, icone, rouge, w, h);
-    if (converti) {
-        unsigned long t0 = TickCount();
-        r = ecrire(&fs, ostype(tmac), &img, converti == 2, NULL, 0, NULL, 0);
-        journal_n("Images : WebP converti, ms", (long)((TickCount() - t0) * 1000 / 60));
-        if (r == CV_MEMOIRE) memoire_manque(cv_besoin_encodage(img.w, img.h, converti == 2));
-        cv_free(&img);
-    } else {
-        r = ecrire(&fs, ostype(tmac), NULL, 0, buf, n, note, nn);
-        req_liberer(&gR);
-    }
+    r = image_lire(&f, (const unsigned char *)gR.corps, n, coupee, attendu);   /* commun avec PlumeWeb : commun/image_mac.c */
+    if (r || f.converti) req_liberer(&gR);       /* le WebP reçu n'est plus utile */
     if (r) {
-        if (r != CV_MEMOIRE)
-            etat(r == dskFulErr ? L("Disque plein : rien n'a été enregistré.", "Disk full: nothing was saved.")
-                                : L("Écriture sur le bureau impossible.", "Could not write to the desktop."));
-        return;
+        if (r == IMG_MEMOIRE) memoire_manque(f.besoin);
+        else etat(r == IMG_COUPEE ? L("Image incomplète (liaison coupée) : rien n'est enregistré. Réessayez.",
+                                      "Incomplete image (connection cut): nothing saved. Try again.")
+                : r == IMG_ILLISIBLE ? L("WebP illisible.", "Unreadable WebP.")
+                                     : L("Format d'image non pris en charge.", "Image format not supported."));
+        return false;
     }
-    if (ni) journal(cv_icone_poser(&fs, icone, ni) ? "Images : icône impossible." : "Images : icône posée.");
+    converti = f.converti; incomplet = f.incomplet; rouge = f.rouge;
+    w = converti ? f.w : gRenduW ? gRenduW : im->w;
+    h = converti ? f.h : gRenduW ? gRenduH : im->h;
+    if (!f.w && w > 0 && h > 0) { f.w = w; f.h = h; }
+    if (!pose && (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &vref, &dir) || image_nom(im->titre, f.ext, vref, dir, &fs))) {
+        req_liberer(&gR); image_rendre(&f);
+        etat(L("Bureau introuvable ou nom impossible.", "Desktop not found, or no usable name."));
+        return false;
+    }
+    e = image_ecrire(&f, &fs, pose, gD[0].rvb, gD[0].vw, gD[0].vh);
+    image_rendre(&f);
+    req_liberer(&gR);
+    if (e) {
+        if (e == memFullErr && f.besoin) memoire_manque(f.besoin);
+        else etat(e == dskFulErr ? L("Disque plein : rien n'a été enregistré.", "Disk full: nothing was saved.")
+                : pose ? glisser_refus(e) : L("Écriture sur le bureau impossible.", "Could not write to the desktop."));
+        return false;
+    }
     {   /* « Sur le bureau : Crew-12 patch.png (2000 x 2000, PNG rendu par Commons) — CC BY-SA 4.0, NASA » */
         char nom[100];
         mr_vers_utf8(fs.name + 1, fs.name[0], nom, sizeof nom);
-        strcpy(m, L("Sur le bureau : ", "On the desktop: "));
+        strcpy(m, pose ? L("Enregistrée : ", "Saved: ") : L("Sur le bureau : ", "On the desktop: "));
         strcat(m, nom);
         strcat(m, " (");
         if (w && h) { dimensions(t, w, h); strcat(m, t); strcat(m, ", "); }
@@ -1823,9 +1720,9 @@ static void enregistrer(void)
         if (im->auteur) { strcat(m, ", "); strncat(m, im->auteur, 60); }
         if (incomplet) {                         /* 1.0d21 : dit, et redit par une alerte */
             char l1[200], l2[400];
-            strcpy(m, L("INCOMPLÈTE, sur le bureau : ", "INCOMPLETE, on the desktop: "));
+            strcpy(m, pose ? L("INCOMPLÈTE, enregistrée : ", "INCOMPLETE, saved: ") : L("INCOMPLÈTE, sur le bureau : ", "INCOMPLETE, on the desktop: "));
             strcat(m, nom);
-            strcpy(l1, L("Image incomplète enregistrée sur le bureau : ", "Incomplete image saved on the desktop: "));
+            strcpy(l1, pose ? L("Image incomplète enregistrée : ", "Incomplete image saved: ") : L("Image incomplète enregistrée sur le bureau : ", "Incomplete image saved on the desktop: "));
             strcat(l1, nom);
             strcpy(l2, L("Reçu ", "Received "));
             poids(t, (unsigned long)n); strcat(l2, t);
@@ -1842,13 +1739,15 @@ static void enregistrer(void)
             if (gRap.alerte) gRap.alerte(l1, l2);
         } else etat(m);
     }
-    journal(incomplet ? "Images : image INCOMPLETE enregistree sur le bureau." : "Images : image enregistrée sur le bureau.");
+    journal(incomplet ? "Images : image INCOMPLETE enregistree." : pose ? "Images : image tirée, enregistrée." : "Images : image enregistrée sur le bureau.");
+    return true;
 }
 
 static void fin_original(EtatReq e)
 {
-    if ((e == REQ_FINIE || (e == REQ_ERREUR && gR.incomplet)) && gR.statut == 200 && gT >= 0 && gT < gN)
-        enregistrer();                           /* 1.0d21 : reçue en partie : enregistrée, et dit */
+    Boolean ecrite = false;
+    if ((e == REQ_FINIE || (e == REQ_ERREUR && gR.incomplet)) && gR.statut == 200 && gND)
+        ecrite = enregistrer();                  /* 1.0d21 : reçue en partie : enregistrée, et dit */
     else {
         char m[160];
         if (e == REQ_FINIE) {
@@ -1859,11 +1758,8 @@ static void fin_original(EtatReq e)
         } else mr_vers_utf8(gR.erreur, strlen((const char *)gR.erreur), m, sizeof m);
         etat(m);
     }
-    req_liberer(&gR);
-    gT = -1;
-    gRenduW = gRenduH = 0;
-    gReduite = 0;
-    reprendre_vignettes();
+    depot_oter(!ecrite);
+    depot_suite();
 }
 
 /* --- Boucle -------------------------------------------------------------- */
@@ -1872,14 +1768,15 @@ static void avancement(void)
 {
     unsigned long s = TickCount() / 60;
     char m[120], t[24];
-    if (gEtape != E_ORIGINAL || s == gDernier || gT < 0) return;
+    if (gEtape != E_ORIGINAL || s == gDernier || !gND) return;
     gDernier = s;
     strcpy(m, L("Téléchargement : ", "Downloading: "));
     poids(t, (unsigned long)gR.recu_n); strcat(m, t);
-    if (gI[gT].octets > 0 && !gRenduW) {
+    if (gD[0].im.octets > 0 && !gRenduW) {
         strcat(m, L(" sur ", " of "));
-        poids(t, (unsigned long)gI[gT].octets); strcat(m, t);
+        poids(t, (unsigned long)gD[0].im.octets); strcat(m, t);
     }
+    if (gND > 1) { strcat(m, L(", puis ", ", then ")); nombre(m + strlen(m), (unsigned long)gND - 1); strcat(m, gND > 2 ? L(" autres", " more") : L(" autre", " more")); }
     strcat(m, L("… (Cmd-point : annuler)", "… (Cmd-period: cancel)"));
     etat(m);
 }
@@ -1912,9 +1809,7 @@ void img_annuler(void)
     int etape = gEtape;
     req_liberer(&gR);
     if (etape == E_ORIGINAL || etape == E_RENDU) {
-        gT = -1;
-        gRenduW = gRenduH = 0;
-        gReduite = 0;
+        while (gND) depot_oter(true);
         etat(L("Téléchargement annulé.", "Download cancelled."));
         reprendre_vignettes();
     } else if (etape != E_LIBRE) {
@@ -1927,10 +1822,23 @@ void img_annuler(void)
 
 /* --- Clics --------------------------------------------------------------- */
 
+/* « Titre — 2000 x 2000, PNG, 1,2 Mo — CC BY-SA 4.0, NASA » ; m : 300 octets de plus que titre, licence et auteur */
+static void legende(const Img *im, char *m, Boolean courte)
+{
+    char t[40];
+    strcpy(m, im->titre);
+    if (courte && strlen(m) > 70) { char *f = m + 67; while (f > m && ((unsigned char)*f & 0xC0) == 0x80) f--; strcpy(f, "\xE2\x80\xA6"); }
+    strcat(m, " \xE2\x80\x94 ");
+    if (im->w > 0) { dimensions(t, im->w, im->h); strcat(m, t); strcat(m, ", "); }
+    strcat(m, format_court(im->mime));
+    if (im->octets > 0) { strcat(m, ", "); poids(t, (unsigned long)im->octets); strcat(m, t); }
+    if (im->licence) { strcat(m, " \xE2\x80\x94 "); strncat(m, im->licence, courte ? 60 : 2000); }
+    if (im->auteur) { strcat(m, ", "); strncat(m, im->auteur, courte ? 60 : 2000); }
+}
+
 static void selectionner(int k)
 {
-    Img *im;
-    char m[300], t[40];
+    char *m = (char *)malloc(strlen(gI[k].titre) + 300);
     if (k != gSel) {
         invalider(gSel);
         gSel = k;
@@ -1938,16 +1846,24 @@ static void selectionner(int k)
         boutons_maj();
     }
     gAnnonce = false;                            /* la suite des vignettes n'écrase pas ce texte */
-    im = &gI[k];
-    strcpy(m, im->titre);
-    if (strlen(m) > 70) { char *f = m + 67; while (f > m && ((unsigned char)*f & 0xC0) == 0x80) f--; strcpy(f, "\xE2\x80\xA6"); }
-    strcat(m, " \xE2\x80\x94 ");
-    if (im->w > 0) { dimensions(t, im->w, im->h); strcat(m, t); strcat(m, ", "); }
-    strcat(m, format_court(im->mime));
-    if (im->octets > 0) { strcat(m, ", "); poids(t, (unsigned long)im->octets); strcat(m, t); }
-    if (im->licence) { strcat(m, " \xE2\x80\x94 "); strncat(m, im->licence, 60); }
-    if (im->auteur) { strcat(m, ", "); strncat(m, im->auteur, 60); }
-    etat(m);
+    if (m) { legende(&gI[k], m, true); etat(m); free(m); }
+}
+
+/* Ctrl-clic sur une image */
+static void contexte(int k, Point ou)
+{
+    const Img *im = &gI[k];
+    char *m;
+    menu_ctx_debut();
+    if (gEtape != E_RECHERCHE) menu_ctx_article('b', L("Enregistrer l'image sur le bureau", "Save Image to the Desktop"));
+    menu_ctx_article('c', im->licence ? L("Copier le titre, la licence et l'auteur", "Copy Title, License and Author") : L("Copier le titre", "Copy Title"));
+    switch (menu_ctx_choisir(ou)) {
+    case 'b': telecharger(); break;
+    case 'c':
+        m = (char *)malloc(strlen(im->titre) + (im->licence ? strlen(im->licence) : 0) + (im->auteur ? strlen(im->auteur) : 0) + 300);
+        if (m) { legende(im, m, false); presse_papiers(m); free(m); }
+        break;
+    }
 }
 
 Boolean img_clic_grille(Point pt, const EventRecord *ev)
@@ -1960,6 +1876,7 @@ Boolean img_clic_grille(Point pt, const EventRecord *ev)
         if (PtInRect(pt, &cel)) break;
     }
     if (k >= gN) return true;
+    if (ev->modifiers & controlKey) { gClicK = -1; selectionner(k); contexte(k, ev->where); return true; }
     if (k == gClicK && ev->when - gClicT <= (unsigned long)GetDblTime()) {
         gClicK = -1;
         selectionner(k);
@@ -1969,6 +1886,7 @@ Boolean img_clic_grille(Point pt, const EventRecord *ev)
     gClicK = k;
     gClicT = ev->when;
     selectionner(k);
+    if (gEtape != E_RECHERCHE && glisser_commence(ev)) { gClicK = -1; tirer(k, ev); }     /* d25 */
     return true;
 }
 
@@ -1998,6 +1916,7 @@ Boolean img_bouton(ControlHandle c)
 
 void img_fin(void)
 {
+    while (gND) depot_oter(true);                /* pas de fichier vide derrière soi */
     req_liberer(&gR);
     vider_page();
     liste_liberer();

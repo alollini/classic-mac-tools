@@ -12,6 +12,11 @@
 
 int journal_complet = 0;
 
+#ifndef JOURNAL_NOM                      /* PlumeWeb l'emploie aussi, sous son nom */
+#define JOURNAL_NOM "Plume Journal"
+#define JOURNAL_VERSION "Plume " PLUME_VERSION
+#endif
+
 static short gRef = 0;
 static long  gTaille = 0;
 #define TAILLE_MAX (64L * 1024)          /* au-delà, on n'écrit plus */
@@ -28,7 +33,7 @@ void journal_ouvrir(void)
     FSSpec fs;
     OSErr e;
     if (FindFolder(kOnSystemDisk, kPreferencesFolderType, kCreateFolder, &vref, &dir)) return;
-    nom[0] = (unsigned char)utf8_vers_mr("Plume Journal", 13, nom + 1, sizeof nom - 1);
+    nom[0] = (unsigned char)utf8_vers_mr(JOURNAL_NOM, strlen(JOURNAL_NOM), nom + 1, sizeof nom - 1);
     e = FSMakeFSSpec(vref, dir, nom, &fs);
     {   /* 1.0d21 : l'ancien nom accentué (1.0d18 à d20) s'efface */
         static const char ancien[] = "Plume Journal précédent";
@@ -40,7 +45,7 @@ void journal_ouvrir(void)
     if (e == noErr) {           /* 1.0d18 : la séance d'avant est gardée (une seule) ;
                                    relancer Plume après une panne ne l'efface plus.
                                    1.0d21 : nom en ASCII pur */
-        static const unsigned char nav[] = "\pPlume Journal precedent";
+        static const unsigned char nav[] = "\p" JOURNAL_NOM " precedent";
         FSSpec av;
         if (FSMakeFSSpec(vref, dir, nav, &av) == noErr) FSpDelete(&av);
         if (FSpRename(&fs, nav) == noErr) e = FSMakeFSSpec(vref, dir, nom, &fs);
@@ -50,7 +55,7 @@ void journal_ouvrir(void)
     if (FSpOpenDF(&fs, fsRdWrPerm, &gRef)) { gRef = 0; return; }
     SetEOF(gRef, 0);
     gTaille = 0;
-    journal("Plume " PLUME_VERSION " lancé.");
+    journal(JOURNAL_VERSION " lancé.");
 }
 
 static void ecrire(const unsigned char *p, long n)

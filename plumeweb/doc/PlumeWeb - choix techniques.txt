@@ -1,0 +1,146 @@
+PLUMEWEB (d'abord Plume Browser) - choix techniques           b4, 25 déc. 2026
+==============================================================================
+Pour reprendre le travail, ou comprendre pourquoi c'est fait ainsi.
+Le moteur et le réseau (nav_*.c, racines.c) sont dans ../commun/web : ils sont
+faits pour servir aussi à l'onglet Web de Plume (REPRISE.txt, « Un seul
+moteur »). Ici, seulement la fenêtre, les onglets, les menus.
+
+1. L'IDÉE
+  Ne pas afficher la page : la recomposer. Un vrai moteur (Gecko, WebKit,
+  NetSurf) garde un arbre complet de la page et exécute le JavaScript : des
+  dizaines à des centaines de Mo. Ici, quatre passes simples et jetables :
+    nav_html.c  la page -> « page réduite » : du HTML, sans scripts, SVG,
+                pubs ni attributs inutiles (3 à 10 fois plus court) ; c'est
+                elle qui reste en mémoire et va dans l'onglet enregistré
+    nav_css.c   les feuilles de style -> les seules règles de disposition
+                (display, float, text-align, largeurs, gras, masqué...)
+    nav_doc.c   page réduite + règles -> un petit programme : commence un
+                paragraphe centré, écris ce texte, pose cette image à droite ;
+                <label> : son texte et ses images valent un clic sur sa case,
+                et une case que le style cache derrière eux est montrée (b4)
+    nav_mise.c  ce programme, déroulé pour une largeur de fenêtre
+  La dernière passe suit l'idée de « pretext » (chenglou) : mesurer une fois,
+  puis ne faire que de l'arithmétique. Les polices bitmap du Mac ont des
+  largeurs entières : une table de 256 largeurs par police suffit, et aucun
+  appel au système n'est fait pendant le calcul. Une page se remet en page
+  entièrement à chaque changement (largeur, taille, image arrivée) : rien
+  n'est gardé, et la même page donne toujours la même disposition.
+
+2. JAVASCRIPT : PAS EXÉCUTÉ
+  Un interpréteur ne sert à rien sans les milliers de fonctions du navigateur
+  autour de lui (DOM, fetch, événements) : c'est là que part la mémoire. À la
+  place : images différées (data-src, srcset) retrouvées, contenu <noscript>
+  lu, et, si la page est presque vide, texte des données publiées pour les
+  moteurs de recherche (JSON-LD). Sur 51 sites essayés le 25 déc. depuis un
+  centre de calcul : 37 donnent une page utile, 3 exigent JavaScript (YouTube,
+  archive.org, SpaceX), 11 refusent cette adresse ou demandent une preuve
+  d'humanité (Amazon, eBay, Reddit...) : à revoir depuis une vraie connexion.
+
+3. IMAGES
+  Le fichier reçu reste intact en mémoire (nav_page.c) ; à l'écran, une vue
+  réduite (moyenne des pixels couverts), rendue si la place manque. Règles
+  (nav_taille_image) : jamais agrandie ; centrée, 800 points et une hauteur
+  de fenêtre au plus ; à gauche ou à droite, 400 au plus et la moitié de la
+  colonne ; vignette d'article, 200 et un tiers ; plusieurs de suite, en
+  rangées. Chargées seulement près de l'écran.
+  Tirée ou enregistrée : ../commun/glisser.c (le geste) et image_mac.c (le
+  fichier), le même code que l'onglet Images de Plume (nom MacRoman de 31 caractères, WebP en JPG 99 ou PNG,
+  icône d'Iconizer, 8BIM, relecture, incomplète en rouge). L'image de la page
+  est écrite entière pendant le lâcher, avant que le Finder ne la voie ; une
+  grande version à télécharger laisse d'abord un fichier vide à sa place,
+  puis le Finder est prévenu (événement « sync »).
+  À faire : JPEG lus au 1/2 ou au 1/4 quand ils sont montrés réduits (le 1/8
+  existe déjà) : environ deux fois plus vite, quatre fois moins de mémoire.
+
+4. RÉSEAU (nav_net.c, nav_x509.c, racines.c ; ../commun/reseau.c)
+  - Trois liaisons, les mêmes que Plume : Certainly (TLS), Open Transport seul
+    (http), et l'ordinateur hôte dans ShapeShiftShaver (Gestalt 'SSSh',
+    ../commun/hote_web). reseau_ouvrir() choisit une fois, au lancement : avec
+    l'hôte, Open Transport n'est même pas ouvert. On lui demande une réponse
+    HTTP entière, pas un tuyau chiffré : c'est moins de code, et chaque
+    système sait déjà le faire. Ce qu'il rend est relu par le même code que la
+    réponse d'un serveur : le reste de l'application ne voit pas la
+    différence (mêmes pages, à l'instruction près, sur 3 sites essayés).
+    Jamais l'hôte puis Certainly pour la même adresse : un certificat refusé
+    par l'hôte serait alors jugé par un code moins sûr.
+  - Un certificat refusé n'est jamais suivi d'un essai en http (b3).
+  - reseau_ouvrir() (InitOpenTransport, puis Certainly) avant tout : la b1 ne
+    le faisait pas. Sous Mac OS 9.0.4 chaque liaison échouait (-3211, « Open
+    Transport n'a pas de mémoire ») ; sous Classic, l'application s'arrêtait.
+    Plume et PlumeWeb passent maintenant par le même fichier, et
+    outils/verifier_app.py refuse une application à qui ce geste manque.
+  - TLS 1.2 par Certainly/BearSSL, comme Plume, 4 liaisons à la fois.
+  - Liaisons gardées ouvertes et sessions TLS retenues pour 12 sites : une
+    poignée de main coûte plus cher que la page elle-même sur un G3.
+  - Texte demandé compressé (gzip) : 4 à 8 fois moins à recevoir.
+  - 113 racines (magasin de Mozilla) et 10 intermédiaires courants que des
+    sites oublient d'envoyer (macintoshgarden.org) ; chaînes de certificats
+    remises en ordre (images de nasa.gov). Rien n'est accepté sans signature
+    vérifiée. outils/gen_racines.py --toutes les refait.
+  - Flux RSS et Atom (nav_interne.c) : changés en une page HTML ordinaire.
+  - Moteurs (nav_interne.c, b4) : seulement ceux qui répondent juste à un
+    navigateur sans JavaScript qui dit son nom. Bing ne lit alors que le
+    premier mot, pages, images et flux RSS, quoi qu'on change (guillemets,
+    cookies, langue, présentation) : ôté. Google, Brave, Startpage, Ecosia,
+    Qwant : JavaScript ou refus. FrogFind lit DuckDuckGo pour nous, en http ;
+    ses liens (« read.php?a= », d'après son code public, la version 1 ; le
+    site en est à la 2) sont remis droit vers les sites, sinon laissés. Mojeek refuse les centres de
+    calcul : à juger depuis une vraie connexion. DuckDuckGo demande de cocher
+    des images : c'est à la personne d'y répondre, jamais au programme.
+    Images : Flickr (la liste JSON que sa page porte pour ses scripts), NASA,
+    ESA et Commons (leurs services publics). Une planche unique, vignette().
+  - Formulaires : POST partait en GET de la b1 à la b3. nav_decoder() gardait 5
+    octets libres pour un caractère UTF-8, et « post » n'entrait plus dans une
+    zone de 8. La réserve ne vaut plus que pour une entité (&eacute;).
+  - Referer : envoyé dans le même site seulement. Vers un autre, rien : il n'a
+    pas à le savoir, et media.esa.int répond 403 à qui le lui dit (www.esa.int
+    demande « no-referrer »). Un formulaire posté dit son site (Origin).
+  - Même présentation partout (NAV_UA), franche : PlumeWeb, Mac OS 9.0.4.
+
+5. ONGLETS (nav_onglet.c)
+  Un fichier : adresse, titre, « Plume Browser 1 » (l'ancien nom, gardé :
+  c'est la marque du format), puis des blocs (4 lettres,
+  longueur, contenu) : DEFI, HTML, CSS, CHAM, IMAG, FIN. Lisible dans BBEdit.
+  Rien n'est cru à la lecture : chaque longueur est vérifiée.
+  Pages quittées par un lien : même format, dossier temporaire du système.
+
+6. À L'ÉCRAN (nav_vue.c)
+  Menu contextuel : ../commun/menu_texte.c, le même que Plume, dialogues
+  compris. Il s'ouvre 3 points à côté de la souris : un clic bref ne choisit
+  pas le premier article. Un Ctrl-clic hors de la sélection y met le curseur,
+  sauf dans un texte à lire, où elle reste. Un mot de passe ne se copie pas.
+  Bandes de 96 lignes peintes hors écran puis copiées ; défiler ne repeint
+  que la bande découverte (ScrollRect). Boutons, cases, listes : contrôles du
+  système, créés en arrivant à l'écran. Listes déroulantes jamais détruites
+  (à qui est leur menu ? cela dépend du système). Drag Manager cherché au
+  lancement : absent, l'application s'ouvre quand même.
+
+7. ESSAIS
+  tests/hote/compiler.sh  le chargeur complet sous Linux (ASAN, UBSAN),
+                          contre de vrais sites ; -DVRAI_TLS : avec le vrai
+                          Certainly et BearSSL au lieu d'OpenSSL
+  tests/rendu.py          dessine la page obtenue en PNG
+  tests/fuzz.sh           entrées abîmées au hasard : pages, styles, onglets,
+                          réponses HTTP, cookies ; chaine_test.c : certificats
+  tests/hote/compiler_vrai.sh  le même, avec le chiffrement du Mac
+  -DESSAI=ON (CMake)      l'application entière dans Executor (émulateur
+                          libre, sans ROM), réseau remplacé par des fichiers
+  -DPONT=ON               pareil, mais avec le vrai réseau : tests/ot_pont.c
+                          remplace Open Transport (aussi strict que lui) et
+                          tests/hote/pont.py le relie à Internet. C'est
+                          l'essai qui manquait à la b1.
+  -DPORTE=ON (avec PONT)  la porte de l'hôte : le code PowerPC parle au vrai
+                          module, tournant sous Linux (tests/porte_pont.c,
+                          tests/hote/porte.c)
+  tests/hote/compiler_par_hote.sh  le chargeur sous Linux, relié au module
+  tests/noms_test.c       titres et noms de fichiers lisibles
+  tests/recherche_test.c  formulaires (POST, cases à image), planches d'images
+  outils/verifier_app.py  fonctions du système appelées : rien d'oublié ?
+  Vu par Alex le 25 déc. (b3, ShapeShiftShaver r79) : une image tirée arrive
+  avec son icône et s'ouvre dans Photoshop. Reste à voir : Classic sur un G4.
+  Executor : son instruction mtcrf était fausse (masque à l'envers) ; corrigée
+  dans la copie d'essai, PowerCore/src/powerpc.ppcdef : 0x80>>i.
+
+8. macsurf (mplsllc, GPLv2)
+  Regardé pour les idées, aucun code repris (licence incompatible avec la
+  nôtre) : liaisons gardées, gzip, chaînes de certificats remises en ordre.

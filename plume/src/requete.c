@@ -1,8 +1,10 @@
-/* requete.c - voir requete.h. TLS : bibliothèque Certainly (BearSSL + Open Transport). */
+/* requete.c - voir requete.h. Trois liaisons, le reste de Plume ne voit pas la différence :
+ *   - TLS : bibliothèque Certainly (BearSSL + Open Transport), sur un vrai Mac ;
+ *   - TCP en clair (http://) : la couche Open Transport de Certainly ;
+ *   - d24, l'ordinateur hôte, dans ShapeShiftShaver : il fait la demande entière et son
+ *     chiffrement (../commun/reseau.c, hote_web/). Alors les deux autres ne servent pas. */
 #include <Events.h>
 #include <Memory.h>
-#include <Gestalt.h>
-#include <OpenTransportProviders.h>   /* OTInetGetInterfaceInfo (OTInetClientLib) */
 #include <string.h>
 #include <stdlib.h>
 #include "requete.h"
@@ -12,6 +14,7 @@
 #include "journal.h"          /* http_split_response, http_decode_chunked (exemple Certainly) */
 #include "cv_core.h"          /* cv_mem_* : gros blocs en mémoire temporaire */
 #include "ot_transport.h"     /* http:// : la couche TCP de Certainly, sans TLS */
+#include "reseau.h"           /* commun à Plume et PlumeWeb */
 
 #define DELAI_MAX   (150L * 60)   /* 150 s sans rien recevoir, en ticks */
 #define DELAI_CNX   (45L * 60)    /* nom + connexion TCP : quelques secondes d'habitude */
@@ -25,6 +28,8 @@ int req_tls13 = 0;          /* envoi par petits morceaux : pas de débordement d
  * reste de ce fichier ne voit pas la différence. */
 static void fermer(Requete *r)
 {
+    if (r->hote > 0) reseau_hote_fermer(r->hote);
+    r->hote = 0; r->hote_plein = 0;
     if (r->tls) { MacTLS_Close(r->tls); r->tls = NULL; }
     if (r->tcp) {
         ot_transport_close((OTTransport *)r->tcp);
@@ -97,7 +102,7 @@ static void erreur(Requete *r, const char *u8)
         journal_n("  code BearSSL :", (long)MacTLS_GetBearSSLError(r->tls));
     }
     journal_detail_ecrire();              /* le détail de la connexion, pour comprendre */
-    MacTLS_ForgetSession();               /* prochaine connexion : poignée de main complète */
+    if (!reseau_par_hote()) MacTLS_ForgetSession();       /* prochaine connexion : poignée de main complète */
     utf8_vers_mr(u8, strlen(u8), r->erreur, sizeof r->erreur);
     r->etat = REQ_ERREUR;
     fermer(r);
@@ -111,67 +116,44 @@ static void entier(char *dst, unsigned long v)
     *dst = 0;
 }
 
-/* « 192.168.1.20 » */
-static void ip_texte(char *o, unsigned long a)
-{
-    int k;
-    o[0] = 0;
-    for (k = 3; k >= 0; k--) {
-        entier(o + strlen(o), (a >> (8 * k)) & 255);
-        if (k) strcat(o, ".");
-    }
-}
-
 /* Échec avant le chiffrement (nom, connexion, TCP/IP) : ce Mac a-t-il encore
- * une adresse IP, et tourne-t-il sous Classic ? Classic n'a pas de réseau à
- * lui : il partage l'adresse de Mac OS X par une fausse carte Ethernet ; si
- * l'AirPort ou le câble est coupé pendant qu'il tourne, ce partage ne revient
- * pas toujours, et seul un redémarrage de Classic le rétablit (aucun
- * programme dans Classic ne le peut). Ailleurs (Mac OS 9, SheepShaver), chaque
- * demande ouvre une connexion neuve : la suivante passe dès que le réseau
- * revient (Apple, TN1145). */
+ * une adresse IP, et tourne-t-il sous Classic ? (voir ../commun/reseau.c) */
 static void erreur_reseau(Requete *r, const char *defaut, int injoignable)
 {
-    InetInterfaceInfo info;
-    long g = 0;
-    char m[80];
-    OSStatus e = OTInetGetInterfaceInfo(&info, kDefaultInetInterface);   /* avant toute fermeture */
-    int classic = Gestalt(gestaltMacOSCompatibilityBoxAttr, &g) == noErr &&
-                  (g & (1L << gestaltMacOSCompatibilityBoxPresent));
-    int ip = e == noErr && info.fAddress != 0;
+    EtatReseau e;
+    reseau_etat(&e, 1);                   /* avant toute fermeture ; noté au journal */
     /* messages courts, l'action en tête : la ligne d'état de l'onglet Web
      * n'affiche qu'environ 110 caractères, nom du site compris */
-    if (classic && injoignable)
+    if (e.classic && injoignable)
         erreur(r, L("Pas de réseau. Sous Classic : si Safari marche, redémarrez Classic (Préf. Système > Classic).",
                     "No network. Under Classic: if Safari works, restart Classic (System Preferences > Classic)."));
-    else if (!ip)
+    else if (!e.ip)
         erreur(r, L("Pas de réseau (aucune adresse IP). Dès son retour, la demande suivante passera.",
                     "No network (no IP address). Once it is back, the next request will go through."));
     else erreur(r, defaut);
-    /* l'état du réseau au moment de l'échec, pour le journal */
-    if (ip) {
-        strcpy(m, "  adresse IP ");  ip_texte(m + strlen(m), (unsigned long)info.fAddress);
-        strcat(m, ", passerelle ");  ip_texte(m + strlen(m), (unsigned long)info.fDefaultGatewayAddr);
-        strcat(m, ", DNS ");         ip_texte(m + strlen(m), (unsigned long)info.fDNSAddr);
-        journal(m);
-    } else journal_n("  pas d'adresse IP (TCP/IP sans réseau ou déchargé), code", (long)e);
-    journal(classic ? "  sous Classic" : "  hors Classic");
 }
 
-static void ajouter(Requete *r, const char *s, size_t n)
+/* Fait la place pour n octets de plus ; 0 si c'est non (l'erreur est dite) */
+static int reserver(Requete *r, size_t n)
 {
     if (r->recu_n + n + 1 > (r->max ? r->max : 64UL * 1024 * 1024)) {
         erreur(r, L("Réponse trop grande.", "Reply too large."));
-        return;
+        return 0;
     }
     if (r->recu_n + n + 1 > r->recu_cap) {
         size_t cap = r->recu_cap ? r->recu_cap * 2 : (r->prevu ? r->prevu + 16384 : 16384);
         char *q;
         while (cap < r->recu_n + n + 1) cap *= 2;
         q = (char *)cv_mem_realloc(r->recu, cap);
-        if (!q) { erreur(r, L("Mémoire insuffisante pour la réponse.", "Not enough memory for the reply.")); return; }
+        if (!q) { erreur(r, L("Mémoire insuffisante pour la réponse.", "Not enough memory for the reply.")); return 0; }
         r->recu = q; r->recu_cap = cap;
     }
+    return 1;
+}
+
+static void ajouter(Requete *r, const char *s, size_t n)
+{
+    if (!reserver(r, n)) return;
     memcpy(r->recu + r->recu_n, s, n);
     r->recu_n += n;
     r->recu[r->recu_n] = 0;
@@ -225,6 +207,28 @@ int req_demarrer_http(Requete *r, const char *hote, const char *chemin, int clai
     return connecter(r, hote);
 }
 
+/* --- L'hôte ----------------------------------------------------------------------- */
+
+static void hote_echec(Requete *r, long code)
+{
+    const char *m = reseau_hote_erreur(r->hote, code);
+    r->err_tls = code == HW_E_CERTIFICAT ? (int)kMacTLS_ErrCertificate : code == HW_E_CHIFFRE ? (int)kMacTLS_ErrHandshake
+               : code == HW_E_NOM ? (int)kMacTLS_ErrDNS : (int)kMacTLS_ErrConnect;
+    erreur(r, m);
+}
+
+/* La demande part d'un coup : l'hôte la copie, et s'occupe du reste */
+static int hote_partir(Requete *r)
+{
+    long no = reseau_hote_demander(r->clair, r->site, 0, r->entete, r->json, r->json_n);
+    r->hote_plein = no == HW_E_PLEIN;
+    if (r->hote_plein) return 0;
+    if (no <= 0) { hote_echec(r, no ? no : HW_E_AUTRE); return -1; }
+    r->hote = no;
+    free(r->json); r->json = NULL;            /* json_n reste, pour le bilan */
+    return 0;
+}
+
 static int connecter(Requete *r, const char *hote)
 {
     r->etat = REQ_EN_COURS;
@@ -232,6 +236,12 @@ static int connecter(Requete *r, const char *hote)
     r->t0 = journal_us();
     r->actif = 1;
     r->etape = L("Connexion au serveur…", "Connecting to the server…");
+    if (reseau_par_hote()) {
+        r->site = (char *)malloc(strlen(hote) + 1);
+        if (!r->site) { erreur(r, L("Mémoire insuffisante.", "Not enough memory.")); return -1; }
+        strcpy(r->site, hote);
+        return hote_partir(r);
+    }
     if (r->clair) {
         r->tcp = ot_transport_create(hote, 80);
         if (!r->tcp) { erreur(r, L("Mémoire insuffisante pour la connexion.", "Not enough memory for the connection.")); return -1; }
@@ -329,7 +339,17 @@ static void bilan(Requete *r)
     strcat(m, ", reçus ");        entier(m + strlen(m), (unsigned long)r->recu_n);
     if (r->tls && MacTLS_Resumed(r->tls)) strcat(m, " ; session reprise");
     if (r->clair) strcat(m, " ; en clair (http)");
+    if (r->hote) strcat(m, " ; par l'hôte");
     journal(m);
+}
+
+static void finie(Requete *r)
+{
+    journal_memoire();
+    bilan(r);
+    if (r->statut != 200) journal_detail_ecrire();
+    fermer(r);
+    r->etat = REQ_FINIE;
 }
 
 /* Envoie le prochain morceau : en-têtes, puis corps */
@@ -345,6 +365,54 @@ static int envoyer_morceau(Requete *r)
     return w;
 }
 
+/* Un pas par l'hôte. Ce qui arrive est remis en mémoire comme un serveur l'aurait envoyé
+ * (ligne de statut, entêtes, corps) : complete() et req_entete() ne changent pas. */
+static EtatReq hote_pomper(Requete *r)
+{
+    long f[4], e, k;
+    if (r->hote_plein) {
+        if (TickCount() - r->debut > DELAI_MAX) erreur(r, L("L'ordinateur hôte est occupé : réessayez.", "The host computer is busy: try again."));
+        else hote_partir(r);
+        return r->etat;
+    }
+    e = reseau_hote_etat(r->hote, f);
+    if (f[3] >= HW_ENVOI && !r->t_tcp) r->t_tcp = r->t_tls = journal_us();
+    if (f[3] >= HW_ATTENTE && !r->t_envoi) r->t_envoi = journal_us();
+    if (f[0] && !r->recu_n) {                 /* les entêtes sont là */
+        char *t = reseau_hote_tete(r->hote, f[0]);
+        if (!t) { erreur(r, L("Mémoire insuffisante.", "Not enough memory.")); return r->etat; }
+        if (f[2] > 0 && !r->prevu) r->prevu = (size_t)f[2];
+        r->t_premier = journal_us();
+        ajouter(r, t, strlen(t));
+        free(t);
+        if (r->etat != REQ_EN_COURS) return r->etat;
+    }
+    while (r->recu_n && f[1] > 0) {           /* tout ce qui est prêt, droit à sa place */
+        k = f[1] > 65536L ? 65536L : f[1];
+        if (!reserver(r, (size_t)k)) return r->etat;
+        k = reseau_hote_lire(r->hote, r->recu + r->recu_n, k);
+        if (k <= 0) break;
+        r->recu_n += (size_t)k; r->recu[r->recu_n] = 0;
+        f[1] -= k;
+        r->debut = TickCount();
+        r->actif = 1;
+    }
+    r->etape = f[3] == HW_ENVOI ? L("Envoi…", "Sending…") : f[3] == HW_ATTENTE ? L("Attente de la réponse…", "Waiting for the reply…")
+             : f[3] == HW_RECEPTION ? L("Réception…", "Receiving…") : L("Connexion au serveur…", "Connecting to the server…");
+    if (e == 0) {
+        if (TickCount() - r->debut > DELAI_MAX) erreur(r, L("Délai dépassé : pas de réponse du serveur.", "Timed out: no reply from the server."));
+        return r->etat;
+    }
+    k = r->recu_n ? complete(r, 1) : 0;
+    if (e > 0 && k > 0) finie(r);
+    else if (e > 0) erreur(r, L("Réponse incomplète du serveur.", "Incomplete reply from the server."));
+    else {
+        if (k > 0 && r->corps_n) { r->incomplet = 1; r->attendu = 0; }        /* coupée, sans longueur annoncée : ce qui est arrivé est gardé */
+        hote_echec(r, e);
+    }
+    return r->etat;
+}
+
 EtatReq req_pomper(Requete *r)
 {
     MacTLS_State s;
@@ -354,6 +422,7 @@ EtatReq req_pomper(Requete *r)
 
     r->actif = 0;
     if (r->etat != REQ_EN_COURS) return r->etat;
+    if (r->hote || r->hote_plein) return hote_pomper(r);
     if (l_etat(r) == kMacTLS_Connecting && TickCount() - r->debut > DELAI_CNX) {
         journal("Délai de connexion dépassé");     /* réseau coupé : inutile d'attendre 150 s */
         erreur_reseau(r, L("Le serveur ne répond pas : le réseau est-il actif ?",
@@ -399,17 +468,13 @@ EtatReq req_pomper(Requete *r)
     fin = (s == kMacTLS_Closed || s == kMacTLS_Error);
     if (r->recu_n) {
         int c = complete(r, fin);
-        if (c > 0) {
-            journal_memoire();
-            bilan(r);
-            if (r->statut != 200) journal_detail_ecrire();
-            fermer(r);
-            r->etat = REQ_FINIE;
-            return r->etat;
-        }
+        if (c > 0) { finie(r); return r->etat; }
         if (c < 0) { erreur(r, L("Réponse incomplète du serveur.", "Incomplete reply from the server.")); return r->etat; }
     }
-    if (s == kMacTLS_Error) {
+    if (s == kMacTLS_Error && r->tls && reseau_certificat(MacTLS_GetBearSSLError(r->tls))) {
+        erreur(r, reseau_certificat(MacTLS_GetBearSSLError(r->tls)));
+        r->err_tls = (int)kMacTLS_ErrCertificate;
+    } else if (s == kMacTLS_Error) {
         switch (l_erreur(r)) {
         case kMacTLS_ErrDNS:         erreur_reseau(r, L("Serveur introuvable : le réseau (DNS) est-il actif ?", "Server not found: is the network (DNS) active?"), 1); break;
         case kMacTLS_ErrConnect:     erreur_reseau(r, L("Connexion refusée ou impossible.", "Connection refused or impossible."), 1); break;
@@ -459,6 +524,7 @@ void req_liberer(Requete *r)
     fermer(r);
     free(r->entete);
     free(r->json);
+    free(r->site);
     cv_mem_free(r->recu);
     memset(r, 0, sizeof *r);
 }
