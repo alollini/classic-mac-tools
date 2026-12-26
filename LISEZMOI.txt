@@ -82,7 +82,8 @@ plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
   web.c            onglet Web : sources, historique, redirections, pages ;
                    d19 : http, FrogFind, visite complète d'espacelollini.com
                    (feuilles de style, polices, images)
-  requete.c        d19 : https (Certainly) ou http (sa couche TCP,
+  requete.c        d24 : troisième liaison, l'ordinateur hôte ;
+                   d19 : https (Certainly) ou http (sa couche TCP,
                    ot_transport.c, sans TLS) ; User-Agent unique (journal.h) ;
                    d20 : réponse plus courte que sa longueur annoncée
                    (Content-Length) refusée, « Réponse incomplète » ;
@@ -93,10 +94,35 @@ plume/           Plume : src/ (plume.c, images.c, web.c, web_doc.c,
                    d22 : liste Taille (Max, Grande 3840, Moyenne 1920),
                    versions réduites par Commons à ses largeurs standard ;
                    d23 : disque du bureau verrouillé ou trop plein vu
-                   avant de télécharger (bureau_pret)
+                   avant de télécharger (bureau_pret) ;
+                   d25 : images tirées vers le Finder, douze en attente
+                   au plus (gD), l'une après l'autre
   journal.c        d21 : texte en ASCII pur, « Plume Journal precedent »
   ca_racines.c     29 racines de confiance (outils/gen_racines.py : les 10
                    de Certainly, plus 19 de la liste de Mozilla)
+plumeweb/        PlumeWeb : src/ (plumeweb.c : fenêtre, onglets, menus ;
+                 nav_onglet.c : fichiers d'onglets), res/, doc/, tests/.
+                 Tout le reste est dans commun/web/.
+commun/web/      le moteur de page, pour PlumeWeb et bientôt l'onglet Web
+                 de Plume : nav_html.c, nav_css.c, nav_doc.c, nav_mise.c
+                 (lecture et mise en page), nav_page.c (chargement),
+                 nav_vue.c (dessin, formulaires), nav_net.c, nav_url.c,
+                 nav_gzip.c, nav_x509.c, racines.c (réseau), nav_interne.c
+                 (pages plume:, recherches d'images, flux RSS)
+commun/reseau.c  ouvrir et fermer le réseau, dire pourquoi il échoue : Plume
+                 et PlumeWeb, les mêmes gestes ; le Web par l'hôte, côté Mac
+                 (Gestalt 'SSSh')
+commun/hote_web/ le Web par l'hôte, côté émulateur : le module que
+                 ShapeShiftShaver et Ptolemy-Ports prennent tel quel
+                 (LISEZMOI.txt : le brancher ; contrat.h : le contrat ;
+                 essais/ : 117 vérifications par système)
+commun/image_mac.c  une image reçue du web devient un fichier Mac : une seule
+                 façon de faire, pour l'onglet Images et pour PlumeWeb (nom,
+                 format, icône, 8BIM, relecture, incomplète en rouge)
+commun/glisser.c  tirer une image vers le bureau ou un dossier du Finder : le
+                 geste, commun lui aussi (Drag Manager cherché au lancement)
+commun/menu_texte.c  menu contextuel (Ctrl-clic) : champs, textes, dialogues,
+                 et le presse-papiers ; essayé par plume/tests/test_menu.c
 iconizer/        Iconizer : iconizer.c, iconizer.r, icone.r ; mode d'emploi ;
                  « Iconizer - recherche, essais, architecture.txt » ;
                  tests/ (icone.sh : contre Pillow et le kit, aussi sous
@@ -127,7 +153,9 @@ outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  kit_icones.py (kit d'essais des icônes : fourches de
                  ressources, icns, ICN#, icl8, palette système),
                  paquet_mac9.py (MacBinary seul), gen_macroman.py,
-                 icones_base.py, gen_icone_webp.py, gen_racines.py
+                 icones_base.py, gen_icone_webp.py, gen_icone_plumeweb.py
+                 (et terre_nasa.jpg : NASA, domaine public), verifier_app.py
+                 (avant livraison : appels au système oubliés), gen_racines.py
                  (racines de confiance de Plume, d'après la liste de
                  Mozilla de Debian : /usr/share/ca-certificates/mozilla)
 third_party/     inclus : stb (stb_image 2.34 avec la correction f602184 des
@@ -167,14 +195,17 @@ COMPILER (depuis atelier/)
               bash convertir-webp/make_mac_installer.sh
 
 EMPAQUETER (une seule pièce jointe par application)
-  python3 -I outils/paquet_sit.py "dist/Plume d23.sit" "Plume d23" \
-      "app:build/plume/Plume.bin:Plume d23:Plum" \
-      "texte:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
-      "texte:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
+  python3 -I outils/paquet_sit.py "dist/Plume d25.sit" "Plume d25" \
+      "app:build/plume/Plume.bin:Plume d25:Plum" \
+      "ascii:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
+      "ascii:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
   python3 -I outils/paquet_sit.py "dist/Iconizer d9.sit" "Iconizer d9" \
       "app:build/iconizer/Iconizer.bin:Iconizer d9:WbCv" \
       "texte:iconizer/Iconizer d9 - Lisez-moi.txt:Iconizer d9 - Lisez-moi.txt"
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b4.sit" "PlumeWeb b4" \
+      "app:build/plumeweb/PlumeWeb.bin:PlumeWeb b4:PlWb" \
+      "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt"
   Archives vérifiées à la fabrication (verifier_sauts : longueurs de
   dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
   Kit d'essais des icônes :
@@ -182,7 +213,8 @@ EMPAQUETER (une seule pièce jointe par application)
 
 ESSAIS (Linux)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
-  cd plume && bash tests/images.sh           (Pillow avec WebP)
+  cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
+                                             contextuel, boîte à outils simulée)
   cd plume && bash tests/web.sh              (pages types, pages abîmées,
                                              onglet Web simulé, en-têtes,
                                              journal ASCII)
@@ -190,6 +222,14 @@ ESSAIS (Linux)
                                              plus de 30 s, vrai Certainly et
                                              BearSSL, serveur en mémoire ;
                                              openssl)
+  cd plume && bash tests/hote.sh [reseau]    (d24 : Plume et le module de
+                                             l'hôte dans un seul programme ;
+                                             openssl, libcurl ; reseau : aussi
+                                             le vrai Web et l'API)
+  sh commun/hote_web/essais/essai.sh linux   (fils, windows avec MinGW et
+                                             Wine, mac, gnustep, alea)
+  sh plumeweb/tests/hote/compiler_par_hote.sh <sortie>   (PlumeWeb, pareil)
+  plumeweb/tests/recherche_test.c, noms_test.c (commande en tête du fichier)
   cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
   cd iconizer && bash tests/fourche.sh
   cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)

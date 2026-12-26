@@ -15,7 +15,9 @@
 #include "cv_mem_mac.h"
 
 #define SEUIL    (64L * 1024)      /* en dessous : malloc ordinaire (NewPtr) */
-#define MAX_GROS 64                /* gros blocs vivants en même temps */
+#ifndef MAX_GROS
+#define MAX_GROS 64                /* gros blocs vivants en même temps (PlumeWeb : davantage) */
+#endif
 #define RESERVE  (512L * 1024)     /* gardés libres dans la partition */
 #define TAILLE_MAX 0x7FFFFFF0UL
 

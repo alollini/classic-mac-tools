@@ -34,6 +34,7 @@
 #include <DateTimeUtils.h>
 #include <string.h>
 #include <stdlib.h>
+#include "reseau.h"
 #include "certainly.h"
 #include "api.h"
 #include "texte.h"
@@ -44,7 +45,9 @@
 #include "conv.h"
 #include "images.h"
 #include "web.h"
-#include "cv_jpeg.h"          /* cv_altivec : encodeur JPEG vectoriel sur G4/G5 */
+#include "image_mac.h"        /* image_encodeur ; commun avec PlumeWeb */
+#include "glisser.h"
+#include "menu_texte.h"       /* menu contextuel, le même que dans PlumeWeb */
 #include <Gestalt.h>
 #include <OpenTransport.h>
 
@@ -61,7 +64,7 @@ enum { RQ_AUCUNE = 0, RQ_TRAD, RQ_TEST, RQ_CHAT, RQ_RESUME, RQ_REFORM };
 
 /* Dialogue des préférences : numéros d'éléments */
 enum { dOK = 1, dAnnuler = 2, dCle = 4, dModele = 6, dTester = 7, dResultat = 8,
-       dContexte = 10, dTraduction = 12, dFrancais = 15, dEnglish = 16 };
+       dContexte = 10, dTraduction = 12, dFrancais = 15, dEnglish = 16, dChiffre = 17 };
 
 #define LARGEUR_MIN 640
 #define HAUTEUR_MIN 340
@@ -633,14 +636,24 @@ static void liste_police(void)
     TextFont(kFontIDGeneva); TextSize(gP.taille); TextFace(0);
 }
 
+static const char *nom_onglet(short o)               /* 1 à NB_ONGLETS, dans la langue choisie */
+{
+    static const char *const fr[NB_ONGLETS] = { "Chat", "Traduction", "Reformuler", "Web", "Images" };
+    static const char *const en[NB_ONGLETS] = { "Chat", "Translation", "Rewrite", "Web", "Images" };
+    return o < 1 || o > NB_ONGLETS ? "" : L(fr[o - 1], en[o - 1]);
+}
+
+/* d24 : la fenêtre porte le nom de son onglet (« Plume Web »), et celui de la
+ * conversation dans le Chat, écrit comme dans PlumeWeb : « Plume Chat:nom » */
 static void titre_fenetre(void)
 {
-    unsigned char t[80];
-    char u[100];
+    unsigned char t[256];
+    char u[120];
+    strcpy(u, "Plume "); strcat(u, nom_onglet(onglet()));
     if (onglet() == ongletChat && gConv.nom[0]) {
-        strcpy(u, "Plume — ");
+        strcat(u, ":");
         nom_affiche(gConv.nom, u + strlen(u), sizeof u - strlen(u));
-    } else strcpy(u, "Plume");
+    }
     pstr(u, t);
     SetWTitle(gFen, t);
 }
@@ -1586,16 +1599,7 @@ static ControlHandle dial_controle(short item)
 
 static pascal Boolean filtre_prefs(DialogPtr d, EventRecord *ev, DialogItemIndex *item)
 {
-    if (ev->what == keyDown && (ev->modifiers & cmdKey)) {
-        char k = (char)(ev->message & charCodeMask);
-        if (k == 'v' || k == 'V') { TEFromScrap(); DialogPaste(d); *item = 0; return true; }
-        if (k == 'c' || k == 'C') { DialogCopy(d); ZeroScrap(); TEToScrap(); *item = 0; return true; }
-        if (k == 'x' || k == 'X') { DialogCut(d); ZeroScrap(); TEToScrap(); *item = 0; return true; }
-        if (k == 'a' || k == 'A') {
-            SelectDialogItemText(d, GetDialogKeyboardFocusItem(d), 0, 32767);
-            *item = 0; return true;
-        }
-    }
+    if (dialogue_texte(d, ev)) { *item = 0; return true; }      /* Cmd-X, C, V, A ; Ctrl-clic */
     return StdFilterProc(d, ev, item);
 }
 
@@ -1616,6 +1620,12 @@ static Boolean dialogue_prefs(void)
     p[0] = (unsigned char)strlen(gP.modele); memcpy(p + 1, gP.modele, p[0]); dial_texte(dModele, p);
     dial_texte_long(dContexte, gP.contexte);
     dial_texte_long(dTraduction, gP.traduction);
+    {   /* d24 : qui fait le chiffrement, ce Mac ou l'ordinateur hôte de l'émulateur */
+        char u[200];
+        strcpy(u, L("Chiffrement : ", "Encryption: "));
+        reseau_qui(u + strlen(u), 160);
+        pstr(u, p); dial_texte(dChiffre, p);
+    }
     SetControlValue(dial_controle(dFrancais), gP.langue == LANGUE_FR);
     SetControlValue(dial_controle(dEnglish), gP.langue == LANGUE_EN);
     SelectDialogItemText(gDial, dCle, 0, 32767);
@@ -1657,8 +1667,6 @@ static void cocher_taille(void);
 /* Applique gP.langue tout de suite : menus, boutons, onglets, aide, textes */
 static void appliquer_langue(void)
 {
-    static const char *const fr[NB_ONGLETS] = { "Chat", "Traduction", "Reformuler", "Web", "Images" };
-    static const char *const en[NB_ONGLETS] = { "Chat", "Translation", "Rewrite", "Web", "Images" };
     short k;
     g_langue = gP.langue;
     DeleteMenu(mPomme); DeleteMenu(mFichier); DeleteMenu(mEdition); DeleteMenu(mTaille);
@@ -1673,7 +1681,7 @@ static void appliquer_langue(void)
         ControlTabInfoRec t;
         t.version = kControlTabInfoVersionZero;
         t.iconSuiteID = 0;
-        pstr(L(fr[k], en[k]), t.name);
+        pstr(nom_onglet((short)(k + 1)), t.name);
         SetControlData(gOnglets, (ControlPartCode)(k + 1), kControlTabInfoTag, sizeof t, (Ptr)&t);
     }
     bouton_titre(gPopSrc, L("De :", "From:"));
@@ -1965,6 +1973,37 @@ static void suivre_lien(int i, long car)
     }
 }
 
+static Boolean gMain;                            /* curseur main montré (sur un lien) */
+
+/* Ctrl-clic (bouton droit dans l'émulateur) dans un champ : ce qui s'applique là où l'on clique */
+static void contexte_champ(int i, Point pt, Point ou)
+{
+    static const struct { char q; short article; } T[] = { { 'x', iCouper }, { 'c', iCopier }, { 'v', iColler }, { 'a', iToutSel } };
+    TEHandle te = gC[i].te;
+    char u[1100], q;
+    long car = -1;
+    Boolean lien = false, adresse = false;
+    int k;
+    focus(te);
+    if (!gC[i].lecture) te_viser(te, pt);        /* texte à lire : la sélection reste, où que l'on clique */
+    if (i == cHist || i == cWeb) {
+        car = car_sous(te, pt);
+        adresse = i == cWeb ? web_lien_adresse(car, u, sizeof u) : url_sous(te, car, u, sizeof u);
+        lien = adresse || (i == cWeb && web_lien_sous(car));
+    }
+    menu_ctx_debut();
+    menu_ctx_texte((**te).selEnd > (**te).selStart, !gC[i].lecture);
+    menu_ctx_groupe();
+    if (lien) menu_ctx_article('o', L("Ouvrir le lien", "Open Link"));
+    if (adresse) menu_ctx_article('l', L("Copier l'adresse du lien", "Copy Link Address"));
+    menu_ctx_tout((**te).teLength > 0);
+    q = menu_ctx_choisir(ou);
+    gMain = false;                               /* la flèche a été remise */
+    if (q == 'o') suivre_lien(i, car);
+    else if (q == 'l') presse_papiers(u);
+    else for (k = 0; k < 4; k++) if (T[k].q == q) commande((long)mEdition << 16 | T[k].article);
+}
+
 static void clic_contenu(EventRecord *ev)
 {
     Point pt = ev->where;
@@ -1979,6 +2018,7 @@ static void clic_contenu(EventRecord *ev)
     for (i = 0; i < NB_CHAMPS; i++) {
         if (gC[i].onglet == o && PtInRect(pt, &(**gC[i].te).viewRect)) {
             long car = (i == cWeb || i == cHist) ? car_sous(gC[i].te, pt) : -1;
+            if (ev->modifiers & controlKey) { contexte_champ(i, pt, ev->where); return; }
             focus(gC[i].te);
             TEClick(pt, (ev->modifiers & shiftKey) != 0, gC[i].te);
             barre_suit(&gC[i]);
@@ -2328,7 +2368,6 @@ static void rw_images(void) { aller_onglet(ongletImages); }
 /* Curseur : une main sur les liens de la page web, la flèche ailleurs */
 static void curseur(void)
 {
-    static Boolean main_ = false;
     static Point avant;
     Boolean sur = false;
     Point pt;
@@ -2343,9 +2382,9 @@ static void curseur(void)
             sur = c >= 0 && web_lien_sous(c);
         }
     }
-    if (sur != main_) {
+    if (sur != gMain) {
         SetThemeCursor(sur ? kThemePointingHandCursor : kThemeArrowCursor);
-        main_ = sur;
+        gMain = sur;
     }
 }
 
@@ -2539,15 +2578,7 @@ int main(void)
     TEFromScrap();
 
     journal_ouvrir();
-    if (InitOpenTransport() != noErr) {
-        alerte_u8(rAlerteErreur, L("Open Transport n'a pas pu démarrer.", "Open Transport could not start."),
-                  L("Vérifiez que TCP/IP est configuré (tableau de bord TCP/IP).",
-                    "Check that TCP/IP is configured (TCP/IP control panel)."));
-        return 0;
-    }
-    journal("Open Transport démarré.");
-    MacTLS_Trace = journal_detail;          /* étapes TLS : en mémoire, écrites en cas d'échec */
-    if (MacTLS_Init() != kMacTLS_OK) {
+    if (reseau_ouvrir()) {                  /* Open Transport et chiffrement : ../commun/reseau.c */
         alerte_u8(rAlerteErreur, L("Open Transport n'a pas pu démarrer.", "Open Transport could not start."),
                   L("Vérifiez que TCP/IP est configuré (tableau de bord TCP/IP).",
                     "Check that TCP/IP is configured (TCP/IP control panel)."));
@@ -2569,16 +2600,8 @@ int main(void)
         etat(L("Bienvenue : renseignez votre clé API dans Fichier > Préférences et connexion.",
                "Welcome: enter your API key in File > Preferences and Connection."));
 
-    {   /* AltiVec (G4, G5) : encodeur JPEG vectoriel pour les WebP téléchargés */
-        long f = 0;
-        int c;
-        cv_altivec = Gestalt(gestaltPowerPCProcessorFeatures, &f) == noErr &&
-                     (f & (1L << gestaltPowerPCHasVectorInstructions)) != 0;
-        journal(cv_altivec ? "AltiVec présent." : "Pas d'AltiVec.");
-        c = cv_jpeg_controler();        /* image d'essai : AltiVec d'émulateur faux -> écarté */
-        if (c & 1) journal("AltiVec écarté : l'encodeur JPEG y calcule faux (émulateur).");
-        if (c & 2) journal("Encodeur JPEG faux : les WebP seront enregistrés en PNG.");
-    }
+    image_encodeur();                       /* JPEG des WebP téléchargés : AltiVec s'il calcule juste */
+    glisser_ouvrir();                       /* d25 : tirer une image de l'onglet Images */
 
     while (!gQuitter) {
         /* Pendant une demande : si rien n'arrive, on cède le processeur un
@@ -2611,8 +2634,7 @@ int main(void)
     img_fin();
     web_fin();
     req_liberer(&gReq);
-    MacTLS_Shutdown();
-    CloseOpenTransport();
+    reseau_fermer();
     journal("Fin normale.");
     return 0;
 }

@@ -16,7 +16,7 @@ $T/fuzz tests/web
 ASAN_OPTIONS=detect_leaks=1 $T/onglet tests/web
 # requete.c : en-têtes de réponse (redirections, type), code TLS d'un échec
 C=$R/third_party/certainly
-gcc $O -w $I -I$C/examples/postman tests/test_requete.c src/requete.c $S $C/examples/postman/http.c -o $T/req
+gcc $O -w $I -I$C/examples/postman tests/test_requete.c src/requete.c $R/commun/reseau.c $S $C/examples/postman/http.c -o $T/req
 $T/req > $T/req.txt || { grep -B2 "ÉCHEC" $T/req.txt; exit 1; }   # 1.0d21 : tout échec compte (avant : tail -1, échecs cachés)
 tail -1 $T/req.txt
 # 1.0d21 : journal en ASCII pur (lu ailleurs en Latin-1) : la vraie fonction, extraite de journal.c

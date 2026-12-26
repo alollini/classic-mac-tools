@@ -62,10 +62,10 @@ index 430ee3e..978e93c 100644
  void MacTLS_AddEntropy(const void *data, size_t len);
  
 diff --git a/src/certainly.c b/src/certainly.c
-index d6bbee2..692a976 100644
+index d6bbee2..05d437b 100644
 --- a/src/certainly.c
 +++ b/src/certainly.c
-@@ -52,6 +52,39 @@ void MacTLS_Shutdown(void)
+@@ -52,6 +52,48 @@ void MacTLS_Shutdown(void)
   *
   *   We offer modern AEAD suites only. The server picks the best one it supports.
   */
@@ -79,21 +79,30 @@ index d6bbee2..692a976 100644
 + * réussie sont gardés ; la connexion suivante les propose au serveur, qui
 + * peut alors sauter l'échange de clés et la vérification des certificats
 + * (la partie coûteuse en calcul). S'il refuse, poignée de main complète. */
-+static br_ssl_session_parameters g_session;
-+static char g_session_hote[256];
-+static bool g_session_ok = false;
++#ifndef CERTAINLY_SESSIONS
++#define CERTAINLY_SESSIONS 1          /* Plume Browser : 12 (un site, ses images, ses styles...) */
++#endif
++static struct { br_ssl_session_parameters p; char hote[256]; bool ok; } g_ses[CERTAINLY_SESSIONS];
++static int g_ses_suivante;
++static int session_de(const char *hote)
++{
++    int k;
++    for (k = 0; k < CERTAINLY_SESSIONS; k++) if (g_ses[k].ok && strcmp(g_ses[k].hote, hote) == 0) return k;
++    return -1;
++}
 +
-+void MacTLS_ForgetSession(void) { g_session_ok = false; memset(&g_session, 0, sizeof g_session); }
++void MacTLS_ForgetSession(void) { memset(g_ses, 0, sizeof g_ses); }
 +
 +int MacTLS_Resumed(const MacTLS_Context *ctx) { return ctx && ctx->reprise; }
 +
 +void MacTLS_ForceTLS12(MacTLS_Context *ctx)
 +{
 +    if (ctx == NULL || ctx->state == kMacTLS_Error) return;
-+    ctx->reprise_tentee = g_session_ok && strcmp(g_session_hote, ctx->host) == 0;
++    int ses = session_de(ctx->host);
++    ctx->reprise_tentee = ses >= 0;
 +    ctx->reprise = false;
 +    ctx->session_notee = false;
-+    if (ctx->reprise_tentee) br_ssl_engine_set_session_parameters(&ctx->sc.eng, &g_session);
++    if (ctx->reprise_tentee) br_ssl_engine_set_session_parameters(&ctx->sc.eng, &g_ses[ses].p);
 +    br_ssl_client_reset(&ctx->sc, ctx->host, ctx->reprise_tentee ? 1 : 0);
 +    ctx->tls13_active = false;
 +    ctx->tls13_started = false;
@@ -105,7 +114,18 @@ index d6bbee2..692a976 100644
  static void setup_bearssl(MacTLS_Context *ctx)
  {
      /*
-@@ -591,6 +624,10 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -123,6 +165,10 @@ static void setup_bearssl(MacTLS_Context *ctx)
+      */
+     tls13_handshake_init(&ctx->hs13);
+     ctx->hs13.x509_ctx = (const br_x509_class **)&ctx->xc.vtable;
++#ifdef CERTAINLY_X509_ORDRE
++    nav_x509_brancher(&ctx->ordre, &ctx->sc.eng, &ctx->xc);
++    ctx->hs13.x509_ctx = (const br_x509_class **)&ctx->ordre.vtable;
++#endif
+     /* The TLS 1.3 handshake borrows BearSSL's engine only for its PRNG. */
+     ctx->hs13.eng = &ctx->sc.eng;
+ 
+@@ -591,6 +637,10 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
      /* Step 1: Pump the OT transport layer */
      {
          OTTransportState tstate = ot_transport_pump(ctx->transport);
@@ -116,7 +136,7 @@ index d6bbee2..692a976 100644
  
          if (tstate == kOTTransport_Error) {
              /*
-@@ -691,8 +728,13 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -691,8 +741,13 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
       */
  
      st = br_ssl_engine_current_state(&ctx->sc.eng);
@@ -130,7 +150,7 @@ index d6bbee2..692a976 100644
          int err = br_ssl_engine_last_error(&ctx->sc.eng);
          if (err == BR_ERR_OK) {
              ctx->state = kMacTLS_Closed;
-@@ -712,6 +754,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -712,6 +767,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
          buf = br_ssl_engine_sendrec_buf(&ctx->sc.eng, &len);
          if (len > 0) {
              n = ot_transport_send(ctx->transport, buf, len);
@@ -138,7 +158,7 @@ index d6bbee2..692a976 100644
              if (n > 0) {
                  br_ssl_engine_sendrec_ack(&ctx->sc.eng, n);
              } else if (n < 0) {
-@@ -739,6 +782,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -739,6 +795,7 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
          buf = br_ssl_engine_recvrec_buf(&ctx->sc.eng, &len);
          if (len > 0) {
              n = ot_transport_recv(ctx->transport, buf, len);
@@ -146,7 +166,7 @@ index d6bbee2..692a976 100644
              if (n > 0) {
                  br_ssl_engine_recvrec_ack(&ctx->sc.eng, n);
              } else if (n < 0) {
-@@ -761,10 +805,31 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
+@@ -761,10 +818,33 @@ MacTLS_State MacTLS_Pump(MacTLS_Context *ctx)
  
      if (st & (BR_SSL_SENDAPP | BR_SSL_RECVAPP)) {
          /* Application data channels are open — handshake is done */
@@ -154,14 +174,16 @@ index d6bbee2..692a976 100644
 +            ctx->session_notee = true;
 +            /* Plume : session reprise ? (même identifiant) ; on garde la nouvelle */
 +            br_ssl_session_parameters p;
++            int ses = session_de(ctx->host);
 +            br_ssl_engine_get_session_parameters(&ctx->sc.eng, &p);
-+            ctx->reprise = ctx->reprise_tentee && p.session_id_len > 0 &&
-+                           p.session_id_len == g_session.session_id_len &&
-+                           memcmp(p.session_id, g_session.session_id, p.session_id_len) == 0;
-+            if (p.session_id_len > 0 && strlen(ctx->host) < sizeof g_session_hote) {
-+                g_session = p;
-+                strcpy(g_session_hote, ctx->host);
-+                g_session_ok = true;
++            ctx->reprise = ctx->reprise_tentee && ses >= 0 && p.session_id_len > 0 &&
++                           p.session_id_len == g_ses[ses].p.session_id_len &&
++                           memcmp(p.session_id, g_ses[ses].p.session_id, p.session_id_len) == 0;
++            if (p.session_id_len > 0 && strlen(ctx->host) < sizeof g_ses[0].hote) {
++                if (ses < 0) { ses = g_ses_suivante; g_ses_suivante = (g_ses_suivante + 1) % CERTAINLY_SESSIONS; }
++                g_ses[ses].p = p;
++                strcpy(g_ses[ses].hote, ctx->host);
++                g_ses[ses].ok = true;
 +            }
 +            TRACE(ctx->reprise ? "Session TLS reprise" : "Nouvelle session TLS", 0);
 +        }
@@ -180,11 +202,43 @@ index d6bbee2..692a976 100644
      }
  
      return ctx->state;
+@@ -828,6 +908,9 @@ void MacTLS_Close(MacTLS_Context *ctx)
+         }
+     }
+ 
++#ifdef CERTAINLY_X509_ORDRE
++    nav_x509_vider(&ctx->ordre);
++#endif
+     /* Close the TCP connection */
+     if (ctx->transport) {
+         ot_transport_close(ctx->transport);
 diff --git a/src/certainly_internal.h b/src/certainly_internal.h
-index 58a0167..eb04859 100644
+index 58a0167..66e5564 100644
 --- a/src/certainly_internal.h
 +++ b/src/certainly_internal.h
-@@ -85,6 +85,10 @@ struct MacTLS_Context {
+@@ -15,6 +15,9 @@
+ #include "tls13_handshake.h"
+ 
+ #include <bearssl.h>
++#ifdef CERTAINLY_X509_ORDRE
++#include "nav_x509.h"
++#endif
+ 
+ /*
+  * I/O buffer size for BearSSL.
+@@ -49,6 +52,11 @@ struct MacTLS_Context {
+      */
+     br_x509_minimal_context xc;
+ 
++#ifdef CERTAINLY_X509_ORDRE
++    /* Plume Browser : chaînes de certificats remises en ordre (nav_x509.c) */
++    NavX509         ordre;
++#endif
++
+     /* I/O buffer — BearSSL reads/writes TLS records here */
+     unsigned char   iobuf[CERTAINLY_IOBUF_SIZE];
+ 
+@@ -85,6 +93,10 @@ struct MacTLS_Context {
      bool            tls13_active;
      /* True once TLS 1.3 handshake has started (ClientHello sent) */
      bool            tls13_started;
