@@ -1,5 +1,6 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  25 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d12)
+SOURCES PLUME, PLUMEWEB, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER
+(26 déc. 2026 : Plume d26, PlumeWeb b5, Iconizer d9, Convertir WebP v3,
+Alex grey, UX fixer d12)
 =========================================================================
 Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.

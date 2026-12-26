@@ -37,10 +37,10 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
   aussi Ptolemy-Ports/docs/threads.txt (PP).
   26 déc.         Alex : « re-check everything and join/merge » pour une
                   version de classic-mac-tools avec Plume et PlumeWeb
-                  corrigés. Relu avec SSS r80 et PP p5 (étiquettes en ligne) :
-                  PlumeWeb entre dans le paquet (six archives), PR 10.
-                  UX fixer d12 (PR 9) n'y est pas : son fil attend l'essai
-                  d'Alex. Les deux PR se fusionnent dans n'importe quel ordre.
+                  corrigés. Relu avec SSS r80 et PP p5 (étiquettes en ligne).
+                  PR 9 et 10 fusionnées (UX fixer d12, Plume d25, PlumeWeb
+                  b4), puis Plume d26 et PlumeWeb b5, mis dans downloads/ :
+                  le paquet a six archives.
   Plume d26       d24 : le titre suit l'onglet (vu par Alex), le Web par
                   l'hôte ; d25 : images tirées vers le Finder, menu
                   contextuel ; d26 : fenêtre ramenée dans un écran plus
@@ -87,8 +87,6 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
                   ca_racines.c (29 racines). À garder dans Plume : la liste
                   des sources, Wikipédia dans les deux langues, les images de
                   la page vers l'onglet Images, l'envoi au chat.
-  Menu contextuel (guide, draft 5) : fait dans Plume et PlumeWeb. Iconizer n'a
-                  aucun texte à choisir ni à saisir : rien à faire.
   Dossier UNIX    de SSS : depuis r78 il ne garde pas l'icône d'une image
                   (voulu par Alex : pas de fichier « ._ » inutile). Les modes
                   d'emploi le disent.
@@ -236,8 +234,9 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
 9. ÉCARTS À "doc/UX guidelines.txt" (draft 5 ; section 9 : dialogues)
   - Draft 5 (25 déc.), section 6 : menu contextuel (Contrôle-clic, bouton
     droit) dans toutes les applications ; Copier, Coller, Coller sans mise
-    en forme au moins. Fait : UX fixer. À faire : Plume, PlumeWeb,
-    Iconizer.
+    en forme au moins. Fait : UX fixer, Plume, PlumeWeb (leurs champs ne
+    gardent que le texte : Coller y est toujours sans mise en forme).
+    Iconizer n'a aucun texte à choisir ni à saisir.
   - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
   - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
     Esc et Pomme-point.
