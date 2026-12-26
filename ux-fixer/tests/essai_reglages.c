@@ -55,20 +55,24 @@ int main(void)
     long n;
 
     remove(chemin);
-    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.hote && r.exclues[0] == 0,
-             "sans fichier : plein, sans redessiner, hôte permis, aucune application exclue");
-    r.plein = false; r.redessiner = true; P(r.exclues, "Photoshop, Omnis");
+    Verifier(!LireReglages(&r) && r.plein && !r.redessiner && r.hote && r.expose && r.bureau && r.anime && r.exclues[0] == 0,
+             "sans fichier : plein, sans redessiner, hôte permis, coins actifs, aucune application exclue");
+    r.plein = false; r.redessiner = true; r.expose = false; P(r.exclues, "Photoshop, Omnis");
     Verifier(EcrireReglages(&r) == noErr, "écriture");
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
-    Verifier(n == 264 && !memcmp(b, "UXfx\0\1\0\1", 8) && b[8] == 16 && !memcmp(b + 9, "Photoshop, Omnis", 16),
-             "fichier : 264 octets, 'UXfx', version 1, cases, liste");
-    Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && s.exclues[0] == 16,
-             "relecture (fichier d'avant d9 : même format, hôte permis)");
+    Verifier(n == 268 && !memcmp(b, "UXfx\0\1\0\1", 8) && b[8] == 16 && !memcmp(b + 9, "Photoshop, Omnis", 16)
+             && !memcmp(b + 264, "\0\1\1\0", 4),
+             "fichier : 268 octets, 'UXfx', version 1, cases, liste, puis les cases de d11");
+    Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && !s.expose && s.bureau && s.anime && s.exclues[0] == 16,
+             "relecture");
+    f = fopen(chemin, "wb"); fwrite(b, 1, 264, f); fclose(f);
+    Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && s.expose && s.bureau && s.anime && s.exclues[0] == 16,
+             "fichier d'avant d11 (264 octets) : lu ; coins actifs");
     r.hote = false;
     Verifier(EcrireReglages(&r) == noErr && LireReglages(&s) && !s.hote && s.redessiner, "hôte décoché : gardé");
     r.hote = true; EcrireReglages(&r);
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
-    b[5] = 2; f = fopen(chemin, "wb"); fwrite(b, 1, 264, f); fclose(f);
+    b[5] = 2; f = fopen(chemin, "wb"); fwrite(b, 1, 268, f); fclose(f);
     Verifier(!LireReglages(&s) && s.plein, "version inconnue : valeurs par défaut");
     f = fopen(chemin, "wb"); fwrite(b, 1, 100, f); fclose(f);
     Verifier(!LireReglages(&s) && s.plein, "fichier coupé : valeurs par défaut");

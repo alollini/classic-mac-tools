@@ -1,5 +1,5 @@
-SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  10 déc. 2026
-(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d10)
+SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  25 déc. 2026
+(Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d12)
 =========================================================================
 Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
@@ -24,10 +24,10 @@ fois (commun/). Livré en entier à chaque version.
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d10      Mac OS 9 / Classic : tableau de bord, déplacement des
-                   fenêtres avec leur contenu (premier module de « UX
-                   fixer »), réglages en direct, liste d'exclusion,
-                   fenêtres du Finder, raisons des contours restants
+  UX fixer d12     Mac OS 9 / Classic : tableau de bord ; déplacement des
+                   fenêtres avec leur contenu ; coin bas-droit de l'écran :
+                   voir le bureau ; Exposé (haut-droit) en préparation ;
+                   réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
 ARBORESCENCE
@@ -140,12 +140,18 @@ convertir-webp/  webpconv_unix.c (outil C : Linux et macOS), build.sh,
                  allocateur Mac simulé)
 ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  DragWindow, DragGrayRgn et PaintRgn, plus un filtre
-                 d'événements par un relais 68k ; glisse.c : géométrie du
-                 déplacement ; panneau.c : tableau de bord ; reglages.c :
-                 préférences, liste d'exclusion), outils/faire_tdb.py
-                 (assemble le fichier 'cdev' : codes accélérés, DITL,
-                 icônes, et son archive), doc/ (Lisez-moi, choix
-                 techniques), tests/ (réglages sous Linux, archive)
+                 d'événements par un relais 68k ; coins.c : coins de
+                 l'écran, aiguillage ; fenetres.c : table des fenêtres et
+                 leurs images ; bureau.c ; expose.c ; places.c : places
+                 d'Exposé ; glisse.c : géométrie du déplacement ;
+                 panneau.c : tableau de bord ; reglages.c : préférences,
+                 liste d'exclusion), outils/faire_tdb.py (assemble le
+                 fichier 'cdev' : codes accélérés, DITL, icônes, et son
+                 archive), doc/ (Lisez-moi, choix techniques), tests/
+                 (réglages, géométrie, places ; mac_simule.py : l'INIT
+                 livré dans un petit Mac OS 9 simulé ; labo.py : dans le
+                 vrai, sous ShapeShiftShaver ; archive), FILS.txt (messages
+                 aux autres fils)
 outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
@@ -253,10 +259,14 @@ ESSAIS (Linux)
   bash ux-fixer/tests/verifier.sh            (réglages : fichier de
                                              préférences, exclusions ;
                                              géométrie du déplacement ;
+                                             places d'Exposé ;
                                              relais 68k sur un 68040 émulé
                                              (pip install unicorn) ;
                                              archive = faire_tdb.py ;
-                                             fonctions importées)
+                                             fonctions importées ; l'INIT
+                                             livré dans un Mac OS 9 simulé :
+                                             coins, bureau, Exposé, pannes,
+                                             actions au hasard)
   cd iconizer && bash tests/apercu.sh        (d9 : aperçus d'EPS contre
                                              ImageMagick, netpbm, epstool,
                                              Pillow ; puis abîmés au hasard)

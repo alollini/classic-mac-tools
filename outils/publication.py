@@ -111,7 +111,7 @@ One archive, `classic-mac-tools.sit`. Open it with StuffIt Expander (Mac OS 9, C
 | `%s` | Mac OS 9 droplet: 32 x 32 custom icons, WebP to JPG/PNG, Mac OS 9 names |
 | `%s` | macOS and Linux: WebP/AVIF to JPG or PNG |
 | `%s` | Kaleidoscope 2 scheme for Mac OS 9: quiet grey Platinum, no stripes, plain scroll thumbs, all 18 accent colours (Sapphire recommended), optional green arrow |
-| `%s` | Mac OS 9 control panel (PowerPC): windows move with their contents instead of the grey outline. Recommended in place of Power Windows (tried with the Finder and QuarkXPress 3.32 on Mac OS 9.0.4) |
+| `%s` | Mac OS 9 control panel (PowerPC): windows move with their contents instead of the grey outline; bottom-right corner: show the desktop. Recommended in place of Power Windows (tried with the Finder and QuarkXPress 3.32 on Mac OS 9.0.4) |
 
 Plume, PlumeWeb, Iconizer and UX fixer are for **PowerPC**. Each archive contains its guide (Plume, PlumeWeb: French and English; Iconizer, UX fixer: French; Alex grey: English).
 

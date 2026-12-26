@@ -4,10 +4,12 @@
 #      (reglages.c compilé pour le PC, File Manager simulé) ; géométrie du
 #      déplacement (glisse.c : décalage, bornes, marge, contours du Finder) ;
 #      relais 68k du filtre d'événements, exécuté par un 68040 émulé
-#      (essai_filtre.py, d5) ;
+#      (essai_filtre.py, d5) ; places d'Exposé (places.c, d11) ;
 #   2. l'archive « downloads/UX fixer dN.sit » : CRC, types et créateurs,
 #      codes accélérés, fonctions importées, fourche = faire_tdb.py,
-#      Lisez-moi (tests/verifier.py).
+#      Lisez-moi (tests/verifier.py) ;
+#   3. l'INIT et le tableau de bord de cette archive, dans un petit Mac OS 9
+#      simulé (essai_init.py et mac_simule.py, d11) : coins, bureau, Exposé.
 # Depuis la racine du dépôt : bash ux-fixer/tests/verifier.sh
 # Demande : gcc, python3 (Pillow, numpy, unicorn), unar/lsar.
 cd "$(dirname "$0")/../.." || exit 1
@@ -21,6 +23,9 @@ gcc -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/
     ux-fixer/tests/essai_glisse.c ux-fixer/src/glisse.c || echec "compilation de l'essai de géométrie"
 "$T/glisse" || echec "géométrie du déplacement"
 python3 -I ux-fixer/tests/essai_filtre.py || echec "relais 68k du filtre d'événements"
+gcc -O2 -std=c99 -Wall -Wno-multichar -DUX_ESSAI_LINUX -Iux-fixer/tests/stub -o "$T/places" \
+    ux-fixer/tests/essai_places.c ux-fixer/src/places.c || echec "compilation de l'essai des places"
+"$T/places" || echec "places d'Exposé"
 
 set -- downloads/UX\ fixer\ d*.sit
 [ $# -eq 1 ] && [ -f "$1" ] || echec "il faut exactement une archive downloads/UX fixer dN.sit"
@@ -36,5 +41,6 @@ for e in "UX fixer:cdev:UXfx" "UX fixer $V - Lisez-moi.txt:TEXT:ttxt"; do
     grep -q "$typ" <<< "$bloc" && grep -q "$cre" <<< "$bloc" || echec "$nom : type/créateur attendus $typ/$cre"
     echo "ok : $nom : $typ/$cre"
 done
-python3 -I ux-fixer/tests/verifier.py "$SIT" "$T/x" || echec "archive"
+python3 -I ux-fixer/tests/verifier.py "$SIT" "$T/x" "$T" || echec "archive"
+python3 -I ux-fixer/tests/essai_init.py "$T/INIT.pef" "$T/cdev.pef" || echec "INIT dans le Mac simulé"
 echo "UX fixer : tout est bon"

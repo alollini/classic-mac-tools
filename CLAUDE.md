@@ -7,7 +7,7 @@ public.
 Règles d'Alex : réponses en français, concises, niveau de confiance en %,
 peu d'émojis ; peu de procédures à retenir ; fichier à éditer = commande
 complète avec chemin entier et sudo oui/non ; livraisons Mac OS 9 en .sit
-(noms <= 31 caractères, Lisez-moi MacRoman CR, ASCII). Commits :
+(noms <= 31 caractères, Lisez-moi en ASCII, fins CR). Commits :
 12020669+alollini@users.noreply.github.com ; Alex fait les merges. Rien du
 code de Power Windows. Thèmes Kaleidoscope privés : jamais dans le dépôt.
 Interface : lire doc/UX guidelines.txt avant de toucher à une fenêtre.
@@ -28,6 +28,8 @@ ShapeShiftShaver et Ptolemy-Ports, docs/threads.txt, et ux-fixer/FILS.txt ; la
 nôtre : plume/FILS.txt. Avant livraison : outils/verifier_app.py.
 
 État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
-(conseillé à la place de Power Windows), d8 sans défaut chez Alex
-(22 déc.), d9 (mode ShapeShiftShaver) validé avec SSS r76,
-d10 (pointeur, textes) dans le paquet ; Super alias supprimé.
+(conseillé à la place de Power Windows), d10 (mode ShapeShiftShaver)
+validé, d11 plantait (à jeter), d12 (voir le bureau) à essayer ; Super
+alias supprimé.
+Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt,
+répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).

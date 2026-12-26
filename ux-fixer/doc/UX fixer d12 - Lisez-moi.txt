@@ -1,0 +1,139 @@
+UX FIXER d12
+Tableau de bord pour Mac OS 9 (PowerPC)
+https://github.com/alollini/classic-mac-tools
+
+  1. Déplacer les fenêtres avec leur contenu, au lieu du contour gris.
+  2. Voir le bureau : la souris dans le coin bas-droit de l'écran.
+  3. Exposé, toutes les fenêtres : le coin haut-droit. En préparation,
+     sa case est grisée.
+Version d'essai (« d » comme développement).
+
+
+d12 REMPLACE d11, QUI FAISAIT PLANTER MAC OS
+  La cause : un défaut de ShapeShiftShaver r76 à r79, corrigé dans r80,
+  que d11 touchait à chaque coin. d12 s'en protège : il marche avec toutes
+  ces versions. d11 est à jeter.
+
+
+VOIR LE BUREAU
+  Poussez la souris dans le coin BAS-DROIT et laissez-l'y un quart de
+  seconde : toutes les fenêtres s'en vont, en une seconde environ quand
+  trois programmes sont ouverts. Le vrai bureau est là : ouvrez, glissez,
+  renommez ce que vous voulez.
+
+  Pour revenir, tout comme avant (places, ordre, fenêtre de devant) :
+  - même coin (presque sans délai dans les 10 secondes) ;
+  - ou touche Esc.
+  Les fenêtres reviennent aussi d'elles-mêmes :
+  - si vous passez dans un autre programme, ou ouvrez un document : il
+    reste devant, le reste revient derrière lui ;
+  - à un clic dans la barre des menus, ou une touche Commande : le Finder
+    reste devant ;
+  - si vous ouvrez un dossier dont la fenêtre était écartée.
+
+  Rien que des moyens prévus par Apple : les autres programmes sont
+  masqués par le Finder, comme par le menu Application ; les fenêtres du
+  Finder, qui ne peut pas se masquer sans son bureau, attendent hors de
+  l'écran. Un programme que vous aviez déjà masqué le reste au retour.
+
+
+SI macOS PREND LES MÊMES COINS
+  ShapeShiftShaver r80, une fois pour toutes : Contrôle et virgule, onglet
+  « Keyboard and Mouse », cocher « In full screen, keep the mouse in the
+  Mac's screen ». En plein écran, les coins sont alors ceux de Mac OS 9.
+  Sinon : Réglages Système > Bureau et Dock > Coins actifs, choisir
+  l'action de chaque coin en tenant la touche Option. macOS n'obéit plus
+  qu'avec Option ; sans Option, le coin est pour Mac OS 9.
+
+
+LES COINS NE RÉPONDENT PAS
+  - bouton de la souris enfoncé, ou clic dans le coin (menu Application)
+    tant que la souris n'en est pas sortie ;
+  - quand un dialogue attend une réponse ;
+  - sans barre des menus (jeu, économiseur, film en plein écran) ;
+  - dans Classic : les coins sont ceux de Mac OS X.
+
+
+DÉPLACEMENT PLEIN
+  La fenêtre de devant suit la souris avec tout son contenu. Le contour
+  gris habituel revient au moindre doute : fenêtre de fond, touche Commande
+  enfoncée, programme exclu, palette posée sur la fenêtre, programme qui
+  veut agir pendant le geste. La ligne d'état compte les raisons.
+
+
+INSTALLER
+  1. Sur une COPIE du disque d'abord.
+  2. Double-cliquer « UX fixer » là où il est : s'il s'ouvre et dit « Pas
+     chargé » (ou « Une autre version est chargée »), tout va bien. S'il
+     montre une erreur, le jeter et ne pas redémarrer.
+  3. Le glisser sur le Dossier Système (il va dans Tableaux de bord),
+     remplacer l'ancien, redémarrer.
+  4. Désactiver Power Windows : les deux remplacent les mêmes appels.
+  Mac OS 8.5 à 9.2.2 (PowerPC), SheepShaver, ShapeShiftShaver, Classic.
+
+
+LE TABLEAU DE BORD
+  Chaque case agit tout de suite ; tout est gardé dans « UX fixer
+  Préférences ». Un ancien fichier de préférences est repris tel quel.
+  - Déplacement plein des fenêtres : cochée.
+  - Redessiner les fenêtres découvertes : décochée. Cochée, les autres
+    programmes ont la main entre deux images ; demande la mémoire d'un
+    écran. Inutile dans ShapeShiftShaver.
+  - Laisser ShapeShiftShaver déplacer la fenêtre : cochée ; sans effet
+    ailleurs. Dessous : détection et compteurs. Un geste laissé à Mac OS :
+    1 fenêtre pas entière à l'écran ; 2 en partie couverte ; 3 forme trop
+    découpée ; 4 refus de ShapeShiftShaver.
+  - Voir le bureau : cochée. Dessous : la dernière fois, et ce qui a
+    manqué. Exposé et son animation : grisées, en préparation.
+  - Programmes exclus du déplacement plein : noms séparés par des
+    virgules, une partie du nom suffit. Contrôle-clic (bouton droit) dans
+    la liste : Couper, Copier, Coller. Elle s'applique à la fermeture du
+    tableau de bord.
+  - Ligne d'état : déplacements pleins, contours et pourquoi, rythme du
+    dernier geste (images, ticks, pauses).
+
+
+AU DÉMARRAGE
+  Contrôle tenu : seulement UX fixer ne se charge pas.
+  Majuscule tenue : aucune extension (règle de Mac OS).
+
+
+ESSAI DE d12 (sur une copie du disque)
+  Travaillez comme d'habitude et touchez souvent le coin bas-droit : tout
+  revient à sa place ? Une copie d'écran du tableau de bord dit le reste.
+
+
+LIMITES CONNUES
+  - Les programmes sans barre de menus (barre des réglages, sélecteur
+    d'applications) restent sur le bureau, comme avec « Masquer les
+    autres ».
+  - Le Finder met 0,2 seconde à masquer un programme, et l'anime. Dans
+    ShapeShiftShaver l'écran reste figé pendant ce temps : on ne voit que
+    le résultat. Ailleurs, on voit l'animation.
+  - Déplacement : ce qui passe sous une palette ou hors de l'écran revient
+    vide jusqu'au relâchement. Pas de redimensionnement en direct.
+
+
+VERSIONS
+  d12 plantage de d11 corrigé, bouton droit dans la liste. d11 voir le
+  bureau (retirée : plantait). d10 pointeur et textes. d9 mode
+  ShapeShiftShaver. d8 photo de l'écran. d7 les autres programmes
+  tournent. d6 60 images par seconde. d5 fenêtres du Finder. d4
+  programmes qui déplacent eux-mêmes leurs fenêtres. d3 premier démarrage
+  réussi.
+
+
+TECHNIQUE
+  Un seul fichier : un tableau de bord et une ressource INIT, en PowerPC.
+  L'INIT remplace DragWindow, DragGrayRgn et PaintRgn, écoute les
+  événements (jGNEFilter) et regarde où est la souris (tâche VBL) ; 62 Ko
+  de mémoire système. Avant livraison, ce même code est essayé dans un
+  petit Mac OS 9 simulé et, depuis d12, dans le vrai 9.0.4 sous
+  ShapeShiftShaver. Détails et sources : sur GitHub, ux-fixer/.
+
+
+LICENCE
+  Libre et gratuit (voir le dépôt). Écrit de zéro : aucun code n'est
+  repris de Power Windows.
+
+Alexandre Lollini, décembre 2026
