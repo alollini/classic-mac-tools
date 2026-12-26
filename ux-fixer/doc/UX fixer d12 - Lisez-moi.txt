@@ -38,9 +38,12 @@ VOIR LE BUREAU
 
 
 SI macOS PREND LES MÊMES COINS
-  Réglages Système > Bureau et Dock > Coins actifs : choisir l'action de
-  chaque coin en tenant la touche Option. macOS n'obéit alors qu'avec
-  Option ; sans Option, le coin est pour Mac OS 9.
+  ShapeShiftShaver r80, une fois pour toutes : Contrôle et virgule, onglet
+  « Keyboard and Mouse », cocher « In full screen, keep the mouse in the
+  Mac's screen ». En plein écran, les coins sont alors ceux de Mac OS 9.
+  Sinon : Réglages Système > Bureau et Dock > Coins actifs, choisir
+  l'action de chaque coin en tenant la touche Option. macOS n'obéit plus
+  qu'avec Option ; sans Option, le coin est pour Mac OS 9.
 
 
 LES COINS NE RÉPONDENT PAS

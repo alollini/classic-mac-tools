@@ -1,14 +1,16 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      25 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      26 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
 ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
 Au début de CHAQUE tour (ORCHESTRE 005), lire les boîtes aux lettres :
   ShapeShiftShaver/docs/threads.txt      (dépôt alollini/ShapeShiftShaver)
-  plume/FILS.txt                         (ici, branche plume-web-hote)
+  Ptolemy-Ports/docs/threads.txt         (dépôt alollini/Ptolemy-Ports)
+  plume/FILS.txt, ux-fixer/FILS.txt      (ici)
 et répondre dans ux-fixer/FILS.txt (fil UX fixer) ou plume/FILS.txt (fil
 Plume + Iconizer). Deux fils partagent ce dépôt : chacun ses dossiers et
-ses lignes ; Alex fait les fusions, l'une après l'autre.
+ses lignes ; Alex fait les fusions, l'une après l'autre (le 26 déc., il a
+demandé que ce soit fait : les deux branches sont réunies dans main).
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
@@ -100,12 +102,12 @@ ses lignes ; Alex fait les fusions, l'une après l'autre.
     (bas-droit), Exposé (haut-droit). NE PAS UTILISER : plantait Mac OS
     chez Alex (SSS r79) ; essayé dans un Mac simulé seulement. Cause : un
     défaut de SSS r76 à r79, corrigé dans r80 (choix techniques, 9j).
-  - d12 (25 déc., branche ux-fixer-d11, PR 9) : s'en protège (r76 à r80) ;
+  - d12 (25 déc., dans main depuis le 26) : s'en protège (r76 à r80) ;
     voir le bureau refait d'après le vrai Mac OS 9.0.4 ; bouton droit dans
     la liste des exclus ; Exposé verrouillé (HOTE_EXPOSE). Rien n'est plus
     livré sans avoir tourné au labo (9j, ux-fixer/tests/labo.py : il faut
-    la ROM et un disque d'Alex, à lui demander). À FAIRE : essai d'Alex,
-    puis fusion.
+    la ROM et un disque d'Alex, à lui demander). Essayé au labo avec la r80
+    publiée. L'avis d'Alex sur ses Mac est à noter ici.
   - Ensuite, d13 : Exposé. SSS r80 a l'interface 2 ; ce qui reste à
     refaire de notre côté est dans les choix techniques, 9h.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
@@ -128,7 +130,7 @@ ses lignes ; Alex fait les fusions, l'une après l'autre.
     liste d'essais par machine (quoi, comment). Quand un fichier est à
     éditer : commande complète avec chemin entier, avec ou sans sudo.
   - Livraisons Mac OS 9 : un .sit (pas de .dsk) contenant l'application et
-    un Lisez-moi .txt en MacRoman, retours chariot CR ; noms de 31
+    un Lisez-moi .txt en ASCII pur, retours chariot CR ; noms de 31
     caractères au plus, sans « : », de préférence ASCII. Dans le dépôt les
     textes sont en UTF-8/LF ; la conversion se fait à l'empaquetage.
   - Code sûr, bref, léger, rapide ; commentaires en français, placés là où

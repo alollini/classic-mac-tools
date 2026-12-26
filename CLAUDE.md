@@ -7,7 +7,7 @@ public.
 Règles d'Alex : réponses en français, concises, niveau de confiance en %,
 peu d'émojis ; peu de procédures à retenir ; fichier à éditer = commande
 complète avec chemin entier et sudo oui/non ; livraisons Mac OS 9 en .sit
-(noms <= 31 caractères, Lisez-moi MacRoman CR, ASCII). Commits :
+(noms <= 31 caractères, Lisez-moi en ASCII, fins CR). Commits :
 12020669+alollini@users.noreply.github.com ; Alex fait les merges. Rien du
 code de Power Windows. Thèmes Kaleidoscope privés : jamais dans le dépôt.
 Interface : lire doc/UX guidelines.txt avant de toucher à une fenêtre.
@@ -29,5 +29,5 @@ nôtre : plume/FILS.txt. Avant livraison : outils/verifier_app.py.
 (conseillé à la place de Power Windows), d10 (mode ShapeShiftShaver)
 validé, d11 plantait (à jeter), d12 (voir le bureau) à essayer ; Super
 alias supprimé.
-Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt
-(branche plume-web-hote), répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).
+Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt,
+répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).

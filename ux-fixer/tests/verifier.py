@@ -199,6 +199,6 @@ verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_C
 
 nom_lm = 'UX fixer %s - Lisez-moi.txt' % v
 lm = open(os.path.join(dossier, nom_lm), 'rb').read()
-verifier(lm == ps.texte_mac(os.path.join(RACINE, 'ux-fixer', 'doc', nom_lm)), 'Lisez-moi identique (MacRoman, CR)')
+verifier(lm == ps.texte_ascii(os.path.join(RACINE, 'ux-fixer', 'doc', nom_lm)), 'Lisez-moi identique (ASCII, CR)')
 print('ÉCHEC' if echecs else 'tout est bon')
 sys.exit(1 if echecs else 0)

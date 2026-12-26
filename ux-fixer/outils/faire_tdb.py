@@ -258,5 +258,5 @@ if __name__ == '__main__':
     dossier = '%s %s' % (NOM, VERSION)
     lisez = os.path.join(RACINE, 'ux-fixer', 'doc', '%s - Lisez-moi.txt' % dossier)
     elements = [(b'cdev', b'UXfx', p.HAS_BUNDLE, NOM, rf, b''),
-                (b'TEXT', b'ttxt', 0, '%s - Lisez-moi.txt' % dossier, b'', p.texte_mac(lisez))]
+                (b'TEXT', b'ttxt', 0, '%s - Lisez-moi.txt' % dossier, b'', p.texte_ascii(lisez))]
     print('%s : %d octets' % (sortie, p.archive(sortie, dossier, elements)))
