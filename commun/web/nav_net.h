@@ -63,7 +63,7 @@ void nav_net_fermer(void);               /* ferme les liaisons ; puis reseau_fer
 
 extern unsigned long nav_tx, nav_rx;     /* octets envoyés et reçus, pour les témoins Tx et Rx */
 
-#define NAV_VERSION "1.0b4"
+#define NAV_VERSION "1.0b5"
 /* La même présentation partout, transparente : un vrai navigateur, sur un vrai Mac OS 9 */
 #define NAV_UA "PlumeWeb/" NAV_VERSION " (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; " \
                "+https://www.espacelollini.com/) Certainly/BearSSL"

@@ -1,15 +1,17 @@
 SOURCES PLUME, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER  10 déc. 2026
 (Plume d23, Iconizer d9, Convertir WebP v3, Alex grey, UX fixer d10)
 =========================================================================
-Un seul dossier pour les cinq outils : le code commun n'existe qu'une
+Un seul dossier pour les six outils : le code commun n'existe qu'une
 fois (commun/). Livré en entier à chaque version.
 
-  Plume d23        Mac OS 9 / Classic : chat, traduction, reformulation,
+  Plume d26        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
                    Espace Lollini, FrogFind, pages en texte comme Lynx,
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
-                   image téléchargée                             plume/
+                   image téléchargée ou tirée vers le Finder     plume/
+  PlumeWeb b5      Mac OS 9 / Classic : navigateur léger, page recomposée,
+                   sans JavaScript, onglets sur disque           plumeweb/
   Iconizer d9      Mac OS 9 / Classic : droplet, toute la hiérarchie,
                    icônes 32 x 32, WebP convertis, noms, types, rapport,
                    images incomplètes signalées (partie manquante en rouge),
@@ -123,6 +125,8 @@ commun/glisser.c  tirer une image vers le bureau ou un dossier du Finder : le
                  geste, commun lui aussi (Drag Manager cherché au lancement)
 commun/menu_texte.c  menu contextuel (Ctrl-clic) : champs, textes, dialogues,
                  et le presse-papiers ; essayé par plume/tests/test_menu.c
+commun/fenetre.h  la fenêtre se rouvre où elle était, ramenée dans l'écran
+                 s'il est devenu plus petit (d26, b5 ; même essai)
 iconizer/        Iconizer : iconizer.c, iconizer.r, icone.r ; mode d'emploi ;
                  « Iconizer - recherche, essais, architecture.txt » ;
                  tests/ (icone.sh : contre Pillow et le kit, aussi sous
@@ -176,6 +180,8 @@ COMPILER (depuis atelier/)
   T=<Retro68>/build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
   Plume :     cmake -S plume -B build/plume -DCMAKE_TOOLCHAIN_FILE=$T
               cmake --build build/plume
+  PlumeWeb :  cmake -S plumeweb -B build/plumeweb -DCMAKE_TOOLCHAIN_FILE=$T
+              cmake --build build/plumeweb
   Iconizer :  cmake -S iconizer -B build/iconizer -DCMAKE_TOOLCHAIN_FILE=$T
               cmake --build build/iconizer
   UX fixer :  cmake -S ux-fixer -B build/ux-fixer -DCMAKE_TOOLCHAIN_FILE=$T
@@ -189,17 +195,20 @@ COMPILER (depuis atelier/)
               bash convertir-webp/make_mac_installer.sh
 
 EMPAQUETER (une seule pièce jointe par application)
-  python3 -I outils/paquet_sit.py "dist/Plume d25.sit" "Plume d25" \
-      "app:build/plume/Plume.bin:Plume d25:Plum" \
+  python3 -I outils/paquet_sit.py "dist/Plume d26.sit" "Plume d26" \
+      "app:build/plume/Plume.bin:Plume d26:Plum" \
       "ascii:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "ascii:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
   python3 -I outils/paquet_sit.py "dist/Iconizer d9.sit" "Iconizer d9" \
       "app:build/iconizer/Iconizer.bin:Iconizer d9:WbCv" \
       "texte:iconizer/Iconizer d9 - Lisez-moi.txt:Iconizer d9 - Lisez-moi.txt"
-  python3 -I outils/paquet_sit.py "dist/PlumeWeb b4.sit" "PlumeWeb b4" \
-      "app:build/plumeweb/PlumeWeb.bin:PlumeWeb b4:PlWb" \
-      "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt"
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b5.sit" "PlumeWeb b5" \
+      "app:build/plumeweb/PlumeWeb.bin:PlumeWeb b5:PlWb" \
+      "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt" \
+      "ascii:plumeweb/doc/PlumeWeb - Read Me.txt:PlumeWeb - Read Me.txt"
+  Avant : python3 -I outils/verifier_app.py build/plume/Plume.pef (et
+  plumeweb/PlumeWeb.pef) : fonctions du système toutes connues ?
   Archives vérifiées à la fabrication (verifier_sauts : longueurs de
   dossier lues comme StuffIt Expander 5.5), puis par lsar -t.
   Kit d'essais des icônes :
@@ -208,7 +217,8 @@ EMPAQUETER (une seule pièce jointe par application)
 ESSAIS (Linux)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
-                                             contextuel, boîte à outils simulée)
+                                             contextuel et la place de la
+                                             fenêtre, boîte à outils simulée)
   cd plume && bash tests/web.sh              (pages types, pages abîmées,
                                              onglet Web simulé, en-têtes,
                                              journal ASCII)
@@ -223,7 +233,9 @@ ESSAIS (Linux)
   sh commun/hote_web/essais/essai.sh linux   (fils, windows avec MinGW et
                                              Wine, mac, gnustep, alea)
   sh plumeweb/tests/hote/compiler_par_hote.sh <sortie>   (PlumeWeb, pareil)
-  plumeweb/tests/recherche_test.c, noms_test.c (commande en tête du fichier)
+  bash plumeweb/tests/essais.sh              (noms, formulaires, recherche ;
+                                             pages, onglets et réponses abîmés
+                                             au hasard, toujours les mêmes)
   cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
   cd iconizer && bash tests/fourche.sh
   cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)
@@ -254,13 +266,13 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
   paquet (gardé 1 jour) ; cochée : la publication (« release ») d'UN seul
-  fichier, classic-mac-tools.sit, qui réunit les cinq archives de
+  fichier, classic-mac-tools.sit, qui réunit les six archives de
   downloads/ et un Lisez-moi (outils/publication.py ; lsar -t le vérifie).
   Alex grey : l'essai vérifie que downloads/Alex grey.sit contient
   exactement ce que fabrique alex-grey/faire_alex_grey.py. UX fixer : même
   principe avec ux-fixer/outils/faire_tdb.py.
   Les archives publiées sont celles de downloads/, compilées ici et
-  essayées sur les Mac : Plume et Iconizer demandent les Universal
+  essayées sur les Mac : Plume, PlumeWeb et Iconizer demandent les Universal
   Interfaces d'Apple, qu'on ne peut pas mettre sur GitHub. Une version
   déjà publiée ne l'est pas deux fois.
   Reprendre le travail : REPRISE.txt. Principes de conception :

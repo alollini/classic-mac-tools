@@ -104,7 +104,7 @@ Boolean dialogue_texte(DialogPtr d, const EventRecord *ev)
         else if (q == 'c') { TECopy(te); ZeroScrap(); TEToScrap(); }
         else if (q == 'a') TESetSelect(0, 32767, te);
         else { TEFromScrap(); if (TEGetScrapLength() + (**te).teLength < 32000) TEPaste(te); else SysBeep(1); }
-    }
+    } else if (!clic && (ev->message & charCodeMask) > ' ' && q != '.') { fait = true; SysBeep(1); }     /* Cmd-Q, Cmd-W... : le dialogue écrirait la lettre dans le champ, à la place de la clé */
     SetPort(av);
     return fait;
 }

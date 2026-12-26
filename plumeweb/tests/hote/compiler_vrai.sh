@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 S=$1; C=../third_party/certainly; T=/tmp/plume_tls; WB=../commun/web; mkdir -p $T/br
-[ -f /tmp/plume_hote/commun.a ] || tests/hote/compiler.sh /tmp/plume_hote/page_test
+sh tests/hote/commun.sh
 if [ ! -f $T/libbearssl.a ]; then
     find $C/bearssl/src -name '*.c' | xargs -P 4 -I{} sh -c 'gcc -O2 -w -I'$C'/bearssl/inc -I'$C'/bearssl/src -c {} -o '$T'/br/$(echo {} | md5sum | cut -c1-16).o'
     ar rcs $T/libbearssl.a $T/br/*.o

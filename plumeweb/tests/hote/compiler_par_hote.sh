@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 S=$1; shift; C=../third_party/certainly; WB=../commun/web; H=../commun/hote_web
-[ -f /tmp/plume_hote/commun.a ] || tests/hote/compiler.sh /tmp/plume_hote/page_test
+sh tests/hote/commun.sh
 gcc -std=gnu99 -g -O1 -fsanitize=address,undefined -Wall -Wno-unused-parameter -DPAR_HOTE -DNAV_TEMOIN "$@" \
     -Itests/hote -I$WB -I../commun -I$C/include -I$C/src -o "$S" tests/page_test.c tests/hote/par_hote.c ../commun/reseau.c \
     $H/hw_commun.c $H/hw_curl.c $H/essais/porte_essai.c \

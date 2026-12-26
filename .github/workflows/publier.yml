@@ -55,6 +55,12 @@ jobs:
           sh ../commun/hote_web/essais/essai.sh linux 2>&1 | tee -a ../essais-plume.txt
           ! grep -q "ÉCHEC" ../essais-plume.txt
 
+      - name: Tests - PlumeWeb (names, forms and search, damaged pages, tabs and replies)
+        run: |
+          set -o pipefail
+          bash plumeweb/tests/essais.sh 2>&1 | tee essais-plumeweb.txt
+          ! grep -q "ÉCHEC" essais-plumeweb.txt
+
       - name: Tests - Iconizer (droplet, resource forks, icons, JPEG, cut JPEG, 1/8 JPEG, EPS previews)
         run: |
           set -o pipefail

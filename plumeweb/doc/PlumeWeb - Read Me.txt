@@ -1,0 +1,110 @@
+PLUMEWEB - user guide                              version b5, 26 Dec 2026
+==========================================================================
+
+WHAT IS IT FOR?
+  Reading today's web on Mac OS 9, quickly and with little memory.
+  It does not reproduce the page: it lays it out again. From the site it
+  keeps the text, links, images, forms and their arrangement (left, right,
+  centred, justified, columns, tables), in the system's own fonts: Geneva,
+  Monaco, Charcoal or Chicago.
+  This is a trial version: everything may still change. Tried on Mac OS
+  9.0.4 in ShapeShiftShaver, on a Mac mini M4; not yet confirmed in Classic
+  or on a real Mac.
+
+WHAT YOU NEED
+  - a PowerPC Mac or SheepShaver, Mac OS 8.5 to 9.2.2; Classic
+  - 4 MB of memory for the application; pages and images go into the Mac's
+    free memory (20 MB free at least, 60 to be comfortable)
+  - TCP/IP configured, date and time right (otherwise certificates are
+    refused). Not needed with ShapeShiftShaver r80 or later: the host
+    computer makes the connections.
+
+INSTALLING
+  Drop the archive on StuffIt Expander and put the folder where you like,
+  on a disk that is not locked: the application makes a "tabs" folder next
+  to itself.
+  Updating: move "tabs" from the old folder into the new one (archived tabs
+  are in it), then throw the old one away. Settings, bookmarks and history
+  follow by themselves.
+  PlumeWeb speaks French or English: Preferences (Cmd-;), Language.
+
+THE WINDOW
+  Top        <  previous page (at once, no network)
+             house  home page            magnifier  search page
+             the field: an address, or words to search; then Go
+  Left       the tabs. "->": the active one. Its edge can be dragged
+             (100 points at least).
+  Bottom     Tx and Rx turn when bytes leave and arrive, followed by what
+             is going on, or by the address of the link under the pointer.
+             Size > Status in the Title Bar: the line goes away and the
+             window's title moves instead.
+  The window opens again where it was; if the screen has become smaller in
+  the meantime, it is brought back inside.
+
+TABS
+  The active tab is in memory; the others are files in the "tabs" folder. A
+  tab is saved when you choose another one, or when you quit. Opened again,
+  it is shown as it was: the page is only asked for again with Cmd-R.
+    Cmd-N  new tab                  Cmd-S  archive: leaves the column, but
+    Cmd-O  open a tab                      stays in "tabs"
+    Cmd-W  close: the file is       File > Open Recent: the last 20
+           deleted                         archived
+    Cmd-click on a link: tab added, loaded when you go to it
+  At launch, the tabs of the last time come back.
+
+THE REST
+  Cmd-R reload       Cmd-. stop       Cmd-L address    Cmd-D bookmark
+  Size: 9, 10, 12 or 14 points (images follow a little)
+  History and Bookmarks: the last 20, the oldest are forgotten.
+  Control-click (right button in the emulator): the menu of what is under
+         the pointer. Copy as soon as text is selected; Cut, Copy, Paste in
+         fields, the address and the Preferences; links and images. Fields
+         keep text only: Paste is always without formatting there.
+  Image  drag it to the desktop or a folder, or Control-click > Save Image
+         to the Desktop: full size, ready for Photoshop. WebP becomes JPEG,
+         or PNG if it has transparency; names of 31 characters at most; a
+         custom icon. A picture cut on the way is kept, the missing part
+         red on its icon. In ShapeShiftShaver's shared folder ("UNIX") it
+         arrives without its icon: that folder does not keep the icons of
+         pictures, on purpose.
+  Other files (.sit, .pdf...): saved on the desktop.
+  Search: FrogFind (the default), Mojeek, DuckDuckGo, Wikipedia; pages of
+         pictures from Flickr, Wikimedia Commons, NASA and ESA ("More ->"
+         at the bottom). Saved or dragged, the picture is the original from
+         Commons, NASA and ESA; from Flickr, 1024 points at most. Read the
+         licence before you publish: many on Flickr are reserved.
+         FrogFind answers over http: your words travel in clear.
+         For Mojeek by default (its own index, https): Preferences, Search
+         engine: https://www.mojeek.com/search?q=
+  Ads: nearly all of them are placed by JavaScript; as it is not run, they
+         are not even asked for.
+
+WHAT IT DOES NOT DO
+  - JavaScript is not run. A page made entirely by it is empty, and
+    PlumeWeb says so. YouTube, Google Images: impossible.
+  - Some sites ask you to prove that you are not a robot, nearly always
+    with JavaScript: they stay closed. DuckDuckGo shows plain pictures to
+    tick: you can answer; what comes next could not be tried.
+  - Video, sound, SVG drawings and AVIF images.
+  - A password typed in a page is never written to disk; cookies are
+    forgotten when you quit.
+
+IF SOMETHING GOES WRONG
+  Preferences folder: "PlumeWeb Journal" (send it with your question and
+  the address of the site; it is in French) and "PlumeWeb Prefs" (settings,
+  plain text). Each step of the launch and of each page leaves a line: the
+  last one says where it stopped.
+  Preferences, last line: who does the encryption, this Mac or the host
+  computer. A refused certificate stays refused: it is never tried again
+  over http. The host has not been tried on macOS yet (26 Dec 2026): if
+  nothing goes through, the line "sssh false" in ShapeShiftShaver's settings
+  file gives the encryption back to PlumeWeb.
+
+SOURCES AND LICENCES
+  PlumeWeb: free software, MIT licence, Espace Lollini, with Claude.
+  https://github.com/alollini/classic-mac-tools
+  Certainly and BearSSL (MIT), libwebp (BSD), icons after Pillow's
+  computations (MIT-CMU): their licences are in full, in English, at the end
+  of "PlumeWeb - Lisez-moi.txt". stb (public domain), Mozilla's trusted
+  roots. The Earth of the icon: NASA, Blue Marble (R. Stockli, Goddard Space
+  Flight Center), public domain.

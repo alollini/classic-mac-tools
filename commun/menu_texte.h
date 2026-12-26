@@ -18,7 +18,8 @@ char menu_ctx_choisir(Point ou);         /* code de l'article choisi, 0 : aucun 
 
 /* Ctrl-clic dans un champ : hors de la sélection, le curseur y va (pt : coordonnées du port) */
 void te_viser(TEHandle te, Point pt);
-/* Dans le filtre d'un dialogue : Cmd-X, C, V, A et le menu contextuel de ses champs ; vrai : fait */
+/* Dans le filtre d'un dialogue : Cmd-X, C, V, A et le menu contextuel de ses champs ; vrai : fait.
+ * Les autres Cmd-lettre y sont sans effet ; Cmd-point et Esc restent au système (Annuler). */
 Boolean dialogue_texte(DialogPtr d, const EventRecord *ev);
 void presse_papiers(const char *u8);
 #endif

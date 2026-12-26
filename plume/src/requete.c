@@ -267,6 +267,7 @@ static int complete(Requete *r, int ferme)
     /* « HTTP/1.1 200 OK » */
     r->statut = 0;
     if (stn >= 12) r->statut = (st[9] - '0') * 100 + (st[10] - '0') * 10 + (st[11] - '0');
+    if (r->statut < 100 || r->statut > 999) r->statut = 0;     /* pas un nombre */
     if (http_headers_is_chunked(en, enn)) {
         int d;
         if (!ferme && (con < 5 || memcmp(co + con - 5, "0\r\n\r\n", 5) != 0)) return 0;

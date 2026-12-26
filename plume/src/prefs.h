@@ -16,6 +16,7 @@ typedef struct {
     short journal;         /* 1 : tout le détail des connexions dans le journal */
     short source, cible;   /* indices des langues (source 0 = auto) */
     short haut, gauche, bas, droite;   /* fenêtre */
+    short ecran_l, ecran_h;            /* d26 : l'écran où elle était (0 : inconnu) */
     char  nom[32];         /* prénom de l'utilisateur : en-têtes « ## nom » des conversations (UTF-8) */
     short mode;            /* reformulation : 1 raccourcir, 2 mieux exprimer, 3 corriger */
     short onglet;          /* onglet ouvert au lancement : 1 Chat, 2 Traduction, 3 Reformuler, 4 Images */

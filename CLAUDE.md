@@ -18,10 +18,12 @@ release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
 Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
 .dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
 
-Fil Plume (branche plume-web-hote) : Plume d25 et PlumeWeb b4 (plumeweb/, ex
-Plume Browser) à essayer par Alex ; le Web chiffré par l'hôte
-(commun/hote_web/) attend SSS r80. Réseau, pages et images du web : dans
-commun/ seulement (REPRISE.txt, 2b). Boîtes aux lettres à lire à chaque tour :
+Fil Plume (branche plume-web-hote, PR 10) : Plume d26 et PlumeWeb b5 dans le
+paquet (26 déc., demande d'Alex), à essayer par lui ; le Web chiffré par
+l'hôte (commun/hote_web/) est branché dans SSS r80, reste macOS à voir.
+Réseau, pages et images du web : dans commun/ seulement (REPRISE.txt, 2b) ;
+commun/hote_web/ : SSS le recopie entier, ne le changer que pour une vraie
+correction et le lui dire. Boîtes aux lettres à lire à chaque tour :
 ShapeShiftShaver et Ptolemy-Ports, docs/threads.txt, et ux-fixer/FILS.txt ; la
 nôtre : plume/FILS.txt. Avant livraison : outils/verifier_app.py.
 

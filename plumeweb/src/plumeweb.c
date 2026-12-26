@@ -36,6 +36,7 @@
 #include "nav_vue.h"
 #include "glisser.h"
 #include "menu_texte.h"
+#include "fenetre.h"
 #include "reseau.h"
 #include "cv_core.h"
 #include "image_mac.h"        /* reçue du web -> fichier Mac : commun avec Plume */
@@ -72,6 +73,7 @@ static MenuHandle gM[7];
 static char gAccueil[NAV_URL] = "https://www.espacelollini.com/", gNouveau[NAV_URL] = "plume:recherche", gRecherche[NAV_URL] = "plume:recherche";
 static short gTaille = 10, gCol = 150, gEtatTitre = 0;
 static Rect gFen;
+static short gEcranL, gEcranH;                                   /* l'écran où elle était (0 : inconnu) */
 typedef struct { char *url, *titre; } Entree;                  /* UTF-8 */
 static Entree gHist[LISTE], gSign[LISTE];
 static short gNHist, gNSign;
@@ -1107,6 +1109,7 @@ static void reglages_ecrire(void)
     tx(&x, "\rcolonne="); tx_n(&x, gCol);
     tx(&x, "\retat dans le titre="); tx_n(&x, gEtatTitre);
     tx(&x, "\rfenetre="); tx_n(&x, r.top); tx(&x, " "); tx_n(&x, r.left); tx(&x, " "); tx_n(&x, r.bottom); tx(&x, " "); tx_n(&x, r.right);
+    tx(&x, "\recran="); tx_n(&x, gEcranL); tx(&x, " "); tx_n(&x, gEcranH);
     for (k = 0; k < gNSign; k++) { tx(&x, "\rsignet="); tx(&x, gSign[k].url); tx(&x, "\t"); tx_mr(&x, gSign[k].titre); }
     for (k = 0; k < gNHist; k++) { tx(&x, "\rhistorique="); tx(&x, gHist[k].url); tx(&x, "\t"); tx_mr(&x, gHist[k].titre); }
     for (k = 0; k < gNO; k++) {                                    /* onglets ouverts, retrouvés au prochain lancement */
@@ -1160,6 +1163,7 @@ static short reglages_lire(void)                                   /* renvoie l'
         else if (!strcmp(l, "colonne")) gCol = (short)atoi(v);
         else if (!strcmp(l, "etat dans le titre")) gEtatTitre = v[0] == '1';
         else if (!strcmp(l, "fenetre")) { char *q = v; gFen.top = (short)strtol(q, &q, 10); gFen.left = (short)strtol(q, &q, 10); gFen.bottom = (short)strtol(q, &q, 10); gFen.right = (short)strtol(q, &q, 10); }
+        else if (!strcmp(l, "ecran")) { char *q = v; gEcranL = (short)strtol(q, &q, 10); gEcranH = (short)strtol(q, &q, 10); }
         else if ((!strcmp(l, "signet") || !strcmp(l, "historique")) && v[0]) {
             Entree *e = l[0] == 's' ? gSign : gHist; short *ne = l[0] == 's' ? &gNSign : &gNHist;
             char *u = champ(&v);
@@ -1707,6 +1711,8 @@ static void creer_fenetre(void)
     Rect e = qd.screenBits.bounds, r, z;
     short k;
     SetRect(&z, 0, 0, 100, 13);
+    if (fenetre_remettre(&gFen, &e, gEcranL, gEcranH, 420, 240)) journal("Écran plus petit : fenêtre ramenée dedans.");
+    gEcranL = e.right; gEcranH = e.bottom;
     if (gFen.right - gFen.left < 420 || gFen.bottom - gFen.top < 240 || gFen.left > e.right - 60 || gFen.top > e.bottom - 40 || gFen.top < 20 || gFen.right < 60)
         SetRect(&gFen, 6, 42, (short)(e.right - 100 > 950 ? 950 : e.right - 100), (short)(e.bottom - 50));
     r = gFen;
@@ -1788,6 +1794,7 @@ int main(void)
     {   /* au revoir : l'onglet actif sur le disque, les pages temporaires effacées */
         Point p = { 0, 0 };
         port(); LocalToGlobal(&p);
+        gFen = (**GetMainDevice()).gdRect; gEcranL = gFen.right; gEcranH = gFen.bottom;                  /* il a pu changer depuis le lancement */
         gFen = gF->portRect; OffsetRect(&gFen, p.h, p.v);
         if (gA >= 0) ranger();
         for (k = 0; k < gNO; k++) retours_oublier(gO[k]);

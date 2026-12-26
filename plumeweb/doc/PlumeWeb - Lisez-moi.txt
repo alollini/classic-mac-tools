@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b4, 25 déc. 2026
+PLUMEWEB - mode d'emploi                           version b5, 26 déc. 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -7,38 +7,30 @@ PLUMEWEB - mode d'emploi                           version b4, 25 déc. 2026
   texte, les liens, les images, les formulaires et leur disposition
   (gauche, droite, centré, justifié, colonnes, tableaux), dans les
   polices du système : Geneva, Monaco, Charcoal ou Chicago.
-  C'est une version d'essai : tout peut encore changer.
+  C'est une version d'essai : tout peut encore changer. Essayé sous
+  Mac OS 9.0.4 dans ShapeShiftShaver, sur un Mac mini M4 ; pas encore
+  confirmé sous Classic ni sur un vrai Mac.
 
-NOUVEAU DANS LA B4
-  - Menu contextuel (Ctrl-clic ; bouton droit dans l'émulateur) partout où
-    il y a quelque chose à faire : Copier dès que du texte est choisi, où
-    que l'on clique dans la page ; Couper, Copier, Coller dans les champs,
-    l'adresse et les Préférences ; liens et images comme avant.
-    Les champs ne gardent que le texte : « Coller » y est toujours sans
-    mise en forme, un second article ferait la même chose.
-  - Recherche : FrogFind d'abord, aussi pour les mots tapés dans le champ
-    du haut. Un résultat doit mener droit au site, et « [texte seul] », à
-    côté, à la page simplifiée par FrogFind (pas encore essayé en vrai).
-  - Bing n'y est plus : à un navigateur sans JavaScript, il ne répond que
-    sur le premier mot. C'est lui, et rien ne le corrige d'ici.
-  - Planches d'images : Flickr, Wikimedia Commons, NASA, ESA. Licence sous
-    la vignette quand elle est connue ; « Suite -> » en bas de page. Une
-    image dont l'adresse n'est qu'un numéro s'enregistre sous son titre.
-  - Cases à cocher tenues par une image ou un texte : un clic dessus les
-    coche. C'est ce que demande la page de DuckDuckGo.
+NOUVEAU DANS LA B5
+  - Première version publiée, avec les autres outils de classic-mac-tools.
+  - Si l'écran est devenu plus petit depuis la dernière fois, la fenêtre
+    est ramenée dedans. Sinon, elle se rouvre où elle était.
+  - Terre de l'icône : une photo de la NASA. Mode d'emploi en anglais.
+DEPUIS LA B4
+  - Menu contextuel partout où il y a quelque chose à faire.
+  - Planches d'images : Flickr, Wikimedia Commons, NASA, ESA.
+  - FrogFind d'office pour les mots tapés dans le champ du haut. Bing n'y
+    est plus : à un navigateur sans JavaScript, il ne répond que sur le
+    premier mot.
   - Formulaires : beaucoup partaient de la mauvaise façon (GET au lieu de
-    POST) depuis la b1. Corrigé : se connecter à un forum, par exemple.
-  - Images du site de l'ESA : une partie était refusée. Corrigé : on ne
-    dit plus à un site de quel autre site on vient.
+    POST). Corrigé : se connecter à un forum, par exemple.
 DEPUIS LA B3
-  - Le nom PlumeWeb, les titres lisibles, les images traitées comme dans
-    Plume et Iconizer : nom de 31 caractères, WebP en JPEG ou PNG selon la
-    transparence, icône, double-clic vers Photoshop, relecture. Image
-    coupée en route : gardée, le bas en rouge sur son icône.
+  - Images traitées comme dans Plume et Iconizer : nom de 31 caractères,
+    WebP en JPEG ou PNG selon la transparence, icône, double-clic vers
+    Photoshop, relecture. Image coupée en route : gardée, le bas en rouge
+    sur son icône.
   - ShapeShiftShaver r80 ou plus : l'ordinateur hôte fait les connexions
-    et le chiffrement. Préférences, dernière ligne, dit qui s'en charge.
-    Sur un vrai Mac, rien ne change.
-  - Un certificat refusé n'est jamais suivi d'un essai en http.
+    et le chiffrement. Sur un vrai Mac, rien ne change.
 
 CE QU'IL FAUT
   - Mac PowerPC ou SheepShaver, Mac OS 8.5 à 9.2.2 ; Classic
@@ -51,7 +43,9 @@ INSTALLER
   Déposer l'archive sur StuffIt Expander, mettre le dossier où l'on veut,
   sur un disque non verrouillé : l'application crée à côté d'elle un
   dossier « tabs » pour les onglets.
-  La b4 remplace la b3, dont le dossier peut être jeté.
+  Mise à jour : déplacer « tabs » de l'ancien dossier dans le nouveau
+  (les onglets archivés y sont), puis jeter l'ancien. Réglages, signets
+  et historique suivent d'eux-mêmes.
 
 LA FENÊTRE
   En haut    <  page précédente (immédiat, sans réseau)
@@ -80,12 +74,20 @@ LE RESTE
   Cmd-R recharger    Cmd-. arrêter    Cmd-L adresse    Cmd-D signet
   Taille : 9, 10, 12 ou 14 points (les images suivent un peu)
   Historique et Signets : les 20 derniers, les plus anciens s'oublient.
-  Ctrl-clic (bouton droit) : le menu de ce qui est sous la souris.
+  Ctrl-clic (bouton droit dans l'émulateur) : le menu de ce qui est sous
+         la souris. Copier dès que du texte est choisi ; Couper, Copier,
+         Coller dans les champs, l'adresse et les Préférences ; liens et
+         images. Les champs ne gardent que le texte : « Coller » y est
+         toujours sans mise en forme.
   Image  la tirer sur le bureau ou dans un dossier, ou Ctrl-clic >
          Enregistrer l'image : en pleine taille, prête pour Photoshop.
+         Dans le dossier partagé de ShapeShiftShaver (« UNIX »), elle
+         arrive sans son icône : il ne garde pas celles des images, exprès.
   Autres fichiers (.sit, .pdf...) : enregistrés sur le bureau.
   Recherche : FrogFind, Mojeek, DuckDuckGo, Wikipédia ; planches d'images
-         de Flickr, Wikimedia Commons, NASA et ESA.
+         de Flickr, Wikimedia Commons, NASA et ESA (« Suite -> » en bas).
+         Avec FrogFind, un résultat doit mener droit au site, et « [texte
+         seul] », à côté, à la page simplifiée (pas encore essayé en vrai).
          Enregistrée ou tirée, l'image est l'original chez Commons, la NASA
          et l'ESA ; chez Flickr, 1024 points au plus. La licence se lit
          avant de publier : beaucoup, chez Flickr, sont réservées.
@@ -112,14 +114,19 @@ EN CAS DE PROBLÈME
   avec l'adresse du site) et « PlumeWeb Prefs » (réglages, en texte).
   Chaque étape du lancement et de chaque page y laisse une ligne : la
   dernière dit où cela s'est arrêté.
+  Préférences, dernière ligne : qui fait le chiffrement, ce Mac ou
+  l'ordinateur hôte. Un certificat refusé l'est pour de bon : jamais
+  d'essai en http. L'hôte n'a pas encore été essayé sous macOS (26 déc.
+  2026) : si rien ne passe, la ligne « sssh false » dans le fichier de
+  réglages de ShapeShiftShaver rend le chiffrement à PlumeWeb.
 
 SOURCES ET LICENCES
   PlumeWeb : libre, licence MIT, Espace Lollini, avec Claude.
+  https://github.com/alollini/classic-mac-tools
   Certainly et BearSSL (MIT), libwebp (BSD), icônes d'après les calculs de
   Pillow (MIT-CMU) : textes ci-dessous. stb (domaine public), racines de
   confiance de Mozilla. Terre de l'icône : NASA, Blue Marble (R. Stockli,
-  Goddard Space Flight Center), domaine public, dans les sources ; image
-  choisie par Alex dans cette version d'essai.
+  Goddard Space Flight Center), domaine public.
 
   Copyright (c) 2026 Matt Baker (Certainly)
   Copyright (c) 2016 Thomas Pornin <pornin@bolet.org> (BearSSL)

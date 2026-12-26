@@ -127,6 +127,10 @@ void prefs_lire(Prefs *p)
                 p->bas = (short)entier_de(++q);  q = strchr(q, ','); if (!q) goto suite;
                 p->droite = (short)entier_de(++q);
             }
+            else if (!strcmp(l, "ecran")) {
+                const char *q = strchr(v, ',');
+                if (q) { p->ecran_l = (short)entier_de(v); p->ecran_h = (short)entier_de(q + 1); }
+            }
         }
     suite:
         l = e + 1;
@@ -189,6 +193,9 @@ void prefs_ecrire(const Prefs *p)
     nombre(f + strlen(f), p->bas); strcat(f, ",");
     nombre(f + strlen(f), p->droite);
     ligne(buf, &o, "fenetre", f);
+    nombre(f, p->ecran_l); strcat(f, ",");
+    nombre(f + strlen(f), p->ecran_h);
+    ligne(buf, &o, "ecran", f);
     nm[utf8_vers_mr(p->nom, strlen(p->nom), nm, sizeof nm)] = 0;
     ligne(buf, &o, "nom", (const char *)nm);
     nombre(n, p->mode);   ligne(buf, &o, "mode", n);

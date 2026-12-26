@@ -1,7 +1,8 @@
 /* fuzz.c - entrées abîmées au hasard, sous ASAN et UBSAN : sur Mac OS 9 rien ne
  * protège la mémoire, une page malveillante ou cassée ne doit donc jamais faire
  * lire ou écrire hors des blocs.
- *   fuzz <secondes> <graine> <page.html | onglet | css | réponse d'un moteur...> ...
+ *   fuzz <secondes | nombre de tours suivi de t> <graine> <page.html | onglet | css | réponse d'un moteur...> ...
+ * Avec des tours (« 60000t »), la même graine refait partout exactement les mêmes essais.
  * Quatre cibles : page entière (réduction, styles, document, mise en page, clics,
  * formulaires), onglet sur disque, réponse HTTP (morceaux, gzip ; du câble ou de
  * l'ordinateur hôte), adresses. */
@@ -130,13 +131,13 @@ static int ecr(void *c, void *p, long n) { Ecr *e = c; e->b = realloc(e->b, e->n
 
 int main(int c, char **v)
 {
-    time_t fin = time(NULL) + atoi(v[1]); int k, i, ev, b;
+    long maxi = strchr(v[1], 't') ? atol(v[1]) : 0; time_t fin = time(NULL) + (maxi ? 100000 : atoi(v[1])); int k, i, ev, b;
     static NavPage p, q; Bloc ong = { NULL, 0 };
     g = (unsigned long long)atoll(v[2]) * 2654435761u + 88172645463325252ULL;
     for (k = 0; k < NAV_POLICES; k++) { for (i = 0; i < 256; i++) pol.p[k].l[i] = (unsigned char)(i < 32 ? 0 : 3 + (i * 7 + k) % 9); pol.p[k].asc = 10; pol.p[k].desc = 3; pol.p[k].inter = 1; }
     for (k = 3; k < c && nF < 400; k++) { FILE *f = fopen(v[k], "rb"); long n; if (!f) continue; fseek(f, 0, SEEK_END); n = ftell(f); rewind(f); if (n > 1500000) { fclose(f); continue; } F[nF].b = malloc((size_t)n + 1); F[nF].n = fread(F[nF].b, 1, (size_t)n, f); fclose(f); nF++; }
     nav_page_init(&p);
-    while (time(NULL) < fin) {
+    while (time(NULL) < fin && (!maxi || tours < maxi)) {
         Bloc x = abimer(&F[rnd() % (unsigned)nF]);
         const char *u = rnd() % 4 ? "http://exemple.fr/a/b?c=d" : MOTEURS[rnd() % 5];
         tours++;

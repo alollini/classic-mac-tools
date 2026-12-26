@@ -1,8 +1,10 @@
 /* test_menu.c - le menu contextuel du texte (../commun/menu_texte.c) avec une boîte à outils
- * simulée : ce qu'il montre selon l'endroit, ce qu'il fait dans un dialogue. Lancé par images.sh. */
+ * simulée : ce qu'il montre selon l'endroit, ce qu'il fait dans un dialogue ; puis la place de
+ * la fenêtre quand l'écran a changé (../commun/fenetre.h). Lancé par images.sh. */
 #include <stdio.h>
 #include <string.h>
 #include "menu_texte.h"
+#include "fenetre.h"
 #include "texte.h"
 QDGlobals qd;
 static int echecs;
@@ -51,6 +53,16 @@ static const char *menu(Boolean sel, Boolean mod, Boolean tout) { static Point p
 static Boolean clic(short h, short v, const char *article) { EventRecord e; memset(&e, 0, sizeof e); e.what = mouseDown; e.modifiers = controlKey; e.where.h = (short)(100 + h); e.where.v = (short)(50 + v); choix = article; return dialogue_texte(&dlg, &e); }
 static Boolean cmd(char c) { EventRecord e; memset(&e, 0, sizeof e); e.what = keyDown; e.modifiers = cmdKey; e.message = (unsigned char)c; return dialogue_texte(&dlg, &e); }
 
+/* La fenêtre (haut, gauche, bas, droite) notée sur un écran al x ah, rouverte sur l x h */
+static const char *place(short t, short g, short b, short d, short al, short ah, short l, short h)
+{
+    static char o[60];
+    Rect r = { t, g, b, d }, e = { 0, 0, h, l };
+    Boolean f = fenetre_remettre(&r, &e, al, ah, 420, 240);
+    sprintf(o, "%s %d,%d,%d,%d", f ? "bougée" : "même", r.top, r.left, r.bottom, r.right);
+    return o;
+}
+
 int main(void)
 {
     Point p = { 200, 300 };
@@ -83,9 +95,22 @@ int main(void)
     zone = inDrag; VERIFIE(!clic(20, 5, NULL) && !montres, "sur la barre de titre : pas de menu"); zone = inContent;
     PutScrap(5, 'TEXT', "sonne"); VERIFIE(cmd('v') && !strcmp(te.t, "sonne") && cmd('A') && te.selEnd == 5, "Cmd-V, Cmd-A");
     presse_n = 31996; VERIFIE(cmd('v') && bips == 1 && !strcmp(te.t, "sonne"), "plus de 32000 lettres : un bip, rien d'abîmé"); presse_n = 0;
-    VERIFIE(!cmd('.') && !cmd('q') && !cmd('\r'), "les autres commandes restent au dialogue (Cmd-point : Annuler)");
+    bips = 0; VERIFIE(!cmd('.') && !cmd('\r') && !cmd(28) && !bips, "Cmd-point (Annuler), Retour, flèches : au dialogue");
+    VERIFIE(cmd('q') && cmd('W') && cmd(';') && bips == 3 && !strcmp(te.t, "sonne"), "Cmd-Q, Cmd-W... : un bip, le champ n'est pas touché");
     presse_papiers("https://a.fr/\303\251"); VERIFIE(presse_n == 14 && (unsigned char)presse[13] == 0x8E, "presse-papiers en MacRoman");
     VERIFIE(!vivants, "tous les menus rendus");
+    /* fenêtre */
+    VERIFIE(!strcmp(place(60, 900, 1300, 2100, 1920, 1080, 1920, 1080), "même 60,900,1300,2100"), "même écran : à sa place, même si elle en sort");
+    VERIFIE(!strcmp(place(60, 900, 700, 1700, 0, 0, 1024, 768), "même 60,900,700,1700"), "réglages d'avant la d26, elle sort à droite : pas touchée");
+    VERIFIE(!strcmp(place(60, 500, 960, 1380, 0, 0, 1024, 700), "bougée 42,138,694,1018"), "réglages d'avant la d26, sa case de taille est hors de l'écran : ramenée");
+    VERIFIE(!strcmp(place(60, 30, 420, 650, 0, 0, 640, 480), "même 60,30,420,650"), "réglages d'avant la d26, elle sort de 10 points : pas touchée");
+    VERIFIE(!strcmp(place(60, 900, 1000, 1700, 1024, 768, 1920, 1080), "même 60,900,1000,1700"), "écran plus grand : pas touchée");
+    VERIFIE(!strcmp(place(60, 30, 420, 650, 1920, 1080, 1024, 768), "même 60,30,420,650"), "écran plus petit, elle y tient déjà : pas touchée");
+    VERIFIE(!strcmp(place(100, 900, 600, 1700, 1920, 1080, 1512, 850), "bougée 100,706,600,1506"), "elle dépassait à droite : déplacée, même taille");
+    VERIFIE(!strcmp(place(60, 40, 1000, 1700, 1920, 1080, 1024, 768), "bougée 42,6,762,1018"), "plus grande que l'écran : à sa taille");
+    VERIFIE(!strcmp(place(300, 200, 700, 800, 1920, 1080, 640, 480), "bougée 74,34,474,634"), "640 x 480 : elle y tient");
+    VERIFIE(!strcmp(place(300, 200, 1000, 1200, 1920, 1080, 400, 260), "bougée 42,6,282,426"), "écran minuscule : jamais sous le minimum");
+    VERIFIE(!strcmp(place(300, -200, 700, 300, 1920, 1080, 1024, 768), "même 300,-200,700,300"), "elle sortait à gauche, exprès : elle y reste");
     printf(echecs ? "menu contextuel : %d ÉCHEC(S)\n" : "menu contextuel : TOUT EST BON\n", echecs);
     return echecs != 0;
 }

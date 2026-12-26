@@ -1,4 +1,4 @@
-PLUMEWEB (d'abord Plume Browser) - choix techniques           b4, 25 déc. 2026
+PLUMEWEB (d'abord Plume Browser) - choix techniques           b5, 26 déc. 2026
 ==============================================================================
 Pour reprendre le travail, ou comprendre pourquoi c'est fait ainsi.
 Le moteur et le réseau (nav_*.c, racines.c) sont dans ../commun/web : ils sont
@@ -44,8 +44,11 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
   colonne ; vignette d'article, 200 et un tiers ; plusieurs de suite, en
   rangées. Chargées seulement près de l'écran.
   Tirée ou enregistrée : ../commun/glisser.c (le geste) et image_mac.c (le
-  fichier), le même code que l'onglet Images de Plume (nom MacRoman de 31 caractères, WebP en JPG 99 ou PNG,
-  icône d'Iconizer, 8BIM, relecture, incomplète en rouge). L'image de la page
+  fichier), le même code que l'onglet Images de Plume (nom MacRoman de 31
+  caractères, WebP en JPG 99 ou PNG, icône d'Iconizer, 8BIM, relecture,
+  incomplète en rouge). Le volume « UNIX » de ShapeShiftShaver ne garde pas
+  l'icône d'une image (r78, voulu par Alex : pas de fichier « ._ » pour ce
+  qu'un programme sait refaire). L'image de la page
   est écrite entière pendant le lâcher, avant que le Finder ne la voie ; une
   grande version à télécharger laisse d'abord un fichier vide à sa place,
   puis le Finder est prévenu (événement « sync »).
@@ -84,9 +87,10 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
     cookies, langue, présentation) : ôté. Google, Brave, Startpage, Ecosia,
     Qwant : JavaScript ou refus. FrogFind lit DuckDuckGo pour nous, en http ;
     ses liens (« read.php?a= », d'après son code public, la version 1 ; le
-    site en est à la 2) sont remis droit vers les sites, sinon laissés. Mojeek refuse les centres de
-    calcul : à juger depuis une vraie connexion. DuckDuckGo demande de cocher
-    des images : c'est à la personne d'y répondre, jamais au programme.
+    site en est à la 2) sont remis droit vers les sites, sinon laissés.
+    Mojeek refuse les centres de calcul : à juger depuis une vraie connexion.
+    DuckDuckGo demande de cocher des images : c'est à la personne d'y
+    répondre, jamais au programme.
     Images : Flickr (la liste JSON que sa page porte pour ses scripts), NASA,
     ESA et Commons (leurs services publics). Une planche unique, vignette().
   - Formulaires : POST partait en GET de la b1 à la b3. nav_decoder() gardait 5
@@ -114,6 +118,9 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
   système, créés en arrivant à l'écran. Listes déroulantes jamais détruites
   (à qui est leur menu ? cela dépend du système). Drag Manager cherché au
   lancement : absent, l'application s'ouvre quand même.
+  La fenêtre se rouvre où elle était (../commun/fenetre.h, b5) ; ramenée dans
+  l'écran seulement s'il est devenu plus petit : sa taille est notée avec la
+  place, sinon une fenêtre laissée exprès un peu dehors serait bougée.
 
 7. ESSAIS
   tests/hote/compiler.sh  le chargeur complet sous Linux (ASAN, UBSAN),

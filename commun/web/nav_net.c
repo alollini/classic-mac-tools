@@ -278,7 +278,8 @@ static void en_tete(NavReq *r, const char *s)
     const char *v, *p;
     if (r->premiere) {                                    /* « HTTP/1.1 200 OK » */
         p = strchr(s, ' ');
-        r->statut = p ? atoi(p + 1) : 0;
+        r->statut = p && p[1] > '0' && p[1] <= '9' ? atoi(p + 1) : 0;       /* « HTTP/1.1 -5 » : un serveur peut dire n'importe quoi */
+        if (r->statut > 999) r->statut = 0;
         r->garder = !strncmp(s, "HTTP/1.1", 8);
         r->premiere = 0;
         return;

@@ -48,6 +48,7 @@
 #include "image_mac.h"        /* image_encodeur ; commun avec PlumeWeb */
 #include "glisser.h"
 #include "menu_texte.h"       /* menu contextuel, le même que dans PlumeWeb */
+#include "fenetre.h"
 #include <Gestalt.h>
 #include <OpenTransport.h>
 
@@ -1847,6 +1848,8 @@ static void quitter(void)
     hg.h = r.left; hg.v = r.top; bd.h = r.right; bd.v = r.bottom;
     LocalToGlobal(&hg); LocalToGlobal(&bd);
     gP.haut = hg.v; gP.gauche = hg.h; gP.bas = bd.v; gP.droite = bd.h;
+    r = (**GetMainDevice()).gdRect;               /* l'écran d'aujourd'hui : il a pu changer depuis le lancement */
+    gP.ecran_l = r.right; gP.ecran_h = r.bottom;
     prefs_ecrire(&gP);
     gQuitter = true;
 }
@@ -1855,16 +1858,17 @@ static void commande(long choix)
 {
     short m = (short)(choix >> 16), it = (short)(choix & 0xFFFF);
     if (m == mPomme) {
-        if (it == iAPropos)
-            alerte_u8(rAlerteInfo, L("Plume " PLUME_VERSION " — chat, traduction et reformulation avec Claude, "
-                                     "pour Mac OS 9.",
-                                     "Plume " PLUME_VERSION " — chat, translation and rewriting with Claude, "
-                                     "for Mac OS 9."),
-                      L("Chiffrement : Certainly (BearSSL). Modèle : celui de Préférences et connexion. "
-                        "Écrit avec Claude, novembre 2026.",
-                        "Encryption: Certainly (BearSSL). Model: the one in Preferences and Connection. "
-                        "Written with Claude, November 2026."));
-        else {
+        if (it == iAPropos) {
+            char u[260];                         /* d26 : qui chiffre vraiment, comme dans les Préférences */
+            strcpy(u, L("Chiffrement : ", "Encryption: "));
+            reseau_qui(u + strlen(u), 100);
+            strcat(u, L(". Modèle : celui de Préférences et connexion. Écrit avec Claude, 2026.",
+                        ". Model: the one in Preferences and Connection. Written with Claude, 2026."));
+            alerte_u8(rAlerteInfo, L("Plume " PLUME_VERSION " — chat, traduction, reformulation, web et images, "
+                                     "avec Claude, pour Mac OS 9.",
+                                     "Plume " PLUME_VERSION " — chat, translation, rewriting, web and images, "
+                                     "with Claude, for Mac OS 9."), u);
+        } else {
             Str255 nom;
             GetMenuItemText(gMenuPomme, it, nom);
             OpenDeskAcc(nom);
@@ -2413,8 +2417,9 @@ static void creer_fenetre(void)
     SetRect(&r, gP.gauche, gP.haut, gP.droite, gP.bas);
     if (r.right - r.left < LARGEUR_MIN) r.right = r.left + LARGEUR_MIN;
     if (r.bottom - r.top < HAUTEUR_MIN) r.bottom = r.top + HAUTEUR_MIN;
-    {   /* fenêtre hors écran (écran plus petit) : position par défaut */
+    {   /* d26 : écran devenu plus petit ; puis, barre de titre hors d'atteinte : place par défaut */
         Rect ecran = qd.screenBits.bounds;
+        if (fenetre_remettre(&r, &ecran, gP.ecran_l, gP.ecran_h, LARGEUR_MIN, HAUTEUR_MIN)) journal("Écran plus petit : fenêtre ramenée dedans.");
         if (r.left < ecran.left || r.top < ecran.top + 20 ||
             r.left > ecran.right - 100 || r.top > ecran.bottom - 60) OffsetRect(&r, 30 - r.left, 60 - r.top);
     }
