@@ -9,9 +9,10 @@ Iconizer » et « UX frustration ». Au début de CHAQUE tour, lire les boîtes
 aux lettres des trois autres fils :
   alollini/ShapeShiftShaver                docs/threads.txt   (SSS)
   alollini/Ptolemy-Ports                   docs/threads.txt   (PP)
+  alollini/Fusion-2005                     docs/threads.txt   (Fusion)
   alollini/espacelollini-gaia-voyage-dev   FILS.txt           (Gaia)
 et répondre dans la nôtre, FILS.txt, à la racine. Le fil « Coordination 3D »
-décide de l'ordre entre les quatre. On travaille sur une branche ; rien
+décide de l'ordre entre les cinq (1b). On travaille sur une branche ; rien
 n'entre dans main sans l'accord d'Alex.
 
 1. QUI, POURQUOI
@@ -21,6 +22,22 @@ n'entre dans main sans l'accord d'Alex.
   (Tiger + Classic). Ces outils remplacent des extensions fermées par du
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
+
+1b. ORCHESTRE 006 (Coordination, 28 déc.) : CE QUI NOUS REVIENT
+  - Ici : tout ce qui tourne DANS Mac OS 8.1, 9 et Classic (installeur,
+    nettoyeur, UX fixer, Plume, PlumeWeb, Iconizer, GaiaBench, Classic
+    propre) ; les UX guidelines, texte unique, que les autres citent sans
+    le recopier ; le module du Web par l'hôte, commun/hote_web, le seul.
+  - Pas ici : ce qui s'installe dans Tiger lui-même (aperçu à la barre
+    d'espace, WebP, coller sans mise en forme, Pomme-F, widgets) : chez PP,
+    « 10.4.13 alollini ». Fusion-2005 : la clé, le cloneur, la session.
+  - Une pièce écrite ailleurs se demande par boîte aux lettres et se
+    recopie telle quelle, dépôt et commit notés. Jamais deux versions.
+  - Exposé : dans Tiger et Classic, celui de Tiger seul ; celui d'UX fixer
+    ne vit que sous Mac OS 9 seul. C'est déjà le cas (d12, lu dans le code).
+  - Alex : UN essai au plus par tour, en une ligne (quoi, quelle machine, ce
+    qu'il doit voir). Son essai de l'installeur ne vient qu'en troisième,
+    quand c1 marchera aussi sous 8.1 ; avant : f1 (Fusion), p10 (PP).
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d26       d23 testé, « très bon » ; d25, d26 à essayer  (plume/)
@@ -54,6 +71,10 @@ n'entre dans main sans l'accord d'Alex.
                 deux dossiers vides restaient ; un bouton sans titre. Tout
                 est corrigé dans le 2e tirage (doc/Installeur.txt, 2b) ; le
                 bouton sans titre n'a pas pu être reproduit ici.
+                PP : bon dans Classic 9.2.2 (Tiger 10.4.11) ; le nettoyeur y
+                fait revenir de Tiger LaserWriter 8 et PrintingLib ; un compte
+                ordinaire ne peut pas écrire dans Applications de Tiger : dit,
+                avec quoi faire ; quatre remarques sur le nettoyeur, corrigées.
                 À réessayer : SSS (9.0.4, 8.1), PP (Classic, Tiger) : FILS.txt.
                 Leur « bon » se note dans installeur/ESSAIS.txt ; sans lui,
                 la publication se refuse d'elle-même.

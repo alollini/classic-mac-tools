@@ -7,15 +7,18 @@ installeur (doc/Installeur.txt). À part : Convertir WebP (macOS,
 Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 
 ## Chaque tour
-1. Lire les boîtes des autres : ShapeShiftShaver et Ptolemy-Ports,
-   docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt. Le fil
-   « Coordination 3D » décide de l'ordre ; Alex porte ses messages.
+1. Lire les boîtes des autres : ShapeShiftShaver, Ptolemy-Ports et
+   Fusion-2005, docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt.
+   Le fil « Coordination 3D » décide de l'ordre (ORCHESTRE 006 : REPRISE.txt,
+   1b) ; Alex porte ses messages.
 2. Travailler sur une branche et la pousser. Rien n'entre dans main sans
    l'accord d'Alex : il fusionne, ou dit « oui » et le fil le fait (le 28 déc.,
    GitHub refusait au fil d'ouvrir une pull request : 403). Finir par
    REPRISE.txt (état) et FILS.txt (notre boîte).
 3. Réponse à Alex : courte, en français, confiance en %, ce qui n'a pas été
-   essayé, une seule chose à faire pour lui.
+   essayé, une seule chose à faire pour lui. UN essai au plus pour lui par
+   tour, en une ligne : quoi, sur quelle machine, ce qu'il doit voir ; et sur
+   un disque de travail seulement après une copie.
 
 ## Règles d'Alex
 - Il n'est pas développeur ; sa mémoire des procédures est saturée. Fichier à
@@ -36,8 +39,9 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 
 ## Interface
 Lire « doc/UX guidelines.txt » avant de toucher à une fenêtre. Ce fil en est
-le gardien pour les quatre dépôts : toute nouvelle règle est d'abord montrée à
-Alex (ou vient de lui, mot pour mot), puis annoncée dans FILS.txt.
+le gardien pour les cinq dépôts, qui y renvoient sans le recopier : toute
+nouvelle règle est d'abord montrée à Alex (ou vient de lui, mot pour mot),
+puis annoncée dans FILS.txt.
 
 ## Une pièce n'a qu'un domicile
 - Page web, réseau, images reçues, glisser, menu contextuel : dans commun/,

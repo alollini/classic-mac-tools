@@ -522,7 +522,8 @@ static void raison(char *t, OSErr e)                    /* une phrase, puis le n
         : e == PLEIN || e == dskFulErr ? DIT("the disk is full", "le disque est plein")
         : e == wPrErr || e == vLckdErr ? DIT("the disk is locked", "le disque est verrouillé")
         : e == fBsyErr || e == opWrErr ? DIT("the file is in use: quit that program first", "le fichier est ouvert : quittez d'abord ce programme")
-        : e == permErr || e == -5000 ? DIT("this folder may not be changed from here", "ce dossier ne se laisse pas modifier d'ici")
+        : e == -5000 ? DIT("an administrator account is needed for this folder", "il faut un compte administrateur pour ce dossier")     /* Tiger, sous Classic */
+        : e == permErr ? DIT("this folder may not be changed from here", "ce dossier ne se laisse pas modifier d'ici")
         : e == dirNFErr ? DIT("its folder cannot be found", "son dossier est introuvable")
         : DIT("Mac OS refused", "Mac OS a refusé"), P);
     if (e < 0) { plus(t, " (", P); plus_n(t, e, P); plus(t, ")", P); }
@@ -571,6 +572,8 @@ static void installer(void)
         if (e) {
             plus_p(etat, parties[p].nom, P); plus(etat, DIT(" is not installed: ", " n'est pas installé : "), P);
             raison(etat, e); plus(etat, DIT(". Nothing was lost.", ". Rien n'est perdu."), P);
+            if (parties[p].code == 'clpr')              /* un compte ordinaire n'écrit pas dans Applications de Tiger (labo de PP) : dire quoi faire */
+                plus(etat, DIT(" Its two files, beside this installer, work from where they are.", " Ses deux fichiers, à côté de cet installeur, marchent d'où ils sont."), P);
             return;
         }
         if (parties[p].code == 'uxfx') {
@@ -732,7 +735,7 @@ static void regarder(Boolean cocher)
             la += lieu(fichiers[i].lieu, false, &l) && pareil(&l, &fichiers[i], false);
         }
         ici[p] = vus && la == vus;
-        if (cocher || refus[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];
+        if (cocher || refus[p] || ici[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];       /* ce qui est installé n'est plus coché */
     }
 }
 
@@ -768,7 +771,7 @@ static void ligne(short p, char *t, short place)
 
 /* ------------------------------------------------------------ la fenêtre */
 
-enum { LARGE = 592, HAUT = 58, RANG = 34, BAS = 86, BOUTON = 100, TEXTE = 204 };
+enum { LARGE = 592, HAUT = 58, RANG = 34, BAS = 98, BOUTON = 100, TEXTE = 204 };
 
 static short hauteur(void) { return HAUT + tete.nparties * RANG + BAS; }
 static void texte(short x, short y, const char *c) { MoveTo(x, y); DrawText((Ptr)c, 0, strlen(c)); }

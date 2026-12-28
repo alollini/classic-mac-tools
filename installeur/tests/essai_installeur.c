@@ -127,6 +127,12 @@ int main(int argc, char **argv)
 	printf("%s\n", cas = "6. Classic, Tiger sur un autre disque"); mac(0); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
 	if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", ""); arbre(2, 2, 0); etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
 
+	printf("%s\n", cas = "6b. Classic, un compte ordinaire : Applications de Tiger refuse (labo de PP)"); mac(0); retenir(); ouvrir_installeur();
+	no_write_vol = 2; no_write_dir = child(2, 2, pn("Applications"))->id; installer(); regarder(etape != AVANT); dire("après Install"); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
+	if (!strstr(etat, "administrator") || !strstr(etat, "beside this installer") || poses() != tete.nfichiers - 4) faux("le refus, sa raison, quoi faire", "");
+	for (k = 0; k < tete.nparties; k++) if (coche[k] != (parties[k].code == 'clpr')) faux("seul Classic propre doit rester coché", "");
+	no_write_dir = 0; etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
+
 	printf("%s\n", cas = "7. Disque plein"); mac(9); libres = 100; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); rien_perdu(1); if (poses()) faux("quelque chose est posé", "");
 
 	octets = (unsigned char *)lire(argv[2], &combien);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */

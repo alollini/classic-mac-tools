@@ -54,7 +54,7 @@ static void reset_look(void) { short f; make_off_folders(); for (f = 0; f < 2; f
 int main(void)
 {
 	static Node was[NODES];
-	int bad = 0, i, d = 0;
+	int bad = 0, i, d = 0, n;
 	Node *x;
 	char said[200];
 
@@ -118,6 +118,11 @@ int main(void)
 	x = child(1, sf(1, 'extn'), pn("CFM-68K Runtime Enabler")); x->used = 0; x = child(1, sf(1, 'extn'), pn("QuickTime")); x->used = 0;
 	reset_look(); list("QuickTime and the CFM-68K enabler gone", 3); bad += count(MISSING) != 2;
 	sysa = 2; begin(); bad += count(MISSING) != 1; sysa = 1; }		/* a PowerPC with Mac OS 8: the enabler is not asked for */
+	printf("11. Classic: a file in use says it moves and stays; it is told, in Classic's words\n");
+	reset(); classic_mode = 1; sssi = 0; sysv = 0x0922; sysa = 2; system_folder(1, nine22, 0, 0x0124);
+	begin(); n = ticked(); stuck = "Apple Enet"; set_aside(); printf("    -> %s\n", status); stuck = 0;
+	bad += !strstr(status, "1 stayed where it was (in use") || !strstr(status, "System Preferences, Classic, Restart") || strstr(status, "Special") || !child(1, sf(1, 'extn'), pn("Apple Enet"));
+	look(); bad += count(ASIDE) != n - 1;
 	printf("%d faults\n", bad);
 	return bad != 0;
 }

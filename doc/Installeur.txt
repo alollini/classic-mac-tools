@@ -93,6 +93,19 @@ REPRISE.txt, 2a.
       milieu restait sans titre après « Tout retirer » (pas reproduit dans
       Executor : correction à confirmer par le labo) ;
     . les dates de la note s'écrivent sans signe.
+  - Vu au labo de PP (28 déc., 1er tirage, Classic 9.2.2 entier sous Tiger
+    10.4.11) : bon. 17 fichiers, 2 dossiers et la note, rien d'autre sur 81 400
+    éléments ; « Tout retirer » rend le disque. « Classic propre.term » lance le
+    programme à côté d'Installer comme dans Applications de Tiger. Corrigé dans
+    le 2e tirage :
+    . un compte ordinaire n'écrit pas dans Applications de Tiger (-5000) : la
+      raison dit qu'il faut un administrateur, et que les deux fichiers, à côté
+      de l'installeur, marchent d'où ils sont ;
+    . après un refus, ce qui est installé n'est plus coché.
+    Pas essayé : un Dossier Système qui appartient à root (-5000 pour tout).
+  - ORCHESTRE 006, 2f, confirmé dans le code d'UX fixer d12 : dans Classic, les
+    coins, « voir le bureau » et Exposé sont éteints et grisés, avec la raison ;
+    ceux de Tiger servent seuls. Seul le déplacement plein y travaille.
   - Voulu : une ancienne version rangée AILLEURS sur le disque (Plume d22 dans un
     dossier d'archives) n'est ni cherchée ni déplacée. Seule celle qui est à la
     place du nouveau va dans « Old versions ».
@@ -119,7 +132,14 @@ REPRISE.txt, 2a.
       (lus sur le 8.1 français sain de SSS). Rien de plus sans preuve ;
     - HID Library : cochée d'avance, comme dans la version 2. Prouvé par SSS
       (9.0.4, 28 déc.) : mise de côté, InputSprocket et DrawSprocket s'ouvrent
-      comme avant, RaveCheck aussi.
+      comme avant, RaveCheck aussi. Dans Classic : demandé à PP ;
+    - prouvé par PP dans Classic (28 déc.) : LaserWriter 8 et PrintingLib ôtés,
+      sans CD : « Repair », Update de Classic, et ceux de Tiger reviennent
+      (0.1 -> 8.7.3). Ses quatre remarques, corrigées : dans Classic la fenêtre
+      laisse 100 points de plus au Dock ; « Préférences Système, Classic,
+      Redémarrer » et non le menu Spécial ; un fichier qui dit partir et reste
+      (Time Synchronizer, en service) est compté et dit ; le compte rendu met
+      un point à la place d'un octet de commande dans un type ou un créateur.
   Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
 
 4. CLASSIC PROPRE
