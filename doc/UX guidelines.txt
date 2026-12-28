@@ -1,6 +1,6 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 6  -  28 December 2026
+  Alex Lollini  -  draft 7  -  28 December 2026
 ======================================================================
 
 PURPOSE
@@ -19,6 +19,7 @@ PURPOSE
   Draft 4: inactive windows, animation in the background (section 6).
   Draft 5: contextual menu, right button (section 6).
   Draft 6: what is dropped on a window (section 6).
+  Draft 7: copy and paste, the same keys everywhere (section 6).
 
 
 ----------------------------------------------------------------------
@@ -186,6 +187,17 @@ PURPOSE
       nothing is changed.
     - It never takes the place of something already chosen (startup disk,
       ROM, shared folder) without asking.
+
+  Copy and paste, the same keys everywhere
+    - CMD-C copies, CMD-V pastes, CMD-X cuts, in ALL applications
+      and on ALL systems, the terminal and the browser included.
+    - CONTROL-C keeps its own meaning (stop a command in a
+      terminal): the two never share a key.
+    - A program brought from another system (Firefox, a Linux
+      terminal) is given these keys by its host: I never type
+      Ctrl-C to copy.
+    - What is copied in one program can be pasted in any other,
+      at once: text first, pictures next.
 
 
 ----------------------------------------------------------------------

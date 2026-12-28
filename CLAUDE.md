@@ -37,7 +37,7 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 ## Interface
 Lire « doc/UX guidelines.txt » avant de toucher à une fenêtre. Ce fil en est
 le gardien pour les quatre dépôts : toute nouvelle règle est d'abord montrée à
-Alex, puis annoncée dans FILS.txt.
+Alex (ou vient de lui, mot pour mot), puis annoncée dans FILS.txt.
 
 ## Une pièce n'a qu'un domicile
 - Page web, réseau, images reçues, glisser, menu contextuel : dans commun/,
