@@ -98,8 +98,8 @@ def verifier_sauts(d):
     assert d[:4] == b"SIT!" and struct.unpack(">I", d[6:10])[0] == len(d)
     return lire(22, False)[1]
 
-def archive(sortie, dossier_nom, elements):
-    date = int(time.time()) + 2082844800                 # époque Mac : 1904
+def archive(sortie, dossier_nom, elements, date=0):
+    date = date or int(time.time()) + 2082844800         # époque Mac : 1904 ; date donnée : mêmes octets à chaque fois
     contenu = b""
     for typ, cre, drap, nom, rsrc, data in elements:
         contenu += entete(nom, 0, 0, typ, cre, drap, rsrc, data, date) + rsrc + data

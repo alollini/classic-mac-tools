@@ -1,0 +1,173 @@
+L'INSTALLEUR, ET CE QUI DÉMÉNAGE ICI                            28 déc. 2026
+=========================================================================
+Demande d'Alex (28 déc. 2026) : trop d'outils disparates. classic-mac-tools
+devient UN .sit qui contient UN installeur ; il reconnaît le système et met
+chaque partie à sa place. Ici : ce qui est voulu, et pourquoi. L'état : voir
+REPRISE.txt, 2a.
+
+1. CE QUI VA OÙ
+                                  8.1          9.0.4    Classic
+  Partie                          Basilisk II  SSS      sous Tiger  Place
+  -----------------------------------------------------------------------
+  UX fixer                        -            oui      oui         A
+  Plume, PlumeWeb, Iconizer       -            oui      oui         B
+  System Folder Cleaner           oui          oui      oui         B
+  GaiaBench                       68k          PowerPC  PowerPC     B
+  Alex grey (si Kaleidoscope 2)   oui          oui      oui         C
+  Classic propre                  -            -        oui         D
+  -----------------------------------------------------------------------
+  A  Tableaux de bord
+  B  Applications, dans un dossier « Classic Mac Tools »
+  C  Dossier Système, dossier « Kaleidoscope Schemes »
+  D  Applications de Tiger
+  Un vrai Mac sous Mac OS 9 est traité comme 9.0.4.
+  Hors du .sit : Convertir WebP (macOS, Linux), fichier à part de la même
+  publication ; sous Mac OS 9, Iconizer convertit déjà.
+  Restent ailleurs : « Tiger 10.4.13 alollini » (PP), GaiaVoyage (Gaia).
+
+2. L'INSTALLEUR
+  - Un programme 68k : le même marche partout. Point de départ : le nettoyeur,
+    qui reconnaît déjà le système : Gestalt 'sysa' (1 : 68k), 'sysv', 'bbox'
+    (Classic), 'SSSi' (nos émulateurs).
+  - Les dossiers par FindFolder ('ctrl', 'apps'), jamais par leur nom : il rend
+    seul « Applications (Mac OS 9) » ou « Tableaux de bord ». 'apps' est à
+    vérifier sous 8.1 [90 %].
+  - Une fenêtre, une liste cochée ; ce qui ne va pas sur ce Mac est grisé, avec
+    la raison. Installer (bouton par défaut), Annuler, Retirer. Français et
+    anglais. Ce qu'on dépose dessus : UX guidelines, section 6.
+  - Rien n'est écrasé ni effacé : l'ancienne version va dans un dossier « Old
+    versions ». Les préférences ne sont pas touchées (clé API de Plume).
+    « Retirer » remet tout comme avant.
+  - UX fixer coché : Power Windows, s'il est là, va dans « (Disabled) ».
+  - Redémarrage demandé seulement si UX fixer a changé.
+  - Un .sit perd le droit d'exécution d'Unix. Classic propre est un .command
+    (script Python) : Tiger refuse de l'ouvrir (vu par PP, 28 déc.). La cure est
+    un fichier .term : voir 2b.
+  - Secours : l'installeur tourne dans Classic. Si Classic ne démarre plus, il
+    ne peut rien poser. Classic propre est donc AUSSI dans le .sit, à côté de
+    lui : c'est la seule exception. Tiger est sur le disque qui contient
+    System:Library:CoreServices (cleaner.c sait déjà le chercher).
+  - Un numéro pour l'ensemble : c1, c2... ; chaque outil garde le sien.
+
+2b. COMMENT C'EST FAIT (c1, 28 déc.), ET POURQUOI
+  - Les outils sont dans la fourche de données de l'installeur, tels quels, avec
+    un CRC-32 par fourche : un seul fichier, rien à garder ensemble, et une
+    archive abîmée se voit avant de rien changer. Pas de compression : 2,4 Mo.
+  - Pour chaque fichier : écrit sous un nom provisoire, relu, l'ancien mis dans
+    « Old versions », puis le nouveau prend son nom. Chaque geste est noté avant
+    d'être fait (Préférences, « Classic Mac Tools », un texte) : une panne de
+    courant au pire moment ne perd rien, « Tout retirer » relit cette note.
+  - Une ancienne version est reconnue à son type et à son créateur, pas à son
+    nom (« Plume d23 », « UX fixer (d6) ») ; guides et thèmes : au nom.
+  - « Tout retirer » met à la Corbeille ce qui avait été posé ; il n'efface rien.
+    Il s'appelle ainsi, et non « Retirer », car il ne regarde pas les cases.
+  - Modes d'emploi : un dossier « Guides », dans « Classic Mac Tools ».
+  - Classic propre : deux fichiers, toujours ensemble. « Classic propre.term »
+    (de PP, essayé dans Tiger) est un réglage du Terminal : il n'a besoin d'aucun
+    droit, demande au Finder où il est et lance « Classic propre.command », posé
+    à côté de lui. Pourquoi pas un seul fichier : le Terminal coupe l'ordre vers
+    1 000 signes, et mon .term « tout en un » du matin n'avait jamais tourné
+    dans Tiger ; le leur, si. Pourquoi pas AppleScript : l'application
+    contiendrait du code d'Apple. Ni type ni créateur : Tiger va à l'extension,
+    et StuffIt Expander ne touche pas à leurs fins de ligne.
+  - Confirmé par PP dans Classic 9.2.2 (28 déc.) : 'apps' rend « Applications
+    (Mac OS 9) » ; un programme de Classic écrit dans Applications de Tiger
+    (compte du groupe admin ; un autre compte : pas essayé).
+  - « (Disabled) » inconnu du système : Power Windows va dans « Old versions ».
+  - Fichier > Enregistrer le compte rendu : où est chaque dossier, ce qui a été
+    fait. Dans « debug » du dossier partagé, ou sur le bureau.
+  - Vu dans Executor et corrigé : HFS+ garde les dates en heure universelle ; une
+    date de création relue après le changement d'heure a glissé d'une heure.
+
+3. LE NETTOYEUR (System Folder Cleaner), VERSION 3
+  Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
+  avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
+  Les 4 fautes de la version 2 :
+    - un 9.2.2 sain (OpenGLLibrary 1.2.5, le reste 1.2.4) était dit abîmé ;
+    - « Repair » refusait OpenGLMemory et OpenGLUtility d'un CD sain ;
+    - « Set Aside » puis « Repair » remettait un PrintingLib sans textes, qui
+      empêche Classic de démarrer ;
+    - sous 8.1 : « rien ne manque », alors que rien n'y est cherché.
+  Fait dans la version 3 :
+    - Classic : LaserWriter 8, PrintingLib, OpenGLLibrary ou QuickDraw 3D RAVE
+      manque, et aucun disque sain : « Repair » pose un fichier de version 0.1,
+      Classic apporte alors ceux de Tiger (idée de PP ; le même fichier que
+      classic-propre.command, à l'octet près) ;
+    - RAVE avant 1.6, DrawSprocket et InputSprocket avant 1.7 : trop vieux.
+      Versions de Mac OS 9.0 [85 %] : 9.0.4 a DrawSprocket 1.7.2 (SSS) ; les
+      autres sont à confirmer par le compte rendu de SSS ;
+    - Mac OS 8.1 : seulement AppleShare et LaserWriter 8, reconnus au type et au
+      créateur. Le reste viendra du compte rendu de SSS, sans deviner ;
+    - HID Library n'est plus cochée d'avance, tant qu'on ne sait pas si
+      InputSprocket s'en passe (demandé à SSS).
+  Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
+
+4. CLASSIC PROPRE
+  Origine : Ptolemy-Ports, ports/tiger/classic-propre.command, commit abfe250.
+  GPL 2 ou suivante. C'est le secours quand Classic ne démarre plus, car il agit
+  depuis Tiger : le présenter ainsi. Les fichiers d'Apple qu'il sait prendre
+  (dossier « OpenGL » à côté de lui) n'entrent jamais dans le dépôt.
+
+5. GAIABENCH 39
+  « Gaia r38 » pour Mac OS 9 (publié le 28 déc., 1,2 Mo) sous son nouveau nom ;
+  il doit marcher aussi dans Basilisk II et absorbe la Sonde 68k.
+  Origine : espacelollini-gaia-voyage-dev, commit f924d43, gelé là-bas. À prendre
+  (sa boîte, 28 déc.) : Portable/ sauf GaiaPetit.bin ; dans Outils/ : essai_*
+  (sauf essai_prores.swift et les dossiers essais_*), faux_mac.h, niveau.py,
+  paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c, apercu.py ; monde/ sans
+  gaz.py ni ajuster_gaz.c ; Bancs/ ; manuel, § 4, 5, 9 (depuis le 25 déc.), 11 et
+  12 ; PLAN.txt, § 29.4.
+  Pièges dits par Gaia : cmake s'arrête sans GaiaPetit.bin (Portable/mac9/
+  CMakeLists.txt : ôter les lignes 11, 12, 15 à 24, 29 et 31) ; sss/ravecheck.c
+  est en GPL 2 ou suivante, donc le programme qui l'inclut aussi ; Monde.bin ne se
+  refait que chez Gaia (données non prises). Sur 68020 et 68881, -ffloat-store
+  rend le calcul juste, deux fois plus lent. Mémoire : 18,6 Mo, plus 7 pendant le
+  calcul ; petit monde : 2,4 Mo.
+  - Deux fabrications des mêmes sources, pas de « fat binary » (Alex n'en veut
+    pas) : l'installeur pose la bonne, sous le même nom.
+  - 68k : monde calculé, animation par le processeur, lignes NIVEAU possibles
+    (mémoire, CRC, texte, CopyBits), Sonde 68k. Sans objet : AltiVec, Mixed Mode,
+    RAVE, OpenGL, DrawSprocket.
+  - PowerPC : la r38, plus la Sonde 68k en ressource de code. coeur68k.c a 10 Ko
+    de variables : il faut une ressource relogeable (Retro68 sait faire).
+  - Prouvé au labo le 28 déc. : avec -m68040 -ffp-contract=off, monde.c et
+    noyau.c donnent sur un 68040 exactement le monde et les images du G4. Avec
+    -m68020 -m68881 (calcul sur 80 bits), c'est faux. Vérifier au lancement qu'il
+    y a un 68040 et son coprocesseur.
+      S="image68.c Outils/monde/pont.c Portable/monde.c Portable/noyau.c \
+         Portable/maths.c"
+      m68k-linux-gnu-gcc -static -O2 -m68040 -ffp-contract=off -w -IPortable \
+         $S -o im68
+      qemu-m68k -cpu m68040 im68 Portable/Monde.bin 1    (1 petit ; 0 entier)
+    (image68.c : dans nettoyeur_corrige.zip, joint au prompt de départ ; il entre
+    dans le dépôt avec GaiaBench.)
+    Trois images de 640 x 480, empreintes du G4 et du 68040 :
+      petit monde    aaa6bb18  92d7c7a4  f3d4fc30
+      monde entier   c6237135  bd459b0f  452396d9
+    Le monde lui-même (essai_monde.c), le même partout :
+      petit    étoiles bd9c55d4  carte accb6a0a  nébuleuses 0d5ec826
+      entier   étoiles 25104dd2  carte b1ece28f  nébuleuses 6668d7b8  (18,6 Mo)
+    Sur un PC, 8 points sur 307 200 diffèrent d'un niveau : la référence est
+    le G4.
+  - Déjà promis par Gaia pour la 39 : l'animation s'arrête seule au bout de
+    quelques minutes ; dans Classic, ne demander qu'OpenGLLibrary, OpenGLUtility
+    et OpenGLMemory.
+  - Dû au banc, repris de Gaia : RAVEOGL dans Classic, ses DIFFERENT ne prouvent
+    rien, sauf MEMORY ; Alex doit passer Gaia_r38.bin sur le Pi 5 sous SSS r86, à
+    comparer à son journal du 27 (r84) ; « monde.orbite » et « animation.* » ne se
+    comparent qu'à version égale ; essais du réseau ; la Sonde 68k 5 n'a pas
+    encore été essayée par Alex (il a la 4).
+  - Noms des journaux et des lignes NIVEAU : inchangés, SSS et PP s'en servent.
+  - Restent chez SSS, copies offertes (sa boîte, 28 déc.) : tools/glcheck
+    (OpenGL scène par scène, compare.py), tools/ravecheck (GPL 2 ou suivante),
+    tools/probe. SSS r87 peut faire dessiner OpenGL par la carte de l'hôte.
+  - À créditer : Gaia DR4 (ESA/Gaia/DPAC), Hunt et Reffert 2024, les photos de
+    nébuleuses (bas des notes de GaiaVoyage r38, PLAN.txt de Gaia).
+
+6. RÈGLES DU DÉMÉNAGEMENT
+  - « Une pièce n'a qu'un domicile » : il devient ici. Noter dépôt et commit
+    d'origine. L'ancien domicile n'efface sa copie qu'une fois la nôtre publiée
+    et essayée par Alex.
+  - Ce dépôt est en MIT ; le nettoyeur et Classic propre restent en GPL 2 ou
+    suivante, avec leurs en-têtes : à dire dans le README.
+=========================================================================

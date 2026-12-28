@@ -1,16 +1,18 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      26 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      28 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
-perdu. À lire avant tout. Détails techniques : LISEZMOI.txt (sources),
-ux-fixer/doc/ (choix techniques), doc/UX guidelines.txt (principes).
-Au début de CHAQUE tour (ORCHESTRE 005), lire les boîtes aux lettres :
-  ShapeShiftShaver/docs/threads.txt      (dépôt alollini/ShapeShiftShaver)
-  Ptolemy-Ports/docs/threads.txt         (dépôt alollini/Ptolemy-Ports)
-  plume/FILS.txt, ux-fixer/FILS.txt      (ici)
-et répondre dans ux-fixer/FILS.txt (fil UX fixer) ou plume/FILS.txt (fil
-Plume + Iconizer). Deux fils partagent ce dépôt : chacun ses dossiers et
-ses lignes ; Alex fait les fusions, l'une après l'autre (le 26 déc., il a
-demandé que ce soit fait : les deux branches sont réunies dans main).
+perdu. À lire avant tout. Ensuite : doc/Installeur.txt (le chantier en
+cours), LISEZMOI.txt (sources, compiler, essayer), ux-fixer/doc/ (choix
+techniques), doc/UX guidelines.txt (la norme d'interface).
+Un seul fil tient ce dépôt depuis le 28 déc. 2026 ; il remplace « Plume +
+Iconizer » et « UX frustration ». Au début de CHAQUE tour, lire les boîtes
+aux lettres des trois autres fils :
+  alollini/ShapeShiftShaver                docs/threads.txt   (SSS)
+  alollini/Ptolemy-Ports                   docs/threads.txt   (PP)
+  alollini/espacelollini-gaia-voyage-dev   FILS.txt           (Gaia)
+et répondre dans la nôtre, FILS.txt, à la racine. Le fil « Coordination 3D »
+décide de l'ordre entre les quatre. On travaille sur une branche ; rien
+n'entre dans main sans l'accord d'Alex.
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille
@@ -20,21 +22,50 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
 
-2. ÉTAT DES OUTILS (22 déc. 2026 ; Plume et PlumeWeb : voir 2b)
-  Plume d23       testé par Alex, « très bon »   (plume/)
-  Iconizer d9     testé par Alex, « très bon »   (iconizer/)
-  Convertir WebP v3   stable                     (convertir-webp/)
-  Alex grey       version finale, publiée        (alex-grey/)
-  UX fixer d12    d10 validé ; d12 à essayer     (ux-fixer/)
-  En attente : un souci de TLS 1.2 dans Plume et Iconizer, traité dans
-  leur propre fil : réglé (2b).
-  Super alias     supprimé : SSS 0.1.38 sait ouvrir les alias AppleShare
-                  (le défaut venait du « ping » de vérification d'adresse,
-                  corrigé dans SSS). Rien à reprendre.
+2. ÉTAT DES OUTILS (28 déc. 2026)
+  Plume d26       d23 testé, « très bon » ; d25, d26 à essayer  (plume/)
+  PlumeWeb b5     b3 vu par Alex ; b4, b5 à essayer          (plumeweb/)
+  Iconizer d9     testé par Alex, « très bon »               (iconizer/)
+  UX fixer d12    d10 validé ; d12 à essayer                 (ux-fixer/)
+  Alex grey       version finale, publiée                    (alex-grey/)
+  Convertir WebP v3   stable                                 (convertir-webp/)
+  Installeur c1   fait, pas encore essayé dans un vrai Mac OS  (installeur/)
+  Nettoyeur 3     fait, de même                              (nettoyeur/)
+                  La version 2, chez SSS (r86), a 4 fautes : ne pas se
+                  servir de « Repair » dans Classic.
+  Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
+                                                             (classic-propre/)
+  GaiaBench 39    chez Gaia sous le nom « Gaia r38 » ; vient ici.
+  En ligne chez les autres : SSS r86, PP p9, GaiaVoyage r38.
+
+2a. LE CHANTIER : UN .sit, UN INSTALLEUR (demande d'Alex, 28 déc.)
+  Ce qui est voulu, les origines, les pièges : doc/Installeur.txt.
+  Tour 1  FAIT  une seule boîte aux lettres, CLAUDE.md et REPRISE.txt pour
+                un seul fil, UX guidelines draft 6, puis 7.
+  Tour 2  FAIT  (28 déc., dans main avec l'accord d'Alex) nettoyeur 3,
+                Classic propre, l'installeur c1. Essayé : en 68k sous QEMU, sur des disques en
+                mémoire (8.1, 9.0.4, Classic ; chaque geste du disque refusé à
+                son tour, rien n'est jamais perdu) ; dans Executor, la vraie
+                fenêtre : 19 fichiers posés à l'octet près, puis tout retiré.
+                PAS essayé : 8.1, 9.0.4, Classic, Tiger. Demandé aux labos
+                (FILS.txt). Leur « bon » se note dans installeur/ESSAIS.txt ;
+                sans lui, la publication se refuse d'elle-même.
+  Tour 3        GaiaBench 39, en deux versions (68k, PowerPC) : c2.
+  Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
+                27 déc.) : ce qui est arrivé avant une coupure (-15,
+                NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
+                0 octet ; Exposé (UX fixer d13) ; l'onglet Web de Plume sur
+                commun/web/ ; les images décodées par l'hôte.
+  Perdu         les deux anciens fils ont été supprimés avant leur dernier
+                envoi. Le dépôt est complet au commit 48c3b3d ; manquent les
+                scénarios d'Executor (Plume, PlumeWeb), commun.py et la copie
+                corrigée d'Executor : à refaire quand on touchera à Plume ou à
+                PlumeWeb, pas avant. Le pilote est sauvé : outils/banc/.
+  Plus tard, avec l'accord d'Alex : supprimer les branches fil-unique et
+  installeur-c1 (dans main depuis le 28), ux-fixer-d11 et
+  plume-web-hote, fusionnées depuis le 26.
 
 2b. PLUME, PLUMEWEB, ICONIZER : OÙ EN EST-ON (26 déc. 2026)
-  Ce fil a plume/, plumeweb/, iconizer/, convertir-webp/ et commun/. Il lit
-  aussi Ptolemy-Ports/docs/threads.txt (PP).
   26 déc.         Alex : « re-check everything and join/merge » pour une
                   version de classic-mac-tools avec Plume et PlumeWeb
                   corrigés. Relu avec SSS r80 et PP p5 (étiquettes en ligne).
@@ -69,9 +100,10 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
                   Certainly comme avant. Module MIT : commun/hote_web/
                   (LISEZMOI.txt, contrat.h) ; côté Mac : commun/reseau.c.
                   Branché dans SSS r80 (copie identique, réglage sssh),
-                  essayé par lui depuis Mac OS 9 sous Linux, Wine et Haiku ;
-                  RESTE : macOS. Une correction se fait ici, SSS recopie le
-                  dossier. PP : plus tard, il garde le nom.
+                  essayé par lui depuis Mac OS 9 sous Linux, Wine et Haiku.
+                  macOS : 113 essais justes sur 117 (2a). PP l'a pris entier
+                  dans p9, pour Tiger ; pas encore pour Classic. Une correction
+                  se fait ici, ils recopient le dossier.
                   Ensuite, quand ce sera confirmé : la même porte pour décoder
                   et réduire les images (WebP, AVIF, JPEG), à proposer à SSS ;
                   c'est là qu'Iconizer y gagnera.
@@ -140,7 +172,6 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
     Smart Scrolling, double-clic barre de titre pour enrouler), molette,
     bouton du milieu (Calculette), coins de gauche (économiseur,
     Dashboard), poser un fichier sur une fenêtre d'Exposé.
-    Guide de conception : doc/UX guidelines.txt.
 
 4. RÈGLES PERMANENTES (voulues par Alex)
   - Réponses en français ; interfaces et Lisez-moi des applications en
@@ -162,7 +193,10 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
     dans ce dépôt (seul « Alex grey » est public).
   - Commits : auteur 12020669+alollini@users.noreply.github.com (GitHub
     refuse les push qui exposent son vrai courriel). Alex fait lui-même
-    les merges des pull requests.
+    les merges des pull requests. Rien n'est supprimé sur GitHub sans son
+    accord.
+  - Une seule chose à faire à la fois pour lui ; dire ce qui n'a pas été
+    essayé.
   - Rien ne doit être pris au code de Power Windows.
 
 5. PUBLIER (dépôt « lean » : le moins possible de ressources GitHub)
@@ -170,14 +204,19 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
     release » > Run workflow). C'est Alex qui le lance, jamais Claude.
     Un seul passage suffit, « publish » coché : les essais tournent avant,
     et rien n'est publié s'ils échouent. Décoché : essais + paquet gardé
-    1 jour. Coché : une release avec UN fichier, classic-mac-tools.sit,
-    qui contient les archives de downloads/ (octets identiques à celles
-    essayées sur les Mac) et un Lisez-moi.
+    1 jour. Coché : une release avec deux fichiers, classic-mac-tools.sit
+    (l'installeur, qui contient les outils de downloads/, octets identiques
+    à ceux essayés sur les Mac) et Convertir-WebP-vN.zip.
+  - La publication est refusée tant que cet installeur, reconnu à son
+    SHA-256, n'est pas noté « bon » dans installeur/ESSAIS.txt. Toucher à un
+    fichier de downloads/, au Lisez-moi ou à Classic propre change ce
+    numéro : il faut le réessayer.
   - Une nouvelle version = remplacer le fichier concerné dans downloads/
     (un seul fichier par outil : Plume dNN.sit, PlumeWeb bN.sit, Iconizer
-    dN.sit, Convertir-WebP-vN.zip, Alex grey.sit, UX fixer dN.sit), adapter
-    README.md et LISEZMOI.txt, lancer le workflow. outils/publication.py
-    refuse un dossier qui n'a pas exactement ces six fichiers.
+    dN.sit, Convertir-WebP-vN.zip, Alex grey.sit, UX fixer dN.sit, System
+    Folder Cleaner N.sit, Installer cN.bin), monter le numéro de l'installeur
+    (nom du .bin, installeur.r, Lisez-moi.txt), adapter README.md et
+    LISEZMOI.txt, faire essayer, lancer le workflow.
   - Plume, PlumeWeb et Iconizer ne se recompilent pas : ils demandent les
     Universal Interfaces 3.4.2 d'Apple, non redistribuables. Ils se
     compilent dans l'atelier d'Alex avec Retro68 (voir LISEZMOI.txt,
@@ -186,7 +225,22 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
     à publier ; ne pas ajouter d'autres workflows ; ne pas committer de
     binaires hors de downloads/ ; ne pas garder d'anciennes archives.
 
-6. ATELIER (si tout est à refaire)
+6. ATELIER ET LABO (si tout est à refaire)
+  - Rien n'est livré sans avoir tourné dans un vrai Mac OS. Le labo de SSS a
+    9.0.4 et un 8.1 français, celui de PP a Classic 9.2.2 entier : le leur
+    demander dans FILS.txt ; Alex porte le message.
+  - 68k et PowerPC sans rien construire (essayé le 28 déc.) : l'image de
+    Retro68, 5,6 Go. Dans une session claude.ai, lancer d'abord « dockerd & ».
+      docker pull ghcr.io/autc04/retro68
+      docker run --rm -v "$PWD:/src" ghcr.io/autc04/retro68 bash -c '...'
+    Outils : /Retro68-build/toolchain/m68k-apple-macos/cmake/
+    retro68.toolchain.cmake et .../powerpc-apple-macos/cmake/
+    retroppc.toolchain.cmake (Multiversal Interfaces seulement).
+  - Tout banc d'essai va dans le dépôt le jour où il est écrit.
+  - Essayer du 68k sous Linux : gcc-m68k-linux-gnu, libc6-dev-m68k-cross,
+    qemu-user. Commande du nettoyeur : en tête de son test_cleaner.c.
+  - Plume, PlumeWeb, Iconizer : demander à Alex l'image des Universal
+    Interfaces 3.4.2 le jour où il faut les recompiler.
   - Retro68 (github.com/autc04/Retro68), toolchain PowerPC :
     build-toolchain.bash --no-68k --skip-thirdparty --universal --ninja
     (Plume, PlumeWeb, Iconizer) ; UX fixer : --no-68k --no-carbon
@@ -231,7 +285,20 @@ demandé que ce soit fait : les deux branches sont réunies dans main).
     plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
   - Alex seul fusionne et publie ; un essai à la fois.
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 5 ; section 9 : dialogues)
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 7 ; section 9 : dialogues)
+  - Draft 7 (28 déc.), section 6, copier-coller : Pomme-C, V, X partout,
+    Ctrl-C garde son sens. Lu dans le code : nos outils de Mac OS 9 le
+    font déjà (menu Édition de Plume, PlumeWeb, UX fixer ; l'installeur
+    et le nettoyeur n'ont que « Copier le compte rendu »). La règle vise
+    surtout les hôtes : SSS, PP (le Mac émulé et son hôte), Linux.
+  - Draft 6 (28 déc.), section 6, ce qu'on dépose. Lu dans le code, pas
+    encore essayé pour cela. Aucune de nos fenêtres ne reçoit de dépôt ;
+    on dépose sur l'icône. Plume : texte = conversation, le reste refusé
+    avec la raison. Iconizer : reconnaît au contenu, jamais au nom ; seul,
+    un fichier inconnu donne « Aucune image reconnue » ; au milieu
+    d'images il est ignoré sans un mot. PlumeWeb : refuse ce qui n'est pas
+    un onglet, mais quand tous ses onglets sont pris, un bip sans raison
+    (à corriger). UX fixer : ne reçoit rien.
   - Draft 5 (25 déc.), section 6 : menu contextuel (Contrôle-clic, bouton
     droit) dans toutes les applications ; Copier, Coller, Coller sans mise
     en forme au moins. Fait : UX fixer, Plume, PlumeWeb (leurs champs ne

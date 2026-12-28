@@ -1,0 +1,66 @@
+CLASSIC MAC TOOLS c1
+====================
+(Francais : plus bas)
+
+Open Installer. It knows this Mac's system, and puts each tool where it
+belongs. Untick what you do not want; what is grey does not suit this
+Mac, and it says why.
+
+  UX fixer        windows move with their contents; show the desktop
+  Plume           Claude on Mac OS 9: chat, translation, web, pictures
+  PlumeWeb        a light web browser (trial version)
+  Iconizer        icons for pictures; WebP turned into JPG and PNG
+  System Folder   what the System Folder lacks; repairs, tidies
+    Cleaner
+  Alex grey       a scheme for Kaleidoscope 2
+  Classic propre  first aid for Classic (in French)
+
+NOTHING IS LOST
+  An older version goes to the folder "Old versions". Preferences are not
+  touched. "Remove All" puts everything back as it was: what had been
+  installed goes to the Trash.
+  UX fixer takes the place of Power Windows, which is turned off.
+
+CLASSIC DOES NOT START ANY MORE?
+  The installer cannot run then. In Mac OS X Tiger, double-click "Classic
+  propre.term", beside it: it finds what stops Classic and sets it aside.
+  Keep "Classic propre.command" in the same folder: it is the program.
+
+SOMETHING SEEMS WRONG?
+  File > Save Report, and send us that text.
+
+
+FRANCAIS
+========
+Ouvrez Installer. Il reconnait le systeme de ce Mac et met chaque outil a
+sa place. Decochez ce dont vous ne voulez pas ; ce qui est grise ne va pas
+sur ce Mac, et la raison est ecrite a cote.
+
+  UX fixer        fenetres deplacees avec leur contenu ; voir le bureau
+  Plume           Claude sur Mac OS 9 : chat, traduction, web, images
+  PlumeWeb        navigateur web leger (version d'essai)
+  Iconizer        icones des images ; WebP convertis en JPG et PNG
+  System Folder   ce qui manque au Dossier Systeme ; repare, range
+    Cleaner
+  Alex grey       theme pour Kaleidoscope 2
+  Classic propre  secours pour Classic
+
+RIEN N'EST PERDU
+  Une ancienne version va dans le dossier "Old versions". Les preferences
+  ne sont pas touchees. "Tout retirer" remet tout comme avant : ce qui
+  avait ete installe va dans la Corbeille.
+  UX fixer prend la place de Power Windows, qui est desactive.
+
+CLASSIC NE DEMARRE PLUS ?
+  L'installeur ne peut plus rien, alors. Dans Mac OS X Tiger, ouvrez d'un
+  double-clic "Classic propre.term", a cote de lui : il trouve ce qui
+  arrete Classic et le met de cote. Gardez "Classic propre.command" dans
+  le meme dossier : c'est le programme.
+
+QUELQUE CHOSE VOUS SEMBLE FAUX ?
+  Fichier > Enregistrer le compte rendu, et envoyez-nous ce texte.
+
+
+github.com/alollini/classic-mac-tools
+The installer, System Folder Cleaner and Classic propre: GNU GPL 2 or later.
+The other tools: MIT. Alexandre Lollini, 2026, with Claude.

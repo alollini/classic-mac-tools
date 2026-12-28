@@ -1,6 +1,6 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 5  -  25 December 2026
+  Alex Lollini  -  draft 7  -  28 December 2026
 ======================================================================
 
 PURPOSE
@@ -18,6 +18,8 @@ PURPOSE
   Draft 3: dialogs and buttons, the classic Mac rules (new section 9).
   Draft 4: inactive windows, animation in the background (section 6).
   Draft 5: contextual menu, right button (section 6).
+  Draft 6: what is dropped on a window (section 6).
+  Draft 7: copy and paste, the same keys everywhere (section 6).
 
 
 ----------------------------------------------------------------------
@@ -177,6 +179,25 @@ PURPOSE
         PASTE WITHOUT FORMATTING : there too, when that text has a
                                    formatting; the words only, in the
                                    style of the text around them.
+
+  What is dropped on a window
+    - It goes where it belongs, by what is IN the file, whatever tab or
+      field is in front. The place it filled is shown.
+    - What fits nowhere is refused, with the reason in one sentence, and
+      nothing is changed.
+    - It never takes the place of something already chosen (startup disk,
+      ROM, shared folder) without asking.
+
+  Copy and paste, the same keys everywhere
+    - CMD-C copies, CMD-V pastes, CMD-X cuts, in ALL applications
+      and on ALL systems, the terminal and the browser included.
+    - CONTROL-C keeps its own meaning (stop a command in a
+      terminal): the two never share a key.
+    - A program brought from another system (Firefox, a Linux
+      terminal) is given these keys by its host: I never type
+      Ctrl-C to copy.
+    - What is copied in one program can be pasted in any other,
+      at once: text first, pictures next.
 
 
 ----------------------------------------------------------------------
