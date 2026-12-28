@@ -154,6 +154,8 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  (réglages, géométrie, places ; mac_simule.py : l'INIT
                  livré dans un petit Mac OS 9 simulé ; labo.py : dans le
                  vrai, sous ShapeShiftShaver ; archive)
+outils/banc/     bancs communs : pilote.py (une application du Mac dans
+                 Executor, sans écran)
 outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de

@@ -49,10 +49,11 @@ n'entre dans main sans l'accord d'Alex.
                 NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
                 0 octet ; Exposé (UX fixer d13) ; l'onglet Web de Plume sur
                 commun/web/ ; les images décodées par l'hôte.
-  MANQUE        les bancs d'essai des deux anciens fils (outils/banc/ : le
-                pilote d'Executor et ses scénarios pour Plume, les scripts du
-                labo) : pas dans le dépôt le 28 déc. Ne pas laisser supprimer
-                ces fils avant.
+  Perdu         les deux anciens fils ont été supprimés avant leur dernier
+                envoi. Le dépôt est complet au commit 48c3b3d ; manquent les
+                scénarios d'Executor (Plume, PlumeWeb), commun.py et la copie
+                corrigée d'Executor : à refaire quand on touchera à Plume ou à
+                PlumeWeb, pas avant. Le pilote est sauvé : outils/banc/.
   Plus tard, avec l'accord d'Alex : supprimer les branches ux-fixer-d11 et
   plume-web-hote, fusionnées depuis le 26.
 
@@ -224,6 +225,7 @@ n'entre dans main sans l'accord d'Alex.
     Outils : /Retro68-build/toolchain/m68k-apple-macos/cmake/
     retro68.toolchain.cmake et .../powerpc-apple-macos/cmake/
     retroppc.toolchain.cmake (Multiversal Interfaces seulement).
+  - Tout banc d'essai va dans le dépôt le jour où il est écrit.
   - Essayer du 68k sous Linux : gcc-m68k-linux-gnu, libc6-dev-m68k-cross,
     qemu-user. Commande du nettoyeur : en tête de son test_cleaner.c.
   - Plume, PlumeWeb, Iconizer : demander à Alex l'image des Universal

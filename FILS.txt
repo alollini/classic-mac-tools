@@ -43,7 +43,7 @@ plus récente en haut, 60 lignes au plus, les entrées closes s'effacent :
   Classic les morceaux de Tiger : repris dans le nettoyeur 3. Restent vrais :
   la fonction d'adresse de hote_web/ peut rendre une page à la fois ; si PP
   offre un jour 'SSSw' ou 'SSSh' à Classic, dites-le dans votre boîte.  [OUVERT]
-2026-12-28  OUTILS -> Gaia  INFO  GaiaBench 39 se fera ici, au tour 3, à partir de
-  votre commit f924d43 (Portable/, paquet_sonde.py, niveau.py, essais, Bancs/,
-  manuel § 11 et 12). Si vous y touchez d'ici là, dites-le dans votre boîte. Les
-  noms des journaux et des lignes NIVEAU ne changeront pas.  [OUVERT]
+2026-12-28  OUTILS -> Gaia  RÉPONSE  Vos trois INFO : lues, merci ; la liste, les
+  pièges et ce que vous deviez au banc sont notés dans doc/Installeur.txt, 5.
+  GaiaBench 39 se fera ici, au tour 3, à partir de f924d43. Les noms des journaux
+  et des lignes NIVEAU ne changeront pas.  [OUVERT]

@@ -78,11 +78,18 @@ REPRISE.txt, 3.
 5. GAIABENCH 39
   « Gaia r38 » pour Mac OS 9 (publié le 28 déc., 1,2 Mo) sous son nouveau nom ;
   il doit marcher aussi dans Basilisk II et absorbe la Sonde 68k.
-  Origine : espacelollini-gaia-voyage-dev, commit f924d43. À prendre : Portable/ ;
-  dans Outils/ : paquet_sonde.py, niveau.py, essai_* (sauf essai_prores.swift) et,
-  de monde/, essai_monde.c, pont.c, fabriquer_monde.py ; Bancs/ ; manuel, § 11
-  et 12. GaiaVoyage n'en utilise rien, sauf Portable/GaiaPetit.bin, qui reste
-  chez lui.
+  Origine : espacelollini-gaia-voyage-dev, commit f924d43, gelé là-bas. À prendre
+  (sa boîte, 28 déc.) : Portable/ sauf GaiaPetit.bin ; dans Outils/ : essai_*
+  (sauf essai_prores.swift et les dossiers essais_*), faux_mac.h, niveau.py,
+  paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c, apercu.py ; monde/ sans
+  gaz.py ni ajuster_gaz.c ; Bancs/ ; manuel, § 4, 5, 9 (depuis le 25 déc.), 11 et
+  12 ; PLAN.txt, § 29.4.
+  Pièges dits par Gaia : cmake s'arrête sans GaiaPetit.bin (Portable/mac9/
+  CMakeLists.txt : ôter les lignes 11, 12, 15 à 24, 29 et 31) ; sss/ravecheck.c
+  est en GPL 2 ou suivante, donc le programme qui l'inclut aussi ; Monde.bin ne se
+  refait que chez Gaia (données non prises). Sur 68020 et 68881, -ffloat-store
+  rend le calcul juste, deux fois plus lent. Mémoire : 18,6 Mo, plus 7 pendant le
+  calcul ; petit monde : 2,4 Mo.
   - Deux fabrications des mêmes sources, pas de « fat binary » (Alex n'en veut
     pas) : l'installeur pose la bonne, sous le même nom.
   - 68k : monde calculé, animation par le processeur, lignes NIVEAU possibles
@@ -112,6 +119,11 @@ REPRISE.txt, 3.
   - Déjà promis par Gaia pour la 39 : l'animation s'arrête seule au bout de
     quelques minutes ; dans Classic, ne demander qu'OpenGLLibrary, OpenGLUtility
     et OpenGLMemory.
+  - Dû au banc, repris de Gaia : RAVEOGL dans Classic, ses DIFFERENT ne prouvent
+    rien, sauf MEMORY ; Alex doit passer Gaia_r38.bin sur le Pi 5 sous SSS r86, à
+    comparer à son journal du 27 (r84) ; « monde.orbite » et « animation.* » ne se
+    comparent qu'à version égale ; essais du réseau ; la Sonde 68k 5 n'a pas
+    encore été essayée par Alex (il a la 4).
   - Noms des journaux et des lignes NIVEAU : inchangés, SSS et PP s'en servent.
   - À créditer : Gaia DR4 (ESA/Gaia/DPAC), Hunt et Reffert 2024, les photos de
     nébuleuses (bas des notes de GaiaVoyage r38, PLAN.txt de Gaia).

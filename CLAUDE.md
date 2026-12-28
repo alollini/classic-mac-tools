@@ -21,6 +21,7 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 - Il n'est pas développeur ; sa mémoire des procédures est saturée. Fichier à
   éditer = commande complète, chemin entier, sudo oui ou non. Peu d'émojis.
 - Rien n'est livré sans avoir tourné dans un vrai Mac OS (REPRISE.txt, 6).
+  Un banc d'essai va dans le dépôt le jour où il est écrit.
 - Rien n'est supprimé sur GitHub sans son accord. Lui seul lance « Run
   workflow ». Pas d'autre workflow ; fichiers d'Actions gardés 1 jour.
 - Commits : alollini, 12020669+alollini@users.noreply.github.com. Jamais de
