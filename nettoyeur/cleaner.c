@@ -47,7 +47,7 @@ enum { MOST = 120 };
 static const OSType folder_types[2][2] = { { 'extn', 'ctrl' }, { 'extD', 'ctrD' } };	/* ON, OFF */
 static Place folders[2][2];
 static Item items[MOST], before[MOST];						/* before: whose boxes to keep at the next look */
-static short nitems, nbefore, nfiles[2], here, ppc9, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
+static short nitems, nbefore, nfiles[2], here, ppc9, m68k, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
 static long system_version;
 static u32 lib_on, lib_version[NLIBS], coming;				/* coming: Tiger brings them at Classic's next start */
 static char where[100];
@@ -83,10 +83,14 @@ static const struct { short lib, not_in; const char *name, *why[2]; } needs[] = 
 	{ L_OT, CLASSIC, "Open Transport", { "no network", "pas de r\216seau" } } };
 
 /* The same for Mac OS 8, whose 68k extensions have no libraries: by type and creator, the same in every
-   language. Short on purpose: only what is sure */
-static const struct { const char *type_creator, *name, *why[2]; } needs8[] = {
-	{ "RDEVafpt", "AppleShare", { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
-	{ "PRERvgrd", "LaserWriter 8", { "no PostScript printer", "pas d'imprimante PostScript" } } };
+   language (read on a healthy French 8.1, ShapeShiftShaver's lab, 28 Dec 2026). Short on purpose: only
+   what is sure. m68k: for a 68k Mac only */
+static const struct { const char *type_creator, *name; short m68k; const char *why[2]; } needs8[] = {
+	{ "RDEVafpt", "AppleShare", 0, { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
+	{ "PRERvgrd", "LaserWriter 8", 0, { "no PostScript printer", "pas d'imprimante PostScript" } },
+	{ "shlbvgrd", "PrintingLib", 0, { "LaserWriter 8 does not print without it", "LaserWriter 8 n'imprime pas sans elle" } },
+	{ "INITand6", "QuickTime", 0, { "no films; many CD-ROMs ask for it", "pas de films ; beaucoup de CD-ROM le demandent" } },
+	{ "INITcfm8", "CFM-68K Runtime Enabler", 1, { "programs made for CFM-68K do not open", "les programmes faits pour CFM-68K ne s'ouvrent pas" } } };
 enum { NEEDS8 = sizeof(needs8) / sizeof(needs8[0]) };
 
 /* Older than this = put there by an old installer: Mac OS 9.0's own versions. (Classic's sound is Tiger's) */
@@ -419,7 +423,7 @@ static void look(void)
 			}
 	} else
 		for (k = 0; k < NEEDS8 && nfiles[0]; k++)
-			if (!(seen8 >> k & 1)) {
+			if (!(seen8 >> k & 1) && (m68k || !needs8[k].m68k)) {
 				Str63 n;
 				const short at = nitems;
 				c2p(needs8[k].name, n);
@@ -960,6 +964,7 @@ static void machine(void)									/* where are we? in which language? */
 #endif
 	system_version = !Gestalt('sysv', &r) ? r : 0;
 	ppc9 = !Gestalt('sysa', &r) && r == 2 && system_version >= 0x0900;
+	m68k = !Gestalt('sysa', &r) && r == 1;
 }
 
 int main(void)

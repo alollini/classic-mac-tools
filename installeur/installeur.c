@@ -44,10 +44,10 @@ typedef struct {
 } Fichier;
 typedef struct { OSType marque; short nparties, nfichiers; Str31 numero; } Entete;
 
-enum { PANNEAUX, OUTILS, GUIDES, THEMES, TIGER, ANCIENNES, PANNEAUX_OFF, EXTENSIONS, EXTENSIONS_OFF, NLIEUX };
+enum { PANNEAUX, OUTILS, GUIDES, THEMES, TIGER, ANCIENNES, PANNEAUX_OFF, EXTENSIONS, EXTENSIONS_OFF, APPLIS, NLIEUX };
 static const char *const mots[NLIEUX] = {               /* leurs noms dans la note ; outils/faire_installeur.py a les cinq premiers */
     "Control Panels", "Classic Mac Tools", "Guides", "Kaleidoscope Schemes", "Tiger Applications",
-    "Old versions", "Control Panels (Disabled)", "Extensions", "Extensions (Disabled)" };
+    "Old versions", "Control Panels (Disabled)", "Extensions", "Extensions (Disabled)", "Applications" };
 
 /* Ce qu'on sait d'une partie avant de l'ouvrir */
 static const struct { OSType code; const char *quoi[2]; } connues[] = {
@@ -96,6 +96,14 @@ static void plus_p(char *t, const unsigned char *p, short place)
     plus(t, c, place);
 }
 static void plus_n(char *t, long n, short place) { Str255 s; NumToString(n, s); plus_p(t, s, place); }
+static void plus_u(char *t, u32 n, short place)         /* sans signe : une date du Mac dépasse 2 milliards */
+{
+    char c[12];
+    short i = 11;
+    c[11] = 0;
+    do c[--i] = '0' + n % 10; while (n /= 10);
+    plus(t, c + i, place);
+}
 
 /* ------------------------------------------------------------ dossiers et fichiers */
 
@@ -121,13 +129,11 @@ static Boolean dossier(const Lieu *dans, const char *nom, Lieu *l)
 
 static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2, const unsigned char *nom2, const Fichier *f);
 
-/* Un dossier à nous, dans un autre ; créé s'il le faut, et noté : « Tout retirer » l'enlèvera, vide */
-static Boolean sous_dossier(const Lieu *dans, short k, Boolean creer, Lieu *l)
+/* Chaque dossier créé est d'abord noté : « Tout retirer » l'enlèvera, s'il est vide */
+static Boolean nouveau_dossier(const Lieu *dans, short k, Lieu *l)        /* (déjà noté) */
 {
     HParamBlockRec p;
     Str63 n;
-    if (dossier(dans, mots[k], l)) return true;
-    if (!creer) return false;
     memset(&p, 0, sizeof(p));
     c2p(mots[k], n);
     p.fileParam.ioNamePtr = n;
@@ -136,8 +142,14 @@ static Boolean sous_dossier(const Lieu *dans, short k, Boolean creer, Lieu *l)
     if (PBDirCreateSync(&p)) return false;
     l->vol = dans->vol;
     l->dir = p.fileParam.ioDirID;
-    noter("folder", k, 0, 0, 0, 0);
     return true;
+}
+
+/* Un dossier à nous, dans un autre ; créé s'il le faut */
+static Boolean sous_dossier(const Lieu *dans, short k, Boolean creer, Lieu *l)
+{
+    if (dossier(dans, mots[k], l)) return true;
+    return creer && !noter("folder", k, 0, 0, 0, 0) && nouveau_dossier(dans, k, l);
 }
 
 /* Tiger : le disque qui a System:Library:CoreServices ; d'abord celui de Classic, puis les autres */
@@ -158,21 +170,59 @@ static Boolean tiger(Lieu *l)
     }
 }
 
-/* Par FindFolder, jamais par leur nom : il rend « Tableaux de bord » ou « Applications (Mac OS 9) » */
+/* Le dossier des thèmes de Kaleidoscope, dans le Dossier Système. Son nom suit la langue de Kaleidoscope (2.3.1F, sous
+   8.1 français : pas « Kaleidoscope Schemes ») : c'est donc le dossier qui contient déjà un thème (type 'Colr', créateur
+   'Acid'). Cherché une fois par regard, car il faut tout parcourir. Aucun thème nulle part : le nom anglais */
+static Lieu themes_ou;
+static short themes_vus;                                /* 0 : pas cherché ; 1 : trouvé ; 2 : il n'y en a pas */
+
+static Boolean themes(Boolean creer, Lieu *l)
+{
+    Lieu s, d;
+    CInfoPBRec c, f;
+    Str63 nom, n2;
+    short i, j;
+    if (FindFolder((short)0x8000, 'macs', false, &s.vol, &s.dir)) return false;
+    if (!themes_vus) {
+        themes_vus = dossier(&s, mots[THEMES], &themes_ou) ? 1 : 2;
+        for (i = 1; themes_vus == 2 && info(&s, i, nom, &c); i++) {
+            if (!(c.hFileInfo.ioFlAttrib & 0x10)) continue;
+            d.vol = s.vol;
+            d.dir = c.dirInfo.ioDrDirID;
+            for (j = 1; themes_vus == 2 && info(&d, j, n2, &f); j++)
+                if (!(f.hFileInfo.ioFlAttrib & 0x10) && f.hFileInfo.ioFlFndrInfo.fdType == 'Colr' && f.hFileInfo.ioFlFndrInfo.fdCreator == 'Acid') {
+                    themes_ou = d;
+                    themes_vus = 1;
+                }
+        }
+    }
+    if (themes_vus == 2 && (!creer || !sous_dossier(&s, THEMES, true, &themes_ou))) return false;
+    themes_vus = 1;
+    *l = themes_ou;
+    return true;
+}
+
+/* Par FindFolder, jamais par leur nom : il rend « Tableaux de bord » ou « Applications (Mac OS 9) ». Un dossier que le
+   système crée à notre demande est noté comme les nôtres */
 static Boolean lieu(short k, Boolean creer, Lieu *l)
 {
-    static const OSType types[NLIEUX] = { 'ctrl', 'apps', 0, 'macs', 0, 0, 'ctrD', 'extn', 'extD' };
+    static const OSType types[NLIEUX] = { 'ctrl', 0, 0, 0, 0, 0, 'ctrD', 'extn', 'extD', 'apps' };
     Lieu p;
     if (k == TIGER) return tiger(l);
+    if (k == THEMES) return themes(creer, l);
+    if (k == OUTILS) return lieu(APPLIS, creer, &p) && sous_dossier(&p, k, creer, l);
     if (k == GUIDES || k == ANCIENNES) return lieu(OUTILS, creer, &p) && sous_dossier(&p, k, creer, l);
-    if (FindFolder((short)0x8000, types[k], creer && k != THEMES && k != PANNEAUX && k != EXTENSIONS, &p.vol, &p.dir) || !p.dir) {
-        if (k != OUTILS || FindFolder((short)0x8000, 'macs', false, &p.vol, &p.dir)) return false;
-        p.dir = 2;                                      /* un système qui ne connaît pas 'apps' : le dossier de ce nom, à la racine */
-        if (!dossier(&p, "Applications", &p)) return false;
+    if (!FindFolder((short)0x8000, types[k], false, &l->vol, &l->dir) && l->dir) return true;
+    if (k == APPLIS) {                                  /* Mac OS 8.1 ne connaît pas 'apps' (labo de SSS) : le dossier de ce nom, à la racine */
+        if (FindFolder((short)0x8000, 'macs', false, &p.vol, &p.dir)) return false;
+        p.dir = 2;
+        if (dossier(&p, mots[APPLIS], l)) return true;
+        if (!creer || noter("folder", k, 0, 0, 0, 0)) return false;
+        if (!FindFolder((short)0x8000, 'apps', true, &l->vol, &l->dir) && l->dir) return true;      /* Mac OS 9 le crée, au nom de sa langue */
+        return nouveau_dossier(&p, k, l);
     }
-    if (k == OUTILS || k == THEMES) return sous_dossier(&p, k, creer, l);
-    *l = p;
-    return true;
+    if (!creer || k == PANNEAUX || k == EXTENSIONS || noter("folder", k, 0, 0, 0, 0)) return false;
+    return !FindFolder((short)0x8000, types[k], true, &l->vol, &l->dir) && l->dir;
 }
 
 /* Un nom libre à l'arrivée : le sien, ou suivi d'un numéro. Rien n'est jamais recouvert */
@@ -321,7 +371,7 @@ static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2
     plus(t, quoi, P); plus(t, "\t", P); plus(t, mots[k], P);
     if (nom) { plus(t, "\t", P); plus_p(t, nom, P); }
     if (nom2) { plus(t, "\t", P); plus(t, mots[k2], P); plus(t, "\t", P); plus_p(t, nom2, P); }
-    if (f) { plus(t, "\t", P); plus_n(t, f->cree, P); plus(t, "\t", P); plus_n(t, f->n[0], P); plus(t, "\t", P); plus_n(t, f->n[1], P); }
+    if (f) { plus(t, "\t", P); plus_u(t, f->cree, P); plus(t, "\t", P); plus_u(t, f->n[0], P); plus(t, "\t", P); plus_u(t, f->n[1], P); }
     plus(t, "\r", P);
     n = strlen(t);
     BlockMoveData(note_nom, fichier, note_nom[0] + 1);
@@ -449,10 +499,10 @@ static OSErr power_windows(Boolean *change)
         OSErr e;
         if (!lieu(de[k], false, &a)) continue;
         for (i = 1; info(&a, i, nom, &c); i++) {
+            if (c.hFileInfo.ioFlAttrib & 0x10) continue;
             BlockMoveData(nom, debut, 14);
-            if (nom[0] < 13 || (c.hFileInfo.ioFlAttrib & 0x10)) continue;
-            debut[0] = 13;
-            if (!EqualString(debut, "\pPower Windows", false, false)) continue;
+            if (debut[0] > 13) debut[0] = 13;           /* à son créateur, ou à son nom s'il l'a perdu */
+            if (c.hFileInfo.ioFlFndrInfo.fdCreator != 'pWin' && !EqualString(debut, "\pPower Windows", false, false)) continue;
             ou_va = vers[k];
             if (!lieu(ou_va, true, &b) && !lieu(ou_va = ANCIENNES, true, &b)) return dirNFErr;     /* un système sans « (Disabled) » */
             if (!nom_libre(&a, nom, &b, fin)) return dupFNErr;
@@ -509,6 +559,7 @@ static void installer(void)
     Boolean ux = false;
     OSErr e = assez_de_place() ? noErr : PLEIN;
     etat[0] = 0;
+    themes_vus = 0;
     if (e) { plus(etat, DIT("Nothing was changed: ", "Rien n'a été changé : "), P); raison(etat, e); plus(etat, ".", P); return; }
     for (p = 0; p < tete.nparties; p++) {
         Boolean change = false;
@@ -557,15 +608,21 @@ static OSErr a_la_corbeille(const Lieu *l, const unsigned char *nom)     /* rien
     return e ? e : nom_libre(l, nom, &c, n) ? deplacer(l, nom, &c, n) : dupFNErr;
 }
 
-static long nombre(const char *t) { Str255 s; long n; c2p(t, s); StringToNum(s, &n); return n; }
+static u32 nombre(const char *t)                        /* (« - » : les notes de la première c1, qui écrivait ses dates avec un signe) */
+{
+    const Boolean moins = *t == '-';
+    u32 n = 0;
+    for (t += moins; *t >= '0' && *t <= '9'; t++) n = n * 10 + (*t - '0');
+    return moins ? 0 - n : n;
+}
 
 /* Le fichier noté, ou un autre du même nom ? Sa date de création le dit ; HFS+ la compte en heure universelle : lue après un
    changement d'heure, elle a glissé d'une heure juste. Un disque qui ne la garde pas : ses longueurs */
 static Boolean a_nous(const CInfoPBRec *c, char *const *m)
 {
-    long d = (long)(c->hFileInfo.ioFlCrDat - (unsigned long)nombre(m[3]));
+    int d = (int)((u32)c->hFileInfo.ioFlCrDat - nombre(m[3]));
     if (d < 0) d = -d;
-    return (d <= 26 * 3600L && d % 900 == 0) || (c->hFileInfo.ioFlLgLen == nombre(m[4]) && c->hFileInfo.ioFlRLgLen == nombre(m[5]));
+    return (d <= 26 * 3600L && d % 900 == 0) || ((u32)c->hFileInfo.ioFlLgLen == nombre(m[4]) && (u32)c->hFileInfo.ioFlRLgLen == nombre(m[5]));
 }
 
 static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note ; rien à faire = c'est fait */
@@ -584,6 +641,7 @@ static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note 
     if (n < 2 || (k = mot(m[1])) == NLIEUX || !lieu(k, false, &l)) return noErr;
     if (!strcmp(m[0], "folder")) {                      /* HDelete refuse un dossier qui n'est pas vide : il reste */
         OSErr e = info(&l, -1, nom, &c) ? HDelete(l.vol, c.dirInfo.ioDrParID, nom) : noErr;
+        themes_vus = 0;
         return e == fBsyErr ? noErr : e;
     }
     if (n < 3 || strlen(m[2]) > 31) return noErr;
@@ -608,6 +666,7 @@ static void retirer(void)
     OSErr e = noErr, x;
     Lieu l;
     etat[0] = 0;
+    themes_vus = 0;
     if (!t) { plus(etat, DIT("There is not enough memory.", "Il n'y a pas assez de mémoire."), P); return; }
     for (fin = t + strlen(t); fin > t; ) {              /* la dernière ligne d'abord */
         char *d, copie[200] = "";
@@ -633,17 +692,16 @@ static void retirer(void)
 
 /* ------------------------------------------------------------ ce qui va sur ce Mac */
 
-static Boolean kaleidoscope(void)                       /* son dossier de thèmes, ou son tableau de bord */
+static Boolean kaleidoscope(void)                       /* son tableau de bord, reconnu à son créateur (en français : « Kaléidoscope »), ou ses thèmes */
 {
     Lieu l;
     CInfoPBRec c;
     Str63 nom;
     short i;
-    if (lieu(THEMES, false, &l)) return true;
-    if (!lieu(PANNEAUX, false, &l)) return false;
-    for (i = 1; info(&l, i, nom, &c); i++)
-        if (nom[0] >= 12) { nom[0] = 12; if (EqualString(nom, "\pKaleidoscope", false, true)) return true; }
-    return false;
+    if (lieu(PANNEAUX, false, &l))
+        for (i = 1; info(&l, i, nom, &c); i++)
+            if (!(c.hFileInfo.ioFlAttrib & 0x10) && c.hFileInfo.ioFlFndrInfo.fdCreator == 'Acid') return true;
+    return lieu(THEMES, false, &l);
 }
 
 static const char *pourquoi_pas(OSType code)
@@ -663,6 +721,7 @@ static const char *pourquoi_pas(OSType code)
 static void regarder(Boolean cocher)
 {
     short p, i;
+    themes_vus = 0;
     for (p = 0; p < tete.nparties; p++) {
         short vus = 0, la = 0;
         refus[p] = pourquoi_pas(parties[p].code);
@@ -696,11 +755,10 @@ static void ligne(short p, char *t, short place)
         Str63 vieux;
         Lieu l;
         if (f->partie != parties[p].code || f->lieu == GUIDES) continue;
-        if (f->lieu == PANNEAUX || f->lieu == TIGER) {
-            plus(t, DIT("Goes to: ", "Va dans : "), place);
-            if (lieu(f->lieu, false, &l)) nom_du_dossier(&l, t, place);
-            if (f->lieu == TIGER) plus(t, DIT(", of Mac OS X", ", de Mac OS X"), place);
-        } else { plus(t, DIT("Goes to: ", "Va dans : "), place); plus(t, mots[f->lieu], place); }
+        plus(t, DIT("Goes to: ", "Va dans : "), place);
+        if (f->lieu != OUTILS && lieu(f->lieu, false, &l)) nom_du_dossier(&l, t, place);       /* le nom qu'il a sur ce Mac */
+        else plus(t, mots[f->lieu], place);
+        if (f->lieu == TIGER) plus(t, DIT(", of Mac OS X", ", de Mac OS X"), place);
         if (lieu(f->lieu, false, &l) && ancienne(&l, f, vieux)) {
             plus(t, DIT("; \"", " ; « "), place); plus_p(t, vieux, place); plus(t, f->lieu == TIGER ? DIT("\" is kept, renamed", " » est gardé, renommé") : DIT("\" is kept in Old versions", " » est gardé dans Old versions"), place);
         }
@@ -771,11 +829,14 @@ static void montrer(void)                               /* cases et boutons, d'a
         HiliteControl(cases[p], refus[p] || etape != AVANT ? 255 : 0);
         n += coche[p];
     }
+    /* Cachés pendant qu'ils changent de nom, puis montrés : ils se redessinent en entier. (Labo de SSS, 9.0.4 avec
+       Kaleidoscope : renommé à vue, celui du milieu restait sans titre.) */
+    for (p = 0; p < 3; p++) HideControl(bouton[p]);
     titre(INSTALLER, etape == AVANT ? DIT("Install", "Installer") : etape == FAIT ? DIT("Quit", "Quitter") : DIT("Restart", "Redémarrer"));
     titre(ANNULER, etape == REDEMARRER ? DIT("Later", "Plus tard") : DIT("Cancel", "Annuler"));
     HiliteControl(bouton[INSTALLER], etape == AVANT && !n ? 255 : 0);
     HiliteControl(bouton[RETIRER], etape == AVANT && note_faite ? 0 : 255);
-    if (etape == FAIT) HideControl(bouton[ANNULER]);
+    for (p = 0; p < 3; p++) if (p != ANNULER || etape != FAIT) ShowControl(bouton[p]);
     InvalRect(&fen->portRect);
 }
 

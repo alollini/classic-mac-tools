@@ -5,5 +5,8 @@ change au moindre octet : ce qui a été essayé est exactement ce qui sort.
 
   bon <SHA-256>  c1  qui, quels systèmes, date
   attend ...     à essayer
+  refait ...     essayé, des fautes trouvées, corrigées dans le tirage suivant
+Un numéro (c1) ne change qu'à la publication ; d'ici là, un tirage se reconnaît à son SHA-256.
 
-attend 08969d8fc8fe97e25a66f41b0761764b1dfd60503ceb78e026711d8e3d6397c5  c1  SSS : 9.0.4, 8.1 français ; PP : Classic 9.2.2 et Tiger
+refait 08969d8fc8fe97e25a66f41b0761764b1dfd60503ceb78e026711d8e3d6397c5  c1, 1er tirage  SSS, 28 déc. : 9.0.4 bon, avec trois remarques ; 8.1 français : refus (-120), Kaleidoscope pas reconnu. PP : pas encore.
+attend 66918b62950bd2a8f60fef39dcc4b5b82255b280fecd400003a148ead9f8a0b8  c1, 2e tirage  SSS : 9.0.4, 8.1 français ; PP : Classic 9.2.2 et Tiger
