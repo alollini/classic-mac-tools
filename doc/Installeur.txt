@@ -68,8 +68,7 @@ REPRISE.txt, 2a.
     à côté de lui. Pourquoi pas un seul fichier : le Terminal coupe l'ordre vers
     1 000 signes, et mon .term « tout en un » du matin n'avait jamais tourné
     dans Tiger ; le leur, si. Pourquoi pas AppleScript : l'application
-    contiendrait du code d'Apple. Ni type ni créateur : Tiger va à l'extension,
-    et StuffIt Expander ne touche pas à leurs fins de ligne.
+    contiendrait du code d'Apple. Type et créateur : voir plus bas (SSS).
   - Confirmé par PP dans Classic 9.2.2 (28 déc.) : 'apps' rend « Applications
     (Mac OS 9) » ; un programme de Classic écrit dans Applications de Tiger
     (compte du groupe admin ; un autre compte : pas essayé).
@@ -103,6 +102,12 @@ REPRISE.txt, 2a.
       de l'installeur, marchent d'où ils sont ;
     . après un refus, ce qui est installé n'est plus coché.
     Pas essayé : un Dossier Système qui appartient à root (-5000 pour tout).
+  - Vu par SSS (28 déc.) : sortis du .sit par StuffIt Expander 5.5, les deux
+    fichiers de Classic propre, sans type, recevaient TEXT et 'ttxt', et une
+    fourche de ressources vide ; leurs octets restaient justes. Tiger regarde le
+    créateur avant l'extension : il aurait ouvert TextEdit [80 %]. Dans le
+    .sit ils ont donc le type '????' et le créateur 'trmx', celui du Terminal ;
+    posés par l'installeur, ils restent sans type, comme PP les a essayés.
   - ORCHESTRE 006, 2f, confirmé dans le code d'UX fixer d12 : dans Classic, les
     coins, « voir le bureau » et Exposé sont éteints et grisés, avec la raison ;
     ceux de Tiger servent seuls. Seul le déplacement plein y travaille.

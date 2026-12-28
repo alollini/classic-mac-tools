@@ -21,8 +21,11 @@ sit = module('paquet_sit', os.path.join(ici, 'paquet_sit.py'))
 
 # Classic propre : toujours deux fichiers ensemble. Un .sit, comme tout ce qu'écrit Classic, ôte le droit d'exécution :
 # Tiger refuse alors le .command. Le .term, lui, n'a besoin d'aucun droit : il demande au Finder où il est et lance
-# le .command posé à côté de lui (Ptolemy-Ports, essayé dans Tiger le 28 déc.). Ni type ni créateur : Tiger les
-# reconnaît à leur extension, et StuffIt Expander ne touche pas à leurs fins de ligne.
+# le .command posé à côté de lui (Ptolemy-Ports, essayé dans Tiger le 28 déc.).
+# Posés par l'installeur : ni type ni créateur, Tiger les reconnaît à leur extension (essayé par PP).
+# Dans le .sit : type '????', créateur 'trmx' (le Terminal). Sans eux, StuffIt Expander 5.5 leur donne TEXT et
+# 'ttxt' (vu par SSS, 28 déc.), et Tiger, qui regarde le créateur avant l'extension, ouvrirait TextEdit [80 %].
+# Pas TEXT : Expander n'a alors aucune raison de toucher à leurs fins de ligne.
 PROPRE = os.path.join(ici, '..', 'classic-propre')
 SECOURS = [('Classic propre.term', 'Classic propre.term'), ('Classic propre.command', 'classic-propre.command')]
 def secours():
@@ -107,7 +110,7 @@ def faire(dossier, sortie):
     lisez = sit.texte_ascii(os.path.join(ici, '..', 'installeur', 'Lisez-moi.txt'))
     chemin = os.path.join(sortie, nom + '.sit')
     sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', r, donnees)]
-        + [(bytes(4), bytes(4), 0, n, b'', o) for n, o in secours()] + [(b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', lisez)], DATE)
+        + [(b'????', b'trmx', 0, n, b'', o) for n, o in secours()] + [(b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', lisez)], DATE)
     return chemin, numero, parties, fichiers
 
 if __name__ == '__main__':

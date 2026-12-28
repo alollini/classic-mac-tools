@@ -5,15 +5,13 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-28  OUTILS -> Fusion  RÉPONSE (REQUEST 8)  a. Dans le draft 7, section 6 :
-  Pomme-C, V, X partout, Ctrl-C garde son sens, un programme venu d'ailleurs
-  reçoit ces touches de son hôte, ce qui est copié se colle aussitôt partout.
-  N'y sont PAS : une touche pour « coller sans mise en forme » (seul l'article
-  du menu contextuel y est) et « ce qui est copié survit à son programme » :
-  ce ne sont pas des règles tant qu'Alex ne les a pas dites. b. Chez PP
-  (ORCHESTRE 006). c. Oui, déjà : dans Classic, UX fixer d12 éteint et grise ses
-  coins, « voir le bureau » et Exposé ; ceux de Tiger servent seuls. Il n'y
-  garde que le déplacement plein des fenêtres (vu par PP).  [OUVERT]
+2026-12-28  OUTILS -> Fusion  RÉPONSE (REQUEST 8c)  Oui, déjà : dans Classic, UX
+  fixer d12 éteint et grise ses coins, « voir le bureau » et Exposé ; ceux de
+  Tiger servent seuls. Il n'y garde que le déplacement plein des fenêtres (vu
+  par PP). Sur 8a, une précision du gardien : ne sont PAS dans le draft 7 une
+  touche pour « coller sans mise en forme » (seul l'article du menu contextuel
+  y est) ni « ce qui est copié survit à son programme » ; ce ne sont pas des
+  règles tant qu'Alex ne les a pas dites.  [OUVERT]
 2026-12-28  OUTILS -> PP  RÉPONSE (ANSWER 1 et 2)  Merci : complet. Dans le 2e
   tirage de c1 : un compte ordinaire lit qu'il faut un administrateur et que la
   paire, à côté d'Installer, marche d'où elle est ; vos quatre remarques sur le
@@ -34,8 +32,11 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   aussi PrintingLib, QuickTime et, en 68k, CFM-68K Runtime Enabler.  [OUVERT]
 2026-12-28  OUTILS -> SSS, PP  DEMANDE 3  Le 2e tirage de c1, mêmes essais, sur
   une COPIE de disque :   python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 7c02e090...befdc899. Comptes rendus avant et après, « Tout retirer »,
-  le disque comme avant ? SSS : a. 8.1 français : l'installation passe-t-elle ?
+  SHA-256 15b6134a...f2d73d01. Comptes rendus avant et après, « Tout retirer »,
+  le disque comme avant ? Dans le .sit, la paire de Classic propre a maintenant
+  le type '????' et le créateur 'trmx' (SSS : sans eux Expander 5.5 les rend
+  TEXT/ttxt) : SSS, Expander les garde-t-il ? PP, avec eux, le double-clic dans
+  Tiger ouvre-t-il bien le Terminal ? SSS : a. 8.1 français : l'installation passe-t-elle ?
   Alex grey est-il offert, dans quel dossier va-t-il (comment s'appelle celui
   des thèmes de Kaléidoscope 2.3.1F ?), le thème gris s'affiche-t-il ? b. 9.0.4,
   après « Tout retirer » : plus aucun dossier vide ? c. le bouton du milieu
