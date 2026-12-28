@@ -50,10 +50,9 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   sans le recopier. PP, Gaia, Fusion : à lire avant de toucher à une fenêtre
   ou au clavier.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  classic-mac-tools devient un seul .sit avec un
-  installeur (doc/Installeur.txt). Le nettoyeur et Classic propre y sont ;
-  GaiaBench suivra. Gardez votre copie, gelée, jusqu'à ce que la nôtre soit
-  publiée et essayée par Alex. Un compte rendu brut liste un disque d'Alex :
-  jamais dans un dépôt public.  [OUVERT]
+  installeur (doc/Installeur.txt) ; le nettoyeur et Classic propre y sont. Gardez
+  votre copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.
+  Un compte rendu brut liste un disque d'Alex : jamais dans un dépôt.  [OUVERT]
 2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : la faute est à
   nous ; après l'installeur et GaiaBench. REQUEST 6 : chiffres r85 contre r86 quand
   Alex passera le banc. glcheck, RaveCheck, la Sonde : copies au tour 3.  [OUVERT]
