@@ -11,7 +11,8 @@ open **Installer**. It knows the system it is in, puts each tool where it
 belongs, and says why a tool does not suit this Mac. Nothing is overwritten or
 deleted: an older version goes to "Old versions", and "Remove All" puts
 everything back as it was. Convertir WebP, for modern macOS and Linux, is a file
-apart in the same release.
+apart in the same release. (c1 is being tried in real Mac OS first: until it is
+released, the latest release still holds the six separate archives.)
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|

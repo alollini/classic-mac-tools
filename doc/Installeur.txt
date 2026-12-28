@@ -41,8 +41,8 @@ REPRISE.txt, 2a.
   - UX fixer coché : Power Windows, s'il est là, va dans « (Disabled) ».
   - Redémarrage demandé seulement si UX fixer a changé.
   - Un .sit perd le droit d'exécution d'Unix. Classic propre est un .command
-    (script Python) : Tiger refuserait de l'ouvrir [90 %]. En faire une petite
-    application AppleScript ou un fichier .term ; PP l'essaiera.
+    (script Python) : Tiger refuse de l'ouvrir (vu par PP, 28 déc.). La cure est
+    un fichier .term : voir 2b.
   - Secours : l'installeur tourne dans Classic. Si Classic ne démarre plus, il
     ne peut rien poser. Classic propre est donc AUSSI dans le .sit, à côté de
     lui : c'est la seule exception. Tiger est sur le disque qui contient
@@ -62,9 +62,17 @@ REPRISE.txt, 2a.
   - « Tout retirer » met à la Corbeille ce qui avait été posé ; il n'efface rien.
     Il s'appelle ainsi, et non « Retirer », car il ne regarde pas les cases.
   - Modes d'emploi : un dossier « Guides », dans « Classic Mac Tools ».
-  - Classic propre : un fichier .term, qui contient le programme lui-même. Un
-    réglage du Terminal n'a pas besoin du droit d'exécution [85 %] ; une
-    application AppleScript ne peut se fabriquer que sur un Mac.
+  - Classic propre : deux fichiers, toujours ensemble. « Classic propre.term »
+    (de PP, essayé dans Tiger) est un réglage du Terminal : il n'a besoin d'aucun
+    droit, demande au Finder où il est et lance « Classic propre.command », posé
+    à côté de lui. Pourquoi pas un seul fichier : le Terminal coupe l'ordre vers
+    1 000 signes, et mon .term « tout en un » du matin n'avait jamais tourné
+    dans Tiger ; le leur, si. Pourquoi pas AppleScript : l'application
+    contiendrait du code d'Apple. Ni type ni créateur : Tiger va à l'extension,
+    et StuffIt Expander ne touche pas à leurs fins de ligne.
+  - Confirmé par PP dans Classic 9.2.2 (28 déc.) : 'apps' rend « Applications
+    (Mac OS 9) » ; un programme de Classic écrit dans Applications de Tiger
+    (compte du groupe admin ; un autre compte : pas essayé).
   - « (Disabled) » inconnu du système : Power Windows va dans « Old versions ».
   - Fichier > Enregistrer le compte rendu : où est chaque dossier, ce qui a été
     fait. Dans « debug » du dossier partagé, ou sur le bureau.
@@ -150,6 +158,9 @@ REPRISE.txt, 2a.
     comparent qu'à version égale ; essais du réseau ; la Sonde 68k 5 n'a pas
     encore été essayée par Alex (il a la 4).
   - Noms des journaux et des lignes NIVEAU : inchangés, SSS et PP s'en servent.
+  - Restent chez SSS, copies offertes (sa boîte, 28 déc.) : tools/glcheck
+    (OpenGL scène par scène, compare.py), tools/ravecheck (GPL 2 ou suivante),
+    tools/probe. SSS r87 peut faire dessiner OpenGL par la carte de l'hôte.
   - À créditer : Gaia DR4 (ESA/Gaia/DPAC), Hunt et Reffert 2024, les photos de
     nébuleuses (bas des notes de GaiaVoyage r38, PLAN.txt de Gaia).
 

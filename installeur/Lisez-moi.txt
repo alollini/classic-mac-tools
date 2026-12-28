@@ -24,6 +24,7 @@ NOTHING IS LOST
 CLASSIC DOES NOT START ANY MORE?
   The installer cannot run then. In Mac OS X Tiger, double-click "Classic
   propre.term", beside it: it finds what stops Classic and sets it aside.
+  Keep "Classic propre.command" in the same folder: it is the program.
 
 SOMETHING SEEMS WRONG?
   File > Save Report, and send us that text.
@@ -53,7 +54,8 @@ RIEN N'EST PERDU
 CLASSIC NE DEMARRE PLUS ?
   L'installeur ne peut plus rien, alors. Dans Mac OS X Tiger, ouvrez d'un
   double-clic "Classic propre.term", a cote de lui : il trouve ce qui
-  arrete Classic et le met de cote.
+  arrete Classic et le met de cote. Gardez "Classic propre.command" dans
+  le meme dossier : c'est le programme.
 
 QUELQUE CHOSE VOUS SEMBLE FAUX ?
   Fichier > Enregistrer le compte rendu, et envoyez-nous ce texte.

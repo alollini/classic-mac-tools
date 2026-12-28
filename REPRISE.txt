@@ -33,7 +33,7 @@ n'entre dans main sans l'accord d'Alex.
   Nettoyeur 3     fait, de même                              (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
-  Classic propre  venu de PP ; le .term est à essayer dans Tiger
+  Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
                                                              (classic-propre/)
   GaiaBench 39    chez Gaia sous le nom « Gaia r38 » ; vient ici.
   En ligne chez les autres : SSS r86, PP p9, GaiaVoyage r38.
@@ -41,9 +41,9 @@ n'entre dans main sans l'accord d'Alex.
 2a. LE CHANTIER : UN .sit, UN INSTALLEUR (demande d'Alex, 28 déc.)
   Ce qui est voulu, les origines, les pièges : doc/Installeur.txt.
   Tour 1  FAIT  une seule boîte aux lettres, CLAUDE.md et REPRISE.txt pour
-                un seul fil, UX guidelines draft 6.
-  Tour 2  FAIT  (28 déc., branche installeur-c1) nettoyeur 3, Classic propre,
-                l'installeur c1. Essayé : en 68k sous QEMU, sur des disques en
+                un seul fil, UX guidelines draft 6, puis 7.
+  Tour 2  FAIT  (28 déc., dans main avec l'accord d'Alex) nettoyeur 3,
+                Classic propre, l'installeur c1. Essayé : en 68k sous QEMU, sur des disques en
                 mémoire (8.1, 9.0.4, Classic ; chaque geste du disque refusé à
                 son tour, rien n'est jamais perdu) ; dans Executor, la vraie
                 fenêtre : 19 fichiers posés à l'octet près, puis tout retiré.
@@ -61,7 +61,8 @@ n'entre dans main sans l'accord d'Alex.
                 scénarios d'Executor (Plume, PlumeWeb), commun.py et la copie
                 corrigée d'Executor : à refaire quand on touchera à Plume ou à
                 PlumeWeb, pas avant. Le pilote est sauvé : outils/banc/.
-  Plus tard, avec l'accord d'Alex : supprimer les branches ux-fixer-d11 et
+  Plus tard, avec l'accord d'Alex : supprimer les branches fil-unique et
+  installeur-c1 (dans main depuis le 28), ux-fixer-d11 et
   plume-web-hote, fusionnées depuis le 26.
 
 2b. PLUME, PLUMEWEB, ICONIZER : OÙ EN EST-ON (26 déc. 2026)
@@ -284,7 +285,12 @@ n'entre dans main sans l'accord d'Alex.
     plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
   - Alex seul fusionne et publie ; un essai à la fois.
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 6 ; section 9 : dialogues)
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 7 ; section 9 : dialogues)
+  - Draft 7 (28 déc.), section 6, copier-coller : Pomme-C, V, X partout,
+    Ctrl-C garde son sens. Lu dans le code : nos outils de Mac OS 9 le
+    font déjà (menu Édition de Plume, PlumeWeb, UX fixer ; l'installeur
+    et le nettoyeur n'ont que « Copier le compte rendu »). La règle vise
+    surtout les hôtes : SSS, PP (le Mac émulé et son hôte), Linux.
   - Draft 6 (28 déc.), section 6, ce qu'on dépose. Lu dans le code, pas
     encore essayé pour cela. Aucune de nos fenêtres ne reçoit de dépôt ;
     on dépose sur l'icône. Plume : texte = conversation, le reste refusé

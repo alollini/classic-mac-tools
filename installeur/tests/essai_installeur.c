@@ -90,7 +90,7 @@ int main(int argc, char **argv)
 
 	printf("%s\n", cas = "1. Mac OS 9.0.4 dans ShapeShiftShaver, d'anciennes versions, Power Windows, Kaleidoscope");
 	mac(9); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
-	if (poses() != tete.nfichiers - 1) faux("tout n'est pas posé", "");
+	if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", "");	/* tout, sauf les deux fichiers de Classic propre */
 	if (etape != REDEMARRER) faux("redémarrer n'est pas demandé", "");
 	if (!ici_existe(PANNEAUX_OFF, "Power Windows") || ici_existe(PANNEAUX, "Power Windows")) faux("Power Windows n'est pas désactivé", "");
 	if (!ici_existe(ANCIENNES, "UX fixer 2") || !ici_existe(ANCIENNES, "UX fixer (d6)") || !ici_existe(ANCIENNES, "Plume d23") || !ici_existe(ANCIENNES, "Alex grey") || !ici_existe(THEMES, "Another scheme")) faux("Old versions", "");

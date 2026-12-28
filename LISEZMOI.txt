@@ -47,8 +47,9 @@ installeur/      installeur.c (tout), installeur.r, icone.py ; Lisez-moi.txt
                  fenêtre, dans Executor)
 nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), whole.h (un
                  fichier est-il entier ?), ORIGINE.txt, COPYING, tests/
-classic-propre/  classic-propre.command, faire_term.py (« Classic propre.term »,
-                 qu'un .sit ne casse pas), ORIGINE.txt, tests/
+classic-propre/  classic-propre.command, « Classic propre.term » (il le lance
+                 sans droit d'exécution : un .sit ne le casse pas), ORIGINE.txt,
+                 tests/
 REPRISE.txt      état, règles, publication : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;
@@ -260,7 +261,7 @@ EMPAQUETER
 ESSAIS (Linux)
   bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
                                              QEMU, disques en mémoire)
-  bash classic-propre/tests/essai_term.sh    (Docker : le vrai Python 2)
+  bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
   EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
