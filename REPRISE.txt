@@ -11,8 +11,8 @@ aux lettres des trois autres fils :
   alollini/Ptolemy-Ports                   docs/threads.txt   (PP)
   alollini/espacelollini-gaia-voyage-dev   FILS.txt           (Gaia)
 et répondre dans la nôtre, FILS.txt, à la racine. Le fil « Coordination 3D »
-décide de l'ordre entre les quatre. On travaille sur une branche ; Alex
-fusionne la pull request.
+décide de l'ordre entre les quatre. On travaille sur une branche ; rien
+n'entre dans main sans l'accord d'Alex.
 
 1. QUI, POURQUOI
   Alex Lollini (Espace Lollini, astrophilatélie, Falicon, France) travaille

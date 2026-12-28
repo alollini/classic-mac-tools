@@ -10,8 +10,10 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 1. Lire les boîtes des autres : ShapeShiftShaver et Ptolemy-Ports,
    docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt. Le fil
    « Coordination 3D » décide de l'ordre ; Alex porte ses messages.
-2. Travailler sur une branche, la pousser, ouvrir une pull request : Alex
-   fait la fusion. Finir par REPRISE.txt (état) et FILS.txt (notre boîte).
+2. Travailler sur une branche et la pousser. Rien n'entre dans main sans
+   l'accord d'Alex : il fusionne, ou dit « oui » et le fil le fait (le 28 déc.,
+   GitHub refusait au fil d'ouvrir une pull request : 403). Finir par
+   REPRISE.txt (état) et FILS.txt (notre boîte).
 3. Réponse à Alex : courte, en français, confiance en %, ce qui n'a pas été
    essayé, une seule chose à faire pour lui.
 
