@@ -7,7 +7,7 @@
  *  Ptolemy-Ports has the same versions), contents of our own. Built for the 68k,
  *  as on the Mac (its order of bytes, long of 32 bits), and run by QEMU:
  *    apt install gcc-m68k-linux-gnu libc6-dev-m68k-cross qemu-user
- *    m68k-linux-gnu-gcc -static -std=gnu11 -O1 -w -Itools/cleaner/fake -Itools/cleaner tools/cleaner/test_cleaner.c \
+ *    m68k-linux-gnu-gcc -static -std=gnu11 -O1 -w -Inettoyeur/tests/fake -Inettoyeur nettoyeur/tests/test_cleaner.c \
  *      -o /tmp/test_cleaner -Wl,--unresolved-symbols=ignore-all && qemu-m68k /tmp/test_cleaner
  *  The last line counts the faults; none: exit status 0.
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini), GPL 2 or later
@@ -17,7 +17,7 @@
 #undef main
 typedef struct { int used, dir, vol; long id, parent; Str63 name; OSType type, creator; unsigned short flags; unsigned char *f[2]; long n[2]; unsigned long cr, md; } Node;
 enum { NODES = 900 };
-static Node N[NODES]; static long next_id = 100; static int classic_mode, region; static const char *sssi; static long sysv = 0x0922;
+static Node N[NODES]; static long next_id = 100; static int classic_mode, region; static const char *sssi; static long sysv = 0x0922, sysa = 2;
 static struct { Node *n; int fork; long at; } O[40];
 QDG qd;
 static long blessed[3];
@@ -57,7 +57,7 @@ OSErr PBHGetVInfoSync(HParamBlockRec *p) { HVolumeParam *h = &p->volumeParam; in
 static long sf(int vol, OSType t) { Node *s = byid(vol, blessed[vol]), *x; const char *n = t == 'extn' ? "Extensions" : t == 'ctrl' ? "Control Panels" : t == 'extD' ? "Extensions (Disabled)" : t == 'ctrD' ? "Control Panels (Disabled)" : t == 'pref' ? "Preferences" : 0;
 	if (t == 'macs') return s->id; if (!n) return 0; x = child(vol, s->id, pn(n)); if (!x) x = put_node(vol, s->id, n, 1); return x->id; }
 OSErr FindFolder(short v, OSType t, Boolean c, short *vol, long *dir) { *vol = 1; *dir = sf(1, t); return *dir ? 0 : fnfErr; }
-OSErr Gestalt(OSType t, long *r) { if (t == 'SSSi' && sssi) { *r = (long)sssi; return 0; } if (t == 'bbox' && classic_mode) { *r = 1; return 0; } if (t == 'sysv') { *r = sysv; return 0; } if (t == 'sysa') { *r = 2; return 0; } return -5551; }
+OSErr Gestalt(OSType t, long *r) { if (t == 'SSSi' && sssi) { *r = (long)sssi; return 0; } if (t == 'bbox' && classic_mode) { *r = 1; return 0; } if (t == 'sysv') { *r = sysv; return 0; } if (t == 'sysa') { *r = sysa; return 0; } return -5551; }
 Boolean EqualString(ConstStr255Param a, ConstStr255Param b, Boolean c, Boolean d) { return c ? a[0] == b[0] && !memcmp(a + 1, b + 1, a[0]) : eq(a, b); }
 long GetScriptManagerVariable(short s) { return region; }
 void NumToString(long n, StringPtr p) { char b[20]; sprintf(b, "%ld", n); p[0] = strlen(b); memcpy(p + 1, b, p[0]); }
@@ -96,6 +96,7 @@ static const char *state(const char *name) { static char b[80]; Node *x = child(
 static void tiger_copy(const char *name, const Real *r) { static const char *const p[] = { "System", "Library", "CoreServices", "Classic Startup.app", "Contents", "Resources", "UniversalForks" }; long d = 2; int i; Node *x; for (i = 0; i < 7; i++) { x = child(1, d, pn(p[i])); if (!x) x = put_node(1, d, p[i], 1); d = x->id; } x = put_node(1, d, name, 0); fill(x, r->lib, r->vers, 0); }
 static const Real *real(const char *n) { const Real *r; for (r = nine22; r->name && strcmp(r->name, n); r++) ; return r; }
 static void strip(const char *n) { Node *x = child(1, sf(1, 'extn'), pn(n)); fill(x, real(n)->lib, real(n)->vers, 0); }
+static void reset_look(void) { short f; make_off_folders(); for (f = 0; f < 2; f++) FindFolder(0, folder_types[OFF][f], false, &folders[OFF][f].vol, &folders[OFF][f].dir); look(); }
 int main(void)
 {
 	static Node was[NODES];
@@ -129,6 +130,36 @@ int main(void)
 	reset(); system_folder(1, nine22, 0, 0x0121); begin(); memcpy(was, N, sizeof(N)); set_aside(); look(); put_back(); look();
 	for (i = 0; i < NODES; i++)
 		d += was[i].used && (!N[i].used || N[i].parent != was[i].parent || memcmp(N[i].name, was[i].name, 64));
-	printf("    differences: %d\n%d faults\n", d, bad += d);
+	printf("    differences: %d\n", d); bad += d;
+
+	printf("7. Classic, LaserWriter 8 and PrintingLib missing, no CD: Tiger is asked\n");
+	reset(); classic_mode = 1; sssi = 0; sysv = 0x0922; system_folder(1, nine22, "LaserWriter 8 PrintingLib", 0);
+	begin(); repair(); strcpy(said, status); look(); strcpy(status, said); list("after Repair", 3);
+	bad += count(MISSING) != 2 || to_repair() || !(coming >> L_LASER & 1) || !(coming >> L_PRINT & 1);
+	x = child(1, sf(1, 'extn'), pn("LaserWriter 8"));
+	bad += !x || x->type != 'PRER' || x->creator != 'vgrd' || x->n[1] != 324 || x->n[0];
+	if (x) { FILE *f = fopen("/tmp/tiger.rsrc", "wb"); fwrite(x->f[1], 1, x->n[1], f); fclose(f); }
+	repair(); look(); bad += count(MISSING) != 2 || strstr(status, "viendr") != 0;		/* once is enough */
+
+	printf("8. Classic, PrintingLib without its texts, no CD: aside, and Tiger is asked\n");
+	reset(); system_folder(1, nine22, 0, 0x0124); strip("PrintingLib"); tiger_copy("PrintingLib", real("PrintingLib"));
+	begin(); repair(); strcpy(said, status); look(); strcpy(status, said); list("after Repair", 3);
+	bad += count(DAMAGED) || !(coming >> L_PRINT & 1) || !child(1, sf(1, 'extD'), pn("PrintingLib damaged"));
+
+	printf("9. ShapeShiftShaver, DrawSprocket 1.1 and RAVE 1.5 by an old game, a healthy one on a CD\n");
+	reset(); classic_mode = 0; sssi = "ShapeShiftShaver r86 ; x"; sysv = 0x0904; system_folder(1, nine22, 0, 0x0121); system_folder(2, nine22, 0, 0x0121);
+	fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0110, 300);
+	fill(child(1, sf(1, 'extn'), pn("QuickDraw\252 3D RAVE")), "QuickDraw\252 3D Accelerator", 0x0150, 300);
+	begin(); list("at the start", 3); bad += count(DAMAGED) != 2;
+	repair(); look(); list("after Repair", 3); bad += count(DAMAGED) + count(MISSING);
+
+	printf("10. Basilisk II, Mac OS 8.1: AppleShare turned off, LaserWriter 8 there\n");
+	{ static const Real eight[] = { { "LaserWriter 8", "PRERvgrd", 0, 0x0851 }, { "AppleShare", "RDEVafpt", 0, 0x0374 }, { "General Controls", "cdevgctl", 0, 0x0754, 1 }, { 0 } };
+	reset(); sssi = "Basilisk II r86 ; x"; sysv = 0x0810; sysa = 1; system_folder(1, eight, 0, 0);
+	begin(); list("at the start", 3); bad += count(DAMAGED) + count(MISSING);
+	x = child(1, sf(1, 'extn'), pn("AppleShare")); x->parent = sf(1, 'extD');
+	reset_look(); list("AppleShare off", 3); bad += count(MISSING) != 1;
+	repair(); look(); list("after Repair", 3); bad += count(MISSING) || !child(1, sf(1, 'extn'), pn("AppleShare")); }
+	printf("%d faults\n", bad);
 	return bad != 0;
 }

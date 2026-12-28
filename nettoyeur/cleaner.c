@@ -4,6 +4,10 @@
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini) and contributors
  *  GPL 2 or later (see COPYING)
  *
+ *  Version 3, 28 Dec 2026: from ShapeShiftShaver (ORIGINE.txt), its home is now
+ *  classic-mac-tools. New: in Classic, a missing piece that Tiger has comes from
+ *  Tiger; RAVE and the sprockets too old are told; a short list for Mac OS 8.
+ *
  *  Asked by Alex, 28 Dec 2026. One 68k program for the three places Mac OS runs
  *  in: ShapeShiftShaver, Basilisk II, Classic; it opens on a real Mac too. Version
  *  2 joins two programs of the same night, this one and Ptolemy-Ports' (its list
@@ -36,7 +40,7 @@ typedef struct {
 	short kind, folder, lib;								/* lib: the missing or old one, else -1 */
 	short wrong, ticked;									/* ticked: -1 = no box */
 	Str63 name;
-	const char *why;
+	const char *why, *as;									/* as: Mac OS 8's missing one, by type and creator */
 } Item;
 
 enum { MOST = 120 };
@@ -45,7 +49,7 @@ static Place folders[2][2];
 static Item items[MOST], before[MOST];						/* before: whose boxes to keep at the next look */
 static short nitems, nbefore, nfiles[2], here, ppc9, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
 static long system_version;
-static u32 lib_on, lib_version[NLIBS];
+static u32 lib_on, lib_version[NLIBS], coming;				/* coming: Tiger brings them at Classic's next start */
 static char where[100];
 static WindowPtr win;
 static ControlHandle button[3], bar;
@@ -64,7 +68,8 @@ static const char *const wrongs[][2] = {
 	{ "has lost its resources", "a perdu ses ressources" },
 	{ "has lost its texts: it can stop Classic's start", "a perdu ses textes : il peut emp\220cher Classic de d\216marrer" },
 	{ "is older than Mac OS 9's, by an old installer: games quit", "est plus vieux que celui de Mac OS 9 : des jeux quittent" },
-	{ "is not of the same version as OpenGLLibrary", "n'est pas de la m\220me version qu'OpenGLLibrary" } };
+	{ "is not of the same version as OpenGLLibrary", "n'est pas de la m\220me version qu'OpenGLLibrary" },
+	{ "Tiger brings it when Classic next starts: click Update there", "Tiger l'apporte au prochain d\216marrage de Classic : cliquez Update" } };
 
 /* What programs ask Mac OS 9 for by name */
 static const struct { short lib, not_in; const char *name, *why[2]; } needs[] = {
@@ -76,6 +81,24 @@ static const struct { short lib, not_in; const char *name, *why[2]; } needs[] = 
 	{ L_LASER, 0, "LaserWriter 8", { "no PostScript printer", "pas d'imprimante PostScript" } },
 	{ L_PRINT, 0, "PrintingLib", { "LaserWriter 8 does not print without it", "LaserWriter 8 n'imprime pas sans elle" } },
 	{ L_OT, CLASSIC, "Open Transport", { "no network", "pas de r\216seau" } } };
+
+/* The same for Mac OS 8, whose 68k extensions have no libraries: by type and creator, the same in every
+   language. Short on purpose: only what is sure */
+static const struct { const char *type_creator, *name, *why[2]; } needs8[] = {
+	{ "RDEVafpt", "AppleShare", { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
+	{ "PRERvgrd", "LaserWriter 8", { "no PostScript printer", "pas d'imprimante PostScript" } } };
+enum { NEEDS8 = sizeof(needs8) / sizeof(needs8[0]) };
+
+/* Older than this = put there by an old installer: Mac OS 9.0's own versions. (Classic's sound is Tiger's) */
+static const struct { short lib, not_in; u32 version; } least[] = {
+	{ L_SNDLIB, CLASSIC, 0x0360 }, { L_RAVE, 0, 0x0160 }, { L_DRAW, 0, 0x0170 }, { L_INPUT, 0, 0x0170 } };
+
+/* What Tiger has for Classic: an empty file of version 0.1 is enough, Classic's Update puts Tiger's own in
+   its place at the next start (Ptolemy-Ports' idea, proved in classic-propre.command) */
+static const struct { short lib; const char *name; OSType type, creator; } tigers[] = {
+	{ L_GL, "OpenGLLibrary", 'shlb', 'opgl' }, { L_RAVE, "QuickDraw\252 3D RAVE", 'shlb', 'QD3D' },
+	{ L_LASER, "LaserWriter 8", 'PRER', 'vgrd' }, { L_PRINT, "PrintingLib", 'shlb', 'vgrd' } };
+enum { TIGERS = sizeof(tigers) / sizeof(tigers[0]) };
 
 /* ------------------------------------------------------------ strings */
 
@@ -223,6 +246,7 @@ static void new_item(short kind, short folder, const unsigned char *name, const 
 	Item *i = &items[nitems];
 	short k;
 	if (nitems >= MOST) return;
+	i->as = 0;
 	i->kind = kind; i->folder = folder; i->why = why; i->lib = lib; i->wrong = wrong; i->ticked = ticked;
 	BlockMoveData(name, i->name, name[0] + 1);
 	for (k = 0; k < nbefore && ticked >= 0; k++)
@@ -317,15 +341,36 @@ static u32 which_system(const Place *system)
    Tiger's library, it is 1.2.5 and its other pieces 1.2.4 */
 static Boolean gl_other(u32 version) { return version >> 4 != lib_version[0] >> 4; }
 
+/* Is this library older than Mac OS 9's? Its number, or -1 */
+static short too_old(u32 libs, u32 version)
+{
+	unsigned short k;
+	for (k = 0; k < sizeof(least) / sizeof(least[0]); k++)
+		if ((libs >> least[k].lib & 1) && ppc9 && !(least[k].not_in & here) && version && version < least[k].version) return least[k].lib;
+	return -1;
+}
+
+/* Which of Tiger's is it, by its library, or by its name? -1: none, or not in Classic */
+static short tigers_own(short lib, const unsigned char *name)
+{
+	short k;
+	for (k = 0; k < TIGERS && here == CLASSIC; k++) {
+		Str63 n;
+		c2p(tigers[k].name, n);
+		if (lib >= 0 ? tigers[k].lib == lib : EqualString(n, name, false, true)) return k;
+	}
+	return -1;
+}
+
 static void look(void)
 {
 	static const unsigned char five[] = "\006OpenGL";
 	short f, i, k, u;
-	u32 v = 0;
+	u32 v = 0, seen8 = 0;
 	BlockMoveData(items, before, sizeof(items));
 	nbefore = nitems;
 	nitems = 0;
-	lib_on = 0;
+	lib_on = coming = 0;
 	gl_all = here == CLASSIC ? 1 | 4 | 16 : 31;				/* in Classic the engine and the renderer are Tiger's */
 	for (f = 0; f < 2; f++)
 		for (nfiles[f] = 0, i = 1; ; i++) {
@@ -335,24 +380,31 @@ static void look(void)
 			if (!info(&folders[ON][f], i, name, &c)) break;
 			if ((c.hFileInfo.ioFlAttrib & 0x10) || (c.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000)) continue;	/* folder, invisible */
 			nfiles[f]++;
+			for (k = 0; k < NEEDS8 && !f; k++)
+				if (!memcmp(needs8[k].type_creator, &c.hFileInfo.ioFlFndrInfo.fdType, 8)) seen8 |= 1ul << k;
 			if (!judge(&folders[ON][f], name, &c, &w)) continue;
+			if (w.version == 0x0010 && !w.wrong && !w.libs && !f && (k = tigers_own(-1, name)) >= 0) {	/* ours, not yet replaced */
+				coming |= 1ul << tigers[k].lib;
+				new_item(MISSING, f, name, wrongs[COMES][french], -1, COMES, -1);
+				continue;
+			}
 			for (k = 0; k < NLIBS; k++)
 				if (w.libs >> k & 1) lib_version[k] = w.version;
 			lib_on |= w.libs;
 			if (!w.wrong && textless(name, &c)) w.wrong = NO_TEXTS;
 			if (w.wrong)
 				new_item(DAMAGED, f, name, wrongs[w.wrong][french], -1, w.wrong, w.wrong == NO_TEXTS);
-			else if ((w.libs >> L_SNDLIB & 1) && ppc9 && here != CLASSIC && w.version && w.version < 0x0360)
-				new_item(DAMAGED, f, name, wrongs[TOO_OLD][french], L_SNDLIB, TOO_OLD, 0);
+			else if ((k = too_old(w.libs, w.version)) >= 0)
+				new_item(DAMAGED, f, name, wrongs[TOO_OLD][french], k, TOO_OLD, 0);
 			else if ((u = useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here)) >= 0)
 				new_item(NEEDLESS, f, name, reasons[known[u].why][french], -1, FINE, !(known[u].where & CHOICE));
 		}
 	if (ppc9) {
-		if (!(lib_on & gl_all))
+		if (!((lib_on | coming) & gl_all))
 			new_item(MISSING, 0, five, SAY("3D programs that use it do not start", "les programmes 3D qui s'en servent ne d\216marrent pas"), 0, FINE, -1);
-		for (k = 0; k < 5 && (lib_on & gl_all); k++) {
+		for (k = 0; k < 5 && ((lib_on | coming) & gl_all); k++) {
 			Str63 n;
-			if (!(gl_all >> k & 1)) continue;
+			if (!(gl_all >> k & 1) || (coming >> k & 1)) continue;
 			c2p(lib_names[k], n);
 			if (!(lib_on >> k & 1))
 				new_item(MISSING, 0, n, SAY("OpenGL without it can stop programs", "OpenGL sans elle peut arr\220ter des programmes"), k, FINE, -1);
@@ -360,12 +412,20 @@ static void look(void)
 				new_item(DAMAGED, 0, n, wrongs[NOT_ALIKE][french], k, NOT_ALIKE, 0);
 		}
 		for (k = 0; k < (short)(sizeof(needs) / sizeof(needs[0])); k++)
-			if (!(lib_on >> needs[k].lib & 1) && !(needs[k].not_in & here)) {
+			if (!((lib_on | coming) >> needs[k].lib & 1) && !(needs[k].not_in & here)) {
 				Str63 n;
 				c2p(needs[k].name, n);
 				new_item(MISSING, 0, n, needs[k].why[french], needs[k].lib, FINE, -1);
 			}
-	}
+	} else
+		for (k = 0; k < NEEDS8 && nfiles[0]; k++)
+			if (!(seen8 >> k & 1)) {
+				Str63 n;
+				const short at = nitems;
+				c2p(needs8[k].name, n);
+				new_item(MISSING, 0, n, needs8[k].why[french], -1, FINE, -1);
+				if (nitems > at) items[at].as = needs8[k].type_creator;
+			}
 	notes_read();
 }
 
@@ -375,6 +435,13 @@ static short count(short kind)
 {
 	short i, n = 0;
 	for (i = 0; i < nitems; i++) n += items[i].kind == kind;
+	return n;
+}
+
+static short to_repair(void)								/* what waits for Tiger is done already */
+{
+	short i, n = 0;
+	for (i = 0; i < nitems; i++) n += (items[i].kind == MISSING || items[i].kind == DAMAGED) && items[i].wrong != COMES;
 	return n;
 }
 
@@ -450,14 +517,15 @@ static Boolean healthy_in(const Place *at, const Item *it, const CInfoPBRec *lik
 		Whole w;
 		if (!info(at, i, found->name, &c)) return false;
 		if (c.hFileInfo.ioFlAttrib & 0x10) continue;
-		if (it->lib < 0 && (!EqualString(found->name, it->name, false, true) || (it->wrong != NO_TYPE
+		if (it->as && memcmp(it->as, &c.hFileInfo.ioFlFndrInfo.fdType, 8)) continue;
+		if (it->lib < 0 && !it->as && (!EqualString(found->name, it->name, false, true) || (it->wrong != NO_TYPE
 				&& (c.hFileInfo.ioFlFndrInfo.fdType != like->hFileInfo.ioFlFndrInfo.fdType
 				|| c.hFileInfo.ioFlFndrInfo.fdCreator != like->hFileInfo.ioFlFndrInfo.fdCreator))))
 			continue;
 		if (!judge(at, found->name, &c, &w) || w.wrong) continue;
 		if (textless(found->name, &c) || textless(it->name, &c)) continue;	/* (it may be the one just set aside, or "... damaged") */
 		if (it->wrong == NO_TEXTS && c.hFileInfo.ioFlRLgLen <= like->hFileInfo.ioFlRLgLen) continue;
-		if (it->lib >= 0 && (!(w.libs >> it->lib & 1) || (it->lib == L_SNDLIB && w.version < 0x0360)
+		if (it->lib >= 0 && (!(w.libs >> it->lib & 1) || too_old(1ul << it->lib, w.version) >= 0
 				|| (it->lib < 5 && (lib_on & 31) && lib_version[0] && gl_other(w.version))))
 			continue;
 		found->at = *at;
@@ -474,7 +542,7 @@ static Boolean healthy(const Item *it, Spec *found)
 	u32 ours;
 	short v, f = it->folder;
 	BlockMoveData(it->name, name, it->name[0] + 1);
-	if (it->lib < 0 && !info(&folders[ON][f], 0, name, &like)) return false;
+	if (it->lib < 0 && !it->as && !info(&folders[ON][f], 0, name, &like)) return false;
 	if (folders[OFF][f].dir && healthy_in(&folders[OFF][f], it, &like, found)) return true;
 	if (!info(&folders[ON][f], -1, folder, &c)) return false;	/* there, the folder has the name it has here: same Mac OS */
 	if (FindFolder((short)0x8000, 'macs', false, &at.vol, &at.dir) || !(ours = which_system(&at))) return false;
@@ -515,21 +583,57 @@ static OSErr damaged_away(const Item *it, Boolean away)
 	return err;
 }
 
+/* The empty file of version 0.1 that Classic's Update replaces by Tiger's own */
+static OSErr ask_tiger(short k)
+{
+	static const unsigned char vers[18] = "\0\0\0\016\0\020\200\0\0\0\0030.1\0030.1";
+	static const unsigned char map[50] = "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+		"\0\034\0\062\0\0vers\0\0\0\012\0\001\377\377\0\0\0\0\0\0\0";
+	const Place *on = &folders[ON][0];
+	unsigned char b[256 + sizeof(vers) + sizeof(map)];
+	long n = sizeof(b);
+	short rn;
+	OSErr err;
+	Str63 name;
+	memset(b, 0, sizeof(b));
+	b[2] = 1; b[6] = 1; b[7] = sizeof(vers); b[11] = sizeof(vers); b[15] = sizeof(map);	/* where, and how long */
+	memcpy(b + 256, vers, sizeof(vers));
+	memcpy(b + 256 + sizeof(vers), map, sizeof(map));
+	c2p(tigers[k].name, name);
+	if ((err = HCreate(on->vol, on->dir, name, tigers[k].creator, tigers[k].type)) != noErr) return err;
+	if ((err = HOpenRF(on->vol, on->dir, name, fsRdWrPerm, &rn)) == noErr) {
+		err = FSWrite(rn, &n, b);
+		if (FSClose(rn) && !err) err = ioErr;
+	}
+	if (err) HDelete(on->vol, on->dir, name);				/* the one just made */
+	FlushVol(0, on->vol);
+	return err;
+}
+
 static void repair(void)
 {
-	short i, n = 0, left = 0, k;
+	short i, n = 0, left = 0, asked = 0, k, t;
 	make_off_folders();
 	for (i = 0; i < nitems; i++) {
 		Item one = items[i];
 		short last = one.lib;
-		if (one.kind != MISSING && one.kind != DAMAGED) continue;
+		if ((one.kind != MISSING && one.kind != DAMAGED) || one.wrong == COMES) continue;
 		if (one.kind == MISSING && one.lib == 0 && !(lib_on & gl_all)) last = 4;	/* OpenGL: all its pieces, or none */
 		for (k = one.lib; k <= last; k++) {
 			Spec found;
 			const Place *on = &folders[ON][one.folder];
 			if (k >= 0 && k < 5 && !(gl_all >> k & 1)) continue;
 			one.lib = k;
-			if (!healthy(&one, &found) || (one.kind == DAMAGED && damaged_away(&one, true)))
+			if (!healthy(&one, &found)) {
+				if ((t = tigers_own(k, one.name)) < 0 || (one.kind == DAMAGED && damaged_away(&one, true)))
+					left++;
+				else if (ask_tiger(t) == noErr)
+					asked++;
+				else {
+					if (one.kind == DAMAGED) damaged_away(&one, false);
+					left++;
+				}
+			} else if (one.kind == DAMAGED && damaged_away(&one, true))
 				left++;
 			else if ((found.at.vol == on->vol ? move(&found.at, found.name, on) : copy(&found, on)) == noErr)
 				n++;
@@ -540,7 +644,13 @@ static void repair(void)
 		}
 	}
 	many(n, "repaired.", n < 2 ? "r\216par\216." : "r\216par\216s.");
-	if (left) {
+	if (asked) {
+		status[0] = 0;
+		addn(status, asked);
+		add(status, SAY(" will come from Tiger: restart Classic, click Update in its window.",
+			asked < 2 ? " viendra de Tiger : red\216marrez Classic, cliquez Update dans sa fen\220tre." : " viendront de Tiger : red\216marrez Classic, cliquez Update dans sa fen\220tre."));
+		if (left) add(status, SAY(" Then Repair again.", " Puis encore R\216parer."));
+	} else if (left) {
 		status[0] = 0;
 		if (n) { addn(status, n); add(status, SAY(" repaired. ", n < 2 ? " r\216par\216. " : " r\216par\216s. ")); }
 		add(status, SAY("For the rest: insert a CD or a disk with a healthy Mac OS ", "Pour le reste : ins\216rez un CD ou un disque avec un Mac OS "));
@@ -582,7 +692,7 @@ static void row(short i)									/* the i-th one shown */
 		TextFace(0);
 	} else if (r == ALL_WELL)
 		text(18, y + 10, ppc9 ? SAY("Nothing is missing, damaged or old.", "Rien ne manque, rien n'est ab\224m\216 ni trop vieux.")
-			: SAY("Nothing is damaged. (What is missing is told for Mac OS 9 only.)", "Rien n'est ab\224m\216. (Ce qui manque n'est dit que pour Mac OS 9.)"));
+			: SAY("Nothing is damaged; the few pieces looked for in Mac OS 8 are there.", "Rien n'est ab\224m\216 ; les quelques pi\217ces cherch\216es dans Mac OS 8 sont l\210."));
 	else if (r >= 0) {
 		const Item *it = &items[r];
 		if (it->ticked >= 0) {
@@ -655,7 +765,7 @@ static void show(void)										/* after a look: rows, size, buttons */
 	SetControlMaximum(bar, nrows > shown ? nrows - shown : 0);
 	SetControlValue(bar, first);
 	HiliteControl(button[PUT_BACK], count(ASIDE) ? 0 : 255);
-	HiliteControl(button[REPAIR], count(MISSING) + count(DAMAGED) ? 0 : 255);
+	HiliteControl(button[REPAIR], to_repair() ? 0 : 255);
 	HiliteControl(button[SET_ASIDE], ticked() ? 0 : 255);
 	InvalRect(&win->portRect);
 }
@@ -709,7 +819,7 @@ static char *report(Boolean whole_folder)
 	char *t = (char *)NewPtrClear(REPORT), s[200];
 	short i, k, f, on;
 	if (!t) return 0;
-	s[0] = 0; add(s, "System Folder Cleaner 2\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
+	s[0] = 0; add(s, "System Folder Cleaner 3\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
 	put(t, SAY("x: ticked, o: not\r", "x : coch\216, o : non coch\216\r"));
 	for (k = 0; k < KINDS; k++) {
 		if (!count(k)) continue;

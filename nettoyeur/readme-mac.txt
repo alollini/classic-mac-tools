@@ -1,4 +1,4 @@
-System Folder Cleaner 2
+System Folder Cleaner 3
 =======================
 (Francais : plus bas)
 
@@ -24,6 +24,8 @@ THE BUTTONS
               another disk or CD with the same Mac OS: have it on the desktop
               first. The piece is read again and compared. The damaged one is
               turned off, its name ends in "damaged" or "old".
+              In Classic, printing, RAVE and OpenGLLibrary need no CD: they
+              come from Tiger. Restart Classic, click Update in its window.
   It counts from the next start (Special > Restart).
 
 GOOD TO KNOW
@@ -38,7 +40,7 @@ GOOD TO KNOW
   Edit > Copy copies the window's list.
 
 
-NETTOYEUR DE DOSSIER SYSTEME 2
+NETTOYEUR DE DOSSIER SYSTEME 3
 ==============================
 Pour Mac OS 8.1 a 9.2.2 dans ShapeShiftShaver, Basilisk II et Classic.
 Il regarde les Extensions et les Tableaux de bord du disque de demarrage, et
@@ -63,6 +65,9 @@ LES BOUTONS
                    mettre sur le bureau avant. La piece est relue et comparee.
                    L'abimee est desactivee, son nom finit par "abime" ou
                    "vieux".
+                   Dans Classic, l'impression, RAVE et OpenGLLibrary se
+                   passent de CD : ils viennent de Tiger. Redemarrez Classic,
+                   cliquez Update dans sa fenetre.
   Effet au prochain demarrage (Special > Redemarrer).
 
 BON A SAVOIR
@@ -76,5 +81,5 @@ BON A SAVOIR
   dans le dossier "debug" du dossier partage, ou sur le bureau : envoyez-la
   si quelque chose vous semble faux. Edition > Copier copie la liste.
 
-Free software, GNU GPL 2 or later: github.com/alollini/ShapeShiftShaver
-(tools/cleaner). Alexandre Lollini, 2026, with Claude.
+Free software, GNU GPL 2 or later: github.com/alollini/classic-mac-tools
+(nettoyeur). Alexandre Lollini, 2026, with Claude.

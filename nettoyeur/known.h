@@ -18,7 +18,7 @@
 enum { SSS = 1, BASILISK = 2, CLASSIC = 4, ALL = 7,
 	   CHOICE = 8,								/* shown but not ticked: somebody may use it */
 	   EXACT = 16 };							/* the whole name, not its beginning */
-enum { CARD, USB, NETCARD, MODEM, DISC, SOUND, PORTABLE, SLEEP, CLOCK, PRINTER, UPDATE, INDEX, SPEECH, PLACES, USERS, TIGER, GL };
+enum { CARD, USB, NETCARD, MODEM, DISC, SOUND, PORTABLE, SLEEP, CLOCK, PRINTER, UPDATE, INDEX, SPEECH, PLACES, USERS, TIGER, GL, HID };
 
 static const char *const reasons[][2] = {
 	{ "drives a graphics card", "pilote une carte graphique" },
@@ -37,7 +37,8 @@ static const char *const reasons[][2] = {
 	{ "changes of place: your choice", "changements de lieu : \210 vous de voir" },
 	{ "several users: your choice", "plusieurs utilisateurs : \210 vous de voir" },
 	{ "Tiger does it", "Tiger s'en charge" },
-	{ "OpenGL: here it is Tiger's", "OpenGL : ici, c'est celui de Tiger" } };
+	{ "OpenGL: here it is Tiger's", "OpenGL : ici, c'est celui de Tiger" },
+	{ "USB: none here; games may ask for it: your choice", "USB, absent ici ; des jeux le demandent peut-\220tre : \210 vous de voir" } };
 
 static const struct {
 	short where, why;
@@ -48,8 +49,9 @@ static const struct {
 	{ ALL, CARD, 0, "ati |accelerateur 3d|accelerateur graphique|accelerateur video|gestionnaire de ressources ati|gestionnaire mpp ati|"
 					"mise a jour gestionnaires ati|openglrendererati|nvidia|3dfx|voodoo|apple qd3d hw|graphics accelerator" },
 	{ ALL, USB, "    usbd", 0 }, { ALL, USB, "    dvfw", 0 }, { ALL, USB, "    fw  ", 0 },
-	{ ALL, USB, 0, "usb |usbapple|modulemoniteurappleusb|localiseur de logiciels usb|serialshimlib|hid library|enetshimlib|firewire|"
+	{ ALL, USB, 0, "usb |usbapple|modulemoniteurappleusb|localiseur de logiciels usb|serialshimlib|enetshimlib|firewire|"
 				   "activateur firewire|gestion firewire|quicktime firewire" },
+	{ ALL | CHOICE, HID, 0, "hid library" },		/* does InputSprocket do without it? not known yet (28 Dec 2026) */
 	{ SSS | CLASSIC, NETCARD, 0, "apple enet|airport|apple airport" },	/* (Basilisk II: its network goes through Mac OS's own driver) */
 	{ ALL, NETCARD, 0, "tokentalk|token ring|mactcp token|a/rose" },
 	{ ALL, MODEM, "    ircp", 0 },

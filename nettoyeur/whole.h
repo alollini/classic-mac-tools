@@ -31,7 +31,7 @@ typedef struct {
 	u32 libs;									/* a bit for each name of lib_names it holds */
 } Whole;
 
-enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, NO_TEXTS, TOO_OLD, NOT_ALIKE };	/* (the last three: cleaner.c) */
+enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, NO_TEXTS, TOO_OLD, NOT_ALIKE, COMES };	/* (the last four: cleaner.c) */
 
 enum { L_GL = 0, L_RAVE = 5, L_DRAW, L_INPUT, L_SOUND, L_CARBON, L_PRINT, L_LASER, L_OT, L_SNDLIB, L_MACE, NLIBS };	/* 0-4: OpenGL's five */
 static const char *const lib_names[NLIBS] = {
