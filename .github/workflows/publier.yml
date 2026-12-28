@@ -1,9 +1,10 @@
 # Construire et publier : sur GitHub, onglet Actions > « Build and release »
 # > Run workflow. Case « publish » décochée : essais et paquet seulement
-# (téléchargeable 1 jour dans le résumé) ; cochée : publication d'une seule
-# archive, classic-mac-tools.sit.
+# (téléchargeable 1 jour dans le résumé) ; cochée : publication de deux fichiers,
+# classic-mac-tools.sit (l'installeur) et Convertir-WebP-vN.zip, si l'installeur
+# a tourné dans un vrai Mac OS (installeur/ESSAIS.txt).
 # Build and release: Actions tab > "Build and release" > Run workflow.
-# "publish" unchecked: tests and package only; checked: GitHub release (one file).
+# "publish" unchecked: tests and package only; checked: GitHub release (two files).
 name: Build and release
 
 on:
@@ -29,12 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Tools (Pillow, StuffIt reader, PowerPC compiler and qemu for the big-endian tests, EPS preview makers)
+      - name: Tools (Pillow, StuffIt reader, PowerPC and 68k compilers and qemu, EPS preview makers)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
             python3-pil python3-numpy unar gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user \
-            imagemagick netpbm epstool ghostscript
+            imagemagick netpbm epstool ghostscript \
+            gcc-m68k-linux-gnu libc6-dev-m68k-cross
 
       - name: Third-party libraries (same versions as the workshop)
         run: |
@@ -87,9 +89,16 @@ jobs:
           bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
           ! grep -q "ÉCHEC" essais-uxfixer.txt
 
-      - name: Package (one archive, classic-mac-tools.sit, from the tested archives in downloads/)
+      - name: Tests - System Folder Cleaner and the installer (68k code run by qemu, on disks in memory, every disk operation refused in turn)
         run: |
-          python3 -I outils/publication.py downloads publication
+          set -o pipefail
+          bash nettoyeur/tests/essai.sh 2>&1 | tee essais-nettoyeur.txt
+          bash installeur/tests/essai.sh 2>&1 | tee essais-installeur.txt
+          ! grep -q "FAUTE" essais-installeur.txt
+
+      - name: Package (classic-mac-tools.sit, the installer with the tools of downloads/; Convertir WebP apart)
+        run: |
+          python3 -I outils/publication.py downloads publication ${{ inputs.publish && '--publier' || '' }}
           lsar -t publication/classic-mac-tools.sit
 
       - name: Keep the package for one day (tests only, nothing published)
@@ -97,7 +106,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: classic-mac-tools
-          path: publication/classic-mac-tools.sit
+          path: |
+            publication/classic-mac-tools.sit
+            publication/*.zip
           retention-days: 1
 
       - name: Publish (tag signed with SSH key from secret SIGNING_KEY)
@@ -121,4 +132,4 @@ jobs:
           git push origin "refs/tags/$tag"
           rm -f "$RUNNER_TEMP/cle" "$RUNNER_TEMP/cle.pub"
           gh release create "$tag" --verify-tag --title "$titre" --notes-file publication/notes.md \
-            publication/classic-mac-tools.sit
+            publication/classic-mac-tools.sit publication/*.zip

@@ -17,7 +17,8 @@
  * Chaque geste est noté AVANT d'être fait, dans Préférences, « Classic Mac Tools »,
  * un texte lisible. « Tout retirer » le relit à l'envers, et saute ce qui n'est pas
  * ou plus là : le relire deux fois, ou après une panne de courant, est sans danger.
- * Un fichier n'est à nous que si sa date de création est celle qui est notée.
+ * Un fichier n'est à nous que si sa date de création, ou ses longueurs, sont celles
+ * qui sont notées.
  *
  * Textes : anglais puis français, écrits ici en UTF-8 ; le compilateur les met en
  * MacRoman (-fexec-charset=MACINTOSH).
@@ -118,7 +119,7 @@ static Boolean dossier(const Lieu *dans, const char *nom, Lieu *l)
     return true;
 }
 
-static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2, const unsigned char *nom2, unsigned long date);
+static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2, const unsigned char *nom2, const Fichier *f);
 
 /* Un dossier à nous, dans un autre ; créé s'il le faut, et noté : « Tout retirer » l'enlèvera, vide */
 static Boolean sous_dossier(const Lieu *dans, short k, Boolean creer, Lieu *l)
@@ -307,7 +308,7 @@ static const char note_tete[] = "Classic Mac Tools: what its installer did, in o
 
 static Boolean note_lieu(Lieu *l) { return FindFolder((short)0x8000, 'pref', true, &l->vol, &l->dir) == noErr; }
 
-static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2, const unsigned char *nom2, unsigned long date)
+static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2, const unsigned char *nom2, const Fichier *f)
 {
     char t[200] = "";
     enum { P = sizeof(t) };
@@ -320,7 +321,7 @@ static OSErr noter(const char *quoi, short k, const unsigned char *nom, short k2
     plus(t, quoi, P); plus(t, "\t", P); plus(t, mots[k], P);
     if (nom) { plus(t, "\t", P); plus_p(t, nom, P); }
     if (nom2) { plus(t, "\t", P); plus(t, mots[k2], P); plus(t, "\t", P); plus_p(t, nom2, P); }
-    if (date) { plus(t, "\t", P); plus_n(t, date, P); }
+    if (f) { plus(t, "\t", P); plus_n(t, f->cree, P); plus(t, "\t", P); plus_n(t, f->n[0], P); plus(t, "\t", P); plus_n(t, f->n[1], P); }
     plus(t, "\r", P);
     n = strlen(t);
     BlockMoveData(note_nom, fichier, note_nom[0] + 1);
@@ -407,7 +408,7 @@ static OSErr poser(const Fichier *f, Boolean *change)
         if (!nom_libre(&l, avant[k], &vieux, apres[k])) { e = dupFNErr; break; }
         if ((e = noter("moved", f->lieu, avant[k], chez, apres[k], 0)) == noErr && (e = deplacer(&l, avant[k], &vieux, apres[k])) == noErr) k++;
     }
-    if (!e) e = noter("new", f->lieu, f->nom, 0, 0, f->cree);
+    if (!e) e = noter("new", f->lieu, f->nom, 0, 0, f);
     if (!e) {
         BlockMoveData(provisoire, n, provisoire[0] + 1);
         if (!info(&l, 0, n, &c)) e = fnfErr;
@@ -440,7 +441,7 @@ static OSErr poser(const Fichier *f, Boolean *change)
 static OSErr power_windows(Boolean *change)
 {
     static const short de[2] = { PANNEAUX, EXTENSIONS }, vers[2] = { PANNEAUX_OFF, EXTENSIONS_OFF };
-    short k, i;
+    short k, i, ou_va;
     for (k = 0; k < 2; k++) {
         Lieu a, b;
         CInfoPBRec c;
@@ -452,9 +453,10 @@ static OSErr power_windows(Boolean *change)
             if (nom[0] < 13 || (c.hFileInfo.ioFlAttrib & 0x10)) continue;
             debut[0] = 13;
             if (!EqualString(debut, "\pPower Windows", false, false)) continue;
-            if (!lieu(vers[k], true, &b)) return dirNFErr;
+            ou_va = vers[k];
+            if (!lieu(ou_va, true, &b) && !lieu(ou_va = ANCIENNES, true, &b)) return dirNFErr;     /* un système sans « (Disabled) » */
             if (!nom_libre(&a, nom, &b, fin)) return dupFNErr;
-            if ((e = noter("moved", de[k], nom, vers[k], fin, 0)) != noErr || (e = deplacer(&a, nom, &b, fin)) != noErr) return e;
+            if ((e = noter("moved", de[k], nom, ou_va, fin, 0)) != noErr || (e = deplacer(&a, nom, &b, fin)) != noErr) return e;
             *change = true;
             i--;                                        /* la suite a glissé d'un rang */
         }
@@ -514,14 +516,21 @@ static void installer(void)
         etat[0] = 0; plus_p(etat, parties[p].nom, P); plus(etat, "...", P); dessiner_etat();
         for (i = 0; i < tete.nfichiers && !e; i++)
             if (fichiers[i].partie == parties[p].code) e = poser(&fichiers[i], &change);
-        if (!e && parties[p].code == 'uxfx') {
-            e = power_windows(&change);
-            ux = change;
-        }
+        etat[0] = 0;
         if (e) {
-            etat[0] = 0; plus_p(etat, parties[p].nom, P); plus(etat, DIT(" is not installed: ", " n'est pas installé : "), P);
+            plus_p(etat, parties[p].nom, P); plus(etat, DIT(" is not installed: ", " n'est pas installé : "), P);
             raison(etat, e); plus(etat, DIT(". Nothing was lost.", ". Rien n'est perdu."), P);
             return;
+        }
+        if (parties[p].code == 'uxfx') {
+            e = power_windows(&change);
+            ux = change;
+            if (e) {
+                plus(etat, DIT("UX fixer is installed, but Power Windows is still there: take it out of the Control Panels. The reason: ",
+                    "UX fixer est installé, mais Power Windows est encore là : ôtez-le des Tableaux de bord. La raison : "), P);
+                raison(etat, e); plus(etat, ".", P);
+                return;
+            }
         }
         poses += change;
     }
@@ -548,14 +557,25 @@ static OSErr a_la_corbeille(const Lieu *l, const unsigned char *nom)     /* rien
     return e ? e : nom_libre(l, nom, &c, n) ? deplacer(l, nom, &c, n) : dupFNErr;
 }
 
+static long nombre(const char *t) { Str255 s; long n; c2p(t, s); StringToNum(s, &n); return n; }
+
+/* Le fichier noté, ou un autre du même nom ? Sa date de création le dit ; HFS+ la compte en heure universelle : lue après un
+   changement d'heure, elle a glissé d'une heure juste. Un disque qui ne la garde pas : ses longueurs */
+static Boolean a_nous(const CInfoPBRec *c, char *const *m)
+{
+    long d = (long)(c->hFileInfo.ioFlCrDat - (unsigned long)nombre(m[3]));
+    if (d < 0) d = -d;
+    return (d <= 26 * 3600L && d % 900 == 0) || (c->hFileInfo.ioFlLgLen == nombre(m[4]) && c->hFileInfo.ioFlRLgLen == nombre(m[5]));
+}
+
 static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note ; rien à faire = c'est fait */
 {
-    char *m[5], *p = ligne;
+    char *m[6], *p = ligne;
     short n = 0, k, k2;
     Str63 nom, nom2;
     Lieu l, l2;
     CInfoPBRec c;
-    while (n < 5) {
+    while (n < 6) {
         m[n++] = p;
         while (*p && *p != '\t') p++;
         if (!*p) break;
@@ -569,11 +589,7 @@ static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note 
     if (n < 3 || strlen(m[2]) > 31) return noErr;
     c2p(m[2], nom);
     if (!strcmp(m[0], "new")) {
-        long date;
-        if (n < 4 || !info(&l, 0, nom, &c) || (c.hFileInfo.ioFlAttrib & 0x10)) return noErr;
-        c2p(m[3], nom2);
-        StringToNum(nom2, &date);
-        if ((unsigned long)date != c.hFileInfo.ioFlCrDat) return noErr;       /* ce n'est pas le nôtre */
+        if (n < 6 || !info(&l, 0, nom, &c) || (c.hFileInfo.ioFlAttrib & 0x10) || !a_nous(&c, m)) return noErr;
         if (k == PANNEAUX) *ux = true;
         return a_la_corbeille(&l, nom);
     }
@@ -657,7 +673,7 @@ static void regarder(Boolean cocher)
             la += lieu(fichiers[i].lieu, false, &l) && pareil(&l, &fichiers[i], false);
         }
         ici[p] = vus && la == vus;
-        if (cocher || refus[p]) coche[p] = !refus[p] && !ici[p];
+        if (cocher || refus[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];
     }
 }
 
@@ -674,7 +690,7 @@ static void ligne(short p, char *t, short place)
     short i;
     t[0] = 0;
     if (refus[p]) { plus(t, refus[p], place); return; }
-    if (ici[p]) { plus(t, DIT("Already installed.", "Déjà installé."), place); return; }
+    if (ici[p]) { plus(t, DIT("Installed.", "Installé."), place); return; }
     for (i = 0; i < tete.nfichiers; i++) {
         const Fichier *f = &fichiers[i];
         Str63 vieux;

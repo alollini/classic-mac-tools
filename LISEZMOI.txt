@@ -1,9 +1,10 @@
-SOURCES PLUME, PLUMEWEB, ICONIZER, CONVERTIR WEBP, ALEX GREY, UX FIXER
-(26 déc. 2026 : Plume d26, PlumeWeb b5, Iconizer d9, Convertir WebP v3,
-Alex grey, UX fixer d12)
+SOURCES DE CLASSIC MAC TOOLS
+(28 déc. 2026 : installeur c1, Plume d26, PlumeWeb b5, Iconizer d9,
+Convertir WebP v3, Alex grey, UX fixer d12, System Folder Cleaner 3,
+Classic propre)
 =========================================================================
-Un seul dossier pour les six outils : le code commun n'existe qu'une
-fois (commun/). Livré en entier à chaque version.
+Un seul dossier pour tous les outils : le code commun n'existe qu'une
+fois (commun/).
 
   Plume d26        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
@@ -31,7 +32,23 @@ fois (commun/). Livré en entier à chaque version.
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
+  Installeur c1    68k, Mac OS 8.1 à 9.2.2, Classic : met chaque outil à sa
+                   place, retire tout                            installeur/
+  System Folder Cleaner 3   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
+                   manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
+  Classic propre   Tiger : secours quand Classic ne démarre plus
+                                                            classic-propre/
+
 ARBORESCENCE
+installeur/      installeur.c (tout), installeur.r, icone.py ; Lisez-moi.txt
+                 (dans le .sit) ; ESSAIS.txt : où chaque version a tourné ;
+                 tests/ : essai.sh (disques en mémoire, 68k sous QEMU, chaque
+                 geste du disque refusé à son tour), executor.py (la vraie
+                 fenêtre, dans Executor)
+nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), whole.h (un
+                 fichier est-il entier ?), ORIGINE.txt, COPYING, tests/
+classic-propre/  classic-propre.command, faire_term.py (« Classic propre.term »,
+                 qu'un .sit ne casse pas), ORIGINE.txt, tests/
 REPRISE.txt      état, règles, publication : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;
@@ -156,7 +173,8 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  vrai, sous ShapeShiftShaver ; archive)
 outils/banc/     bancs communs : pilote.py (une application du Mac dans
                  Executor, sans écran)
-outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
+outils/          faire_installeur.py (le paquet de l'installeur et son .sit),
+                 publication.py, paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
                  ressources, icns, ICN#, icl8, palette système),
@@ -200,11 +218,26 @@ COMPILER (depuis atelier/)
               compilé avec les Multiversal Interfaces : toolchain
               construite par build-toolchain.bash --no-68k --no-carbon
               --multiversal --ninja)
+  Installeur et nettoyeur (68k, Multiversal Interfaces) : l'image toute faite
+              docker run --rm -v "$PWD:/d" -w /tmp ghcr.io/autc04/retro68 bash -c '
+                T=/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake
+                for x in installeur:Installer nettoyeur:SystemFolderCleaner; do
+                  cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
+                    -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
+                  mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
+              puis : cp build/Installer.bin "downloads/Installer c1.bin"
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
 
-EMPAQUETER (une seule pièce jointe par application)
+EMPAQUETER
+  python3 -I outils/faire_installeur.py downloads dist   (« Classic Mac Tools
+      cN.sit », toujours les mêmes octets pour les mêmes downloads/)
+  Les outils, un par un, dans downloads/ :
+  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 3.sit" \
+      "System Folder Cleaner 3" \
+      "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
+      "ascii:nettoyeur/readme-mac.txt:Read Me"
   python3 -I outils/paquet_sit.py "dist/Plume d26.sit" "Plume d26" \
       "app:build/plume/Plume.bin:Plume d26:Plum" \
       "ascii:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
@@ -225,6 +258,10 @@ EMPAQUETER (une seule pièce jointe par application)
       python3 -I outils/kit_icones.py dist "outils/Lisez-moi du kit.txt"
 
 ESSAIS (Linux)
+  bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
+                                             QEMU, disques en mémoire)
+  bash classic-propre/tests/essai_term.sh    (Docker : le vrai Python 2)
+  EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
                                              contextuel et la place de la
@@ -279,9 +316,10 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   .github/workflows/publier.yml : onglet Actions > « Build and release »
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
-  paquet (gardé 1 jour) ; cochée : la publication (« release ») d'UN seul
-  fichier, classic-mac-tools.sit, qui réunit les six archives de
-  downloads/ et un Lisez-moi (outils/publication.py ; lsar -t le vérifie).
+  paquet (gardé 1 jour) ; cochée : la publication (« release ») de deux
+  fichiers, classic-mac-tools.sit (l'installeur) et Convertir-WebP-vN.zip
+  (outils/publication.py). Elle est refusée si cet installeur, à l'octet
+  près, n'a pas tourné dans un vrai Mac OS (installeur/ESSAIS.txt).
   Alex grey : l'essai vérifie que downloads/Alex grey.sit contient
   exactement ce que fabrique alex-grey/faire_alex_grey.py. UX fixer : même
   principe avec ux-fixer/outils/faire_tdb.py.
@@ -293,6 +331,8 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   doc/UX guidelines.txt.
 
 LICENCES
+  Ce dépôt : MIT, sauf installeur/, nettoyeur/ et classic-propre/ : GNU GPL 2 ou
+  suivante (nettoyeur/COPYING).
   libwebp (BSD, Google), stb (domaine public), Certainly et BearSSL (MIT),
   jsmn (MIT), calculs de Pillow pour les icônes (MIT-CMU), altivec.h (GPL avec exception de bibliothèque d'exécution
   de GCC). Textes complets dans les modes d'emploi.

@@ -4,7 +4,14 @@ Règle (Coordination, 28 déc.) : un banc va dans le dépôt le jour où il est
 
 pilote.py   lance une application du Mac dans Executor (émulateur libre, sans
             ROM), sans écran, et lui envoie clics, frappes et copies d'écran.
-            Première version, du 25 déc., sauvée par la Coordination.
+            Première version, du 25 déc., sauvée par la Coordination ; un mot
+            changé le 28 (« cmd » au lieu de « op », Executor l'appelle ainsi).
+Executor    github.com/autc04/executor, commit ae3433c, le 28 déc. :
+              git clone --recursive ... ; cmake -B build -G Ninja \
+              -DFRONT_ENDS=headless -DCMAKE_BUILD_TYPE=Release ; cmake --build build
+            (Debian, Ubuntu : cmake ninja-build bison ruby perl et libboost-*-dev :
+            filesystem, program-options, system, json). Tel quel, il suffit au 68k
+            (installeur/tests/executor.py) ; le PowerPC veut la correction ci-dessous.
 Perdus avec les deux anciens fils : les scénarios p1 à p10 et w1 à w3 (Plume,
 PlumeWeb), commun.py, et la copie d'Executor corrigée. À refaire quand on
 touchera à Plume ou à PlumeWeb, pas avant ; un scénario par essai utile

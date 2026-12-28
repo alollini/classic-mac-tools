@@ -29,9 +29,12 @@ n'entre dans main sans l'accord d'Alex.
   UX fixer d12    d10 validé ; d12 à essayer                 (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Nettoyeur 2     chez SSS (r86), avec 4 fautes : ne pas se servir de
-                  « Repair » dans Classic. Ici il devient la version 3.
-  Classic propre  chez PP ; vient ici.
+  Installeur c1   fait, pas encore essayé dans un vrai Mac OS  (installeur/)
+  Nettoyeur 3     fait, de même                              (nettoyeur/)
+                  La version 2, chez SSS (r86), a 4 fautes : ne pas se
+                  servir de « Repair » dans Classic.
+  Classic propre  venu de PP ; le .term est à essayer dans Tiger
+                                                             (classic-propre/)
   GaiaBench 39    chez Gaia sous le nom « Gaia r38 » ; vient ici.
   En ligne chez les autres : SSS r86, PP p9, GaiaVoyage r38.
 
@@ -39,10 +42,14 @@ n'entre dans main sans l'accord d'Alex.
   Ce qui est voulu, les origines, les pièges : doc/Installeur.txt.
   Tour 1  FAIT  une seule boîte aux lettres, CLAUDE.md et REPRISE.txt pour
                 un seul fil, UX guidelines draft 6.
-  Tour 2        nettoyeur 3, Classic propre, l'installeur avec tout ce qui
-                existe déjà : c1. Ne pas attendre GaiaBench.
-                Déjà vérifié : le nettoyeur corrigé se compile (6) et son
-                essai sur 68k émulé donne 0 faute.
+  Tour 2  FAIT  (28 déc., branche installeur-c1) nettoyeur 3, Classic propre,
+                l'installeur c1. Essayé : en 68k sous QEMU, sur des disques en
+                mémoire (8.1, 9.0.4, Classic ; chaque geste du disque refusé à
+                son tour, rien n'est jamais perdu) ; dans Executor, la vraie
+                fenêtre : 19 fichiers posés à l'octet près, puis tout retiré.
+                PAS essayé : 8.1, 9.0.4, Classic, Tiger. Demandé aux labos
+                (FILS.txt). Leur « bon » se note dans installeur/ESSAIS.txt ;
+                sans lui, la publication se refuse d'elle-même.
   Tour 3        GaiaBench 39, en deux versions (68k, PowerPC) : c2.
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,
@@ -192,20 +199,23 @@ n'entre dans main sans l'accord d'Alex.
   - Rien ne doit être pris au code de Power Windows.
 
 5. PUBLIER (dépôt « lean » : le moins possible de ressources GitHub)
-  Changera avec l'installeur (c1) : un .sit avec l'installeur et Classic
-  propre, et Convertir WebP à part. Jusque-là :
   - Un seul workflow : .github/workflows/publier.yml (Actions > « Build and
     release » > Run workflow). C'est Alex qui le lance, jamais Claude.
     Un seul passage suffit, « publish » coché : les essais tournent avant,
     et rien n'est publié s'ils échouent. Décoché : essais + paquet gardé
-    1 jour. Coché : une release avec UN fichier, classic-mac-tools.sit,
-    qui contient les archives de downloads/ (octets identiques à celles
-    essayées sur les Mac) et un Lisez-moi.
+    1 jour. Coché : une release avec deux fichiers, classic-mac-tools.sit
+    (l'installeur, qui contient les outils de downloads/, octets identiques
+    à ceux essayés sur les Mac) et Convertir-WebP-vN.zip.
+  - La publication est refusée tant que cet installeur, reconnu à son
+    SHA-256, n'est pas noté « bon » dans installeur/ESSAIS.txt. Toucher à un
+    fichier de downloads/, au Lisez-moi ou à Classic propre change ce
+    numéro : il faut le réessayer.
   - Une nouvelle version = remplacer le fichier concerné dans downloads/
     (un seul fichier par outil : Plume dNN.sit, PlumeWeb bN.sit, Iconizer
-    dN.sit, Convertir-WebP-vN.zip, Alex grey.sit, UX fixer dN.sit), adapter
-    README.md et LISEZMOI.txt, lancer le workflow. outils/publication.py
-    refuse un dossier qui n'a pas exactement ces six fichiers.
+    dN.sit, Convertir-WebP-vN.zip, Alex grey.sit, UX fixer dN.sit, System
+    Folder Cleaner N.sit, Installer cN.bin), monter le numéro de l'installeur
+    (nom du .bin, installeur.r, Lisez-moi.txt), adapter README.md et
+    LISEZMOI.txt, faire essayer, lancer le workflow.
   - Plume, PlumeWeb et Iconizer ne se recompilent pas : ils demandent les
     Universal Interfaces 3.4.2 d'Apple, non redistribuables. Ils se
     compilent dans l'atelier d'Alex avec Retro68 (voir LISEZMOI.txt,

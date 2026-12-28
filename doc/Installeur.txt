@@ -3,7 +3,7 @@ L'INSTALLEUR, ET CE QUI DÉMÉNAGE ICI                            28 déc. 2026
 Demande d'Alex (28 déc. 2026) : trop d'outils disparates. classic-mac-tools
 devient UN .sit qui contient UN installeur ; il reconnaît le système et met
 chaque partie à sa place. Ici : ce qui est voulu, et pourquoi. L'état : voir
-REPRISE.txt, 3.
+REPRISE.txt, 2a.
 
 1. CE QUI VA OÙ
                                   8.1          9.0.4    Classic
@@ -49,6 +49,28 @@ REPRISE.txt, 3.
     System:Library:CoreServices (cleaner.c sait déjà le chercher).
   - Un numéro pour l'ensemble : c1, c2... ; chaque outil garde le sien.
 
+2b. COMMENT C'EST FAIT (c1, 28 déc.), ET POURQUOI
+  - Les outils sont dans la fourche de données de l'installeur, tels quels, avec
+    un CRC-32 par fourche : un seul fichier, rien à garder ensemble, et une
+    archive abîmée se voit avant de rien changer. Pas de compression : 2,4 Mo.
+  - Pour chaque fichier : écrit sous un nom provisoire, relu, l'ancien mis dans
+    « Old versions », puis le nouveau prend son nom. Chaque geste est noté avant
+    d'être fait (Préférences, « Classic Mac Tools », un texte) : une panne de
+    courant au pire moment ne perd rien, « Tout retirer » relit cette note.
+  - Une ancienne version est reconnue à son type et à son créateur, pas à son
+    nom (« Plume d23 », « UX fixer (d6) ») ; guides et thèmes : au nom.
+  - « Tout retirer » met à la Corbeille ce qui avait été posé ; il n'efface rien.
+    Il s'appelle ainsi, et non « Retirer », car il ne regarde pas les cases.
+  - Modes d'emploi : un dossier « Guides », dans « Classic Mac Tools ».
+  - Classic propre : un fichier .term, qui contient le programme lui-même. Un
+    réglage du Terminal n'a pas besoin du droit d'exécution [85 %] ; une
+    application AppleScript ne peut se fabriquer que sur un Mac.
+  - « (Disabled) » inconnu du système : Power Windows va dans « Old versions ».
+  - Fichier > Enregistrer le compte rendu : où est chaque dossier, ce qui a été
+    fait. Dans « debug » du dossier partagé, ou sur le bureau.
+  - Vu dans Executor et corrigé : HFS+ garde les dates en heure universelle ; une
+    date de création relue après le changement d'heure a glissé d'une heure.
+
 3. LE NETTOYEUR (System Folder Cleaner), VERSION 3
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
@@ -58,16 +80,19 @@ REPRISE.txt, 3.
     - « Set Aside » puis « Repair » remettait un PrintingLib sans textes, qui
       empêche Classic de démarrer ;
     - sous 8.1 : « rien ne manque », alors que rien n'y est cherché.
-  Reste à faire :
+  Fait dans la version 3 :
     - Classic : LaserWriter 8, PrintingLib, OpenGLLibrary ou QuickDraw 3D RAVE
-      manque : poser un fichier de version 0.1, Classic apporte alors ceux de
-      Tiger (idée de PP ; types et créateurs : table APPLE de
-      classic-propre.command) ;
-    - une version minimale pour RAVE, DrawSprocket et InputSprocket ;
-    - une courte liste des fichiers utiles à Mac OS 8.1 ;
-    - HID Library est mise de côté : InputSprocket s'en passe-t-il ? (demandé à
-      SSS, FILS.txt)
-  PP a aussi un nettoyeur 1.0 (ports/cleaner) : prendre ce qu'il a de mieux.
+      manque, et aucun disque sain : « Repair » pose un fichier de version 0.1,
+      Classic apporte alors ceux de Tiger (idée de PP ; le même fichier que
+      classic-propre.command, à l'octet près) ;
+    - RAVE avant 1.6, DrawSprocket et InputSprocket avant 1.7 : trop vieux.
+      Versions de Mac OS 9.0 [85 %] : 9.0.4 a DrawSprocket 1.7.2 (SSS) ; les
+      autres sont à confirmer par le compte rendu de SSS ;
+    - Mac OS 8.1 : seulement AppleShare et LaserWriter 8, reconnus au type et au
+      créateur. Le reste viendra du compte rendu de SSS, sans deviner ;
+    - HID Library n'est plus cochée d'avance, tant qu'on ne sait pas si
+      InputSprocket s'en passe (demandé à SSS).
+  Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
 
 4. CLASSIC PROPRE
   Origine : Ptolemy-Ports, ports/tiger/classic-propre.command, commit abfe250.

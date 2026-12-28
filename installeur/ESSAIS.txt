@@ -1,0 +1,9 @@
+OÙ CHAQUE VERSION A TOURNÉ
+Règle d'Alex : rien n'est livré sans avoir tourné dans un vrai Mac OS. outils/publication.py refuse
+de publier une archive dont le SHA-256 n'est pas ici, sur une ligne qui commence par « bon ». Le numéro
+change au moindre octet : ce qui a été essayé est exactement ce qui sort.
+
+  bon <SHA-256>  c1  qui, quels systèmes, date
+  attend ...     à essayer
+
+attend 57f17052fef83e254bb42326fef7333ce316c52f802090a5b5e6b44bd2527d0b  c1  SSS : 9.0.4, 8.1 français ; PP : Classic 9.2.2 et Tiger

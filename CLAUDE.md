@@ -1,9 +1,9 @@
 # classic-mac-tools - lire REPRISE.txt d'abord
 
 But : outils ouverts pour Mac OS 8.1 à 9.2.2 (Basilisk II, ShapeShiftShaver,
-Classic, vrais Mac) : UX fixer, Plume, PlumeWeb, Iconizer, Alex grey, et
-bientôt le nettoyeur de Dossier Système, Classic propre et GaiaBench. Un seul
-.sit, un seul installeur (doc/Installeur.txt). À part : Convertir WebP (macOS,
+Classic, vrais Mac) : UX fixer, Plume, PlumeWeb, Iconizer, Alex grey, System
+Folder Cleaner, Classic propre, bientôt GaiaBench. Un seul .sit, un seul
+installeur (doc/Installeur.txt). À part : Convertir WebP (macOS,
 Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 
 ## Chaque tour

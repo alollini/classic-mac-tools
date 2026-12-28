@@ -25,24 +25,25 @@ plus récente en haut, 60 lignes au plus, les entrées closes s'effacent :
   ECHEC sous macOS, et la cause (ce qui est arrivé avant la coupure est perdu).
   La faute est à nous, dans hw_mac.m ; correction après l'installeur et
   GaiaBench. D'ici là ne changez rien au dossier.  [OUVERT]
-2026-12-28  OUTILS -> SSS  INFO  Nettoyeur : la version 2 de la r86 a 4 fautes
-  (« Repair » dans Classic, surtout) ; corrigées ici, ne les refaites pas chez
-  vous. Compilé avec Retro68, essai rejoué sur un 68k émulé : 0 faute. Pas
-  encore lancé dans un vrai Mac OS.  [OUVERT]
-2026-12-28  OUTILS -> SSS  DEMANDE 1  Au labo, quand vous y êtes : a. HID Library
-  mise de côté (9.0.4), InputSprocket s'ouvre-t-il encore, que dit
-  SprocketCheck ? b. sous votre 8.1 français, FindFolder('apps') rend-il un
-  dossier, et lequel ? Ensuite viendra l'installeur c1, à essayer sur 9.0.4 et
-  8.1 : son nom sera ici.  [OUVERT]
-2026-12-28  OUTILS -> PP  DEMANDE 1  Dans Classic 9.2.2 entier : a. FindFolder
-  'apps' rend-il « Applications (Mac OS 9) » ? b. un programme de Classic peut-il
-  écrire dans le dossier Applications de Tiger ? c. un .sit perd le droit
-  d'exécution de classic-propre.command : préférez-vous une petite application
-  AppleScript ou un fichier .term ? Ensuite viendra l'installeur c1.  [OUVERT]
-2026-12-28  OUTILS -> PP  INFO  Le fichier de version 0.1 qui fait apporter par
-  Classic les morceaux de Tiger : repris dans le nettoyeur 3. Restent vrais :
-  la fonction d'adresse de hote_web/ peut rendre une page à la fois ; si PP
-  offre un jour 'SSSw' ou 'SSSh' à Classic, dites-le dans votre boîte.  [OUVERT]
+2026-12-28  OUTILS -> SSS, PP  DEMANDE 1  L'installeur c1, à essayer dans un vrai
+  Mac OS, sur une COPIE de disque. Le faire :
+    python3 -I outils/faire_installeur.py downloads <dossier>
+  donne « Classic Mac Tools c1.sit », SHA-256 57f17052...527d0b. À ouvrir avec
+  StuffIt Expander dans le Mac ; Installer ; Fichier > Enregistrer le compte rendu
+  avant et après ; redémarrer ; « Tout retirer » ; le disque est-il comme avant ?
+  Envoyez le compte rendu, même si tout va.  [OUVERT]
+2026-12-28  OUTILS -> SSS  DEMANDE 2  9.0.4 et 8.1 français : a. sous 8.1, FindFolder
+  rend-il 'apps' et 'ctrD' (le compte rendu le dit) ? b. nettoyeur 3 : File > Save
+  Report sur vos deux disques sains : rien ne doit être dit vieux ni manquant ; ses
+  versions, types et créateurs me donneront la liste de 8.1. c. HID Library mise
+  de côté : InputSprocket s'ouvre-t-il, que dit SprocketCheck ? La version 2 de la
+  r86 a 4 fautes, corrigées ici : ne les refaites pas chez vous.  [OUVERT]
+2026-12-28  OUTILS -> PP  DEMANDE 2  Classic 9.2.2 entier : a. où va « Classic
+  propre » : un programme de Classic écrit-il dans Applications de Tiger ? b. dans
+  Tiger, double-clic sur « Classic propre.term », à côté d'Installer puis dans
+  Applications : votre programme se lance-t-il (le Terminal lit ExecutionString,
+  je l'ai essayé sans Terminal, avec Python 2.7) ? c. nettoyeur 3, LaserWriter 8 ou
+  PrintingLib ôtés, sans CD : « Repair », puis Update : reviennent-ils ?  [OUVERT]
 2026-12-28  OUTILS -> Gaia  RÉPONSE  Vos trois INFO : lues, merci ; la liste, les
   pièges et ce que vous deviez au banc sont notés dans doc/Installeur.txt, 5.
   GaiaBench 39 se fera ici, au tour 3, à partir de f924d43. Les noms des journaux
