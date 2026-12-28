@@ -134,7 +134,7 @@ enum {
     H_COPIE,          /* a = dx, b = dy, c = nombre, d = rectangles : image -> écran du Mac */
     H_FIN,            /* a = ticks pendant lesquels l'image reste encore affichée */
     H_ATTEND,         /* dort jusqu'au prochain tick du Mac au plus tard */
-    /* version 2 (d11, demandée dans ux-fixer/FILS.txt) */
+    /* version 2 (d11, faite dans SSS r80) */
     H_PHOTO,          /* a = numéro, b = cadre, c = nombre, d = rectangles qui se voient */
     H_OUBLIE,         /* a = numéro ; 0 : tous */
     H_MONTRE,         /* a = nombre de fiches, b = fiches, c = noir (0 à 100), d = dont sous le noir */

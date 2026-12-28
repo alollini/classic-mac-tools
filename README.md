@@ -70,8 +70,7 @@ commun/           shared core, C99 without the Toolbox: format detection,
                   web/ (the page engine), hote_web/ (the web by the host
                   computer), dragging, contextual menu
 plume/            Plume: src/, res/ (Rez), doc/ (user guides), tests/,
-                  patches/certainly-plume.diff, FILS.txt (notes to the
-                  other projects)
+                  patches/certainly-plume.diff
 plumeweb/         PlumeWeb: src/ (window, tabs, menus), res/, doc/ (user
                   guides, design choices), tests/
 iconizer/         Iconizer: iconizer.c, resources, guide, design notes, tests/
@@ -81,15 +80,16 @@ ux-fixer/         UX fixer: src/ (INIT and control panel, PowerPC, with a
                   28-byte 68k relay), outils/faire_tdb.py (assembles the
                   control panel and its archive), doc/ (guide, design
                   choices), tests/ (with a small simulated Mac OS 9 that
-                  runs the shipped PowerPC code), FILS.txt (notes to the
-                  other projects)
+                  runs the shipped PowerPC code)
 convertir-webp/   webpconv_unix.c (Linux and macOS), build and installer
                   scripts, guides, tests/
 outils/           packaging (StuffIt "SIT!" archives, MacBinary), icon test
                   kit, MacRoman tables, Plume's root certificates
 third_party/      included: stb (public domain / MIT), altivec.h (from GCC)
 downloads/        ready-made archives (inputs of the release)
-doc/              UX guidelines: the principles every choice is checked against
+doc/              UX guidelines: the principles every choice is checked against;
+                  Installeur.txt: the single installer being prepared (French)
+FILS.txt          notes to the sister projects (French)
 REPRISE.txt       how to resume the work: state, rules, workflow (French)
 LISEZMOI.txt      detailed technical overview (French)
 ```

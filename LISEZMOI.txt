@@ -33,7 +33,9 @@ fois (commun/). Livré en entier à chaque version.
 
 ARBORESCENCE
 REPRISE.txt      état, règles, publication : à lire en premier
-doc/             UX guidelines.txt (principes de conception, en anglais)
+FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
+doc/             UX guidelines.txt (principes de conception, en anglais) ;
+                 Installeur.txt (l'installeur unique, ce qui déménage ici)
 commun/          coeur partagé, C99 sans Toolbox
   cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
                    PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
@@ -151,8 +153,7 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  archive), doc/ (Lisez-moi, choix techniques), tests/
                  (réglages, géométrie, places ; mac_simule.py : l'INIT
                  livré dans un petit Mac OS 9 simulé ; labo.py : dans le
-                 vrai, sous ShapeShiftShaver ; archive), FILS.txt (messages
-                 aux autres fils)
+                 vrai, sous ShapeShiftShaver ; archive)
 outils/          paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de

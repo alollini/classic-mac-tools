@@ -1,35 +1,49 @@
 # classic-mac-tools - lire REPRISE.txt d'abord
 
-But : outils ouverts pour Mac OS 9 (PowerPC, Classic, SheepShaver / SSS) :
-Plume, PlumeWeb, Iconizer, Convertir WebP, Alex grey, UX fixer. Dépôt
-public.
+But : outils ouverts pour Mac OS 8.1 à 9.2.2 (Basilisk II, ShapeShiftShaver,
+Classic, vrais Mac) : UX fixer, Plume, PlumeWeb, Iconizer, Alex grey, et
+bientôt le nettoyeur de Dossier Système, Classic propre et GaiaBench. Un seul
+.sit, un seul installeur (doc/Installeur.txt). À part : Convertir WebP (macOS,
+Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 
-Règles d'Alex : réponses en français, concises, niveau de confiance en %,
-peu d'émojis ; peu de procédures à retenir ; fichier à éditer = commande
-complète avec chemin entier et sudo oui/non ; livraisons Mac OS 9 en .sit
-(noms <= 31 caractères, Lisez-moi en ASCII, fins CR). Commits :
-12020669+alollini@users.noreply.github.com ; Alex fait les merges. Rien du
-code de Power Windows. Thèmes Kaleidoscope privés : jamais dans le dépôt.
-Interface : lire doc/UX guidelines.txt avant de toucher à une fenêtre.
+## Chaque tour
+1. Lire les boîtes des autres : ShapeShiftShaver et Ptolemy-Ports,
+   docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt. Le fil
+   « Coordination 3D » décide de l'ordre ; Alex porte ses messages.
+2. Travailler sur une branche, la pousser, ouvrir une pull request : Alex
+   fait la fusion. Finir par REPRISE.txt (état) et FILS.txt (notre boîte).
+3. Réponse à Alex : courte, en français, confiance en %, ce qui n'a pas été
+   essayé, une seule chose à faire pour lui.
 
-Compiler et essayer : LISEZMOI.txt (COMPILER, ESSAIS), README.md (Tests).
-Publier : un seul workflow, lancé par Alex (Actions > Build and release), une
-release = classic-mac-tools.sit. Artifacts : 1 jour. Pas d'autre workflow.
-Absent du dépôt : Universal Interfaces d'Apple (chez Alex), ROM, disques
-.dsk, thèmes privés. Manuel : REPRISE.txt + LISEZMOI.txt (à tenir à jour).
+## Règles d'Alex
+- Il n'est pas développeur ; sa mémoire des procédures est saturée. Fichier à
+  éditer = commande complète, chemin entier, sudo oui ou non. Peu d'émojis.
+- Rien n'est livré sans avoir tourné dans un vrai Mac OS (REPRISE.txt, 6).
+- Rien n'est supprimé sur GitHub sans son accord. Lui seul lance « Run
+  workflow ». Pas d'autre workflow ; fichiers d'Actions gardés 1 jour.
+- Commits : alollini, 12020669+alollini@users.noreply.github.com. Jamais de
+  push forcé.
+- Livraisons Mac OS 9 : .sit, noms de 31 caractères au plus, Lisez-moi en
+  ASCII, fins de ligne CR.
+- Jamais dans le dépôt : ROM, disques, Universal Interfaces d'Apple, clés, les
+  deux thèmes Kaleidoscope privés d'Alex (seul « Alex grey » est public), ni
+  rien du code de Power Windows.
+- Code sûr, bref, léger, rapide ; commentaires là où ils aident Alex à se
+  rappeler pourquoi ; dire pourquoi une solution vaut mieux qu'une autre.
 
-Fil Plume : Plume d26 et PlumeWeb b5 (plumeweb/, ex Plume Browser) dans le
-paquet (26 déc., demande d'Alex), à essayer par lui ; le Web chiffré par
-l'hôte (commun/hote_web/) est branché dans SSS r80, reste macOS à voir.
-Réseau, pages et images du web : dans commun/ seulement (REPRISE.txt, 2b) ;
-commun/hote_web/ : SSS le recopie entier, ne le changer que pour une vraie
-correction et le lui dire. Boîtes aux lettres à lire à chaque tour :
-ShapeShiftShaver et Ptolemy-Ports, docs/threads.txt, et ux-fixer/FILS.txt ; la
-nôtre : plume/FILS.txt. Avant livraison : outils/verifier_app.py.
+## Interface
+Lire « doc/UX guidelines.txt » avant de toucher à une fenêtre. Ce fil en est
+le gardien pour les quatre dépôts : toute nouvelle règle est d'abord montrée à
+Alex, puis annoncée dans FILS.txt.
 
-État : Plume d23 et Iconizer d9 testés ; UX fixer d6 testé et validé
-(conseillé à la place de Power Windows), d10 (mode ShapeShiftShaver)
-validé, d11 plantait (à jeter), d12 (voir le bureau) à essayer ; Super
-alias supprimé.
-Chaque tour : lire ShapeShiftShaver/docs/threads.txt et plume/FILS.txt,
-répondre dans ux-fixer/FILS.txt (ORCHESTRE 005).
+## Une pièce n'a qu'un domicile
+- Page web, réseau, images reçues, glisser, menu contextuel : dans commun/,
+  jamais dans Plume ou PlumeWeb seuls.
+- commun/hote_web/ : SSS et PP le recopient entier. Ne le changer que pour une
+  vraie correction, et le leur dire.
+- Ce qui vient d'un autre dépôt : noter le dépôt et le commit d'origine. Il
+  n'efface sa copie qu'une fois la nôtre publiée et essayée par Alex.
+- Licences : MIT ici ; nettoyeur et Classic propre restent en GPL 2 ou suivante.
+
+Compiler, essayer : LISEZMOI.txt. Avant de livrer une application PowerPC :
+outils/verifier_app.py. À tenir à jour : REPRISE.txt, LISEZMOI.txt, README.md.
