@@ -1,0 +1,132 @@
+/* essai_installeur.c - l'installeur entier, sur des disques en mémoire (GPL 2 ou suivante)
+ *
+ * Le vrai source, compilé en 68k et lancé par QEMU, avec le vrai paquet : Mac OS 9 avec
+ * d'anciennes versions et Power Windows, Mac OS 8.1 en 68k, Classic avec Tiger sur un
+ * autre disque. Puis la même installation cent fois et plus, le disque refusant à chaque
+ * fois un geste différent (écriture, déplacement, nom...) : aucun fichier d'Alex ne doit
+ * manquer, aucun des nôtres n'être à moitié écrit, et « Tout retirer » doit tout rendre.
+ * Lancer : bash installeur/tests/essai.sh ; la dernière ligne compte les fautes.
+ */
+#define main installeur_main
+#include "installeur.c"
+#undef main
+#define OWN_VOLUMES
+#include "disk.h"
+
+static Node *paquet_ici; static int disques = 1, tiger_sur, apps_connu = 1; static unsigned short libres = 20000;
+static const char *nom_apps = "Applications", *nom_ctrl = "Control Panels";
+void SetRect(Rect *r, short a, short b, short c, short d) {} void TextFont(short a) {} void TextSize(short a) {} void TextFace(short a) {} void EraseRect(const Rect *r) {} void TETextBox(void *p, long n, const Rect *r, short j) {}
+short CurResFile(void) { return 1; }
+OSErr PBGetFCBInfoSync(FCBPBRec *p) { memcpy(p->ioNamePtr, paquet_ici->name, 64); p->ioFCBVRefNum = paquet_ici->vol; p->ioFCBParID = paquet_ici->parent; return 0; }
+void StringToNum(ConstStr255Param s, long *n) { char b[40]; memcpy(b, s + 1, s[0]); b[s[0]] = 0; *n = strtol(b, 0, 10); }
+OSErr PBDirCreateSync(HParamBlockRec *p) { char s[64]; HFileParam *h = &p->fileParam; FAULT; if (child(h->ioVRefNum, h->ioDirID, h->ioNamePtr)) return dupFNErr;
+	memcpy(s, h->ioNamePtr + 1, h->ioNamePtr[0]); s[h->ioNamePtr[0]] = 0; h->ioDirID = put_node(h->ioVRefNum, h->ioDirID, s, 1)->id; return 0; }
+OSErr PBHGetVInfoSync(HParamBlockRec *p) { HVolumeParam *h = &p->volumeParam; int k = h->ioVolIndex ? h->ioVolIndex : h->ioVRefNum; if (k < 1 || k > disques) return -35; h->ioVRefNum = k; h->ioVFrBlk = libres; h->ioVAlBlkSiz = 4096; return 0; }
+static Node *dans(int vol, long dir, const char *nom, Boolean creer) { Node *x = child(vol, dir, pn(nom)); return x || !creer ? x : put_node(vol, dir, nom, 1); }
+OSErr FindFolder(short v, OSType t, Boolean c, short *vol, long *dir) { Node *x; *vol = v > 0 ? v : 1;
+	x = t == 'apps' ? apps_connu ? dans(1, 2, nom_apps, c) : 0 : t == 'trsh' ? dans(*vol, 2, "Trash", c) : t == 'desk' ? dans(1, 2, "Desktop Folder", c) : t == 'macs' ? byid(1, blessed[1])
+		: t == 'ctrl' ? dans(1, blessed[1], nom_ctrl, c) : t == 'ctrD' ? dans(1, blessed[1], "Control Panels (Disabled)", c) : t == 'extn' ? dans(1, blessed[1], "Extensions", c)
+		: t == 'extD' ? dans(1, blessed[1], "Extensions (Disabled)", c) : t == 'pref' ? dans(1, blessed[1], "Preferences", c) : 0;
+	if (!x) return fnfErr; *dir = x->id; return 0; }
+
+static int fautes; static const char *cas;
+static void faux(const char *quoi, const char *nom) { fautes++; printf("    FAUTE (%s) : %s %s\n", cas, quoi, nom); }
+static Node *mettre(int vol, long dir, const char *nom, const char *tc, const char *texte) { Node *x = put_node(vol, dir, nom, 0); int k; memcpy(&x->type, tc, 4); memcpy(&x->creator, tc + 4, 4);
+	x->cr = 1000 + x->id; for (k = 0; k < 2; k++) { x->n[k] = strlen(texte) * (k + 1); x->f[k] = malloc(x->n[k] + 1); memcpy(x->f[k], texte, strlen(texte)); if (k) memcpy(x->f[k] + strlen(texte), texte, strlen(texte)); } return x; }
+
+static unsigned char *octets; static long nombre;
+static void libre(void) { int i, k; for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) if (N[i].f[k] && N[i].f[k] != octets) free(N[i].f[k]), N[i].f[k] = 0; }
+/* Un Mac : 9 (PowerPC), 8 (68k, 8.1), 0 (Classic) */
+static void mac(int lequel) {
+	Node *s; long outils; const char *c;
+	libre(); memset(N, 0, sizeof N); memset(O, 0, sizeof O); next_id = 100; fault = 0; region = 0; disques = 1; tiger_sur = 0; nom_apps = "Applications"; nom_ctrl = "Control Panels"; apps_connu = 1; libres = 20000; note_faite = 0; etape = AVANT; etat[0] = 0;
+	put_node(1, 1, "Macintosh HD", 1)->id = 2; s = put_node(1, 2, "System Folder", 1); blessed[1] = s->id;
+	sysv = lequel == 9 ? 0x0904 : lequel == 8 ? 0x0810 : 0x0922; sysa = lequel == 8 ? 1 : 2; classic_mode = !lequel; sssi = lequel == 9 ? "ShapeShiftShaver r86 ; x" : lequel == 8 ? "Basilisk II r86 ; x" : 0;
+	if (lequel == 8) region = 1, nom_ctrl = "Tableaux de bord";
+	if (!lequel) nom_apps = "Applications (Mac OS 9)";
+	mettre(1, dans(1, s->id, nom_ctrl, 1)->id, "Memory", "cdevmemo", "memoire"); mettre(1, dans(1, s->id, "Extensions", 1)->id, "CarbonLib", "INITcbon", "carbone");
+	dans(1, s->id, "Preferences", 1); dans(1, 2, nom_apps, 1);
+	if (lequel == 9) {						/* les affaires d'Alex : anciennes versions, Power Windows, son thème */
+		long ctrl = dans(1, s->id, nom_ctrl, 0)->id, k;
+		mettre(1, ctrl, "UX fixer", "cdevUXfx", "UX fixer d10"); mettre(1, ctrl, "UX fixer (d6)", "cdevUXfx", "UX fixer d6"); mettre(1, ctrl, "Power Windows", "cdevPwrW", "Power Windows"); mettre(1, ctrl, "Kaleidoscope", "cdevKlds", "Kaleidoscope 2.3.1");
+		k = dans(1, s->id, "Kaleidoscope Schemes", 1)->id; mettre(1, k, "Alex grey", "KlScKlds", "son Alex grey 2"); mettre(1, k, "Another scheme", "KlScKlds", "un autre");
+		k = dans(1, dans(1, 2, nom_apps, 0)->id, "Classic Mac Tools", 1)->id; mettre(1, k, "Plume d23", "APPLPlum", "Plume d23"); mettre(1, k, "Alex's notes", "TEXTttxt", "a garder");
+		k = dans(1, k, "Old versions", 1)->id; mettre(1, k, "UX fixer", "cdevUXfx", "un plus vieux encore");
+		mettre(1, dans(1, s->id, "Preferences", 0)->id, "Plume Preferences", "prefPlum", "sa cle API"); }
+	if (!lequel) { long b; int v = tiger_sur = 2; disques = 2; put_node(2, 1, "Tiger", 1)->id = 3; b = 2; put_node(2, 1, "x", 1); child(2, 1, pn("Tiger"))->id = 2;
+		dans(2, dans(2, dans(2, 2, "System", 1)->id, "Library", 1)->id, "CoreServices", 1); b = dans(2, 2, "Applications", 1)->id; mettre(2, b, "Classic propre.term", "TEXTtrmx", "une vieille copie"); (void)v; }
+	paquet_ici = put_node(1, dans(1, 2, "Desktop Folder", 1)->id, "Installer", 0); paquet_ici->type = 'APPL'; paquet_ici->creator = 'CMTi'; paquet_ici->f[0] = octets; paquet_ici->n[0] = nombre; }
+static void ouvrir_installeur(void) { francais_ = 0; machine(); faire_table(); etape = AVANT; if (!ouvrir_paquet()) { faux("le paquet ne s'ouvre pas", ""); return; } { char *t = note_lire(); note_faite = t != 0; if (t) DisposePtr(t); } regarder(true); }
+
+static Node avant[NODES]; static unsigned char *av[NODES][2];
+static void retenir(void) { int i, k; for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) { free(av[i][k]); av[i][k] = 0; } memcpy(avant, N, sizeof N); for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) if (N[i].used && N[i].n[k] && N[i].f[k] != octets) memcpy(av[i][k] = malloc(N[i].n[k]), N[i].f[k], N[i].n[k]); }
+/* Rien d'avant ne manque ; a_sa_place : chacun est où il était, sous son nom */
+static void rien_perdu(int a_sa_place) { int i, k; char s[64]; for (i = 0; i < NODES; i++) { Node *x = byid(avant[i].vol, avant[i].id); if (!avant[i].used) continue; memcpy(s, avant[i].name + 1, 63); s[avant[i].name[0]] = 0;
+	if (!x) { faux("perdu :", s); continue; } if (x->dir) continue;
+	for (k = 0; k < 2; k++) if (x->n[k] != avant[i].n[k] || (av[i][k] && memcmp(x->f[k], av[i][k], x->n[k]))) faux("changé :", s);
+	if (x->type != avant[i].type || x->creator != avant[i].creator || x->cr != avant[i].cr) faux("infos changées :", s);
+	if (a_sa_place && (x->parent != avant[i].parent || memcmp(x->name, avant[i].name, x->name[0] + 1))) faux("pas remis :", s); } }
+/* Tout ce qui n'était pas là : entier, et à nous. final : le provisoire ne doit pas rester non plus */
+static void les_notres(int en_place, int final) { int i, j; long corbeille = child(1, 2, pn("Trash")) ? child(1, 2, pn("Trash"))->id : -1, corbeille2 = disques > 1 && child(2, 2, pn("Trash")) ? child(2, 2, pn("Trash"))->id : -1; char s[64];
+	for (i = 0; i < NODES; i++) { Node *x = &N[i]; u32 crc[2]; int k, vu = 0; if (!x->used || x->dir) continue; for (j = 0; j < NODES && !(avant[j].used && avant[j].id == x->id && avant[j].vol == x->vol); j++) ; if (j < NODES) continue;
+		memcpy(s, x->name + 1, 63); s[x->name[0]] = 0; if (!strcmp(s, "Classic Mac Tools") && x->type == 'TEXT') { if (!en_place && final) faux("la note reste", ""); continue; }
+		if (x->type == 'CMTt') { if (final) faux("un provisoire reste", ""); continue; }
+		for (k = 0; k < 2; k++) { u32 c = 0xFFFFFFFF; long n; for (n = 0; n < x->n[k]; n++) c = table[(c ^ x->f[k][n]) & 255] ^ c >> 8; crc[k] = ~c; }
+		for (j = 0; j < tete.nfichiers; j++) vu |= fichiers[j].n[0] == x->n[0] && fichiers[j].n[1] == x->n[1] && fichiers[j].crc[0] == crc[0] && fichiers[j].crc[1] == crc[1] && fichiers[j].type == x->type && fichiers[j].createur == x->creator;
+		if (!vu) faux("pas entier :", s); if (!en_place && final && x->parent != corbeille && x->parent != corbeille2) faux("pas retiré :", s); } }
+static int poses(void) { int j, n = 0; for (j = 0; j < tete.nfichiers; j++) { Lieu l; n += lieu(fichiers[j].lieu, false, &l) && pareil(&l, &fichiers[j], true); } return n; }
+static void dire(const char *t) { short p; char s[200]; printf("  %s\n", t); for (p = 0; p < tete.nparties; p++) { ligne(p, s, sizeof s); printf("    %c %-26.*s %s\n", refus[p] ? '-' : coche[p] ? 'x' : 'o', parties[p].nom[0], parties[p].nom + 1, s); } }
+static void arbre(int vol, long dir, int n) { int i; for (i = 0; i < NODES; i++) if (N[i].used && N[i].vol == vol && N[i].parent == dir) { printf("    %*s%.*s%s\n", n * 2, "", N[i].name[0], N[i].name + 1, N[i].dir ? "/" : ""); if (N[i].dir) arbre(vol, N[i].id, n + 1); } }
+static char *lire(const char *f, long *n) { FILE *x = fopen(f, "rb"); char *b; fseek(x, 0, 2); *n = ftell(x); rewind(x); b = malloc(*n); fread(b, 1, *n, x); fclose(x); return b; }
+static Boolean ici_existe(short k, const char *nom) { Lieu l; return lieu(k, false, &l) && child(l.vol, l.dir, pn(nom)); }
+
+static int un(short k, OSType type, OSType cre) { Lieu l; int i, n = 0; if (lieu(k, false, &l)) for (i = 0; i < NODES; i++) n += N[i].used && N[i].vol == l.vol && N[i].parent == l.dir && N[i].type == type && N[i].creator == cre; return n; }
+
+int main(int argc, char **argv)
+{
+	int k, n; char *t;
+	setbuf(stdout, 0);
+	octets = (unsigned char *)lire(argv[1], &nombre);
+
+	printf("%s\n", cas = "1. Mac OS 9.0.4 dans ShapeShiftShaver, d'anciennes versions, Power Windows, Kaleidoscope");
+	mac(9); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
+	if (poses() != tete.nfichiers - 1) faux("tout n'est pas posé", "");
+	if (etape != REDEMARRER) faux("redémarrer n'est pas demandé", "");
+	if (!ici_existe(PANNEAUX_OFF, "Power Windows") || ici_existe(PANNEAUX, "Power Windows")) faux("Power Windows n'est pas désactivé", "");
+	if (!ici_existe(ANCIENNES, "UX fixer 2") || !ici_existe(ANCIENNES, "UX fixer (d6)") || !ici_existe(ANCIENNES, "Plume d23") || !ici_existe(ANCIENNES, "Alex grey") || !ici_existe(THEMES, "Another scheme")) faux("Old versions", "");
+	arbre(1, child(1, 2, pn("Applications"))->id, 0); t = note_lire(); for (k = 0; t && t[k]; k++) putchar(t[k] == '\r' ? '\n' : t[k]);
+	printf("%s\n", cas = "2. Relancé : tout y est déjà"); ouvrir_installeur(); dire("au lancement"); for (k = 0; k < tete.nparties; k++) if (coche[k]) faux("coché alors qu'il est là", ""); else coche[k] = !refus[k];
+	installer(); printf("    -> %s\n", etat); if (etape != FAIT) faux("il redemande de redémarrer", "");
+	printf("%s\n", cas = "3. Tout retirer"); etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
+
+	printf("%s\n", cas = "4. Mac OS 8.1 français, 68k, dans Basilisk II");
+	mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1); if (poses() != 2) faux("le nettoyeur et son guide, eux seuls", ""); if (etape != FAIT) faux("rien à redémarrer", "");
+	etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
+	printf("%s\n", cas = "5. Le même, qui ne connaît pas 'apps'"); mac(8); apps_connu = 0; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (poses() != 2) faux("rien n'est posé", ""); rien_perdu(1);
+
+	printf("%s\n", cas = "6. Classic, Tiger sur un autre disque"); mac(0); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
+	if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", ""); arbre(2, 2, 0); etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
+
+	printf("%s\n", cas = "7. Disque plein"); mac(9); libres = 100; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); rien_perdu(1); if (poses()) faux("quelque chose est posé", "");
+
+	octets = (unsigned char *)lire(argv[2], &nombre);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
+	printf("%s\n", cas = "8. Paquet abîmé"); octets[nombre - 5] ^= 1; mac(0); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "damaged")) faux("la raison n'est pas dite", ""); les_notres(1, 1); octets[nombre - 5] ^= 1; etape = AVANT; retirer(); rien_perdu(1);
+
+	for (k = 9; k >= 0; k -= 9) {
+		cas = k ? "9. Mac OS 9, un geste du disque refusé" : "10. Classic, un geste du disque refusé";
+		printf("%s\n", cas);
+		for (n = 1; ; n++) { static char s[80]; sprintf(s, "%d. geste %d refusé", k ? 9 : 10, n); cas = s;
+			mac(k); retenir(); ouvrir_installeur(); fault = n; installer(); if (fault) break;
+			rien_perdu(0); les_notres(1, 0);
+			if (k && (!un(PANNEAUX, 'cdev', 'UXfx') || !un(OUTILS, 'APPL', 'Plum') || !ici_existe(THEMES, "Alex grey"))) faux("ni l'ancien ni le nouveau à sa place", "");
+			if (!k && !ici_existe(TIGER, "Classic propre.term")) faux("ni l'ancien ni le nouveau chez Tiger", "");
+			ouvrir_installeur(); if (note_faite) retirer(); rien_perdu(1); les_notres(0, 1); }
+		fault = 0; printf("    %d gestes, chacun refusé une fois à l'installation\n", n - 1);
+		for (n = 1; ; n++) { static char s[80]; sprintf(s, "%d. retirer, geste %d refusé", k ? 9 : 10, n); cas = s;
+			mac(k); retenir(); ouvrir_installeur(); installer(); etape = AVANT; fault = n; retirer(); if (fault) break;
+			rien_perdu(0); ouvrir_installeur(); if (note_faite) retirer(); rien_perdu(1); les_notres(0, 1); }
+		fault = 0; printf("    %d gestes, chacun refusé une fois au retrait\n", n - 1);
+	}
+	printf("%d fautes\n", fautes);
+	return fautes != 0;
+}

@@ -24,7 +24,7 @@ class Mac:
             time.sleep(0.05)
         self.c = socket.socket(socket.AF_UNIX); self.c.connect(self.s); self.f = self.c.makefile('rb'); self.n = 0
     def cmd(self, verbe, **k):
-        self.n += 1; k.update(id=self.n, op=verbe)
+        self.n += 1; k.update(id=self.n, cmd=verbe)
         self.c.sendall((json.dumps(k) + '\n').encode()); l = self.f.readline()
         return json.loads(l) if l else None
     def fin(self):

@@ -1,6 +1,7 @@
 /*
  *  Multiverse.h (a make-believe one) - what cleaner.c asks of Mac OS, for test_cleaner.c
  *
+ *  (and what installeur.c asks, for essai_installeur.c)
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini) and contributors
  *  GPL 2 or later (see COPYING). Written for the test; nothing of Apple's.
  */
@@ -27,8 +28,13 @@ typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioFDirIndex; unsigned cha
 	long a, b; unsigned long c, d; long ioDrParID; } DirInfo;
 typedef union { HFileInfo hFileInfo; DirInfo dirInfo; } CInfoPBRec;
 typedef struct { StringPtr ioNamePtr; short ioVRefNum; long ioDirID, ioNewDirID; } CMovePBRec;
-typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioVolIndex; long ioVFndrInfo[8]; } HVolumeParam;
-typedef union { HVolumeParam volumeParam; } HParamBlockRec;
+typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioVolIndex; unsigned short ioVFrBlk; long ioVAlBlkSiz, ioVFndrInfo[8]; } HVolumeParam;
+typedef struct { StringPtr ioNamePtr; short ioVRefNum; long ioDirID; } HFileParam;
+typedef union { HVolumeParam volumeParam; HFileParam fileParam; } HParamBlockRec;
+typedef struct { StringPtr ioNamePtr; short ioRefNum, ioFCBVRefNum; long ioFCBParID; } FCBPBRec;	/* from here: for the installer */
+typedef struct { long a; Handle b; } AEDesc;
+enum { dskFulErr = -34, vLckdErr = -46, fBsyErr = -47, opWrErr = -49, wPrErr = -44, permErr = -54, dirNFErr = -120, badMovErr = -122,
+	typeApplSignature = 1, kAENoReply = 1, kAEDefaultTimeout = -1, checkBoxProc = 1 };
 #define pascal
 #define true 1
 #define false 0
@@ -45,6 +51,7 @@ OSErr HOpen(short, long, ConstStr255Param, char, short *), HOpenRF(short, long, 
 OSErr SetFPos(short, short, long), FSRead(short, long *, void *), FSWrite(short, long *, const void *), FlushVol(const void *, short);
 OSErr HCreate(short, long, ConstStr255Param, OSType, OSType), HDelete(short, long, ConstStr255Param), HRename(short, long, ConstStr255Param, ConstStr255Param);
 OSErr FindFolder(short, OSType, Boolean, short *, long *), Gestalt(OSType, long *);
+OSErr PBDirCreateSync(HParamBlockRec *), PBGetFCBInfoSync(FCBPBRec *); short CurResFile(); void StringToNum(ConstStr255Param, long *);
 Boolean EqualString(ConstStr255Param, ConstStr255Param, Boolean, Boolean); long GetScriptManagerVariable(short); void NumToString(long, StringPtr);
 #define BlockMoveData(a, b, n) memmove(b, a, n)
 #endif
