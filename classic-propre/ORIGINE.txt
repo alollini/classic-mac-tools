@@ -1,0 +1,6 @@
+CLASSIC PROPRE
+Origine : alollini/Ptolemy-Ports, ports/tiger/classic-propre.command, commit
+abfe250 (27 déc. 2026). Domicile depuis le 28 déc. 2026 : ici.
+Licence : GNU GPL 2 ou suivante (nettoyeur/COPYING), et non MIT comme le reste du
+dépôt. Les fichiers d'Apple qu'il sait prendre (dossier « OpenGL » à côté de lui)
+n'entrent jamais dans ce dépôt.

@@ -1,0 +1,6 @@
+SYSTEM FOLDER CLEANER (NETTOYEUR DE DOSSIER SYSTÈME)
+Origine : alollini/ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2,
+release r86), avec le correctif de la Coordination du 28 déc. 2026 (4 fautes).
+Il joint celui de ShapeShiftShaver et celui de Ptolemy-Ports (ports/cleaner,
+commit abfe250), écrits la même nuit. Domicile depuis le 28 déc. 2026 : ici.
+Licence : GNU GPL 2 ou suivante (COPYING), et non MIT comme le reste du dépôt.
