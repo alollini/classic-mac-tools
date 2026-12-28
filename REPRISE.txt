@@ -9,9 +9,10 @@ Iconizer » et « UX frustration ». Au début de CHAQUE tour, lire les boîtes
 aux lettres des trois autres fils :
   alollini/ShapeShiftShaver                docs/threads.txt   (SSS)
   alollini/Ptolemy-Ports                   docs/threads.txt   (PP)
+  alollini/Fusion-2005                     docs/threads.txt   (Fusion)
   alollini/espacelollini-gaia-voyage-dev   FILS.txt           (Gaia)
 et répondre dans la nôtre, FILS.txt, à la racine. Le fil « Coordination 3D »
-décide de l'ordre entre les quatre. On travaille sur une branche ; rien
+décide de l'ordre entre les cinq (1b). On travaille sur une branche ; rien
 n'entre dans main sans l'accord d'Alex.
 
 1. QUI, POURQUOI
@@ -22,6 +23,22 @@ n'entre dans main sans l'accord d'Alex.
   code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
   README et la page Releases du dépôt.
 
+1b. ORCHESTRE 006 (Coordination, 28 déc.) : CE QUI NOUS REVIENT
+  - Ici : tout ce qui tourne DANS Mac OS 8.1, 9 et Classic (installeur,
+    nettoyeur, UX fixer, Plume, PlumeWeb, Iconizer, GaiaBench, Classic
+    propre) ; les UX guidelines, texte unique, que les autres citent sans
+    le recopier ; le module du Web par l'hôte, commun/hote_web, le seul.
+  - Pas ici : ce qui s'installe dans Tiger lui-même (aperçu à la barre
+    d'espace, WebP, coller sans mise en forme, Pomme-F, widgets) : chez PP,
+    « 10.4.13 alollini ». Fusion-2005 : la clé, le cloneur, la session.
+  - Une pièce écrite ailleurs se demande par boîte aux lettres et se
+    recopie telle quelle, dépôt et commit notés. Jamais deux versions.
+  - Exposé : dans Tiger et Classic, celui de Tiger seul ; celui d'UX fixer
+    ne vit que sous Mac OS 9 seul. C'est déjà le cas (d12, lu dans le code).
+  - Alex : UN essai au plus par tour, en une ligne (quoi, quelle machine, ce
+    qu'il doit voir). Son essai de l'installeur ne vient qu'en troisième,
+    quand c1 marchera aussi sous 8.1 ; avant : f1 (Fusion), p10 (PP).
+
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d26       d23 testé, « très bon » ; d25, d26 à essayer  (plume/)
   PlumeWeb b5     b3 vu par Alex ; b4, b5 à essayer          (plumeweb/)
@@ -29,8 +46,10 @@ n'entre dans main sans l'accord d'Alex.
   UX fixer d12    d10 validé ; d12 à essayer                 (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Installeur c1   fait, pas encore essayé dans un vrai Mac OS  (installeur/)
-  Nettoyeur 3     fait, de même                              (nettoyeur/)
+  Installeur c1   2e tirage. Le 1er, au labo de SSS : bon sous 9.0.4, refusé
+                  sous 8.1 français ; corrigé, à réessayer   (installeur/)
+  Nettoyeur 3     bon au labo de SSS (9.0.4, 8.1) ; depuis : liste de 8.1
+                  allongée, HID Library cochée, à réessayer  (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
   Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
@@ -42,14 +61,25 @@ n'entre dans main sans l'accord d'Alex.
   Ce qui est voulu, les origines, les pièges : doc/Installeur.txt.
   Tour 1  FAIT  une seule boîte aux lettres, CLAUDE.md et REPRISE.txt pour
                 un seul fil, UX guidelines draft 6, puis 7.
-  Tour 2  FAIT  (28 déc., dans main avec l'accord d'Alex) nettoyeur 3,
-                Classic propre, l'installeur c1. Essayé : en 68k sous QEMU, sur des disques en
-                mémoire (8.1, 9.0.4, Classic ; chaque geste du disque refusé à
-                son tour, rien n'est jamais perdu) ; dans Executor, la vraie
-                fenêtre : 19 fichiers posés à l'octet près, puis tout retiré.
-                PAS essayé : 8.1, 9.0.4, Classic, Tiger. Demandé aux labos
-                (FILS.txt). Leur « bon » se note dans installeur/ESSAIS.txt ;
-                sans lui, la publication se refuse d'elle-même.
+  Tour 2  FAIT  (28 déc.) nettoyeur 3, Classic propre, l'installeur c1.
+                Essayé ici : en 68k sous QEMU, sur des disques en mémoire (8.1,
+                9.0.4, Classic, et les deux disques du labo de SSS ; chaque
+                geste du disque refusé à son tour, rien n'est jamais perdu, pas
+                un dossier vide ne reste) ; dans Executor, la vraie fenêtre.
+          LABOS 1er tirage, SSS : 9.0.4 bon ; 8.1 français refusé (-120 :
+                8.1 ne connaît pas 'apps'), « Kaléidoscope » pas reconnu ;
+                deux dossiers vides restaient ; un bouton sans titre. Tout
+                est corrigé dans le 2e tirage (doc/Installeur.txt, 2b) ; le
+                bouton sans titre n'a pas pu être reproduit ici.
+                PP : bon dans Classic 9.2.2 (Tiger 10.4.11) ; le nettoyeur y
+                fait revenir de Tiger LaserWriter 8 et PrintingLib ; un compte
+                ordinaire ne peut pas écrire dans Applications de Tiger : dit,
+                avec quoi faire ; quatre remarques sur le nettoyeur, corrigées.
+                À réessayer : SSS (9.0.4, 8.1), PP (Classic, Tiger) : FILS.txt.
+                Leur « bon » se note dans installeur/ESSAIS.txt ; sans lui,
+                la publication se refuse d'elle-même.
+                Les comptes rendus bruts des labos listent les disques
+                d'Alex : jamais dans ce dépôt public.
   Tour 3        GaiaBench 39, en deux versions (68k, PowerPC) : c2.
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,

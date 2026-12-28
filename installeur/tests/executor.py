@@ -61,6 +61,7 @@ try:
     m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=456); time.sleep(5); photo(m, '4-retire'); m.fin()
     print('Après « Tout retirer » :', vus(S + '/Control Panels'), vus('/Applications'))
     verifier(vus(S + '/Control Panels') == ['Power Windows'] and not vus('/Applications') and not os.path.exists(note), 'tout n\'est pas comme avant')
+    verifier(not os.path.isdir(S + '/Control Panels (Disabled)') and not os.path.isdir(S + '/Kaleidoscope Schemes/Old versions'), 'un dossier vide est resté')
 finally:
     if cree: shutil.rmtree('/Applications', ignore_errors=True)
     shutil.rmtree(t, ignore_errors=True)

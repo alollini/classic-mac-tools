@@ -30,8 +30,8 @@ REPRISE.txt, 2a.
     qui reconnaît déjà le système : Gestalt 'sysa' (1 : 68k), 'sysv', 'bbox'
     (Classic), 'SSSi' (nos émulateurs).
   - Les dossiers par FindFolder ('ctrl', 'apps'), jamais par leur nom : il rend
-    seul « Applications (Mac OS 9) » ou « Tableaux de bord ». 'apps' est à
-    vérifier sous 8.1 [90 %].
+    seul « Applications (Mac OS 9) » ou « Tableaux de bord ». Mac OS 8.1 ne
+    connaît pas 'apps' (labo de SSS) : voir 2b.
   - Une fenêtre, une liste cochée ; ce qui ne va pas sur ce Mac est grisé, avec
     la raison. Installer (bouton par défaut), Annuler, Retirer. Français et
     anglais. Ce qu'on dépose dessus : UX guidelines, section 6.
@@ -68,8 +68,7 @@ REPRISE.txt, 2a.
     à côté de lui. Pourquoi pas un seul fichier : le Terminal coupe l'ordre vers
     1 000 signes, et mon .term « tout en un » du matin n'avait jamais tourné
     dans Tiger ; le leur, si. Pourquoi pas AppleScript : l'application
-    contiendrait du code d'Apple. Ni type ni créateur : Tiger va à l'extension,
-    et StuffIt Expander ne touche pas à leurs fins de ligne.
+    contiendrait du code d'Apple. Type et créateur : voir plus bas (SSS).
   - Confirmé par PP dans Classic 9.2.2 (28 déc.) : 'apps' rend « Applications
     (Mac OS 9) » ; un programme de Classic écrit dans Applications de Tiger
     (compte du groupe admin ; un autre compte : pas essayé).
@@ -78,6 +77,43 @@ REPRISE.txt, 2a.
     fait. Dans « debug » du dossier partagé, ou sur le bureau.
   - Vu dans Executor et corrigé : HFS+ garde les dates en heure universelle ; une
     date de création relue après le changement d'heure a glissé d'une heure.
+  - Vu au labo de SSS (28 déc., 1er tirage) et corrigé dans le 2e :
+    . Mac OS 8.1 ne connaît pas 'apps' : c'est alors le dossier « Applications »
+      de la racine du disque de démarrage, créé s'il n'y est pas ;
+    . Kaleidoscope se reconnaît à son créateur, 'Acid' : en français il s'écrit
+      « Kaléidoscope ». Son dossier de thèmes change de nom avec la langue : c'est
+      celui du Dossier Système qui contient déjà un thème (type 'Colr', créateur
+      'Acid') ; aucun thème nulle part : « Kaleidoscope Schemes » ;
+    . un dossier créé pour nous par FindFolder (« Applications », « Tableaux de
+      bord (désactivés) ») est noté comme les nôtres : « Tout retirer » l'enlève,
+      vide. Tout dossier est noté avant d'être créé ;
+    . Power Windows se reconnaît aussi à son créateur, 'pWin' ;
+    . les boutons sont cachés pendant qu'ils changent de nom : sous 9.0.4, celui du
+      milieu restait sans titre après « Tout retirer » (pas reproduit dans
+      Executor : correction à confirmer par le labo) ;
+    . les dates de la note s'écrivent sans signe.
+  - Vu au labo de PP (28 déc., 1er tirage, Classic 9.2.2 entier sous Tiger
+    10.4.11) : bon. 17 fichiers, 2 dossiers et la note, rien d'autre sur 81 400
+    éléments ; « Tout retirer » rend le disque. « Classic propre.term » lance le
+    programme à côté d'Installer comme dans Applications de Tiger. Corrigé dans
+    le 2e tirage :
+    . un compte ordinaire n'écrit pas dans Applications de Tiger (-5000) : la
+      raison dit qu'il faut un administrateur, et que les deux fichiers, à côté
+      de l'installeur, marchent d'où ils sont ;
+    . après un refus, ce qui est installé n'est plus coché.
+    Pas essayé : un Dossier Système qui appartient à root (-5000 pour tout).
+  - Vu par SSS (28 déc.) : sortis du .sit par StuffIt Expander 5.5, les deux
+    fichiers de Classic propre, sans type, recevaient TEXT et 'ttxt', et une
+    fourche de ressources vide ; leurs octets restaient justes. Tiger regarde le
+    créateur avant l'extension : il aurait ouvert TextEdit [80 %]. Dans le
+    .sit ils ont donc le type '????' et le créateur 'trmx', celui du Terminal ;
+    posés par l'installeur, ils restent sans type, comme PP les a essayés.
+  - ORCHESTRE 006, 2f, confirmé dans le code d'UX fixer d12 : dans Classic, les
+    coins, « voir le bureau » et Exposé sont éteints et grisés, avec la raison ;
+    ceux de Tiger servent seuls. Seul le déplacement plein y travaille.
+  - Voulu : une ancienne version rangée AILLEURS sur le disque (Plume d22 dans un
+    dossier d'archives) n'est ni cherchée ni déplacée. Seule celle qui est à la
+    place du nouveau va dans « Old versions ».
 
 3. LE NETTOYEUR (System Folder Cleaner), VERSION 3
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
@@ -94,12 +130,21 @@ REPRISE.txt, 2a.
       Classic apporte alors ceux de Tiger (idée de PP ; le même fichier que
       classic-propre.command, à l'octet près) ;
     - RAVE avant 1.6, DrawSprocket et InputSprocket avant 1.7 : trop vieux.
-      Versions de Mac OS 9.0 [85 %] : 9.0.4 a DrawSprocket 1.7.2 (SSS) ; les
-      autres sont à confirmer par le compte rendu de SSS ;
-    - Mac OS 8.1 : seulement AppleShare et LaserWriter 8, reconnus au type et au
-      créateur. Le reste viendra du compte rendu de SSS, sans deviner ;
-    - HID Library n'est plus cochée d'avance, tant qu'on ne sait pas si
-      InputSprocket s'en passe (demandé à SSS).
+      Confirmé sur le 9.0.4 sain de SSS : RAVE 1.6, DrawSprocket et
+      InputSprocket 1.7.2 ; rien n'y est dit vieux ni manquant ;
+    - Mac OS 8.1 : AppleShare, LaserWriter 8, PrintingLib, QuickTime et, sur un
+      68k seulement, CFM-68K Runtime Enabler, reconnus au type et au créateur
+      (lus sur le 8.1 français sain de SSS). Rien de plus sans preuve ;
+    - HID Library : cochée d'avance, comme dans la version 2. Prouvé par SSS
+      (9.0.4, 28 déc.) : mise de côté, InputSprocket et DrawSprocket s'ouvrent
+      comme avant, RaveCheck aussi. Dans Classic : demandé à PP ;
+    - prouvé par PP dans Classic (28 déc.) : LaserWriter 8 et PrintingLib ôtés,
+      sans CD : « Repair », Update de Classic, et ceux de Tiger reviennent
+      (0.1 -> 8.7.3). Ses quatre remarques, corrigées : dans Classic la fenêtre
+      laisse 100 points de plus au Dock ; « Préférences Système, Classic,
+      Redémarrer » et non le menu Spécial ; un fichier qui dit partir et reste
+      (Time Synchronizer, en service) est compté et dit ; le compte rendu met
+      un point à la place d'un octet de commande dans un type ou un créateur.
   Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
 
 4. CLASSIC PROPRE

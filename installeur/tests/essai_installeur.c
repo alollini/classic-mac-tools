@@ -2,7 +2,9 @@
  *
  * Le vrai source, compilé en 68k et lancé par QEMU, avec le vrai paquet : Mac OS 9 avec
  * d'anciennes versions et Power Windows, Mac OS 8.1 en 68k, Classic avec Tiger sur un
- * autre disque. Puis la même installation cent fois et plus, le disque refusant à chaque
+ * autre disque ; et les deux disques du labo de ShapeShiftShaver (28 déc.) : un 9.0.4 sans
+ * dossier Applications, un 8.1 français qui ne connaît pas 'apps', n'a pas ce dossier non
+ * plus et dont Kaleidoscope s'écrit « Kaléidoscope ». Puis la même installation cent fois et plus, le disque refusant à chaque
  * fois un geste différent (écriture, déplacement, nom...) : aucun fichier d'Alex ne doit
  * manquer, aucun des nôtres n'être à moitié écrit, et « Tout retirer » doit tout rendre.
  * Lancer : bash installeur/tests/essai.sh ; la dernière ligne compte les fautes.
@@ -13,7 +15,7 @@
 #define OWN_VOLUMES
 #include "disk.h"
 
-static Node *paquet_ici; static int disques = 1, tiger_sur, apps_connu = 1; static unsigned short libres = 20000;
+static Node *paquet_ici; static int disques = 1, tiger_sur, apps_connu = 1, nu, themes_fr;	/* nu : un disque du labo, sans rien à nous ni dossier Applications */ static unsigned short libres = 20000;
 static const char *nom_apps = "Applications", *nom_ctrl = "Control Panels";
 void SetRect(Rect *r, short a, short b, short c, short d) {} void TextFont(short a) {} void TextSize(short a) {} void TextFace(short a) {} void EraseRect(const Rect *r) {} void TETextBox(void *p, long n, const Rect *r, short j) {}
 short CurResFile(void) { return 1; }
@@ -42,14 +44,17 @@ static void mac(int lequel) {
 	libre(); memset(N, 0, sizeof N); memset(O, 0, sizeof O); next_id = 100; fault = 0; region = 0; disques = 1; tiger_sur = 0; nom_apps = "Applications"; nom_ctrl = "Control Panels"; apps_connu = 1; libres = 20000; note_faite = 0; etape = AVANT; etat[0] = 0;
 	put_node(1, 1, "Macintosh HD", 1)->id = 2; s = put_node(1, 2, "System Folder", 1); blessed[1] = s->id;
 	sysv = lequel == 9 ? 0x0904 : lequel == 8 ? 0x0810 : 0x0922; sysa = lequel == 8 ? 1 : 2; classic_mode = !lequel; sssi = lequel == 9 ? "ShapeShiftShaver r86 ; x" : lequel == 8 ? "Basilisk II r86 ; x" : 0;
-	if (lequel == 8) region = 1, nom_ctrl = "Tableaux de bord";
+	if (lequel == 8) region = 1, nom_ctrl = "Tableaux de bord", apps_connu = 0;	/* Mac OS 8.1 ne connaît pas 'apps' */
 	if (!lequel) nom_apps = "Applications (Mac OS 9)";
 	mettre(1, dans(1, s->id, nom_ctrl, 1)->id, "Memory", "cdevmemo", "memoire"); mettre(1, dans(1, s->id, "Extensions", 1)->id, "CarbonLib", "INITcbon", "carbone");
-	dans(1, s->id, "Preferences", 1); dans(1, 2, nom_apps, 1);
-	if (lequel == 9) {						/* les affaires d'Alex : anciennes versions, Power Windows, son thème */
+	dans(1, s->id, "Preferences", 1); if (!nu) dans(1, 2, nom_apps, 1);
+	if (nu) { long ctrl = dans(1, s->id, nom_ctrl, 0)->id;		/* Kaleidoscope 2.3.1, en français « Kaléidoscope », et Power Windows */
+		mettre(1, ctrl, lequel == 8 ? "Kal\216idoscope" : "Kaleidoscope", "cdevAcid", "Kaleidoscope 2.3.1"); mettre(1, ctrl, "Power Windows", "cdevpWin", "Power Windows 2.4.5");
+		if (themes_fr) mettre(1, dans(1, s->id, "Th\217mes Kal\216idoscope", 1)->id, "Mon th\217me", "ColrAcid", "un theme d'Alex"); }
+	if (lequel == 9 && !nu) {						/* les affaires d'Alex : anciennes versions, Power Windows, son thème */
 		long ctrl = dans(1, s->id, nom_ctrl, 0)->id, k;
-		mettre(1, ctrl, "UX fixer", "cdevUXfx", "UX fixer d10"); mettre(1, ctrl, "UX fixer (d6)", "cdevUXfx", "UX fixer d6"); mettre(1, ctrl, "Power Windows", "cdevPwrW", "Power Windows"); mettre(1, ctrl, "Kaleidoscope", "cdevKlds", "Kaleidoscope 2.3.1");
-		k = dans(1, s->id, "Kaleidoscope Schemes", 1)->id; mettre(1, k, "Alex grey", "KlScKlds", "son Alex grey 2"); mettre(1, k, "Another scheme", "KlScKlds", "un autre");
+		mettre(1, ctrl, "UX fixer", "cdevUXfx", "UX fixer d10"); mettre(1, ctrl, "UX fixer (d6)", "cdevUXfx", "UX fixer d6"); mettre(1, ctrl, "Power Windows", "cdevpWin", "Power Windows"); mettre(1, ctrl, "Kaleidoscope", "cdevAcid", "Kaleidoscope 2.3.1");
+		k = dans(1, s->id, "Kaleidoscope Schemes", 1)->id; mettre(1, k, "Alex grey", "ColrAcid", "son Alex grey 2"); mettre(1, k, "Another scheme", "ColrAcid", "un autre");
 		k = dans(1, dans(1, 2, nom_apps, 0)->id, "Classic Mac Tools", 1)->id; mettre(1, k, "Plume d23", "APPLPlum", "Plume d23"); mettre(1, k, "Alex's notes", "TEXTttxt", "a garder");
 		k = dans(1, k, "Old versions", 1)->id; mettre(1, k, "UX fixer", "cdevUXfx", "un plus vieux encore");
 		mettre(1, dans(1, s->id, "Preferences", 0)->id, "Plume Preferences", "prefPlum", "sa cle API"); }
@@ -73,7 +78,10 @@ static void les_notres(int en_place, int final) { int i, j; long corbeille = chi
 		if (x->type == 'CMTt') { if (final) faux("un provisoire reste", ""); continue; }
 		for (k = 0; k < 2; k++) { u32 c = 0xFFFFFFFF; long n; for (n = 0; n < x->n[k]; n++) c = table[(c ^ x->f[k][n]) & 255] ^ c >> 8; crc[k] = ~c; }
 		for (j = 0; j < tete.nfichiers; j++) vu |= fichiers[j].n[0] == x->n[0] && fichiers[j].n[1] == x->n[1] && fichiers[j].crc[0] == crc[0] && fichiers[j].crc[1] == crc[1] && fichiers[j].type == x->type && fichiers[j].createur == x->creator;
-		if (!vu) faux("pas entier :", s); if (!en_place && final && x->parent != corbeille && x->parent != corbeille2) faux("pas retiré :", s); } }
+		if (!vu) faux("pas entier :", s); if (!en_place && final && x->parent != corbeille && x->parent != corbeille2) faux("pas retiré :", s); }
+	for (i = 0; i < NODES && !en_place && final; i++) { Node *x = &N[i]; if (!x->used || !x->dir) continue;		/* pas même un dossier vide (labo de SSS : il en restait deux) */
+		for (j = 0; j < NODES && !(avant[j].used && avant[j].id == x->id && avant[j].vol == x->vol); j++) ; memcpy(s, x->name + 1, 63); s[x->name[0]] = 0;
+		if (j == NODES && strcmp(s, "Trash")) faux("dossier resté :", s); } }
 static int poses(void) { int j, n = 0; for (j = 0; j < tete.nfichiers; j++) { Lieu l; n += lieu(fichiers[j].lieu, false, &l) && pareil(&l, &fichiers[j], true); } return n; }
 static void dire(const char *t) { short p; char s[200]; printf("  %s\n", t); for (p = 0; p < tete.nparties; p++) { ligne(p, s, sizeof s); printf("    %c %-26.*s %s\n", refus[p] ? '-' : coche[p] ? 'x' : 'o', parties[p].nom[0], parties[p].nom + 1, s); } }
 static void arbre(int vol, long dir, int n) { int i; for (i = 0; i < NODES; i++) if (N[i].used && N[i].vol == vol && N[i].parent == dir) { printf("    %*s%.*s%s\n", n * 2, "", N[i].name[0], N[i].name + 1, N[i].dir ? "/" : ""); if (N[i].dir) arbre(vol, N[i].id, n + 1); } }
@@ -101,26 +109,43 @@ int main(int argc, char **argv)
 
 	printf("%s\n", cas = "3b. Tout retirer, sur un disque qui ne garde pas les dates de création"); mac(9); retenir(); ouvrir_installeur(); installer(); for (k = 0; k < NODES; k++) avant[k].cr = N[k].cr = 7; etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
 
-	printf("%s\n", cas = "4. Mac OS 8.1 français, 68k, dans Basilisk II");
-	mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1); if (poses() != 2) faux("le nettoyeur et son guide, eux seuls", ""); if (etape != FAIT) faux("rien à redémarrer", "");
-	etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
-	printf("%s\n", cas = "5. Le même, qui ne connaît pas 'apps'"); mac(8); apps_connu = 0; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (poses() != 2) faux("rien n'est posé", ""); rien_perdu(1);
+	printf("%s\n", cas = "3c. Mac OS 9.0.4 du labo : rien à nous, pas de dossier Applications, Kaleidoscope et Power Windows");
+	nu = 1; mac(9); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1); if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", "");
+	if (!ici_existe(PANNEAUX_OFF, "Power Windows")) faux("Power Windows n'est pas désactivé", ""); t = note_lire(); for (k = 0; t && t[k]; k++) putchar(t[k] == '\r' ? '\n' : t[k]); if (t && strstr(t, "\t-")) faux("une date négative dans la note", "");
+	etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
+
+	printf("%s\n", cas = "4. Mac OS 8.1 français du labo, 68k, Basilisk II : ni 'apps' ni dossier Applications, « Kaléidoscope » sans aucun thème");
+	mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1); if (poses() != 4) faux("le nettoyeur, Alex grey et leurs guides, eux seuls", ""); if (etape != FAIT) faux("rien à redémarrer", "");
+	if (!ici_existe(APPLIS, "Classic Mac Tools") || !ici_existe(THEMES, "Alex grey") || !ici_existe(PANNEAUX, "Power Windows")) faux("pas à sa place", ""); arbre(1, 2, 0);
+	etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
+	printf("%s\n", cas = "5. Le même, avec un thème dans un dossier au nom français"); themes_fr = 1; mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1);
+	{ Node *d = child(1, blessed[1], pn("Th\217mes Kal\216idoscope")); if (!d || !child(1, d->id, pn("Alex grey")) || child(1, blessed[1], pn("Kaleidoscope Schemes"))) faux("Alex grey n'est pas avec les autres thèmes", ""); }
+	etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1); themes_fr = 0;
+	printf("%s\n", cas = "5b. Un 8.1 qui a un dossier Applications, sans connaître 'apps'"); nu = 0; mac(8); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (poses() != 2) faux("rien n'est posé", ""); rien_perdu(1);
+	{ Node *d = child(1, 2, pn("Applications")); if (!d || !child(1, d->id, pn("Classic Mac Tools"))) faux("pas dans le dossier Applications qui était là", ""); } etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "6. Classic, Tiger sur un autre disque"); mac(0); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
 	if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", ""); arbre(2, 2, 0); etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
+
+	printf("%s\n", cas = "6b. Classic, un compte ordinaire : Applications de Tiger refuse (labo de PP)"); mac(0); retenir(); ouvrir_installeur();
+	no_write_vol = 2; no_write_dir = child(2, 2, pn("Applications"))->id; installer(); regarder(etape != AVANT); dire("après Install"); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
+	if (!strstr(etat, "administrator") || !strstr(etat, "beside this installer") || poses() != tete.nfichiers - 4) faux("le refus, sa raison, quoi faire", "");
+	for (k = 0; k < tete.nparties; k++) if (coche[k] != (parties[k].code == 'clpr')) faux("seul Classic propre doit rester coché", "");
+	no_write_dir = 0; etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "7. Disque plein"); mac(9); libres = 100; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); rien_perdu(1); if (poses()) faux("quelque chose est posé", "");
 
 	octets = (unsigned char *)lire(argv[2], &combien);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
 	printf("%s\n", cas = "8. Paquet abîmé"); octets[combien - 5] ^= 1; mac(0); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "damaged")) faux("la raison n'est pas dite", ""); les_notres(1, 1); octets[combien - 5] ^= 1; etape = AVANT; retirer(); rien_perdu(1);
 
-	for (k = 9; k >= 0; k -= 9) {
-		cas = k ? "9. Mac OS 9, un geste du disque refusé" : "10. Classic, un geste du disque refusé";
+	for (k = 18; k >= 0; k -= 9) {
+		nu = k == 18; if (nu) k = 9;				/* d'abord le 9.0.4 du labo, où tous les dossiers sont à créer */
+		cas = nu ? "9a. Mac OS 9 du labo, un geste du disque refusé" : k ? "9. Mac OS 9, un geste du disque refusé" : "10. Classic, un geste du disque refusé";
 		printf("%s\n", cas);
 		for (n = 1; ; n++) { static char s[80]; sprintf(s, "%d. geste %d refusé", k ? 9 : 10, n); cas = s;
 			mac(k); retenir(); ouvrir_installeur(); fault = n; installer(); if (fault) break;
 			rien_perdu(0); les_notres(1, 0);
-			if (k && (!un(PANNEAUX, 'cdev', 'UXfx') || !un(OUTILS, 'APPL', 'Plum') || !ici_existe(THEMES, "Alex grey"))) faux("ni l'ancien ni le nouveau à sa place", "");
+			if (k && !nu && (!un(PANNEAUX, 'cdev', 'UXfx') || !un(OUTILS, 'APPL', 'Plum') || !ici_existe(THEMES, "Alex grey"))) faux("ni l'ancien ni le nouveau à sa place", "");
 			if (!k && !ici_existe(TIGER, "Classic propre.term")) faux("ni l'ancien ni le nouveau chez Tiger", "");
 			ouvrir_installeur(); if (note_faite) retirer(); rien_perdu(1); les_notres(0, 1); }
 		fault = 0; printf("    %d gestes, chacun refusé une fois à l'installation\n", n - 1);
@@ -128,6 +153,7 @@ int main(int argc, char **argv)
 			mac(k); retenir(); ouvrir_installeur(); installer(); etape = AVANT; fault = n; retirer(); if (fault) break;
 			rien_perdu(0); ouvrir_installeur(); if (note_faite) retirer(); rien_perdu(1); les_notres(0, 1); }
 		fault = 0; printf("    %d gestes, chacun refusé une fois au retrait\n", n - 1);
+		if (nu) k = 18;
 	}
 	printf("%d fautes\n", fautes);
 	return fautes != 0;

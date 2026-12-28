@@ -29,7 +29,10 @@ OSErr PBGetCatInfoSync(CInfoPBRec *p) { HFileInfo *h = &p->hFileInfo; Node *x = 
 	h->ioFlCrDat = x->cr; h->ioFlMdDat = x->md; return 0; }
 OSErr PBSetCatInfoSync(CInfoPBRec *p) { HFileInfo *h = &p->hFileInfo; Node *x = child(h->ioVRefNum, h->ioDirID, h->ioNamePtr); FAULT; if (!x) return fnfErr;
 	x->type = h->ioFlFndrInfo.fdType; x->creator = h->ioFlFndrInfo.fdCreator; x->flags = h->ioFlFndrInfo.fdFlags; x->cr = h->ioFlCrDat; x->md = h->ioFlMdDat; return 0; }
+static const char *stuck;	/* a file that says it moves and stays (in use, in Classic) */
+static long no_write_dir; static short no_write_vol;	/* a folder that another account owns */
 OSErr PBCatMoveSync(CMovePBRec *p) { Node *x = child(p->ioVRefNum, p->ioDirID, p->ioNamePtr); FAULT; if (!x) return fnfErr;
+	if (stuck && x->name[0] == strlen(stuck) && !memcmp(x->name + 1, stuck, x->name[0])) return 0;
 	if (child(p->ioVRefNum, p->ioNewDirID, x->name)) return dupFNErr; x->parent = p->ioNewDirID; return 0; }
 static OSErr op(int vol, long dir, ConstStr255Param n, int fork, short *rn) { int i; Node *x = child(vol, dir, n); if (!x || x->dir) return fnfErr; for (i = 1; O[i].n; i++) ; O[i].n = x; O[i].fork = fork; O[i].at = 0; *rn = i; return 0; }
 OSErr HOpen(short v, long d, ConstStr255Param n, char p, short *r) { return op(v, d, n, 0, r); }
@@ -39,7 +42,7 @@ OSErr SetFPos(short r, short m, long at) { if (at > O[r].n->n[O[r].fork]) return
 OSErr FSRead(short r, long *n, void *to) { long left = O[r].n->n[O[r].fork] - O[r].at, k = *n < left ? *n : left; memcpy(to, O[r].n->f[O[r].fork] + O[r].at, k); O[r].at += k; if (k < *n) { *n = k; return eofErr; } return 0; }
 OSErr FSWrite(short r, long *n, const void *b) { Node *x = O[r].n; int k = O[r].fork; FAULT; if (O[r].at + *n > x->n[k]) { x->f[k] = realloc(x->f[k], O[r].at + *n); x->n[k] = O[r].at + *n; } memcpy(x->f[k] + O[r].at, b, *n); O[r].at += *n; return 0; }
 OSErr FlushVol(const void *a, short v) { return 0; }
-OSErr HCreate(short v, long d, ConstStr255Param n, OSType c, OSType t) { Node *x; char s[64]; FAULT; if (child(v, d, n)) return dupFNErr; memcpy(s, n + 1, n[0]); s[n[0]] = 0; x = put_node(v, d, s, 0); x->type = t; x->creator = c; return 0; }
+OSErr HCreate(short v, long d, ConstStr255Param n, OSType c, OSType t) { Node *x; char s[64]; FAULT; if (no_write_dir == d && no_write_vol == v) return -5000; if (child(v, d, n)) return dupFNErr; memcpy(s, n + 1, n[0]); s[n[0]] = 0; x = put_node(v, d, s, 0); x->type = t; x->creator = c; return 0; }
 OSErr HDelete(short v, long d, ConstStr255Param n) { Node *x = child(v, d, n); int i; FAULT; if (!x) return fnfErr;
 	for (i = 0; i < NODES && x->dir; i++) if (N[i].used && N[i].vol == v && N[i].parent == x->id) return -47; x->used = 0; return 0; }
 OSErr HRename(short v, long d, ConstStr255Param a, ConstStr255Param b) { Node *x = child(v, d, a); FAULT; if (!x) return fnfErr; if (child(v, d, b)) return dupFNErr; memcpy(x->name, b, b[0] + 1); return 0; }

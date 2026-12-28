@@ -47,7 +47,7 @@ enum { MOST = 120 };
 static const OSType folder_types[2][2] = { { 'extn', 'ctrl' }, { 'extD', 'ctrD' } };	/* ON, OFF */
 static Place folders[2][2];
 static Item items[MOST], before[MOST];						/* before: whose boxes to keep at the next look */
-static short nitems, nbefore, nfiles[2], here, ppc9, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
+static short nitems, nbefore, nfiles[2], here, ppc9, m68k, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
 static long system_version;
 static u32 lib_on, lib_version[NLIBS], coming;				/* coming: Tiger brings them at Classic's next start */
 static char where[100];
@@ -83,10 +83,14 @@ static const struct { short lib, not_in; const char *name, *why[2]; } needs[] = 
 	{ L_OT, CLASSIC, "Open Transport", { "no network", "pas de r\216seau" } } };
 
 /* The same for Mac OS 8, whose 68k extensions have no libraries: by type and creator, the same in every
-   language. Short on purpose: only what is sure */
-static const struct { const char *type_creator, *name, *why[2]; } needs8[] = {
-	{ "RDEVafpt", "AppleShare", { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
-	{ "PRERvgrd", "LaserWriter 8", { "no PostScript printer", "pas d'imprimante PostScript" } } };
+   language (read on a healthy French 8.1, ShapeShiftShaver's lab, 28 Dec 2026). Short on purpose: only
+   what is sure. m68k: for a 68k Mac only */
+static const struct { const char *type_creator, *name; short m68k; const char *why[2]; } needs8[] = {
+	{ "RDEVafpt", "AppleShare", 0, { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
+	{ "PRERvgrd", "LaserWriter 8", 0, { "no PostScript printer", "pas d'imprimante PostScript" } },
+	{ "shlbvgrd", "PrintingLib", 0, { "LaserWriter 8 does not print without it", "LaserWriter 8 n'imprime pas sans elle" } },
+	{ "INITand6", "QuickTime", 0, { "no films; many CD-ROMs ask for it", "pas de films ; beaucoup de CD-ROM le demandent" } },
+	{ "INITcfm8", "CFM-68K Runtime Enabler", 1, { "programs made for CFM-68K do not open", "les programmes faits pour CFM-68K ne s'ouvrent pas" } } };
 enum { NEEDS8 = sizeof(needs8) / sizeof(needs8[0]) };
 
 /* Older than this = put there by an old installer: Mac OS 9.0's own versions. (Classic's sound is Tiger's) */
@@ -419,7 +423,7 @@ static void look(void)
 			}
 	} else
 		for (k = 0; k < NEEDS8 && nfiles[0]; k++)
-			if (!(seen8 >> k & 1)) {
+			if (!(seen8 >> k & 1) && (m68k || !needs8[k].m68k)) {
 				Str63 n;
 				const short at = nitems;
 				c2p(needs8[k].name, n);
@@ -458,14 +462,28 @@ static void many(short n, const char *english, const char *francais)
 	addn(status, n);
 	add(status, n < 2 ? SAY(" file ", " fichier ") : SAY(" files ", " fichiers "));
 	add(status, SAY(english, francais));
-	add(status, SAY(" It counts from the next start (Special > Restart).", " Effet au prochain d\216marrage (Sp\216cial > Red\216marrer)."));
+	add(status, here == CLASSIC		/* Classic has no Special menu (Ptolemy-Ports' lab) */
+		? SAY(" It counts from Classic's next start (System Preferences, Classic, Restart).", " Effet au prochain d\216marrage de Classic (Pr\216f\216rences Syst\217me, Classic, Red\216marrer).")
+		: SAY(" It counts from the next start (Special > Restart).", " Effet au prochain d\216marrage (Sp\216cial > Red\216marrer)."));
 }
 
-static void not_moved(OSErr err)
+static void not_moved(short left, OSErr err)				/* said after the count, never instead of it */
 {
-	status[0] = 0;
-	add(status, SAY("Some could not be moved (error ", "Certains n'ont pas pu \220tre d\216plac\216s (erreur ")); addn(status, err);
-	add(status, SAY("); they are where they were.", ") ; ils sont o\235 ils \216taient."));
+	add(status, " "); addn(status, left);
+	add(status, SAY(left < 2 ? " stayed where it was (" : " stayed where they were (", left < 2 ? " est rest\216 o\235 il \216tait (" : " sont rest\216s o\235 ils \216taient ("));
+	if (err == fBsyErr) add(status, SAY("in use, ", "en service, "));
+	addn(status, err); add(status, ").");
+}
+
+/* Moved, and seen gone: in Classic a file in use can stay where it is although Mac OS says it has moved
+   (Time Synchronizer, Ptolemy-Ports' lab, 28 Dec 2026) */
+static OSErr move_seen(const Place *from, const unsigned char *name, const Place *to)
+{
+	CInfoPBRec c;
+	Str63 n;
+	OSErr e = move(from, name, to);
+	BlockMoveData(name, n, name[0] + 1);
+	return !e && info(from, 0, n, &c) ? fBsyErr : e;
 }
 
 static void make_off_folders(void)
@@ -477,35 +495,35 @@ static void make_off_folders(void)
 
 static void set_aside(void)
 {
-	short i, n = 0;
+	short i, n = 0, left = 0;
 	OSErr err = noErr, e;
 	make_off_folders();
 	for (i = 0; i < nitems; i++)
 		if (items[i].ticked > 0) {
-			e = move(&folders[ON][items[i].folder], items[i].name, &folders[OFF][items[i].folder]);
-			if (e) err = e;
+			e = move_seen(&folders[ON][items[i].folder], items[i].name, &folders[OFF][items[i].folder]);
+			if (e) err = e, left++;
 			else items[i].kind = ASIDE, items[i].ticked = -1, n++;
 		}
 	notes_write();
 	FlushVol(0, folders[ON][0].vol);
 	many(n, "set aside, none deleted.", "mis de c\231t\216, aucun n'est effac\216.");
-	if (err) not_moved(err);
+	if (left) not_moved(left, err);
 }
 
 static void put_back(void)
 {
-	short i, n = 0;
+	short i, n = 0, left = 0;
 	OSErr err = noErr, e;
 	for (i = 0; i < nitems; i++)
 		if (items[i].kind == ASIDE) {
-			e = move(&folders[OFF][items[i].folder], items[i].name, &folders[ON][items[i].folder]);
-			if (e) err = e;
+			e = move_seen(&folders[OFF][items[i].folder], items[i].name, &folders[ON][items[i].folder]);
+			if (e) err = e, left++;
 			else items[i].kind = NEEDLESS, n++;
 		}
 	notes_write();
 	FlushVol(0, folders[ON][0].vol);
 	many(n, "put back.", "remis en place.");
-	if (err) not_moved(err);
+	if (left) not_moved(left, err);
 }
 
 /* A healthy file for an item, in one folder: by its library, or by its name, type and creator */
@@ -742,7 +760,9 @@ static void draw(void)
 
 static void show(void)										/* after a look: rows, size, buttons */
 {
-	const short room = (qd.screenBits.bounds.bottom - 90 - TOP - FOOT) / LINE;
+	/* In Classic the screen is Tiger's, and its Dock covers the bottom: 100 points more are left free
+	   (Ptolemy-Ports' lab: at 1024 x 768 the buttons were under the Dock) */
+	const short room = (qd.screenBits.bounds.bottom - (here == CLASSIC ? 190 : 90) - TOP - FOOT) / LINE;
 	short i, k, high;
 	nrows = 0;
 	if (!count(MISSING) && !count(DAMAGED)) rows[nrows++] = ALL_WELL, rows[nrows++] = SPACE;
@@ -802,6 +822,15 @@ static void press(short which)
 
 enum { REPORT = 30000 };
 
+static void four(char *s, OSType t)							/* a type or a creator; a byte that is no plain letter: a dot */
+{
+	char c[5];
+	short i;
+	for (i = 0; i < 4; i++) { c[i] = t >> (24 - 8 * i); if (c[i] < ' ' || c[i] > '~') c[i] = '.'; }
+	c[4] = 0;
+	add(s, c);
+}
+
 static void put(char *t, const char *c)						/* what does not fit is left out */
 {
 	const char *p;
@@ -841,7 +870,7 @@ static char *report(Boolean whole_folder)
 			for (i = 1; folders[on][f].dir && info(&folders[on][f], i, name, &c); i++) {
 				if (c.hFileInfo.ioFlAttrib & 0x10) continue;
 				s[0] = 0; add(s, "  "); addp(s, name); add(s, "  ");
-				strncat(s, (char *)&c.hFileInfo.ioFlFndrInfo.fdType, 4); add(s, "/"); strncat(s, (char *)&c.hFileInfo.ioFlFndrInfo.fdCreator, 4);
+				four(s, c.hFileInfo.ioFlFndrInfo.fdType); add(s, "/"); four(s, c.hFileInfo.ioFlFndrInfo.fdCreator);
 				if (judge(&folders[on][f], name, &c, &w) && w.version) { add(s, "  "); addv(s, w.version); }
 				add(s, "  "); addn(s, (c.hFileInfo.ioFlLgLen + c.hFileInfo.ioFlRLgLen + 1023) / 1024); add(s, "K\r");
 				put(t, s);
@@ -960,6 +989,7 @@ static void machine(void)									/* where are we? in which language? */
 #endif
 	system_version = !Gestalt('sysv', &r) ? r : 0;
 	ppc9 = !Gestalt('sysa', &r) && r == 2 && system_version >= 0x0900;
+	m68k = !Gestalt('sysa', &r) && r == 1;
 }
 
 int main(void)
