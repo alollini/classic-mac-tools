@@ -48,9 +48,9 @@ unsigned long av_empreinte_denormaux(void);
 #define INFO_INC (kCStackBased | (QUATRE << 4) | (QUATRE << 6))
 
 #ifdef __m68k__
-#define RAVE_ABSENT "Une image peut prendre plusieurs secondes sur un vrai 68040."
+#define RAVE_ABSENT "One picture can take several seconds on a real 68040."
 #else
-#define RAVE_ABSENT "Sans RAVE : moins d'étoiles, un ciel moins lisse dans les virages, pas de nébulosités."
+#define RAVE_ABSENT "Without RAVE: fewer stars, a sky less smooth in turns, no nebulosity."
 #endif
 
 static WindowPtr fen = 0;
@@ -91,8 +91,8 @@ static void titre(void) {
     if (plein || incruste || zone.top < 24) return;
     t_init(&t, 200);
     t_ajout(&t, "GaiaBench " GV_VERSION); if (titre_essai[0]) { t_ajout(&t, " — "); t_ajout(&t, titre_essai); }
-    if (dessine) t_ajout(&t, sonde_dessin ? ", par RAVE" : ", par le processeur");
-    t_ajout(&t, " — un clic : essai suivant ; Échap ou q : tout arrêter");
+    if (dessine) t_ajout(&t, sonde_dessin ? ", by RAVE" : ", by the processor");
+    t_ajout(&t, " — click: next test; Esc or q: stop everything");
     pascal_mac(t.b, p);
     pf_free(t.b);
     texte(p, zone.top - 10);
@@ -159,10 +159,10 @@ static void montrer(int k) {
         }
         voie = ms_voie[1] < ms_voie[0] ? 2 : 1;
         {
-            char *p = note_mot(note_aff, "Affichage 2 x 2 : CopyBits etire ");
-            p = note_nombre(p, (long)(ms_voie[0] + 0.5)); p = note_mot(p, " ms, points doubles puis CopyBits ");
-            p = note_nombre(p, (long)(ms_voie[1] + 0.5)); p = note_mot(p, " ms ; garde : ");
-            p = note_mot(p, voie == 2 ? "points doubles" : "CopyBits etire"); *p = 0;
+            char *p = note_mot(note_aff, "2 x 2 display: stretched CopyBits ");
+            p = note_nombre(p, (long)(ms_voie[0] + 0.5)); p = note_mot(p, " ms, doubled pixels then CopyBits ");
+            p = note_nombre(p, (long)(ms_voie[1] + 0.5)); p = note_mot(p, " ms; kept: ");
+            p = note_mot(p, voie == 2 ? "doubled pixels" : "stretched CopyBits"); *p = 0;
         }
         return;
     }
@@ -319,8 +319,8 @@ int gaia_tout_arreter(void) { pf_interrompu(); if (quitter == 1) quitter = 0; re
 void pf_infos(void *tt) {
     Texte *t = (Texte *)tt;
     mac9_infos(t);
-    t_ligne(t, "Plein écran : barre des menus et curseur cachés");
-    if (profondeur != 32) t_ligne(t, "Conseil : écran en « Millions de couleurs » (32 bits) : recopie directe, sans conversion");
+    t_ligne(t, "Full screen: menu bar and pointer hidden");
+    if (profondeur != 32) t_ligne(t, "Advice: screen in “Millions of colors” (32 bits): direct copy, no conversion");
 }
 
 /* ------------------------------------------------------------------ hasard (le même partout : empreintes) */
@@ -422,7 +422,7 @@ static RgnHandle rgA = 0, rgB = 0, rgC = 0;
 static Rect r256, r384, r128;
 static CGrafPtr qPort;
 static GDHandle qDev;
-static const unsigned char CHAINE[] = "\pGaia DR4 : 1 812 millions d'etoiles";
+static const unsigned char CHAINE[] = "\pGaia DR4: 1,812 million faint stars";
 
 static void vers(GWorldPtr g) { GetGWorld(&qPort, &qDev); SetGWorld(g, 0); }
 static void retour(void) { ForeColor(blackColor); BackColor(whiteColor); SetGWorld(qPort, qDev); }
@@ -587,26 +587,26 @@ static void ajouter(int *n, const char *nom, const char *unite, double par_tour,
 int pf_essais(const Essai **l) {
     int n = 0;
     if (altivec && ok_altivec && av_preparer()) {
-        ajouter(&n, "AltiVec : multiplication-addition", "M flop/s", 64.0e-6, av_fma);
-        ajouter(&n, "AltiVec : flou 3 x 3 (8 bits)", "M pixels/s", 126.0 * 128.0 * 1.0e-6, av_flou);
+        ajouter(&n, "AltiVec: multiply-add", "M flop/s", 64.0e-6, av_fma);
+        ajouter(&n, "AltiVec: 3 x 3 blur (8 bits)", "M pixels/s", 126.0 * 128.0 * 1.0e-6, av_flou);
     }
     if (ok_68k && preparer_68k()) {
 #ifdef __m68k__
-        ajouter(&n, "68k : CRC-32", "Mo/s", 4096.0e-6, e_crc_68k);
+        ajouter(&n, "68k: CRC-32", "MB/s", 4096.0e-6, e_crc_68k);
 #else
-        ajouter(&n, "PowerPC : CRC-32 (pour comparer)", "Mo/s", 4096.0e-6, e_crc_ppc);
-        ajouter(&n, "68k (emulateur) : CRC-32", "Mo/s", 4096.0e-6, e_crc_68k);
-        ajouter(&n, "Mixed Mode : aller-retour PPC -> 68k", "k appels/s", 1.0e-3, e_appels);
+        ajouter(&n, "PowerPC: CRC-32 (to compare)", "MB/s", 4096.0e-6, e_crc_ppc);
+        ajouter(&n, "68k (emulator): CRC-32", "MB/s", 4096.0e-6, e_crc_68k);
+        ajouter(&n, "Mixed Mode: PPC -> 68k round trip", "k calls/s", 1.0e-3, e_appels);
 #endif
     }
-    if (sonde_etape("preparation QuickDraw (GWorld, image PICT)") && qd_preparer()) {
-        ajouter(&n, "QuickDraw : lignes en couleurs", "k lignes/s", 64.0e-3, qd_lignes);
-        ajouter(&n, "QuickDraw : rectangles et ovales", "k formes/s", 32.0e-3, qd_formes);
-        ajouter(&n, "QuickDraw : texte (Geneva 9 et 12)", "k car./s", 2.0 * (double)CHAINE[0] * 1.0e-3, qd_texte);
-        ajouter(&n, "QuickDraw : regions", "k regions/s", 1.0e-3, qd_regions);
-        ajouter(&n, "QuickDraw : CopyBits etire", "M pixels/s", 384.0 * 384.0 * 1.0e-6, qd_etire);
-        ajouter(&n, "QuickDraw : CopyBits trame vers 8 bits", "M pixels/s", 256.0 * 256.0 * 1.0e-6, qd_tramage);
-        ajouter(&n, "QuickDraw : image PICT (DrawPicture)", "k images/s", 1.0e-3, qd_pict);
+    if (sonde_etape("QuickDraw setup (GWorld, PICT picture)") && qd_preparer()) {
+        ajouter(&n, "QuickDraw: lines in color", "k lines/s", 64.0e-3, qd_lignes);
+        ajouter(&n, "QuickDraw: rectangles and ovals", "k shapes/s", 32.0e-3, qd_formes);
+        ajouter(&n, "QuickDraw: text (Geneva 9 and 12)", "k chars/s", 2.0 * (double)CHAINE[0] * 1.0e-3, qd_texte);
+        ajouter(&n, "QuickDraw: regions", "k regions/s", 1.0e-3, qd_regions);
+        ajouter(&n, "QuickDraw: stretched CopyBits", "M pixels/s", 384.0 * 384.0 * 1.0e-6, qd_etire);
+        ajouter(&n, "QuickDraw: dithered CopyBits to 8 bits", "M pixels/s", 256.0 * 256.0 * 1.0e-6, qd_tramage);
+        ajouter(&n, "QuickDraw: PICT picture (DrawPicture)", "k images/s", 1.0e-3, qd_pict);
     }
     *l = liste;
     return n;
@@ -654,37 +654,37 @@ static void ligne_emp(Texte *t, const char *nom, unsigned long v, const char *no
 
 void pf_empreintes(void *tt) {        /* chaque partie annoncée sur le disque : si elle plante, sautée la fois suivante */
     Texte *t = (Texte *)tt;
-    const char *saute = "sautee (plantage au passage precedent)";
+    const char *saute = "skipped (crashed the time before)";
 #ifndef __m68k__
     if (typeProcesseur != 0x101) {
-        if (sonde_etape("empreintes : fres, frsqrte"))
-            ligne_emp(t, "PowerPC fres, frsqrte (estimations)", emp_fres(), "propres au modele de processeur");
-        else { t_ajout(t, "  PowerPC fres, frsqrte : "); t_ligne(t, saute); }
+        if (sonde_etape("fingerprints: fres, frsqrte"))
+            ligne_emp(t, "PowerPC fres, frsqrte (estimates)", emp_fres(), "depend on the processor model");
+        else { t_ajout(t, "  PowerPC fres, frsqrte: "); t_ligne(t, saute); }
     }
     if (altivec) {
-        if (sonde_etape("empreintes : AltiVec")) {
+        if (sonde_etape("fingerprints: AltiVec")) {
             int nj = av_nj();
-            ligne_emp(t, "AltiVec vrefp, vrsqrte, vexpte, vloge", av_empreinte_estimations(), "estimations : propres au modele");
-            ligne_emp(t, "AltiVec entiers (vperm, vmsum, satur.)", av_empreinte_entiers(), "exactes : identiques partout");
-            ligne_emp(t, nj ? "AltiVec vmaddfp et denormaux (NJ = 1)" : "AltiVec vmaddfp et denormaux (NJ = 0)",
-                      av_empreinte_denormaux(), "a comparer a NJ egal");
-        } else { ok_altivec = 0; t_ajout(t, "  AltiVec : "); t_ligne(t, saute); }
-    } else t_ligne(t, "  AltiVec : absent");
+            ligne_emp(t, "AltiVec vrefp, vrsqrte, vexpte, vloge", av_empreinte_estimations(), "estimates: depend on the model");
+            ligne_emp(t, "AltiVec integers (vperm, vmsum, satur.)", av_empreinte_entiers(), "exact: the same everywhere");
+            ligne_emp(t, nj ? "AltiVec vmaddfp and denormals (NJ = 1)" : "AltiVec vmaddfp and denormals (NJ = 0)",
+                      av_empreinte_denormaux(), "compare with the same NJ");
+        } else { ok_altivec = 0; t_ajout(t, "  AltiVec: "); t_ligne(t, saute); }
+    } else t_ligne(t, "  AltiVec: absent");
 #endif
 #ifdef __m68k__
-    if (!sonde_etape("empreintes : CRC-32")) { ok_68k = 0; t_ajout(t, "  68k : "); t_ligne(t, saute); }
+    if (!sonde_etape("fingerprints: CRC-32")) { ok_68k = 0; t_ajout(t, "  68k: "); t_ligne(t, saute); }
     else if (preparer_68k()) {
         unsigned long a = e_crc_68k(1), b = e_crc_ppc(1);
-        ligne_emp(t, "68k : CRC-32 de 4 Ko", a, a == b ? "juste" : "FAUX : ce processeur se trompe !");
-    } else t_ligne(t, "  68k : memoire insuffisante");
+        ligne_emp(t, "68k: CRC-32 of 4 KB", a, a == b ? "right" : "WRONG: this processor makes mistakes!");
+    } else t_ligne(t, "  68k: not enough memory");
 #else
-    if (!sonde_etape("empreintes : 68k par le Mixed Mode")) { ok_68k = 0; t_ajout(t, "  68k : "); t_ligne(t, saute); }
+    if (!sonde_etape("fingerprints: 68k through Mixed Mode")) { ok_68k = 0; t_ajout(t, "  68k: "); t_ligne(t, saute); }
     else if (preparer_68k()) {
         unsigned long a = e_crc_68k(1), b = e_crc_ppc(1);
-        ligne_emp(t, "68k (Mixed Mode) : CRC-32 de 4 Ko", a, 0);
-        t_ajout(t, "  PowerPC : CRC-32 du meme bloc          "); t_hex(t, b);
-        t_ligne(t, a == b ? "  identiques" : "  DIFFERENTS : erreur de l'emulateur 68k ou du Mixed Mode !");
-    } else t_ligne(t, "  68k : code introuvable (ressource 'GV68')");
+        ligne_emp(t, "68k (Mixed Mode): CRC-32 of 4 KB", a, 0);
+        t_ajout(t, "  PowerPC: CRC-32 of the same block      "); t_hex(t, b);
+        t_ligne(t, a == b ? "  identical" : "  DIFFERENT: an error of the 68k emulator or of Mixed Mode!");
+    } else t_ligne(t, "  68k: code not found (resource 'GV68')");
 #endif
 }
 
@@ -752,14 +752,14 @@ static void sortie(int etape, const char *quoi) {             /* r23 : à la fin
     t_init(&t, 700);
     if (etape == 1) {
         t_ligne(&t, "");
-        t_ligne(&t, "==== Fin du programme (la derniere etape ecrite est la derniere faite) ====");
-        t_ligne(&t, "pointeurs de fin de la bibliotheque C (DTOR 0 et 1, CTOR 0 et 1, stdio ; attendu : cinq zeros)");
-        t_ajout(&t, "  au lancement :"); fin_hexa(&t, fin_lancement);
+        t_ligne(&t, "==== End of the program (the last step written is the last one done) ====");
+        t_ligne(&t, "end pointers of the C library (DTOR 0 and 1, CTOR 0 and 1, stdio; expected: five zeros)");
+        t_ajout(&t, "  at launch:"); fin_hexa(&t, fin_lancement);
     }
-    t_ajout(&t, "etape "); t_entier(&t, etape); t_ajout(&t, " sur 4 : "); t_ajout(&t, quoi); t_ajout(&t, " ;"); fin_hexa(&t, v);
+    t_ajout(&t, "step "); t_entier(&t, etape); t_ajout(&t, " of 4: "); t_ajout(&t, quoi); t_ajout(&t, ";"); fin_hexa(&t, v);
     if (v[0] | v[1] | v[2] | v[3] | v[4]) {
-        t_ligne(&t, "ANOMALIE : un pointeur de fin n'est pas nul (une valeur ecrite par erreur dans la memoire du programme) ;");
-        t_ligne(&t, "remis a zero pour finir proprement. A signaler avec ce fichier.");
+        t_ligne(&t, "ANOMALY: an end pointer is not zero (a value written by mistake in the memory of the program);");
+        t_ligne(&t, "set back to zero to finish cleanly. Please report it with this file.");
         __DTOR_LIST__[0] = 0; __DTOR_LIST__[1] = 0; __CTOR_LIST__[0] = 0; __CTOR_LIST__[1] = 0;
         __stdio_exit_handler = 0;
     }
@@ -799,48 +799,48 @@ double banc_sss_mhz(void);
 #ifdef __m68k__
 #define BANC_ETAT SONDE68_ETAT
 #else
-#define BANC_ETAT "GaiaVoyage banc etat.txt"                  /* banc_sss.c : l'étape en cours, et celles qu'il saute */
+#define BANC_ETAT "GaiaVoyage bench state.txt"                  /* banc_sss.c : l'étape en cours, et celles qu'il saute */
 #endif
 enum { E_MONDE, E_ORBITE, E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"MONDE", "ORBITE", "NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE",
+static const char *e_titre[NESSAIS] = {"WORLD", "ORBIT", "LEVEL", "TEAPOT", "RAVECHECK", "ANIMATION", "FULL BENCH", "GRAPHICS BENCH",
 #ifdef __m68k__
-    "SONDE 68K",
+    "68K PROBE",
 #else
-    "SONDE SSS",
+    "SSS PROBE",
 #endif
-    "RAVEOGL", "VISUEL"};
+    "RAVEOGL", "VISUAL"};
 static const char *e_case[NESSAIS] = {
-    "Création du monde",                                     /* r36 : toujours, en premier ; pas de case */
+    "Making the world",                                     /* r36 : toujours, en premier ; pas de case */
 #ifdef __m68k__
-    "Orbite des Pléiades",
-    "Niveau : 6 mesures pour comparer deux machines",
+    "Orbit of the Pleiades",
+    "Level: 6 measures to compare two machines",
 #else
-    "Orbite des Pléiades, par RAVE s'il marche",
-    "Niveau : 30 mesures pour comparer deux machines",
+    "Orbit of the Pleiades, by RAVE if it works",
+    "Level: 30 measures to compare two machines",
 #endif
-    "Théière : les moteurs RAVE, images par seconde",
-    "RaveCheck : 20 scènes par chaque moteur RAVE",
+    "Teapot: the RAVE engines, frames per second",
+    "RaveCheck: 20 scenes by every RAVE engine",
 #ifdef __m68k__
-    "Animation et ses essais",
+    "Animation and its tests",
 #else
-    "Animation, et 22 essais pendant l'animation",
+    "Animation, and 22 tests during the animation",
 #endif
-    "Banc complet : processeur, système, robustesse",
-    "Banc graphique : QuickDraw, DrawSprocket, OpenGL",
+    "Full bench: processor, system, robustness",
+    "Graphics bench: QuickDraw, DrawSprocket, OpenGL",
 #ifdef __m68k__
-    "Sonde 68k : 11 685 cas d'instructions",
+    "68k Probe: 11,685 instruction cases",
 #else
-    "Sonde de SSS : 21 684 cas d'instructions",
+    "SSS Probe: 21,684 instruction cases",
 #endif
-    "RAVEOGL : le moteur RAVE de Classic",
+    "RAVEOGL: the RAVE engine of Classic",
 #ifdef __m68k__
-    "À la fin : le visuel, jusqu'au clic"
+    "At the end: the visual, until a click"
 #else
-    "À la fin : le visuel Gaia en plein écran, jusqu'au clic"
+    "At the end: the Gaia visual, full screen, until a click"
 #endif
 };
 #ifdef __m68k__
-static const char *e_duree[NESSAIS] = {"", "10 s", "10 s", "", "", "3 min ou plus", "", "", "2 min", "", ""};
+static const char *e_duree[NESSAIS] = {"", "10 s", "10 s", "", "", "3 min or more", "", "", "2 min", "", ""};
 static int e_coche[NESSAIS] = {1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1};
 #else
 static const char *e_duree[NESSAIS] = {"15 s", "10 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
@@ -875,21 +875,21 @@ static void t_essais(Texte *t, const char *titre, int statut) {
         if (!e_present[e] || e_statut[e] != statut || (statut == A_FAIRE && (!e_coche[e] || e == en_cours))) continue;
         t_ajout(t, premier ? " : " : ", "); t_ajout(t, e_titre[e]); premier = 0;
     }
-    t_ligne(t, premier ? " : (aucun)" : "");
+    t_ligne(t, premier ? " : (none)" : "");
 }
 static void etat_gaia(void) {
     Texte t;
     t_init(&t, 700);
-    t_ligne(&t, "GaiaBench " GV_VERSION " - etat (essais en cours ; efface a la fin normale)");
+    t_ligne(&t, "GaiaBench " GV_VERSION " - state (tests under way; erased when all ends normally)");
     { char m[24]; mac9_machine(m); t_ajout(&t, "machine : "); t_ligne(&t, m); }
     t_ajout(&t, "journal : "); t_ligne(&t, mac9_journal);
-    t_ajout(&t, "resume a : "); t_entier(&t, resume_a); t_ligne(&t, "");
-    t_ajout(&t, "essai : "); t_ligne(&t, en_cours >= 0 ? e_titre[en_cours] : "(entre deux)");
-    t_ajout(&t, "etape : "); t_ligne(&t, etape[0] ? etape : "(debut)");
-    t_ajout(&t, "heure : "); heure(&t); t_ligne(&t, "");
-    t_essais(&t, "faits", FAIT);
-    t_essais(&t, "ont plante", PLANTE);
-    t_essais(&t, "restent", A_FAIRE);
+    t_ajout(&t, "summary at : "); t_entier(&t, resume_a); t_ligne(&t, "");
+    t_ajout(&t, "test : "); t_ligne(&t, en_cours >= 0 ? e_titre[en_cours] : "(in between)");
+    t_ajout(&t, "step : "); t_ligne(&t, etape[0] ? etape : "(start)");
+    t_ajout(&t, "time : "); heure(&t); t_ligne(&t, "");
+    t_essais(&t, "done", FAIT);
+    t_essais(&t, "crashed", PLANTE);
+    t_essais(&t, "left", A_FAIRE);
     pf_ecrire(GAIA_ETAT, t.b, t.n);
     pf_free(t.b);
 }
@@ -936,7 +936,7 @@ static char banc_plante[48] = "";                             /* l'étape du ban
 /* Rend 0 : fin normale la dernière fois, ou (r31) l'état d'une autre machine, resté dans le même dossier partagé ; 1 : arrêt brutal de cette version (cases, statuts et journal repris) ;
    2 : arrêt brutal d'une autre version (on repart de zéro). */
 static int etat_relire(void) {
-    static const char version[] = "GaiaBench " GV_VERSION " - etat";
+    static const char version[] = "GaiaBench " GV_VERSION " - state";
     unsigned char *b = 0;
     char v[200], nom[32];
     long n = pf_lire(GAIA_ETAT, &b), i;
@@ -945,19 +945,19 @@ static int etat_relire(void) {
     if (n <= 0 || !b) { if (b) pf_free(b); return 0; }
     mac9_machine(nom);
     if (champ(b, n, "machine", v, sizeof v) && !(contient_debut(v, nom))) { pf_free(b); return 0; }
-    champ(b, n, "essai", v, sizeof v);
+    champ(b, n, "test", v, sizeof v);
     for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) faute = e;
     t_init(&t, 128);
-    t_ajout(&t, v[0] ? v : "(essai inconnu)");
-    if (champ(b, n, "etape", v, 60) && v[0] != '(') { t_ajout(&t, ", "); t_ajout(&t, v); }
+    t_ajout(&t, v[0] ? v : "(unknown test)");
+    if (champ(b, n, "step", v, 60) && v[0] != '(') { t_ajout(&t, ", "); t_ajout(&t, v); }
     for (i = 0; i < 109 && i < t.n; i++) arret_ou[i] = t.b[i];
     arret_ou[i] = 0;
     pf_free(t.b);
     for (i = 0; version[i] && i < n && (char)b[i] == version[i]; i++) ;
     if (version[i]) { pf_free(b); return 2; }
-    if (champ(b, n, "restent", v, sizeof v)) for (e = 0; e < NESSAIS; e++) e_coche[e] = contient(v, e_titre[e]);
-    if (champ(b, n, "faits", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = FAIT;
-    if (champ(b, n, "ont plante", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = PLANTE;
+    if (champ(b, n, "left", v, sizeof v)) for (e = 0; e < NESSAIS; e++) e_coche[e] = contient(v, e_titre[e]);
+    if (champ(b, n, "done", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = FAIT;
+    if (champ(b, n, "crashed", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = PLANTE;
     if (faute >= 0) e_statut[faute] = PLANTE;
     if (e_statut[E_MONDE] == FAIT) e_statut[E_MONDE] = A_FAIRE;      /* r36 : il n'était qu'en mémoire */
     e_coche[E_MONDE] = e_statut[E_MONDE] != PLANTE;
@@ -968,11 +968,11 @@ static int etat_relire(void) {
 #endif
         unsigned char *bb = 0;
         long nn = pf_lire(BANC_ETAT, &bb);
-        if (nn > 0 && bb && champ(bb, nn, "en cours", banc_plante, sizeof banc_plante) && banc_plante[0]) { e_statut[faute] = A_FAIRE; e_coche[faute] = 1; }
+        if (nn > 0 && bb && champ(bb, nn, "under way", banc_plante, sizeof banc_plante) && banc_plante[0]) { e_statut[faute] = A_FAIRE; e_coche[faute] = 1; }
         if (bb) pf_free(bb);
     }
     champ(b, n, "journal", nom, sizeof nom);                  /* le même journal, s'il est encore là */
-    champ(b, n, "resume a", v, sizeof v);
+    champ(b, n, "summary at", v, sizeof v);
     for (resume_a = 0, i = 0; v[i] >= '0' && v[i] <= '9'; i++) resume_a = resume_a * 10 + (v[i] - '0');
     if (nom[0] && resume_a > 0 && mac9_existe(nom)) {
         mac9_journal_nommer(nom);
@@ -1035,7 +1035,7 @@ static int bilan(int dessiner) {
     TextFont(3); TextSize(9);
     for (k = 0; k < 2; k++) {
         TextFace(1);
-        pascal_mac(k ? "Inutiles sur cette machine :" : "Manquants dans le Dossier Système :", p);
+        pascal_mac(k ? "Not needed on this machine:" : "Missing from the System Folder:", p);
         if (dessiner) { MoveTo(16, (short)y); DrawString(p); }
         TextFace(0);
         y += 12 * (1 + paragraphe(k ? inutiles.b : manquants.b, y + 12, SH < 600 ? 2 : 3, dessiner)) + 5;
@@ -1063,7 +1063,7 @@ static int cases(int reprise) {
     c[E_MONDE] = 0;
     for (i = 1, n = 0; i < NESSAIS; i++) {
         Texte t;
-        const char *fin = e_manque[i] ? e_manque[i] : e_statut[i] == FAIT ? "fait" : e_statut[i] == PLANTE ? "a planté" : e_duree[i];
+        const char *fin = e_manque[i] ? e_manque[i] : e_statut[i] == FAIT ? "done" : e_statut[i] == PLANTE ? "crashed" : e_duree[i];
         c[i] = 0;
         if (!e_present[i]) continue;
         t_init(&t, 200);
@@ -1076,11 +1076,11 @@ static int cases(int reprise) {
         n++;
     }
     SetRect(&r, 470 - 16 - 90, (short)(haut - 36), 470 - 16, (short)(haut - 16));
-    lancer = NewControl(w, &r, "\pLancer", true, 0, 0, 1, pushButProc, 100);
+    lancer = NewControl(w, &r, "\pRun", true, 0, 0, 1, pushButProc, 100);
     SetRect(&r, 470 - 16 - 90 - 14 - 90, (short)(haut - 36), 470 - 16 - 90 - 14, (short)(haut - 16));
-    sortir = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 101);
+    sortir = NewControl(w, &r, "\pQuit", true, 0, 0, 1, pushButProc, 101);
     SetRect(&r, 16, (short)(haut - 36), 16 + 150, (short)(haut - 16));
-    gauche = NewControl(w, &r, reprise == 1 ? "\pTout recommencer" : "\pNiveau seul (45 s)", true, 0, 0, 1, pushButProc, 102);
+    gauche = NewControl(w, &r, reprise == 1 ? "\pStart all over" : "\pLevel only (45 s)", true, 0, 0, 1, pushButProc, 102);
     ShowWindow(w);
     InitCursor();
     while (reponse < 0) {
@@ -1094,17 +1094,17 @@ static int cases(int reprise) {
             bilan(1);
             TextFont(0); TextSize(12); TextFace(0);
             MoveTo(16, (short)(y0 - 34));
-            pascal_mac(e_manque[E_MONDE] ? "Pas de coprocesseur de 68040 : ni monde, ni images. Au choix :" : "Toujours d'abord : créer le monde (15 s). Puis, au choix :", p); DrawString(p);
-            MoveTo(16, (short)(y0 - 16)); TextFont(3); TextSize(9); pascal_mac("Un clic : essai suivant ; Échap ou q : tout arrêter. Journal : Unix, dossier debug.", p); DrawString(p); TextFont(0); TextSize(12);
+            pascal_mac(e_manque[E_MONDE] ? "No 68040 math coprocessor: no world, no pictures. Your choice:" : "Always first: making the world (15 s). Then, your choice:", p); DrawString(p);
+            MoveTo(16, (short)(y0 - 16)); TextFont(3); TextSize(9); pascal_mac("Click: next test; Esc or q: stop everything. Log: Unix, debug folder.", p); DrawString(p); TextFont(0); TextSize(12);
             if (reprise) {
                 Texte m;
                 t_init(&m, 200);
-                t_ajout(&m, "Arrêt brutal pendant : "); t_ajout(&m, arret_ou);
+                t_ajout(&m, "Sudden stop during: "); t_ajout(&m, arret_ou);
                 MoveTo(16, (short)(y0 + n * PAS_CASES + 20)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
                 m.n = 0;
-                if (reprise == 2) t_ajout(&m, "C'était une autre version : tout est à refaire.");
-                else if (banc_plante[0]) { t_ajout(&m, "Coché : ce qui reste, sans "); t_ajout(&m, banc_plante); t_ajout(&m, "."); }
-                else t_ajout(&m, "Coché : ce qui reste. Lancer continue, dans le même journal.");
+                if (reprise == 2) t_ajout(&m, "It was another version: everything is to be done again.");
+                else if (banc_plante[0]) { t_ajout(&m, "Checked: what is left, without "); t_ajout(&m, banc_plante); t_ajout(&m, "."); }
+                else t_ajout(&m, "Checked: what is left. Run goes on, in the same log.");
                 MoveTo(16, (short)(y0 + n * PAS_CASES + 36)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
                 pf_free(m.b);
             }
@@ -1163,7 +1163,7 @@ static void faire(void *p) {                                  /* (68k : NIVEAU s
         mac9_journal_ajouter(t.b, t.n);
         ravecheck_essai(fen, v);
         t.n = 0;
-        t_ajout(&t, x->verdict); t_ajout(&t, " ; "); t_ajout(&t, v);
+        t_ajout(&t, x->verdict); t_ajout(&t, "; "); t_ajout(&t, v);
         { int i; for (i = 0; i < 99 && i < t.n; i++) x->verdict[i] = t.b[i]; x->verdict[i] = 0; }
         mac9_raveogl = 0;
     }
@@ -1185,7 +1185,7 @@ static void ligne_resume(long position, int e, const char *suite) {
 static const char *resume_manque(int e) {                     /* r36 */
     static char s[60];
     int i, k = 0;
-    for (i = 0; "decoche d'office : "[i]; i++) s[k++] = "decoche d'office : "[i];
+    for (i = 0; "unchecked by itself: "[i]; i++) s[k++] = "unchecked by itself: "[i];
     for (i = 0; e_manque[e][i] && k < 59; i++) s[k++] = e_manque[e][i];
     s[k] = 0;
     return s;
@@ -1197,31 +1197,31 @@ static void journal_commencer(long *pos, int reprise) {
     int e, premier, n = 0;
     mac9_journal_nommer(0);
     t_init(&t, 3000);
-    t_ajout(&t, GB_NOM " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, " ; programme construit le " __DATE__ " a " __TIME__);
-    if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
-    else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
-    else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
-    else t_ligne(&t, "SSSi : absent (vrai Mac, ou autre emulateur)");
-    t_ajout(&t, "Journal et etat : "); t_ligne(&t, mac9_sortie);
-    t_ajout(&t, "Essais coches :");
+    t_ajout(&t, GB_NOM " - log "); t_ajout(&t, mac9_journal); t_ajout(&t, " - launched at "); heure(&t); t_ligne(&t, "; program built on " __DATE__ " at " __TIME__);
+    if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi: "); t_ligne(&t, sssi); }
+    else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulator: "); t_ligne(&t, sssi); }
+    else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi: absent; Classic in Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version not readable)"); }
+    else t_ligne(&t, "SSSi: absent (real Mac, or another emulator)");
+    t_ajout(&t, "Log and state: "); t_ligne(&t, mac9_sortie);
+    t_ajout(&t, "Tests checked:");
     for (e = 0, premier = 1; e < NESSAIS; e++) if (e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
-    if (premier) t_ajout(&t, " aucun");
-    t_ajout(&t, " ; decoches :");
+    if (premier) t_ajout(&t, " none");
+    t_ajout(&t, "; unchecked:");
     for (e = 0, premier = 1; e < NESSAIS; e++) if (e_present[e] && !e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
-    t_ligne(&t, premier ? " aucun" : "");
-    t_ajout(&t, "Dossier Systeme, manquants : "); t_ligne(&t, manquants.b);      /* r36 */
-    t_ajout(&t, "Dossier Systeme, inutiles sur cette machine : "); t_ligne(&t, inutiles.b);
-    if (inutiles_noms.n) { t_ajout(&t, "  un par un : "); t_ligne(&t, inutiles_noms.b); }
-    t_ligne(&t, "Pas encore dans ce programme : les essais du reseau.");
-    t_ligne(&t, "Pour compare.py : la Sonde est la partie qui va de la ligne « # ShapeShift Probe » a la ligne « # done ».");
-    if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Catalogue reduit : absent de l'application" : "Catalogue reduit : illisible");
+    t_ligne(&t, premier ? " none" : "");
+    t_ajout(&t, "System Folder, missing: "); t_ligne(&t, manquants.b);      /* r36 */
+    t_ajout(&t, "System Folder, not needed on this machine: "); t_ligne(&t, inutiles.b);
+    if (inutiles_noms.n) { t_ajout(&t, "  one by one: "); t_ligne(&t, inutiles_noms.b); }
+    t_ligne(&t, "Not in this program yet: the network tests.");
+    t_ligne(&t, "For compare.py: the Probe is the part from the line '# ShapeShift Probe' to the line '# done'.");
+    if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Small catalog: absent from the application" : "Small catalog: not readable");
     if (reprise) {
-        t_ligne(&t, "ARRET BRUTAL au lancement precedent (son fichier d'etat etait encore la) ; ce qu'il disait :");
+        t_ligne(&t, "SUDDEN STOP the last time (its state file was still there); it said:");
         recopier(&t, GAIA_ETAT);
         recopier(&t, BANC_ETAT);
-        recopier(&t, "GaiaVoyage etat.txt");
+        recopier(&t, "GaiaVoyage state.txt");
     }
-    t_ligne(&t, "RESUME : une ligne par essai, completee quand il finit (EN COURS qui reste = arret brutal pendant cet essai)");
+    t_ligne(&t, "SUMMARY: one line per test, completed when it ends (UNDER WAY still there = sudden stop during that test)");
     mac9_journal_ajouter(t.b, t.n);
     resume_a = mac9_journal_taille();
     t.n = 0;
@@ -1235,8 +1235,8 @@ static void journal_commencer(long *pos, int reprise) {
     mac9_journal_ajouter(t.b, t.n);
     pf_free(t.b);
     for (e = 0; e < NESSAIS; e++) if (e_present[e])
-        ligne_resume(pos[e], e, e_statut[e] == FAIT ? "fait au lancement precedent (autre journal)" : e_statut[e] == PLANTE ? "PLANTE au lancement precedent"
-            : e_coche[e] ? "en attente" : e_manque[e] ? resume_manque(e) : "decoche");
+        ligne_resume(pos[e], e, e_statut[e] == FAIT ? "done the last time (other log)" : e_statut[e] == PLANTE ? "CRASHED the last time"
+            : e_coche[e] ? "waiting" : e_manque[e] ? resume_manque(e) : "unchecked");
 }
 /* r30 : après un arrêt brutal, le même journal continue */
 static void journal_reprendre(long *pos) {
@@ -1244,19 +1244,19 @@ static void journal_reprendre(long *pos) {
     int e, n = 0;
     t_init(&t, 2000);
     t_ligne(&t, "");
-    t_ajout(&t, "==== REPRISE a "); heure(&t); t_ajout(&t, ", apres un ARRET BRUTAL pendant : "); t_ajout(&t, arret_ou); t_ligne(&t, " ====");
+    t_ajout(&t, "==== RESUMED at "); heure(&t); t_ajout(&t, ", after a SUDDEN STOP during: "); t_ajout(&t, arret_ou); t_ligne(&t, " ====");
     recopier(&t, GAIA_ETAT);
     recopier(&t, BANC_ETAT);
-    recopier(&t, "GaiaVoyage etat.txt");
+    recopier(&t, "GaiaVoyage state.txt");
     mac9_journal_ajouter(t.b, t.n);
     for (e = 0; e < NESSAIS; e++) {
         if (!e_present[e]) continue;
         pos[e] = resume_a + (long)n++ * (MAC9_RESUME + 1);
         if (contient_debut(arret_ou, e_titre[e])) {
             t.n = 0;
-            t_ajout(&t, "PLANTE (arret brutal) ; "); t_ajout(&t, arret_ou);
+            t_ajout(&t, "CRASHED (sudden stop); "); t_ajout(&t, arret_ou);
             ligne_resume(pos[e], e, t.b);
-        } else if (e_statut[e] == A_FAIRE && !e_coche[e]) ligne_resume(pos[e], e, "decoche");
+        } else if (e_statut[e] == A_FAIRE && !e_coche[e]) ligne_resume(pos[e], e, "unchecked");
     }
     pf_free(t.b);
 }
@@ -1313,7 +1313,7 @@ int main(void) {
         if (Gestalt(0x70726F63 /* 'proc' */, &p) != noErr || p < 3) { SysBeep(10); return 1; }      /* 68000, 68010 : non */
         mac9_prefixe = "68k";             /* avant l'état : il fait partie du nom de la machine */
         if (coprocesseur()) mac68_coprocesseur();
-        else e_manque[E_MONDE] = e_manque[E_ORBITE] = e_manque[E_ANIM] = e_manque[E_VISUEL] = "pas de coprocesseur de 68040";
+        else e_manque[E_MONDE] = e_manque[E_ORBITE] = e_manque[E_ANIM] = e_manque[E_VISUEL] = "no 68040 math coprocessor";
     }
 #endif
     reprise = etat_relire();
@@ -1321,8 +1321,8 @@ int main(void) {
         int m;
         t_init(&manquants, 400); t_init(&inutiles, 400); t_init(&inutiles_noms, 1200);
         m = mac9_composants(&manquants, &inutiles, &inutiles_noms);
-        if (m & 1) e_manque[E_THEIERE] = e_manque[E_RAVECHECK] = e_manque[E_RAVEOGL] = "il manque RAVE";
-        else if (m & 2) e_manque[E_RAVEOGL] = "il manque OpenGL";
+        if (m & 1) e_manque[E_THEIERE] = e_manque[E_RAVECHECK] = e_manque[E_RAVEOGL] = "RAVE is missing";
+        else if (m & 2) e_manque[E_RAVEOGL] = "OpenGL is missing";
         for (e = 0; e < NESSAIS; e++) if (e_manque[e]) e_coche[e] = 0;
     }
     mac9_menus();
@@ -1341,7 +1341,7 @@ int main(void) {
     if (mac9_journal[0]) journal_reprendre(pos);
     else journal_commencer(pos, reprise);
     if (neuf) mac9_effacer(BANC_ETAT);    /* rien à sauter */
-    if (!reprise) mac9_effacer("GaiaVoyage etat.txt");        /* r31 : s'il est là, il est à une autre machine */
+    if (!reprise) mac9_effacer("GaiaVoyage state.txt");        /* r31 : s'il est là, il est à une autre machine */
     for (e = 0; e < NESSAIS; e++) if (e_coche[e]) e_statut[e] = A_FAIRE;       /* coché : à faire, même s'il avait planté */
     masquer(1);
     if (!mac9_fenetre_neuve()) { masquer(0); return 1; }
@@ -1355,12 +1355,12 @@ int main(void) {
         char par[120];
         if (!e_coche[e]) continue;
         rang++;
-        if (quitter == 2) { ligne_resume(pos[e], e, "pas fait (tout arrete avant)"); continue; }
-        if (affiche && !monde_pret) { ligne_resume(pos[e], e, "SAUTE : pas de monde a afficher (voir MONDE)"); continue; }
+        if (quitter == 2) { ligne_resume(pos[e], e, "not done (everything stopped before)"); continue; }
+        if (affiche && !monde_pret) { ligne_resume(pos[e], e, "SKIPPED: no world to show (see WORLD)"); continue; }
         en_cours = e;
         gaia_etape("");
         t_init(&v, 300);
-        t_ajout(&v, "EN COURS depuis "); heure(&v);
+        t_ajout(&v, "UNDER WAY since "); heure(&v);
         ligne_resume(pos[e], e, v.b);
         v.n = 0;
         partie(e_titre[e]);
@@ -1368,7 +1368,7 @@ int main(void) {
             Texte t;
             int i;
             t_init(&t, 120);
-            t_ajout(&t, e_titre[e]); t_ajout(&t, " ("); t_entier(&t, rang); t_ajout(&t, " sur "); t_entier(&t, total); t_ajout(&t, ")");
+            t_ajout(&t, e_titre[e]); t_ajout(&t, " ("); t_entier(&t, rang); t_ajout(&t, " of "); t_entier(&t, total); t_ajout(&t, ")");
             for (i = 0; i < 79 && i < t.n; i++) titre_essai[i] = t.b[i];
             titre_essai[i] = 0;
             pf_free(t.b);
@@ -1380,8 +1380,8 @@ int main(void) {
             Texte t;
             int rave = rave_prevoir(par);
             t_init(&t, 300);
-            t_ajout(&t, e == E_ORBITE ? "Orbite des Pléiades" : e == E_ANIM ? "Animation et ses essais" : "Le visuel, jusqu'au clic");
-            t_ajout(&t, " ; dessin : "); t_ajout(&t, par);
+            t_ajout(&t, e == E_ORBITE ? "Orbit of the Pleiades" : e == E_ANIM ? "Animation and its tests" : "The visual, until a click");
+            t_ajout(&t, "; drawn: "); t_ajout(&t, par);
             pf_message(t.b);
             if (!rave) texte2(RAVE_ABSENT);
             pf_free(t.b);
@@ -1402,24 +1402,24 @@ int main(void) {
             rave_dessiner(sonde_performance, par);
             sonde_orbite = 0.0;
             t_init(&t, 600);
-            t_ajout(&t, "Dessin : "); t_ligne(&t, par);
-            t_ajout(&t, "Orbite des Pleiades : "); t_ligne(&t, sonde_bilan);
-            if (!quitter) { t_ajout(&t, "NIVEAU monde.orbite "); t_reel(&t, sonde_ips, 1); t_ligne(&t, " images/s"); }      /* sautée : pas une mesure */
-            if (sonde_reduites) { t_ajout(&t, "# monde.orbite : "); t_entier(&t, sonde_reduites); t_ajout(&t, " etoiles lues au lieu de 30000, "); t_entier(&t, (long)(100.0f * sonde_gaz + 0.5f)); t_ligne(&t, " % du gaz, pour tenir 15 images/s : ce n'est plus le meme travail"); }
+            t_ajout(&t, "Drawn: "); t_ligne(&t, par);
+            t_ajout(&t, "Orbit of the Pleiades: "); t_ligne(&t, sonde_bilan);
+            if (!quitter) { t_ajout(&t, "LEVEL world.orbit "); t_reel(&t, sonde_ips, 1); t_ligne(&t, " frames/s"); }      /* sautée : pas une mesure */
+            if (sonde_reduites) { t_ajout(&t, "# world.orbit: "); t_entier(&t, sonde_reduites); t_ajout(&t, " stars read instead of 30000, "); t_entier(&t, (long)(100.0f * sonde_gaz + 0.5f)); t_ligne(&t, " % of the gas, to hold 15 frames/s: this is no longer the same work"); }
             mac9_journal_ajouter(t.b, t.n);
             pf_free(t.b);
-            t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s ; "); t_ajout(&v, par);
+            t_reel(&v, sonde_ips, 1); t_ajout(&v, " frames/s; "); t_ajout(&v, par);
         } else if (e == E_NIVEAU || e == E_THEIERE || e == E_RAVECHECK || e == E_RAVEOGL) {
             static Travail x;
             char mots[100];
             Texte t;
             long erreur = 0;
             if (e == E_RAVEOGL && !mac9_opengl(&erreur)) {     /* r36 : la cause du plantage est connue : inutile de le refaire */
-                t_ajout(&v, "pas essaye : OpenGL pour Mac OS 9 absent (OpenGLLibrary : erreur "); t_entier(&v, erreur); t_ajout(&v, ")");
-                au_journal("RAVEOGL dessine par OpenGL, absent de ce Dossier Systeme : il appellerait une fonction absente. ", v.b);
+                t_ajout(&v, "not tried: OpenGL for Mac OS 9 is absent (OpenGLLibrary: error "); t_entier(&v, erreur); t_ajout(&v, ")");
+                au_journal("RAVEOGL draws through OpenGL, absent from this System Folder: it would call a missing function. ", v.b);
             } else {
-                if (e != E_NIVEAU) pf_message(e == E_THEIERE ? "Théière : les moteurs RAVE, une seconde par mesure…" :
-                    e == E_RAVECHECK ? "RaveCheck : les mêmes scènes par chaque moteur RAVE…" : "RAVEOGL, le moteur RAVE de Classic : théière, puis RaveCheck…");
+                if (e != E_NIVEAU) pf_message(e == E_THEIERE ? "Teapot: the RAVE engines, one second per measure…" :
+                    e == E_RAVECHECK ? "RaveCheck: the same scenes by every RAVE engine…" : "RAVEOGL, the RAVE engine of Classic: teapot, then RaveCheck…");
                 x.e = e; x.verdict[0] = 0;
                 t_init(&t, 1200);
                 exception = mac9_essayer(faire, &x, mots, &t);
@@ -1427,11 +1427,11 @@ int main(void) {
                 if (exception) {
                     Texte m;
                     t_init(&m, 1400);
-                    t_ajout(&m, "PLANTE, rattrape (les essais suivants se font), pendant : "); t_ligne(&m, etape);
+                    t_ajout(&m, "CRASHED, caught (the next tests are run), during: "); t_ligne(&m, etape);
                     t_ajout(&m, t.b);
                     mac9_journal_ajouter(m.b, m.n);
                     pf_free(m.b);
-                    t_ajout(&v, "PLANTE : "); t_ajout(&v, etape); t_ajout(&v, " ; "); t_ajout(&v, mots);
+                    t_ajout(&v, "CRASHED: "); t_ajout(&v, etape); t_ajout(&v, "; "); t_ajout(&v, mots);
                 } else t_ajout(&v, x.verdict);
                 pf_free(t.b);
             }
@@ -1440,28 +1440,28 @@ int main(void) {
 #ifdef __m68k__
             sonde68_essai(verdict);
 #else
-            pf_message("Sonde de SSS : 21 684 cas d'instructions, une dizaine de secondes…");
+            pf_message("SSS Probe: 21,684 instruction cases, about ten seconds…");
             sonde_sss_essai(verdict);
 #endif
             t_ajout(&v, verdict);
         } else if (e == E_BANC) {
             banc_sss_lancer(1, altivec);
-            t_ajout(&v, "frequence equivalente "); t_reel(&v, banc_sss_mhz(), 0); t_ajout(&v, " MHz ; essais sautes ou rates : ");
+            t_ajout(&v, "equivalent frequency "); t_reel(&v, banc_sss_mhz(), 0); t_ajout(&v, " MHz; tests skipped or failed: ");
             t_entier(&v, banc_sss_rates());
         } else if (e == E_GRAPH) {
             banc_graph_lancer(fen);
-            t_ajout(&v, "essais sautes ou rates : "); t_entier(&v, banc_sss_rates());
+            t_ajout(&v, "tests skipped or failed: "); t_entier(&v, banc_sss_rates());
         } else if (e == E_ANIM) {
             sonde_passes_max = 1; sonde_ips = 0.0; dessine = 1;
             r = rave_dessiner(sonde_lancer, par);
             sonde_passes_max = 0; dessine = 0;
-            if (r) { t_ajout(&v, "ARRET, code "); t_entier(&v, r); }
+            if (r) { t_ajout(&v, "STOPPED, code "); t_entier(&v, r); }
             else {
-                t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s (15 tenu a "); t_reel(&v, sonde_tenue, 0); t_ajout(&v, " %), "); t_entier(&v, (long)sonde_etoiles);
-                t_ajout(&v, " etoiles ; "); t_ajout(&v, par);
+                t_reel(&v, sonde_ips, 1); t_ajout(&v, " frames/s (15 held at "); t_reel(&v, sonde_tenue, 0); t_ajout(&v, " %), "); t_entier(&v, (long)sonde_etoiles);
+                t_ajout(&v, " stars; "); t_ajout(&v, par);
             }
         } else {                          /* le visuel : le résumé est écrit AVANT ; ensuite le journal ne bouge plus */
-            t_ajout(&v, "lance a "); heure(&v); t_ajout(&v, " ; "); t_ajout(&v, par); t_ajout(&v, " ; une ligne au journal, puis rien jusqu'au clic");
+            t_ajout(&v, "started at "); heure(&v); t_ajout(&v, "; "); t_ajout(&v, par); t_ajout(&v, "; one line in the log, then nothing until a click");
             ligne_resume(pos[e], e, v.b);
             sonde_visuel = 1;
             journal_ferme = 1;
@@ -1474,7 +1474,7 @@ int main(void) {
         {
             Texte l;
             t_init(&l, 400);
-            if (!exception) { t_ajout(&l, quitter == 1 ? "SAUTE par un clic apres " : quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 1); t_ajout(&l, " s"); if (v.n) t_ajout(&l, " ; "); }
+            if (!exception) { t_ajout(&l, quitter == 1 ? "SKIPPED by a click after " : quitter ? "STOPPED by the user after " : "done in "); t_reel(&l, pf_secondes() - t0, 1); t_ajout(&l, " s"); if (v.n) t_ajout(&l, "; "); }
             t_ajout(&l, v.b);
             ligne_resume(pos[e], e, l.b);
             pf_free(l.b);
@@ -1490,29 +1490,29 @@ int main(void) {
     if (!e_coche[E_VISUEL] && !automatique && quitter != 2) {      /* r29 : sans le visuel, le programme se fermait sans un mot */
         Texte t;
         t_init(&t, 200);
-        t_ajout(&t, "Fini. Journal : "); t_ajout(&t, mac9_journal); t_ajout(&t, "   (un clic, ou la touche q, pour quitter)");
+        t_ajout(&t, "Finished. Log: "); t_ajout(&t, mac9_journal); t_ajout(&t, "   (a click, or the q key, to quit)");
         pf_message(t.b);
         pf_free(t.b);
         FlushEvents(mDownMask | keyDownMask | autoKeyMask, 0); quitter = 0; debut_tics = 0;
         while (!pf_interrompu()) { LONGINT x; Delay(6, &x); }
     }
-    sortie(1, "essais finis, avant le nettoyage");
+    sortie(1, "tests finished, before the clean-up");
     banc_sss_nettoyer();                  /* tâches, FPSCR, VSCR, fichiers temporaires : rendus quoi qu'il arrive */
-    sortie(2, "nettoyage fait (taches, FPSCR, VSCR, fichiers temporaires)");
+    sortie(2, "clean-up done (tasks, FPSCR, VSCR, temporary files)");
     {   /* 39 (Alex : un rectangle noir, une barre vide ; fenetres.c) : tout lâcher, fermer notre fenêtre, rendre la barre, puis laisser faire */
         Texte t;
         char mots[100];
         t_init(&t, 1500);
-        if (mac9_essayer(banc_graph_lacher, 0, mots, 0)) { t_ajout(&t, "DrawSprocket ou OpenGL, pour les lacher : "); t_ligne(&t, mots); }
+        if (mac9_essayer(banc_graph_lacher, 0, mots, 0)) { t_ajout(&t, "DrawSprocket or OpenGL, to let them go: "); t_ligne(&t, mots); }
         DisposeWindow(fen); fen = 0;
         masquer(0);
-        mac9_fenetres(&t, "a la fin", 0, 1);
+        mac9_fenetres(&t, "at the end", 0, 1);
         DrawMenuBar();
         mac9_calme();
         mac9_journal_ajouter(t.b, t.n);
         pf_free(t.b);
     }
-    sortie(3, "DrawSprocket et OpenGL laches, fenetre fermee, barre des menus rendue");
-    sortie(4, "fin de main : la suite est la sortie de la bibliotheque C, puis ExitToShell");
+    sortie(3, "DrawSprocket and OpenGL released, window closed, menu bar given back");
+    sortie(4, "end of main: next comes the exit of the C library, then ExitToShell");
     return 0;
 }

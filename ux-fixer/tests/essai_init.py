@@ -23,7 +23,7 @@ def verifier(ok, quoi):
     print('%s : %s' % ('ok' if ok else 'ÉCHEC', quoi))
     if not ok: echecs += 1
 
-CHAMPS = dict(plein=(8, 'B'), redessiner=(9, 'B'), rhote=(10, 'B'), expose=(11, 'B'), bureau=(12, 'B'), anime=(13, 'B'),
+CHAMPS = dict(langue=(270, 'B'), plein=(8, 'B'), redessiner=(9, 'B'), rhote=(10, 'B'), expose=(11, 'B'), bureau=(12, 'B'), anime=(13, 'B'),
               pleins=(272, 'I'), hote=(372, 'I'), hotes=(376, 'I'), refus=(380, 'I'), exposes=(388, 'I'), fenetres=(392, 'I'),
               entieres=(396, 'I'), exposeArret=(400, 'I'), bureaux=(404, 'I'), masques=(408, 'I'), poussees=(412, 'I'),
               bureauArret=(416, 'I'), erreurAE=(420, 'i'))
@@ -463,10 +463,10 @@ scenario('... et interface 2', d_glisser, hote=1002)
 print('- Tableau de bord')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'outils'))
 import faire_tdb as tdb
-N = {n: i + 1 for i, n in enumerate('plein redessiner hote ehote bureau ebureau expose anime eexpose texclues exclues etat aide version'.split())}
+N = {n: i + 1 for i, n in enumerate('plein redessiner hote ehote bureau ebureau expose anime eexpose texclues exclues etat aide version langue'.split())}
 
 def panneau(m, messages):                            # (message, élément)... ; rend le dialogue
-    m.textes_str = tdb.TEXTES
+    m.textes_str = {-4064: tdb.TEXTES, -4063: tdb.TEXTES_FR}
     if not hasattr(m, 'panneau'):
         m.panneau = m.charger(PANNEAU, ms.CODE + 0x40000, ms.DONNEES + 0x40000); m.dialogue, m.gris = {}, {}; m.entrer(m.tous[0])
     for msg, item in messages: m.appel(m.panneau, msg, item + 5, 5, 0, 0, 0, 0x3000, pile=m.tous[0].pile)
@@ -488,6 +488,23 @@ def t_erreurs(m):
     m.ae_refuse = -903; m.coin(BUREAU); m.calme(60); d, _ = panneau(m, [(OUVRE, 0)]); print('    Bureau : « %s »' % d['ebureau'])
     return egal(('dit', 'refusé' in d['ebureau'] and '-903' in d['ebureau'], True))
 scenario('ce qui a manqué est écrit', t_erreurs)
+def t_langue(m):                                     # d13 : la langue du système, puis celle qu'on choisit
+    def titres(): return m.titres.get(5 + N['plein']), m.dialogue.get(5 + N['aide'])
+    m.pays = 0; m.titres = {}; panneau(m, [(OUVRE, 0)]); us, choix_us = titres(), m.dialogue[5 + N['langue']]
+    m.pays = 1; panneau(m, [(OUVRE, 0)]); fr, choix_fr = titres(), m.dialogue[5 + N['langue']]; rien = m.lire('langue')
+    m.dialogue[5 + N['langue']] = 1; d, _ = panneau(m, [(CLIC, N['langue'])]); en, garde = titres(), m.lire('langue')
+    m.pays = 1; panneau(m, [(OUVRE, 0)]); encore = titres()
+    return egal(('système anglais', us, (tdb.TEXTES[34], tdb.TEXTES[41])), ('menu', (choix_us, choix_fr), (1, 2)), ('système français', fr, (tdb.TEXTES_FR[34], tdb.TEXTES_FR[41])),
+                ('pas de choix, rien de noté', rien, 0), ('anglais choisi : aussitôt', en, us), ('noté', garde, 1), ('ligne d\'état aussi', d['etat'].startswith('Loaded.'), True), ('gardé malgré le système', encore, us))
+scenario('la langue du système d\'abord ; un choix est gardé', t_langue)
+def t_power():                                       # d13 : Power Windows actif : rien n'est installé, et le tableau de bord le dit
+    rendus = []
+    for dossiers, attendu in (({'ctrl': [('Memory', 'mmry'), ('Power Windows', 'pWin')]}, 4), ({'ctrl': [('Autre nom', 'pWin')]}, 4), ({'ctrl': [('Sound', 'soun')], 'extn': [('Power Windows 2.4.5', '????')]}, 4),
+                              ({'ctrl': [('Power Windows', None), ('Memory', 'mmry')], 'extn': [('Kaleidoscope', 'Acid')]}, None)):
+        m = Mac(PEF); m.dossiers = dossiers; m.appel(m.entree, pile=ms.PILES + 0x1F000)
+        rendus.append(m.fiche == attendu if attendu else m.fiche > 255)
+    return rendus == [True] * 4
+print('%s : Power Windows actif : pas chargé ; un dossier de ce nom ne trompe pas' % ('ok' if t_power() else 'ÉCHEC')); echecs += not t_power()
 
 # ------------------------------------------------------------------ au hasard
 def hasards(graine, hote):

@@ -145,6 +145,33 @@ REPRISE.txt, 2a.
     changeait leurs fins de ligne, l'installeur refuserait ces deux fichiers-là
     (type '????', donc rien à convertir [90 %]).
 
+2d. c3 (29 déc., demandes d'Alex après son essai de c2 dans Basilisk II)
+  - Sur un 68k, tout le monde répond, en anglais :
+      UX fixer     son code PowerPC figeait Mac OS. INIT et cdev commencent
+                   maintenant en 68k (ux-fixer/src/depart68k.c) : Power Mac et 8.5
+                   au moins, on saute au PowerPC, pile intacte ; sinon, icône
+                   barrée de rouge au démarrage, et un message dans le tableau de
+                   bord à la place des cases.
+      Plume, PlumeWeb, Iconizer, GaiaBench_Altivec : une alerte, puis ils
+                   quittent (outils/porte68k.py : CODE 0 et 1, 58 octets de code,
+                   ALRT et DITL 6868). Un Power Mac suit 'cfrg' et ne les lit pas.
+  - Power Windows : l'installeur le coupait déjà. Maintenant, s'il est encore
+    actif, UX fixer reste à cocher même s'il est à jour ; et posé à la main, UX
+    fixer ne se charge pas à côté de lui, et dit pourquoi.
+  - Langues : UX fixer, menu « Language » (celle du système, puis le choix gardé,
+    dernier octet des préférences) ; nettoyeur, menu « Language » (anglais, puis
+    le choix gardé, « System Folder Cleaner language » dans Préférences) ;
+    Iconizer et GaiaBench, anglais seul ; Plume et PlumeWeb l'avaient déjà.
+    « UX fixer Préférences » devient « UX fixer Preferences », renommé tout seul.
+  - Réparer cherche aussi un Dossier Système du même Mac OS simplement posé sur
+    un disque (racine, ou un dossier plus bas), pour un .sit ouvert ; il copie,
+    jamais ne déplace.
+  - Un guide qui change de nom (« UX fixer - Lisez-moi.txt ») : l'ancien va dans
+    Old versions (installeur.c, ancienne).
+  - Iconizer se compile sans rien d'Apple : commun/entetes_libres. Plume et
+    PlumeWeb, non (Open Transport) : d27 et b6 sont d26 et b5, à leur numéro et à
+    la réponse au 68k près.
+
 3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
@@ -287,7 +314,14 @@ REPRISE.txt, 2a.
     comparer à son journal du 27 (r84) ; « monde.orbite » et « animation.* » ne se
     comparent qu'à version égale ; essais du réseau ; la Sonde 68k 5 n'a pas
     encore été essayée par Alex (il a la 4).
-  - Noms des journaux et des lignes NIVEAU : inchangés, SSS et PP s'en servent.
+  - 39 : noms des journaux et des lignes NIVEAU inchangés. 40 : tout en anglais
+    (Alex) : LEVEL au lieu de NIVEAU, point décimal, fichiers « ... state.txt » ;
+    Outils/niveau.py lit les deux. Le nom du journal, lui, n'a pas changé.
+  - IMAGES NOIRES de la 39 sur 68k (Alex, 29 déc.) : gcc 16.1 de Retro68, avec
+    -fcall-used-fp2 -fcall-used-fp3, range ces registres autour des appels et les
+    reprend faux : carte du gaz f53f1dc5 (petit), 24be7cf8 (entier). Remède :
+    -fno-caller-saves. Les bancs compilaient avec un autre gcc, tout y était juste :
+    construire.sh rejoue donc les vrais fichiers objets (essai_objets68k.sh).
   - Restent chez SSS, copies offertes (sa boîte, 28 déc.) : tools/glcheck
     (OpenGL scène par scène, compare.py), tools/ravecheck (GPL 2 ou suivante),
     tools/probe. SSS r87 peut faire dessiner OpenGL par la carte de l'hôte.

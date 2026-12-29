@@ -34,6 +34,10 @@ VU
 29 déc. 2026  Ici : aucun piège, rien d'effacé. Une issue ouverte, la 11, d'un
   vrai utilisateur : UX fixer en anglais. Dernière compilation : 26 déc.,
   réussie.
+  Retro68, gcc 16.1, 68k (29 déc., vu chez Alex) : avec -fcall-used-fp2
+    -fcall-used-fp3, les registres du coprocesseur gardés autour d'un appel
+    reviennent faux. -fno-caller-saves l'évite. À signaler là-bas un jour, avec
+    le oui d'Alex sur le texte.
   Retro68 : notre image (13 déc.) est à jour. À reprendre un jour :
   « MakePEF -weak <bibliothèque> » (PR 331, 13 déc.), qui remplacerait nos
   recherches de bibliothèques à l'exécution. À éviter : MakePEF compte la

@@ -943,6 +943,36 @@ static pascal long NouveauDragGrayRgn(RgnHandle rgn, long debut, const Rect *lim
 }
 
 /* Appelé une fois au démarrage (point d'entrée du fragment de l'INIT) */
+/* d13 : Power Windows remplace les mêmes appels. L'installeur le coupe ; posé à
+ * la main à côté de lui, UX fixer s'abstient, et le tableau de bord dit pourquoi.
+ * Reconnu à son créateur, ou à son nom ; ce que coupe le Gestionnaire
+ * d'extensions est dans un autre dossier, donc ne compte pas. */
+static Boolean PowerWindowsLa(void)
+{
+    static const OSType ou[2] = { 'ctrl', 'extn' };
+    static const char nom[] = "Power Windows";
+    CInfoPBRec c;
+    Str63 n;
+    short k, i, j, vol;
+    long dossier;
+    for (k = 0; k < 2; k++) {
+        if (FindFolder(-32768, ou[k], false, &vol, &dossier)) continue;
+        for (i = 1; ; i++) {
+            c.hFileInfo.ioCompletion = NULL;
+            c.hFileInfo.ioNamePtr = n;
+            c.hFileInfo.ioVRefNum = vol;
+            c.hFileInfo.ioDirID = dossier;
+            c.hFileInfo.ioFDirIndex = i;
+            if (PBGetCatInfoSync(&c)) break;                  /* fin du dossier */
+            if (c.hFileInfo.ioFlAttrib & 0x10) continue;      /* un dossier */
+            if (c.hFileInfo.ioFlFndrInfo.fdCreator == 'pWin') return true;
+            for (j = 0; j < 13 && j < n[0] && n[j + 1] == (unsigned char)nom[j]; j++) ;
+            if (j == 13) return true;
+        }
+    }
+    return false;
+}
+
 void Demarrer(void)
 {
     long v;
@@ -960,8 +990,12 @@ void Demarrer(void)
         NewGestaltValue(UX_SIGNATURE, UX_SAUTE);
         return;
     }
+    if (PowerWindowsLa()) {
+        NewGestaltValue(UX_SIGNATURE, UX_POWER);
+        return;
+    }
     /* (Mac OS 8.5 au moins : avant, InterfaceLib n'a pas NewGestaltValue et
-     * le fragment ne se prépare même pas : ne pas installer sur 8.1.) */
+     * le fragment ne se prépare même pas : depart68k.c l'arrête avant.) */
     /* Code (dans la ressource) et données doivent survivre au démarrage :
      * tous deux dans le tas système, sinon on ne touche à rien. */
     moi = Get1Resource('INIT', UX_ID_INIT);

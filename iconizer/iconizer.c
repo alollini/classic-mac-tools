@@ -28,6 +28,8 @@
  * de couleurs faite d'après leur aperçu (PICT 256 de Photoshop : palette ou
  * JPEG ; TIFF d'un EPS DOS) ; l'aperçu, les autres ressources, le
  * PostScript, le nom et les dates restent tels quels. Non : comme avant.
+ * d10 : tout en anglais (Alex, 29 déc. 2026) ; sur un 68k, une alerte claire
+ * (outils/porte68k.py). Le reste est celui de d9.
  *
  * Mêmes règles que les versions macOS et Linux (voir cv_core.h) :
  *   WebP -> JPG qualité 99 4:4:4, ou PNG s'il y a de la transparence,
@@ -130,7 +132,7 @@ static void rapport(const FSSpec *fs, const char *quoi, const unsigned char *anc
 /* Note un nom à revoir ; raison (UTF-8) facultative, entre parenthèses. */
 static void noter(FSSpec *fs, const char *raison)
 {
-    char q[80] = "à revoir";
+    char q[80] = "to check";
     if (raison) { strcat(q, " ("); strncat(q, raison, 60); strcat(q, ")"); }
     rapport(fs, q, NULL);
     if (echecs_len >= 180) return;
@@ -154,13 +156,13 @@ static void echec(FSSpec *fs, const char *raison)
 /* « mémoire : il faut 145 Mo » (Ko arrondis au Mo supérieur), sans sprintf */
 static void echec_memoire(FSSpec *fs, unsigned long ko)
 {
-    char r[40] = "mémoire : il faut ", c[12];
+    char r[40] = "memory: needs ", c[12];
     unsigned long mo = (ko + 1023) / 1024;
     size_t o = strlen(r);
     int t = 0;
     do { c[t++] = (char)('0' + mo % 10); mo /= 10; } while (mo && t < 11);
     while (t) r[o++] = c[--t];
-    strcpy(r + o, " Mo");
+    strcpy(r + o, " MB");
     echec(fs, r);
 }
 
@@ -431,10 +433,10 @@ static void rapport(const FSSpec *fs, const char *quoi, const unsigned char *anc
     }
     rap_texte("  ");
     rap_texte(quoi);
-    rap_texte(" : ");
+    rap_texte(": ");
     rap_octets(fs->name + 1, fs->name[0]);
     if (ancien && !memes_octets(ancien, fs->name)) {
-        rap_texte(" (était : ");
+        rap_texte(" (was: ");
         rap_octets(ancien + 1, ancien[0]);
         rap_texte(")");
     }
@@ -458,7 +460,7 @@ static void rap_ouvrir(void)
     unsigned long maint;
     DateTimeRec t;
     char l[64];
-    static const unsigned char nom[] = "\022Iconizer - rapport";      /* 18 caractères */
+    static const unsigned char nom[] = "\021Iconizer - report";      /* 18 caractères */
     if (FindFolder(kOnSystemDisk, kDesktopFolderType, kCreateFolder, &v, &d)) return;
     e = FSMakeFSSpec(v, d, nom, &fs);
     if (e == fnfErr) e = FSpCreate(&fs, 'ttxt', 'TEXT', smSystemScript);
@@ -466,7 +468,7 @@ static void rap_ouvrir(void)
     SetFPos(rap_ref, fsFromLEOF, 0);
     GetDateTime(&maint);
     SecondsToDate(maint, &t);                  /* « === Iconizer d9, 8/12/2026 09:30 === » */
-    strcpy(l, "\r=== Iconizer d9, ");
+    strcpy(l, "\r=== Iconizer d10, ");
     deux(l, t.day, '/'); deux(l, t.month, '/'); deux(l, t.year / 100, 0);
     deux(l, t.year, ' '); deux(l, t.hour, ':'); deux(l, t.minute, ' ');
     strcat(l, "===\r");
@@ -499,7 +501,7 @@ static int type_createur(FSSpec *fs, OSType type)
     fi.fdCreator = CREATEUR;
     e = FSpSetFInfo(fs, &fi);
     if (e == noErr) return 1;
-    if (!refus_note(fs, e)) echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : "type");
+    if (!refus_note(fs, e)) echec(fs, e == fLckdErr || e == permErr ? "locked" : "type");
     return -1;
 }
 
@@ -515,7 +517,7 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
     Boolean meme = false;
     FSSpec cible = *fs;
     int r = 0;
-    if (nom_final(fs, ext, dest, &meme)) { echec(fs, "nom"); return -1; }
+    if (nom_final(fs, ext, dest, &meme)) { echec(fs, "name"); return -1; }
     if (!memes_octets(dest, fs->name)) {
         OSErr e;
         if (meme) {            /* changement de casse seul : via un nom temporaire */
@@ -526,7 +528,7 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
         } else {
             e = FSpRename(fs, dest);
         }
-        if (e) { if (!refus_note(fs, e)) echec(fs, "renommage"); return -1; }
+        if (e) { if (!refus_note(fs, e)) echec(fs, "renaming"); return -1; }
         FSMakeFSSpec(fs->vRefNum, fs->parID, dest, &cible);
         n_renom++;
         r = 1;
@@ -552,9 +554,9 @@ static int renommer(FSSpec *fs, const char *ext, const char *tmac)
 static void rapport_changements(const FSSpec *fs, const unsigned char *ancien, int r, Boolean icone, Boolean nettoye)
 {
     char q[64] = "";
-    if (icone) strcat(q, "icône, ");
-    if (nettoye) strcat(q, "fourche nettoyée, ");
-    if (r > 0 && (r & 1)) strcat(q, "renommé, ");
+    if (icone) strcat(q, "icon, ");
+    if (nettoye) strcat(q, "fork cleaned, ");
+    if (r > 0 && (r & 1)) strcat(q, "renamed, ");
     if (r > 0 && (r & 2)) strcat(q, "type, ");
     if (!q[0]) return;
     q[strlen(q) - 2] = 0;
@@ -609,10 +611,10 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     }
     e = lire(fs, &buf, &len, 0);
     if (e == memFullErr) { echec_memoire(fs, (unsigned long)len / 1024 + 1024); return; }
-    if (e == fileBoundsErr) { echec(fs, "plus de 1 Go"); return; }
-    if (e) { echec(fs, "lecture"); return; }
+    if (e == fileBoundsErr) { echec(fs, "more than 1 GB"); return; }
+    if (e) { echec(fs, "reading"); return; }
     if (!cv_complet(buf, (size_t)len, type)) incomplet = true;
-    if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, incomplet ? "incomplet, illisible" : "illisible"); return; }
+    if (cv_dimensions(buf, (size_t)len, &w, &h)) { cv_mem_free(buf); echec(fs, incomplet ? "incomplete, not readable" : "not readable"); return; }
     r = CV_MEMOIRE;                                   /* au-delà de 16383 px : calcul en 32 bits impossible (sauf au 1/8) */
     if ((cv_huitieme(type, w, h) || (w <= 16383 && h <= 16383)) &&
         cv_besoin_icone(type, w, h, (size_t)len) - (unsigned long)len / 1024 <= cv_mem_libre_ko()) {
@@ -622,7 +624,7 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     }
     cv_mem_free(buf);
     if (manque >= 0) incomplet = true;               /* coupé, même refermé par une marque de fin */
-    if (r == CV_ERREUR && !incomplet) { echec(fs, "illisible"); return; }
+    if (r == CV_ERREUR && !incomplet) { echec(fs, "not readable"); return; }
     if (r == 0) {
         nf = (long)(incomplet ? cv_icone_incomplete_forme(img.px, img.w, img.h, img.comp, w, h, manque >= 0 ? manque : img.h, f)
                               : cv_icone_forme(img.px, img.w, img.h, img.comp, w, h, f));   /* d7 : forme vraie (1/8) */
@@ -635,7 +637,7 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
         nettoye = nettoye && cv_fourche_vider(fs) == noErr;
         if (nettoye) n_nettoye++;
         rapport_changements(fs, ancien, r, false, nettoye);
-        noter(fs, "sans icône : mémoire");
+        noter(fs, "no icon: memory");
         return;
     }
     if (!garder && cv_fourche_egale(fs, f, nf)) {    /* d6 : même icône déjà là (coupé, 2e passage) : rien à écrire */
@@ -644,7 +646,7 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     } else if ((e = garder ? cv_icone_ajouter(fs, f, nf) : cv_icone_poser(fs, f, nf)) != noErr) {
         rapport_changements(fs, ancien, r, false, false);
         if (!refus_note(fs, e))
-            echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : garder && e == paramErr ? "fourche illisible, gardée" : "icône");
+            echec(fs, e == fLckdErr || e == permErr ? "locked" : garder && e == paramErr ? "fork not readable, kept" : "icon");
     } else {
         n_icone++;
         if (nettoye) n_nettoye++;
@@ -652,7 +654,7 @@ static void iconiser(FSSpec *fs, int type, const char *ext, const char *tmac)
     }
     if (incomplet) {                                  /* d6 : dit, au rapport et dans la liste à revoir */
         n_incomplet++;
-        noter(fs, manque >= 0 && manque < h ? "incomplet, bas en rouge" : "incomplet");
+        noter(fs, manque >= 0 && manque < h ? "incomplete, bottom in red" : "incomplete");
     }
 }
 
@@ -702,35 +704,35 @@ static void convertir(FSSpec *fs)
     memset(&img, 0, sizeof img);
     e = lire(fs, &buf, &len, 0);
     if (e == memFullErr) { echec_memoire(fs, (unsigned long)len / 1024 + 1024); return; }
-    if (e == fileBoundsErr) { echec(fs, "plus de 1 Go"); return; }
-    if (e) { echec(fs, "lecture"); return; }
+    if (e == fileBoundsErr) { echec(fs, "more than 1 GB"); return; }
+    if (e) { echec(fs, "reading"); return; }
 
     /* assez de mémoire ? estimation d'après l'en-tête, avant de décoder */
-    if (cv_webp_infos(buf, (size_t)len, &inf)) { cv_mem_free(buf); echec(fs, "illisible"); return; }
+    if (cv_webp_infos(buf, (size_t)len, &inf)) { cv_mem_free(buf); echec(fs, "not readable"); return; }
     if (cv_besoin_decodage(&inf, (size_t)len) - (unsigned long)len / 1024 > cv_mem_libre_ko()) {
         cv_mem_free(buf); echec_memoire(fs, cv_besoin_decodage(&inf, (size_t)len)); return;
     }
     r = cv_decode(buf, (size_t)len, CV_WEBP, &img);
     cv_mem_free(buf); buf = NULL;
     if (r == CV_MEMOIRE) { echec_memoire(fs, cv_besoin_decodage(&inf, (size_t)len)); return; }
-    if (r) { echec(fs, "illisible"); return; }
+    if (r) { echec(fs, "not readable"); return; }
     png = img.alpha; w = img.w; h = img.h;
-    if (!png && cv_jpeg_faux) { echec(fs, "codage JPEG faux sur ce Mac"); goto fin; }
+    if (!png && cv_jpeg_faux) { echec(fs, "JPEG coding wrong on this Mac"); goto fin; }
     a_carre = cv_icone_reduire(img.px, w, h, img.comp, carre) == 0;     /* icône, et témoin */
     nf = a_carre ? (long)cv_icone_fourche(carre, icone) : 0;
 
     /* copie sous un nom temporaire, écrite au fur et à mesure */
     date = date_modif(fs);
-    if (nom_temp(fs, &tmp)) { echec(fs, "écriture"); goto fin; }
+    if (nom_temp(fs, &tmp)) { echec(fs, "writing"); goto fin; }
     r = ecrire_image(&tmp, &img, png, &crc, &total);
     if (r == CV_MEMOIRE) { echec_memoire(fs, cv_besoin_encodage(w, h, png)); goto fin; }
-    if (r == dskFulErr) { echec(fs, "disque plein"); goto fin; }
-    if (r) { echec(fs, "écriture"); goto fin; }
+    if (r == dskFulErr) { echec(fs, "disk full"); goto fin; }
+    if (r) { echec(fs, "writing"); goto fin; }
     cv_free(&img);                 /* image rendue avant la relecture */
 
     /* relecture de tout le fichier : mêmes octets que ceux produits */
     if (relire_crc(&tmp, &crc2, &total2) || crc2 != crc || total2 != total) {
-        FSpDelete(&tmp); echec(fs, "vérification"); goto fin;
+        FSpDelete(&tmp); echec(fs, "verification"); goto fin;
     }
     /* et décodage complet, comparé à l'original, si la mémoire le permet */
     if (cv_besoin_verification(w, h, png, (size_t)total) <= cv_mem_libre_ko()) {
@@ -738,26 +740,26 @@ static void convertir(FSSpec *fs)
         if (!e) {
             r = verifier_copie(relu, rlen, png, w, h, a_carre ? carre : NULL);
             cv_mem_free(relu); relu = NULL;
-            if (r == CV_ERREUR) { FSpDelete(&tmp); echec(fs, "copie différente, original gardé"); goto fin; }
+            if (r == CV_ERREUR) { FSpDelete(&tmp); echec(fs, "copy differs, original kept"); goto fin; }
         } else if (e != memFullErr && e != fileBoundsErr) {
-            FSpDelete(&tmp); echec(fs, "vérification"); goto fin;
+            FSpDelete(&tmp); echec(fs, "verification"); goto fin;
         }
     }
-    if (nom_final(fs, png ? "png" : "jpg", dest, &meme)) { FSpDelete(&tmp); echec(fs, "nom"); goto fin; }
+    if (nom_final(fs, png ? "png" : "jpg", dest, &meme)) { FSpDelete(&tmp); echec(fs, "name"); goto fin; }
 
     if (meme) {                /* même nom : l'original part d'abord */
-        if (FSpDelete(fs)) { FSpDelete(&tmp); echec(fs, "verrouillé"); goto fin; }
-        if (FSpRename(&tmp, dest)) { echec(fs, "copie restée en webpconv-tmp"); goto fin; }
+        if (FSpDelete(fs)) { FSpDelete(&tmp); echec(fs, "locked"); goto fin; }
+        if (FSpRename(&tmp, dest)) { echec(fs, "copy left as webpconv-tmp"); goto fin; }
     } else {
-        if (FSpRename(&tmp, dest)) { FSpDelete(&tmp); echec(fs, "renommage"); goto fin; }
+        if (FSpRename(&tmp, dest)) { FSpDelete(&tmp); echec(fs, "renaming"); goto fin; }
         FSpDelete(fs);
     }
     if (FSMakeFSSpec(fs->vRefNum, fs->parID, dest, &cible) == noErr) {
         Boolean ok = nf && cv_icone_poser(&cible, icone, nf) == noErr;
         if (ok) n_icone++;
         poser_date(&cible, date);
-        rapport(&cible, ok ? "converti, icône" : "converti", fs->name);
-        if (!ok) noter(&cible, nf ? "sans icône" : "sans icône : mémoire");
+        rapport(&cible, ok ? "converted, icon" : "converted", fs->name);
+        if (!ok) noter(&cible, nf ? "no icon" : "no icon: memory");
     }
     n_conv++;
 fin:
@@ -779,7 +781,7 @@ fin:
 static void poser_type(FSSpec *fs, OSType type)
 {
     FInfo fi;
-    if (FSpGetFInfo(fs, &fi)) { echec(fs, "lecture"); return; }
+    if (FSpGetFInfo(fs, &fi)) { echec(fs, "reading"); return; }
     if (fi.fdType == type && fi.fdCreator == CREATEUR) { n_conf++; return; }
     fi.fdType = type;
     fi.fdCreator = CREATEUR;
@@ -858,7 +860,7 @@ static Boolean refus_note(FSSpec *fs, OSErr e)
     int r = refus(e);
     if (!r) return false;
     fermer(fs->vRefNum, r == 2 ? 0 : fs->parID);
-    echec(fs, r == 2 ? "volume verrouillé" : "dossier en lecture seule");
+    echec(fs, r == 2 ? "locked volume" : "read-only folder");
     return true;
 }
 
@@ -913,12 +915,12 @@ static void eps_demander(const FSSpec *fs)
     unsigned char l1[256], l2[256];
     DialogPtr d;
     short item = 1;
-    pstr("Premier EPS rencontré : « ", l1);
+    pstr("First EPS found: “", l1);
     pplus(l1, NULL, fs->name + 1, fs->name[0]);
-    pplus(l1, " ».", NULL, 0);
-    pstr("Modifier un EPS peut le faire voir « modifié » par XPress. Lui poser quand même une "
-         "nouvelle icône, et aux autres EPS de ce dépôt ? Leur aperçu pour XPress reste tel quel. "
-         "Non (Retour) : type et créateur seulement, comme avant.", l2);
+    pplus(l1, "”.", NULL, 0);
+    pstr("Changing an EPS may make XPress see it as “modified”. Give it a new icon anyway, "
+         "and the other EPS files dropped here too? Their preview for XPress stays as it is. "
+         "No (Return): type and creator only, as before.", l2);
     ParamText(l1, l2, vide, vide);
     InitCursor();
     d = GetNewDialog(DIALOGUE_EPS, NULL, (WindowPtr)-1L);
@@ -967,11 +969,11 @@ static void iconiser_eps(FSSpec *fs, OSType type, cv_image *img)
     nf = (long)cv_icone_forme(img->px, img->w, img->h, 3, img->w, img->h, f);
     if ((t = type_createur(fs, type)) < 0) return;    /* refus déjà noté */
     if (t > 0) n_type++;
-    if (!nf) { rapport_changements(fs, ancien, t > 0 ? 2 : 0, false, false); echec(fs, "icône"); return; }
+    if (!nf) { rapport_changements(fs, ancien, t > 0 ? 2 : 0, false, false); echec(fs, "icon"); return; }
     if ((e = cv_icone_ajouter(fs, f, nf)) != noErr) {
         rapport_changements(fs, ancien, t > 0 ? 2 : 0, false, false);
         if (!refus_note(fs, e))
-            echec(fs, e == fLckdErr || e == permErr ? "verrouillé" : e == paramErr ? "fourche illisible, gardée" : "icône");
+            echec(fs, e == fLckdErr || e == permErr ? "locked" : e == paramErr ? "fork not readable, kept" : "icon");
         return;
     }
     n_icone++;
@@ -996,8 +998,8 @@ static void eps(FSSpec *fs, OSType type)
         if (eps_reponse != 2) { poser_type(fs, type); return; }   /* pas (encore) de Oui : comme avant */
         if ((t = type_createur(fs, type)) < 0) return;
         if (t > 0) { n_type++; rapport(fs, "type", NULL); }
-        if (r == SANS_APERCU) { n_sans_apercu++; rapport(fs, "EPS sans aperçu, pas d'icône", NULL); }
-        else echec(fs, r == CV_MEMOIRE ? "mémoire pour l'aperçu" : "aperçu illisible");
+        if (r == SANS_APERCU) { n_sans_apercu++; rapport(fs, "EPS without a preview, no icon", NULL); }
+        else echec(fs, r == CV_MEMOIRE ? "memory for the preview" : "preview not readable");
         return;
     }
     if (!eps_reponse) eps_demander(fs);
@@ -1015,7 +1017,7 @@ static void traiter(FSSpec *fs)
     OSErr e;
     if (lecture_seule(fs)) return;
     e = lire(fs, &buf, &len, ENTETE);
-    if (e) { echec(fs, "lecture"); return; }
+    if (e) { echec(fs, "reading"); return; }
     type = cv_detect(buf, (size_t)len);
     cv_mem_free(buf);
     switch (type) {
@@ -1060,13 +1062,13 @@ static void dessiner_texte(void)
     SetPort(fen);
     SetRect(&r, 16, 10, 364, 50);
     EraseRect(&r);
-    if (comptage) { strcpy(u, "Comptage : "); ajouter_nombre(u, (unsigned long)n_total); strcat(u, " fichiers…"); }
+    if (comptage) { strcpy(u, "Counting: "); ajouter_nombre(u, (unsigned long)n_total); strcat(u, " files…"); }
     else {
         u[0] = 0;
         ajouter_nombre(u, (unsigned long)n_fait);
-        strcat(u, " sur ");
+        strcat(u, " of ");
         ajouter_nombre(u, (unsigned long)n_total);
-        strcat(u, " fichiers");
+        strcat(u, " files");
     }
     pstr(u, p);
     TextFont(0); TextSize(12);
@@ -1087,7 +1089,7 @@ static void fenetre_ouvrir(void)
     if (fen) return;
     SetRect(&r, 0, 0, 380, 108);
     OffsetRect(&r, (ecran.right - ecran.left - 380) / 2, 90);
-    pstr("Iconizer d9", t);
+    pstr("Iconizer d10", t);
     fen = NewCWindow(NULL, &r, t, true, movableDBoxProc, (WindowPtr)-1, false, 0);
     if (!fen) return;
     SetPort(fen);
@@ -1097,7 +1099,7 @@ static void fenetre_ouvrir(void)
     if (barre && comptage)
         SetControlData(barre, kControlEntireControl, kControlProgressBarIndeterminateTag, sizeof oui, (Ptr)&oui);
     SetRect(&r, 272, 78, 360, 98);
-    pstr("Arrêter", t);
+    pstr("Stop", t);
     bouton = NewControl(fen, &r, t, true, 0, 0, 1, kControlPushButtonProc, 0);
     dessiner_texte();
 }
@@ -1250,7 +1252,7 @@ static void parcourir(Boolean traiter_vraiment)
     FSSpec *l = NULL;
     for (i = 0; i < n_liste && !arreter; i++) {
         if (n_verrous && volume_ferme(liste[i].vRefNum)) {     /* d8 : volume verrouillé, vu avant */
-            if (traiter_vraiment) noter(&liste[i], "volume verrouillé");
+            if (traiter_vraiment) noter(&liste[i], "locked volume");
             continue;
         }
         if (!est_dossier(&liste[i], &dir)) {
@@ -1311,15 +1313,15 @@ static Boolean confirmer(void)
     char u[200];
     unsigned char l1[256], l2[256];
     if (!n_dossiers || n_total <= SEUIL_FENETRE) return true;
-    strcpy(u, "Iconizer va examiner ");
+    strcpy(u, "Iconizer will look at ");
     ajouter_nombre(u, (unsigned long)n_total);
-    strcat(u, " fichiers dans ");
+    strcat(u, " files in ");
     ajouter_nombre(u, (unsigned long)n_dossiers);
-    strcat(u, " dossiers (et leurs sous-dossiers).");
+    strcat(u, " folders (and the folders inside them).");
     pstr(u, l1);
-    pstr("WebP convertis ; JPG, PNG, GIF : icône, nom corrigé si besoin ; TIFF et EPS : "
-         "type et créateur seulement (EPS : icône si vous l'acceptez, demandé au premier). "
-         "Le reste n'est pas touché. Arrêt possible à tout moment (Cmd-point).", l2);
+    pstr("WebP converted; JPG, PNG, GIF: icon, name corrected if needed; TIFF and EPS: "
+         "type and creator only (EPS: an icon if you accept it, asked at the first one). "
+         "The rest is not touched. You can stop at any time (Command-period).", l2);
     ParamText(l1, l2, vide, vide);
     InitCursor();
     return CautionAlert(129, NULL) == 1;
@@ -1333,14 +1335,14 @@ static void tout_verrouille(void)
     unsigned char l1[256], l2[256];
     long i;
     rap_ouvrir();
-    for (i = 0; i < n_liste; i++) rapport(&liste[i], "laissé : volume verrouillé", NULL);
-    rap_fermer("Rien n'a été fait : volume verrouillé (lecture seule).");
-    pstr("Rien n'a été fait : ", l1);
+    for (i = 0; i < n_liste; i++) rapport(&liste[i], "left alone: locked volume", NULL);
+    rap_fermer("Nothing was done: locked volume (read only).");
+    pstr("Nothing was done: ", l1);
     pplus(l1, NULL, noms_verrous + 1, noms_verrous[0]);
-    pplus(l1, n_verrous > 1 ? " sont verrouillés (lecture seule)." : " est verrouillé (lecture seule).", NULL, 0);
-    pstr("Iconizer y changerait noms, types, créateurs et icônes : copiez les images sur un disque "
-         "modifiable, puis déposez-les de nouveau.", l2);
-    if (rap_utilise) pplus(l2, " Détail : « Iconizer - rapport », sur le bureau.", NULL, 0);
+    pplus(l1, n_verrous > 1 ? " are locked (read only)." : " is locked (read only).", NULL, 0);
+    pstr("Iconizer would change names, types, creators and icons there: copy the pictures to a disk "
+         "that can be written, then drop them again.", l2);
+    if (rap_utilise) pplus(l2, " Details: “Iconizer - report”, on the desktop.", NULL, 0);
     alerte(l1, l2);
     n_verrous = 0;
 }
@@ -1366,9 +1368,9 @@ static void tout_traiter(void)
             if (ferme(&vol)) continue;                 /* volume déjà noté */
             fermer(liste[i].vRefNum, 0);
             if (noms_verrous[0]) pplus(noms_verrous, ", ", NULL, 0);
-            pplus(noms_verrous, "« ", NULL, 0);
+            pplus(noms_verrous, "“", NULL, 0);
             pplus(noms_verrous, NULL, nv + 1, nv[0]);
-            pplus(noms_verrous, " »", NULL, 0);
+            pplus(noms_verrous, "”", NULL, 0);
             n_verrous++;
         }
         if (n_liste && !gardes) { tout_verrouille(); return; }
@@ -1395,9 +1397,9 @@ static void tout_traiter(void)
 
     /* résumé, sans sprintf : quelques nombres suffisent */
     {
-        static const char *mots[9] = { " converti(s), ", " icône(s) posée(s), ", " fourche(s) nettoyée(s), ",
-                                       " renommé(s), ", " type corrigé(s), ", " déjà conforme(s), ", " incomplet(s), ",
-                                       " EPS sans aperçu, ", " échec(s), " };
+        static const char *mots[9] = { " converted, ", " icon(s) made, ", " fork(s) cleaned, ",
+                                       " renamed, ", " type(s) corrected, ", " already right, ", " incomplete, ",
+                                       " EPS without a preview, ", " failed, " };
         int vals[9], k;
         vals[0] = n_conv; vals[1] = n_icone; vals[2] = n_nettoye; vals[3] = n_renom; vals[4] = n_type;
         vals[5] = n_conf; vals[6] = n_incomplet; vals[7] = n_sans_apercu; vals[8] = n_echec;
@@ -1413,31 +1415,31 @@ static void tout_traiter(void)
         resume[o] = 0;
     }
     if (o) resume[o - 2] = 0;
-    else strcpy(resume, "Aucune image reconnue");
+    else strcpy(resume, "No picture recognized");
     if (n_laisse) {                                /* d8 */
-        strcat(resume, " ; ");
+        strcat(resume, "; ");
         ajouter_nombre(resume, (unsigned long)n_laisse);
-        strcat(resume, " laissé(s) : lecture seule");
+        strcat(resume, " left alone: read only");
     }
     if (arreter) {
-        strcat(resume, " ; arrêté après ");
+        strcat(resume, "; stopped after ");
         ajouter_nombre(resume, (unsigned long)n_fait);
-        strcat(resume, " fichiers sur ");
+        strcat(resume, " files of ");
         ajouter_nombre(resume, (unsigned long)n_total);
     }
     if (n_conv || n_total > SEUIL_FENETRE) {      /* durée et calcul, pour comparer les machines */
-        strcat(resume, " ; ");
+        strcat(resume, "; ");
         ajouter_nombre(resume, (unsigned long)n_total);
-        strcat(resume, " examiné(s) en ");
+        strcat(resume, " looked at in ");
         ajouter_nombre(resume, (TickCount() - debut + 30) / 60);
         strcat(resume, cv_altivec ? " s (AltiVec)." : (controle_jpeg & 1) ?
-               " s (AltiVec écarté : il calcule faux sur ce Mac)." : " s (sans AltiVec).");
+               " s (AltiVec left out: it computes wrong on this Mac)." : " s (without AltiVec).");
     } else strcat(resume, ".");
     rap_fermer(resume);
     pstr(resume, l1);
     l2[0] = 0;
     if (echecs_len) {                         /* « À revoir : a.jpg (incomplet), b.png (icône) » */
-        size_t d = cv_utf8_to_macroman("À revoir : ", l2 + 1, 32);
+        size_t d = cv_utf8_to_macroman("To check: ", l2 + 1, 32);
         memcpy(l2 + 1 + d, echecs, echecs_len);
         l2[0] = (unsigned char)(d + echecs_len);
         if (echecs_len >= 180) { l2[++l2[0]] = 0xC9; }          /* « … » MacRoman : liste coupée */
@@ -1445,7 +1447,7 @@ static void tout_traiter(void)
     }
     if (rap_utilise) {
         unsigned char t[80];
-        size_t d = cv_utf8_to_macroman("Détail : « Iconizer - rapport », sur le bureau.", t, sizeof t);
+        size_t d = cv_utf8_to_macroman("Details: “Iconizer - report”, on the desktop.", t, sizeof t);
         if (l2[0] + d <= 255) { memcpy(l2 + 1 + l2[0], t, d); l2[0] = (unsigned char)(l2[0] + d); }
     }
     alerte(l1, l2);
@@ -1483,11 +1485,11 @@ static pascal OSErr ae_lancer(const AppleEvent *evt, AppleEvent *reply, long ref
 {
     unsigned char l1[256], l2[256];
     (void)evt; (void)reply; (void)refcon;
-    pstr("Iconizer d9 : déposez sur cette icône des images, ou des dossiers "
-         "(tous les sous-dossiers sont parcourus).", l1);
-    pstr("WebP : converti en JPG 99 (PNG si transparence) avec icône. JPG, PNG, GIF : "
-         "icône, nom corrigé. TIFF, EPS : type et créateur, nom intouché ; EPS : icône "
-         "d'après l'aperçu si vous le voulez. Créateur Photoshop. Le reste n'est pas touché.", l2);
+    pstr("Iconizer d10: drop pictures onto this icon, or folders "
+         "(everything inside them is looked at).", l1);
+    pstr("WebP: turned into JPG 99 (PNG if transparent) with an icon. JPG, PNG, GIF: "
+         "icon, name corrected. TIFF, EPS: type and creator, name untouched; EPS: icon "
+         "from the preview if you want it. Creator: Photoshop. The rest is not touched.", l2);
     alerte(l1, l2);
     quitter = true;
     return noErr;

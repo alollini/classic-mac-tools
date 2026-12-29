@@ -14,7 +14,7 @@ short volApp = 0;
 long dirApp = 0;
 short volSortie = 0;
 long dirSortie = 0;
-const char *mac9_sortie = "a cote de l'application";
+const char *mac9_sortie = "beside the application";
 static short volUnix = 0;              /* r29 : le volume « Unix » de l'émulateur (0 : aucun) */
 int altivec = 0;
 long typeProcesseur = 0;
@@ -64,7 +64,7 @@ void mac9_demarrer(void) {
                     c.dirInfo.ioDrDirID = 2; c.dirInfo.ioFDirIndex = 0;
                     if (PBGetCatInfoSync(&c) == noErr && (c.dirInfo.ioFlAttrib & 0x10)) dir = c.dirInfo.ioDrDirID;
                 }
-                if (dir) { volSortie = vol; dirSortie = dir; mac9_sortie = "dossier debug du volume Unix (dossier partage de l'emulateur)"; }
+                if (dir) { volSortie = vol; dirSortie = dir; mac9_sortie = "debug folder of the Unix volume (shared folder of the emulator)"; }
                 break;
             }
         }
@@ -316,26 +316,26 @@ void mac9_entete(Texte *t) {
     Str255 s;
     GDHandle gd;
     int k;
-    t_ajout(t, "# machine : ");
+    t_ajout(t, "# machine: ");
     if (Gestalt(0x6D616368 /* 'mach' */, &v) == noErr) {
         GetIndString(s, -16395, (short)v);
         for (k = 0; k < s[0] && k < 60; k++) e[k] = (s[k + 1] >= 32 && s[k + 1] < 127) ? (char)s[k + 1] : '?';
         e[k] = 0;
         t_ajout(t, k ? e : "?"); t_ajout(t, " (type "); t_entier(t, v); t_ajout(t, ")");
     }
-    if (Gestalt(0x63707574 /* 'cput' */, &v) == noErr) { t_ajout(t, ", processeur 0x"); entete_hexa(t, (unsigned long)v); }
+    if (Gestalt(0x63707574 /* 'cput' */, &v) == noErr) { t_ajout(t, ", processor 0x"); entete_hexa(t, (unsigned long)v); }
     if (Gestalt(0x70636C6B /* 'pclk' */, &v) == noErr) { t_ajout(t, ", "); t_entier(t, v / 1000000L); t_ajout(t, " MHz"); }
-    if (Gestalt(0x72616D20 /* 'ram ' */, &v) == noErr) { t_ajout(t, ", "); t_entier(t, v / 1048576L); t_ajout(t, " Mo"); }
+    if (Gestalt(0x72616D20 /* 'ram ' */, &v) == noErr) { t_ajout(t, ", "); t_entier(t, v / 1048576L); t_ajout(t, " MB"); }
     t_ligne(t, "");
-    t_ajout(t, "# systeme : Mac OS ");
+    t_ajout(t, "# system: Mac OS ");
     if (Gestalt(0x73797376 /* 'sysv' */, &v) == noErr) { t_entier(t, ((v >> 12) & 15) * 10 + ((v >> 8) & 15)); t_ajout(t, "."); t_entier(t, (v >> 4) & 15); t_ajout(t, "."); t_entier(t, v & 15); }
-    if (mac9_classic(x, sizeof x)) { t_ajout(t, " dans Classic, Mac OS X "); t_ajout(t, x[0] ? x : "(version illisible)"); }
+    if (mac9_classic(x, sizeof x)) { t_ajout(t, " in Classic, Mac OS X "); t_ajout(t, x[0] ? x : "(version not readable)"); }
     t_ligne(t, "");
-    t_ajout(t, "# emulateur : ");
+    t_ajout(t, "# emulator: ");
     if (mac9_identite(e, 201)) t_ligne(t, e);
-    else t_ligne(t, mac9_classic(x, sizeof x) ? "ne se nomme pas (Classic : Ptolemy, Ptolemy-Ports, ou un vrai G4)" : "aucun ne se nomme (vrai Mac, Basilisk II ?)");
+    else t_ligne(t, mac9_classic(x, sizeof x) ? "gives no name (Classic: Ptolemy, Ptolemy-Ports, or a real G4)" : "none gives its name (real Mac, Basilisk II?)");
     if (Gestalt(0x71642020 /* 'qd  ' */, &v) == noErr && v >= 0x100 && (gd = GetMainDevice()) != 0) {      /* Color QuickDraw */
-        t_ajout(t, "# ecran : "); t_entier(t, (**gd).gdRect.right - (**gd).gdRect.left); t_ajout(t, " x ");
+        t_ajout(t, "# screen: "); t_entier(t, (**gd).gdRect.right - (**gd).gdRect.left); t_ajout(t, " x ");
         t_entier(t, (**gd).gdRect.bottom - (**gd).gdRect.top); t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
     }
 }
@@ -513,12 +513,12 @@ void mac9_infos(Texte *t) {
     Str255 s;
     GDHandle gd;
     if (Gestalt(SEL_SYSV, &v) == noErr) {
-        t_ajout(t, "Système : Mac OS "); t_entier(t, (v >> 8) & 0xFF); t_ajout(t, ".");
+        t_ajout(t, "System: Mac OS "); t_entier(t, (v >> 8) & 0xFF); t_ajout(t, ".");
         t_entier(t, (v >> 4) & 0xF); t_ajout(t, "."); t_entier(t, v & 0xF); t_ajout(t, "\n");
     }
     if (Gestalt(SEL_MACH, &v) == noErr) {
         GetIndString(s, NOMS_MACHINES, (short)v);
-        t_ajout(t, "Machine : ");
+        t_ajout(t, "Machine: ");
         if (s[0]) t_pascal(t, s); else t_ajout(t, "?");
         t_ajout(t, " (type "); t_entier(t, v); t_ligne(t, ")");
     }
@@ -536,12 +536,12 @@ void mac9_infos(Texte *t) {
             case 0x112: n = "PowerPC 7447 (G4)"; break;  case 0x139: n = "PowerPC 970 (G5)"; break;
             case 0x113: n = "PowerPC 7447A (G4)"; break;   /* 0.14 : code lu sur le Mac mini G4 1,5 GHz d'Alex */
         }
-        t_ajout(t, "Processeur : "); t_ajout(t, n); t_ajout(t, " (code 0x");
+        t_ajout(t, "Processor: "); t_ajout(t, n); t_ajout(t, " (code 0x");
         { char h[8]; int k; for (k = 0; k < 3; k++) h[k] = "0123456789ABCDEF"[(v >> (8 - 4 * k)) & 15]; h[3] = 0; t_ajout(t, h); }
         t_ligne(t, ")");
     }
-    if (Gestalt(SEL_PCLK, &v) == noErr) { t_ajout(t, "Fréquence : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
-    if (Gestalt(0x62636C6B /* 'bclk' */, &v) == noErr) { t_ajout(t, "Bus : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
+    if (Gestalt(SEL_PCLK, &v) == noErr) { t_ajout(t, "Frequency: "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
+    if (Gestalt(0x62636C6B /* 'bclk' */, &v) == noErr) { t_ajout(t, "Bus: "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
 #ifndef __m68k__
     {                                                         /* 0.22 : nombre de processeurs (Power Mac biprocesseur) */
         Str255 err;
@@ -550,24 +550,24 @@ void mac9_infos(Texte *t) {
         ConnectionID c = 0;
         if (GetSharedLibrary("\pMPLibrary", 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) == noErr
             && FindSymbol(c, "\pMPProcessors", &adresse, &classe) == noErr && adresse) {
-            t_ajout(t, "Processeurs : "); t_entier(t, (long)((unsigned long (*)(void))adresse)());
+            t_ajout(t, "Processors: "); t_entier(t, (long)((unsigned long (*)(void))adresse)());
             t_ligne(t, " (MPProcessors)");
         }
     }
-    t_ajout(t, "AltiVec : "); t_ligne(t, altivec ? "oui" : "non");
+    t_ajout(t, "AltiVec: "); t_ligne(t, altivec ? "yes" : "no");
 #endif
-    if (Gestalt(SEL_RAM, &v) == noErr) { t_ajout(t, "Mémoire : "); t_entier(t, v / 1048576L); t_ligne(t, " Mo"); }
-    t_ajout(t, "Mémoire libre pour l'application : "); t_entier(t, (long)(FreeMem() / 1048576L)); t_ligne(t, " Mo");
+    if (Gestalt(SEL_RAM, &v) == noErr) { t_ajout(t, "Memory: "); t_entier(t, v / 1048576L); t_ligne(t, " MB"); }
+    t_ajout(t, "Memory free for the application: "); t_entier(t, (long)(FreeMem() / 1048576L)); t_ligne(t, " MB");
     gd = GetMainDevice();
     if (gd) {
         Rect r = (**gd).gdRect;
-        t_ajout(t, "Écran : "); t_entier(t, r.right - r.left); t_ajout(t, " × "); t_entier(t, r.bottom - r.top);
+        t_ajout(t, "Screen: "); t_entier(t, r.right - r.left); t_ajout(t, " × "); t_entier(t, r.bottom - r.top);
         t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
     }
     /* 0.19 : un émulateur qui se présente (proposé au fil ShapeShiftShaver : Gestalt 'SSSi' = adresse d'une
        chaîne ASCII terminée par un nul : version, hôte, moteur). Absent sur un vrai Mac : rien n'est écrit. */
     {
         char e[201];
-        if (mac9_sssi(e, 201)) { t_ajout(t, "Émulateur (Gestalt 'SSSi') : "); t_ligne(t, e); }
+        if (mac9_sssi(e, 201)) { t_ajout(t, "Emulator (Gestalt 'SSSi'): "); t_ligne(t, e); }
     }
 }

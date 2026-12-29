@@ -1,10 +1,11 @@
-System Folder Cleaner 4
+System Folder Cleaner 5
 =======================
 (Francais : plus bas)
 
 For Mac OS 8.1 to 9.2.2 in ShapeShiftShaver, Basilisk II and Classic.
 It looks at the Extensions and the Control Panels of the startup disk, and
 acts only by its three buttons. It deletes nothing.
+It speaks English; French is in its Language menu, and it remembers.
 
 WHAT IT SHOWS
   Missing          a piece that programs ask Mac OS 9 for, and that is not
@@ -29,6 +30,9 @@ THE BUTTONS
               another disk or CD with the same Mac OS: have it on the desktop
               first. The piece is read again and compared. The damaged one is
               turned off, its name ends in "damaged" or "old".
+              It also looks for a System Folder of the same Mac OS that
+              merely lies on a disk, at its top or one folder down: a .sit
+              of yours, opened by StuffIt Expander, will do.
               It also brings the ticked ones of "Not as on the healthy
               disk". This program holds no piece of Apple's: the other disk
               must have them.
@@ -48,11 +52,13 @@ GOOD TO KNOW
   Edit > Copy copies the window's list.
 
 
-NETTOYEUR DE DOSSIER SYSTEME 4
+NETTOYEUR DE DOSSIER SYSTEME 5
 ==============================
 Pour Mac OS 8.1 a 9.2.2 dans ShapeShiftShaver, Basilisk II et Classic.
 Il regarde les Extensions et les Tableaux de bord du disque de demarrage, et
 n'agit que par ses trois boutons. Il n'efface rien.
+Il parle anglais ; le francais est dans son menu Language, et il s'en
+souvient.
 
 CE QU'IL MONTRE
   Manque           une piece que des programmes demandent a Mac OS 9, et qui
@@ -78,6 +84,10 @@ LES BOUTONS
                    mettre sur le bureau avant. La piece est relue et comparee.
                    L'abimee est desactivee, son nom finit par "abime" ou
                    "vieux".
+                   Il cherche aussi un Dossier Systeme du meme Mac OS
+                   simplement pose sur un disque, a la racine ou dans un
+                   dossier : un .sit a vous, ouvert par StuffIt Expander,
+                   suffit.
                    Il apporte aussi les cochees de "Ecart avec le disque
                    sain". Ce programme ne contient aucune piece d'Apple :
                    l'autre disque doit les avoir.

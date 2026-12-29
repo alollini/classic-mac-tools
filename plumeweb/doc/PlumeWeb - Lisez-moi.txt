@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b5, 26 déc. 2026
+PLUMEWEB - mode d'emploi                           version b6, 29 déc. 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -11,7 +11,9 @@ PLUMEWEB - mode d'emploi                           version b5, 26 déc. 2026
   Mac OS 9.0.4 dans ShapeShiftShaver, sur un Mac mini M4 ; pas encore
   confirmé sous Classic ni sur un vrai Mac.
 
-NOUVEAU DANS LA B5
+NOUVEAU DANS LA B6
+  - Ouvert sur un Mac 68k, il le dit en clair et quitte. Rien d'autre.
+DEPUIS LA B5
   - Première version publiée, avec les autres outils de classic-mac-tools.
   - Si l'écran est devenu plus petit depuis la dernière fois, la fenêtre
     est ramenée dedans. Sinon, elle se rouvre où elle était.

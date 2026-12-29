@@ -50,23 +50,23 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
         }
     }
 #ifndef __m68k__                                              /* GaiaBench_68k n'a besoin d'aucune de ces bibliothèques */
-    if (!mac9_rave("QADeviceGetFirstEngine")) { rend |= 1; ajouter(manque, "QuickDraw 3D RAVE (ni théière, ni RaveCheck, ni nébulosités)"); }
+    if (!mac9_rave("QADeviceGetFirstEngine")) { rend |= 1; ajouter(manque, "QuickDraw 3D RAVE (no teapot, no RaveCheck, no nebulosity)"); }
     if (!mac9_opengl(&e_gl)) {
         rend |= 2;
         for (i = 0; i < NGL; i++) if (!la[i]) { ajouter(manque, opengl[i]); absents++; }
-        if (!absents) { ajouter(manque, "OpenGL (là, mais ne se charge pas : erreur "); t_entier(manque, e_gl); t_ajout(manque, ")"); }
-        t_ajout(manque, classic ? " (le RAVE de Classic dessine par OpenGL : sans lui, pas de nébulosités)" : " (le banc graphique saute OpenGL)");
+        if (!absents) { ajouter(manque, "OpenGL (there, but does not load: error "); t_entier(manque, e_gl); t_ajout(manque, ")"); }
+        t_ajout(manque, classic ? " (the RAVE of Classic draws through OpenGL: without it, no nebulosity)" : " (the graphics bench skips OpenGL)");
     }
     {
         Str255 p, err;
         Ptr principal = 0;
         ConnectionID c = 0;
         pascal_mac("DrawSprocketLib", p);
-        if (GetSharedLibrary(p, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) != noErr) { rend |= 4; ajouter(manque, "DrawSprocketLib (le banc graphique saute DrawSprocket)"); }
+        if (GetSharedLibrary(p, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) != noErr) { rend |= 4; ajouter(manque, "DrawSprocketLib (the graphics bench skips DrawSprocket)"); }
     }
 #endif
-    if (combien) { t_entier(inutile, combien); t_ajout(inutile, combien > 1 ? " fichiers ; System Folder Cleaner les met de côté" : " fichier ; System Folder Cleaner le met de côté"); }
-    else t_ajout(inutile, ici ? "aucun" : "pas jugé : la liste ne vaut que pour SSS, Basilisk II et Classic");
-    if (!manque->n) t_ajout(manque, "aucun");
+    if (combien) { t_entier(inutile, combien); t_ajout(inutile, combien > 1 ? " files; System Folder Cleaner puts them aside" : " file; System Folder Cleaner puts it aside"); }
+    else t_ajout(inutile, ici ? "none" : "not judged: the list is only for SSS, Basilisk II and Classic");
+    if (!manque->n) t_ajout(manque, "none");
     return rend;
 }

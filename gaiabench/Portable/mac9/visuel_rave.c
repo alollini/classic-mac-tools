@@ -67,7 +67,7 @@ static int chercher(void) {                          /* un moteur qui convient ?
     void *m;
     int i;
     moteur = 0; eclat = 0;
-    gaia_etape("RAVE, recherche d'un moteur");
+    gaia_etape("RAVE, looking for an engine");
     qa.premier = (void *(*)(const QADevice *))mac9_rave("QADeviceGetFirstEngine");
     qa.suivant = (void *(*)(const QADevice *, const void *))mac9_rave("QADeviceGetNextEngine");
     qa.gestalt = (long (*)(const void *, long, void *))mac9_rave("QAEngineGestalt");
@@ -76,20 +76,20 @@ static int chercher(void) {                          /* un moteur qui convient ?
     qa.texNeuve = (long (*)(const void *, unsigned long, long, const QAImage *, void **))mac9_rave("QATextureNew");
     qa.texDetacher = (long (*)(const void *, void *))mac9_rave("QATextureDetach");
     qa.texFin = (void (*)(const void *, void *))mac9_rave("QATextureDelete");
-    if (!qa.premier || !qa.suivant || !qa.gestalt || !qa.ctxNeuf || !qa.ctxFin || !qa.texNeuve || !qa.texFin) { refus = "RAVE absent de ce Mac OS"; return 0; }
+    if (!qa.premier || !qa.suivant || !qa.gestalt || !qa.ctxNeuf || !qa.ctxFin || !qa.texNeuve || !qa.texFin) { refus = "no RAVE in this Mac OS"; return 0; }
     appareil(&app);
-    refus = "aucun moteur RAVE autre que le logiciel d'Apple";
+    refus = "no RAVE engine other than Apple's software";
     for (m = qa.premier(&app); m; m = qa.suivant(&app, m)) {
         static unsigned char nom[260];
         long options = 0, vendeur = -1, ident = -1, l = 0;
         qa.gestalt(m, 0, &options); qa.gestalt(m, 2, &vendeur); qa.gestalt(m, 3, &ident);
         if (vendeur == 0 && ident == 0) continue;
-        if ((options & 0x202) != 0x202) { refus = "le moteur RAVE n'a pas les textures et le melange OpenGL"; continue; }      /* kQAOptional_Texture, _OpenGL */
+        if ((options & 0x202) != 0x202) { refus = "the RAVE engine lacks textures and OpenGL blending"; continue; }      /* kQAOptional_Texture, _OpenGL */
         nom[0] = 0;
         if (qa.gestalt(m, 5, &l) == 0 && l > 0 && l < 250) qa.gestalt(m, 6, nom);
         for (i = 0; i < 63 && nom[i]; i++) nom_moteur[i] = nom[i] >= 32 && nom[i] < 127 ? (char)nom[i] : '?';
         nom_moteur[i] = 0;
-        if (mac9_est_raveogl(nom_moteur) && !mac9_opengl(0)) { refus = "OpenGLLibrary manque pour RAVE"; continue; }
+        if (mac9_est_raveogl(nom_moteur) && !mac9_opengl(0)) { refus = "OpenGLLibrary missing for RAVE"; continue; }
         if (nom_moteur[0] == 'S' && nom_moteur[1] == 'h' && (options & 8)) eclat = mac9_eclat3d();       /* le moteur de SSS ; 8 : kQAOptional_TextureColor */
         moteur = m;
         return 1;
@@ -110,12 +110,12 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     refus = "";
     appareil(&app);
     v.W = *W & ~1; v.H = *H & ~1;
-    if (v.W > 3000 || v.H > 2000) return non("ecran trop grand");
+    if (v.W > 3000 || v.H > 2000) return non("screen too large");
     v.ton = (u16 *)pf_alloc(65536UL * sizeof(u16)); v.vues = (EtoileVue *)pf_alloc(sizeof(EtoileVue) * V3_ETOILES);
     v.points = (QAVGouraud *)pf_alloc(sizeof(QAVGouraud) * V3_PAQUET);
     decoupe = NewRgn();
-    if (!v.ton || !v.vues || !v.points || !decoupe) return non("memoire insuffisante");
-    gaia_etape("RAVE, QADrawContextNew du visuel");
+    if (!v.ton || !v.vues || !v.points || !decoupe) return non("not enough memory");
+    gaia_etape("RAVE, QADrawContextNew of the visual");
     z.left = ((**gd).gdRect.right - (**gd).gdRect.left - v.W) / 2; z.top = ((**gd).gdRect.bottom - (**gd).gdRect.top - v.H) / 2;
     z.right = z.left + v.W; z.bottom = z.top + v.H;
     SetRect(&rz, (short)z.left, (short)z.top, (short)z.right, (short)z.bottom);
@@ -123,7 +123,7 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     k.type = 0; k.rgn = decoupe;
     if (qa.ctxNeuf(&app, &z, &k, moteur, 1 | 4 /* kQAContext_NoZBuffer, _DoubleBuffer */, &v.ctx) != 0) v.ctx = 0;
     if (!v.ctx || !v.ctx->setInt || !v.ctx->setPtr || !v.ctx->drawTriTexture || !v.ctx->drawVGouraud || !v.ctx->renderStart || !v.ctx->renderEnd)
-        return non("contexte RAVE refuse");
+        return non("RAVE context refused");
     if (v.ctx->setFloat) { v.ctx->setFloat(v.ctx, 1, 1.0f); v.ctx->setFloat(v.ctx, 2, 0.0f); v.ctx->setFloat(v.ctx, 3, 0.0f); v.ctx->setFloat(v.ctx, 4, 0.0f); }
     v.ctx->setInt(v.ctx, 0, 0);                      /* kQATag_ZFunction : aucune */
     anim_tons(v.ton);
@@ -131,29 +131,29 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     if (eclat > 100 && (u = (u16 *)pf_alloc(65536UL * sizeof(u16))) != 0) { v.envoi = u; v3_eclat(&v, eclat); }
     v3_preparer(&v, r);
     v.t_gaz = 0.0;
-    gaia_etape("RAVE, textures du visuel");
+    gaia_etape("RAVE, textures of the visual");
     pixels = (u32 *)pf_alloc((unsigned long)V3_TUILE * V3_TUILE * 4);
-    if (!pixels) return non("memoire insuffisante");
+    if (!pixels) return non("not enough memory");
     for (i = 0; i < V3_TUILES; i++) { v3_pixels_ciel(&v, c, i, pixels); if (!(v.ciel[i] = texture(pixels, V3_TUILE, 3))) break; }
     if (i == V3_TUILES) for (i = 0; i < V3_HALOS; i++) { v3_pixels_halo(&v, i, pixels); if (!(v.halo[i] = texture(pixels, V3_COTE, 3))) { i = -1; break; } }
     else i = -1;
     if (i >= 0 && c->nneb) { v3_preparer_gaz(&v, c, v.envoi != v.ton ? eclat : 100); v3_pixels_gaz(pixels); v.gaz = texture(pixels, V3_GAZ, 4); }      /* refusée : sans nébuleuses */
     pf_free(pixels);
-    if (i < 0) return non("textures RAVE refusees");
+    if (i < 0) return non("RAVE textures refused");
     {
         double ms[4];
         Texte t;
-        gaia_etape("RAVE, la facon la plus rapide");
-        if (!v3_mesurer(&v, ms)) return non("contexte RAVE perdu a l'essai");
+        gaia_etape("RAVE, the fastest way");
+        if (!v3_mesurer(&v, ms)) return non("RAVE context lost during the trial");
         t_init(&t, 260);
-        t_ajout(&t, "etoiles par "); t_ajout(&t, v.carres ? "carres" : "points"); t_ajout(&t, " (ms les 9000 : points "); t_reel(&t, ms[0], 1); t_ajout(&t, ", carres "); t_reel(&t, ms[1], 1);
-        t_ajout(&t, ") ; textures "); t_ajout(&t, v.lots ? "par lots" : "une a une"); t_ajout(&t, " (ms les 1800 : une a une "); t_reel(&t, ms[2], 1); t_ajout(&t, ", par lots "); t_reel(&t, ms[3], 1); t_ajout(&t, ")");
+        t_ajout(&t, "stars by "); t_ajout(&t, v.carres ? "squares" : "dots"); t_ajout(&t, " (ms for 9000: dots "); t_reel(&t, ms[0], 1); t_ajout(&t, ", squares "); t_reel(&t, ms[1], 1);
+        t_ajout(&t, "); textures "); t_ajout(&t, v.lots ? "in batches" : "one by one"); t_ajout(&t, " (ms for 1800: one by one "); t_reel(&t, ms[2], 1); t_ajout(&t, ", in batches "); t_reel(&t, ms[3], 1); t_ajout(&t, ")");
         for (i = 0; i < 199 && i < t.n; i++) note[i] = t.b[i];
         note[i] = 0;
         pf_free(t.b);
     }
     *W = v.W; *H = v.H;
-    gaia_etape("RAVE, le visuel");
+    gaia_etape("RAVE, the visual");
     return 1;
 }
 static int image(Rendu *r, const Ciel *c, const Camera *cam, Temps *t) { v.part_gaz = sonde_gaz; return v3_image(&v, r, c, cam, t); }
@@ -169,7 +169,7 @@ static void ecrire_par(char *par, int rave, const char *raison) {
     Texte t;
     int i;
     t_init(&t, 200);
-    t_ajout(&t, rave ? "RAVE, " : "processeur"); if (rave) t_ajout(&t, nom_moteur); else if (raison[0]) { t_ajout(&t, " ("); t_ajout(&t, raison); t_ajout(&t, ")"); }
+    t_ajout(&t, rave ? "RAVE, " : "processor"); if (rave) t_ajout(&t, nom_moteur); else if (raison[0]) { t_ajout(&t, " ("); t_ajout(&t, raison); t_ajout(&t, ")"); }
     for (i = 0; i < 119 && i < t.n; i++) par[i] = t.b[i];
     par[i] = 0;
     pf_free(t.b);
@@ -198,13 +198,13 @@ int rave_dessiner(int (*f)(void), char *par) {
         if (exception) mac9_journal_ajouter(t.b, t.n);            /* le contexte est perdu : rien n'est rendu au moteur */
         pf_free(t.b);
         if (!exception && code != 2) {                            /* 2 : contexte perdu en route */
-            if (!sonde_rave) { interdire(refus[0] ? refus : "refus de RAVE"); ecrire_par(par, 0, interdit); }      /* fait quand même, par le processeur */
+            if (!sonde_rave) { interdire(refus[0] ? refus : "refused by RAVE"); ecrire_par(par, 0, interdit); }      /* fait quand même, par le processeur */
             return code;
         }
-        interdire(exception ? mots : "contexte RAVE perdu");
+        interdire(exception ? mots : "RAVE context lost");
         ecrire_par(par, 0, interdit);
         t_init(&t, 200);
-        t_ajout(&t, "RAVE abandonne : "); t_ajout(&t, interdit); t_ligne(&t, " ; refait par le processeur.");
+        t_ajout(&t, "RAVE given up: "); t_ajout(&t, interdit); t_ligne(&t, "; done again by the processor.");
         mac9_journal_ajouter(t.b, t.n);
         pf_free(t.b);
         if (pf_interrompu()) return 0;

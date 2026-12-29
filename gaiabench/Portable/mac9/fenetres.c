@@ -16,7 +16,7 @@ enum { POMME = 128, FICHIER };
 void mac9_menus(void) {
     MenuHandle m = NewMenu(POMME, "\p\024");
     AppendResMenu(m, 'DRVR'); InsertMenu(m, 0);
-    m = NewMenu(FICHIER, "\pFichier"); AppendMenu(m, "\pQuitter/Q"); InsertMenu(m, 0);
+    m = NewMenu(FICHIER, "\pFile"); AppendMenu(m, "\pQuit/Q"); InsertMenu(m, 0);
     DrawMenuBar();
 }
 int mac9_menu(Point ou) {                                      /* un clic dans la barre ; 1 : Quitter */
@@ -33,16 +33,16 @@ int mac9_fenetres(Texte *t, const char *quand, WindowPtr nous, int cacher) {
     WindowPeek w;
     int n = 0, vues = 0;
     for (w = LMGetWindowList(); w && n < 50; w = w->nextWindow) if ((WindowPtr)w != nous) n++;
-    t_ajout(t, "FENETRES "); t_ajout(t, quand); t_ajout(t, " : ecran "); t_entier(t, e.right - e.left); t_ajout(t, " x "); t_entier(t, e.bottom - e.top);
-    t_ajout(t, " ; "); t_entier(t, n); t_ligne(t, n ? " qui ne sont pas a nous :" : " qui ne soit pas a nous");
+    t_ajout(t, "WINDOWS "); t_ajout(t, quand); t_ajout(t, ": screen "); t_entier(t, e.right - e.left); t_ajout(t, " x "); t_entier(t, e.bottom - e.top);
+    t_ajout(t, "; "); t_entier(t, n); t_ligne(t, n ? " that are not ours:" : " that is not ours");
     for (w = LMGetWindowList(), n = 0; w && n < 50; w = w->nextWindow) {
         Rect r, p = w->port.portRect;
         if ((WindowPtr)w == nous) continue;
         n++;
         r = w->contRgn ? (**w->contRgn).rgnBBox : p;           /* (vide si elle est cachée) */
-        t_ajout(t, "  "); t_entier(t, p.right - p.left); t_ajout(t, " x "); t_entier(t, p.bottom - p.top); t_ajout(t, " en "); t_entier(t, r.left); t_ajout(t, ", "); t_entier(t, r.top);
-        t_ajout(t, w->visible ? " ; visible" : " ; cachee"); t_ajout(t, " ; sorte "); t_entier(t, w->windowKind); t_ajout(t, " ; refCon "); t_entier(t, w->refCon);
-        if (w->visible) { vues++; if (cacher) { HideWindow((WindowPtr)w); t_ajout(t, " ; je la cache"); } }
+        t_ajout(t, "  "); t_entier(t, p.right - p.left); t_ajout(t, " x "); t_entier(t, p.bottom - p.top); t_ajout(t, " at "); t_entier(t, r.left); t_ajout(t, ", "); t_entier(t, r.top);
+        t_ajout(t, w->visible ? "; visible" : "; hidden"); t_ajout(t, "; kind "); t_entier(t, w->windowKind); t_ajout(t, "; refCon "); t_entier(t, w->refCon);
+        if (w->visible) { vues++; if (cacher) { HideWindow((WindowPtr)w); t_ajout(t, "; I hide it"); } }
         t_ligne(t, "");
     }
     return vues;

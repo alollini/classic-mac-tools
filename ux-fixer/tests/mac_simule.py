@@ -485,13 +485,27 @@ class Imports:
     def i_VInstall(s, t):
         if s.lit(t + 4, '>H')[0] != 1 or s.uppinfo.get(0x9802) != s.lit(t + 6, '>I')[0]: raise Faute('VBLTask mal remplie')
         s.vbl = t; return 0
-    def i_FindFolder(s, *a): return -43
+    dossiers = {}                                    # d13 : 'ctrl', 'extn' -> [(nom, créateur)] ; absent : dossier introuvable
+    def i_FindFolder(s, vol, quoi, creer, v, d):
+        q = struct.pack('>I', quoi).decode()
+        if q not in s.dossiers: return -43
+        s.ecrit(v, '>h', -1); s.ecrit(d, '>I', 1 + list(s.dossiers).index(q)); return 0
+    def i_PBGetCatInfoSync(s, p):
+        nom, = s.lit(p + 18, '>I'); i, = s.lit(p + 28, '>h'); d, = s.lit(p + 48, '>I'); l = list(s.dossiers.values())[d - 1]
+        if not 0 < i <= len(l): return -43
+        s.ecrit_pstr(nom, l[i - 1][0]); s.ecrit(p + 30, '>B', 0x10 if l[i - 1][1] is None else 0); s.ecrit(p + 32, '>4s4s', b'cdev', (l[i - 1][1] or '    ').encode()); return 0
     def i_FSMakeFSSpec(s, *a): return -43
     def i_FSpOpenDF(s, *a): return -43
     def i_FSRead(s, *a): return -39
     def i_FSClose(s, *a): return 0
-    textes_str = []                                  # STR# du tableau de bord (faire_tdb.py)
-    def i_GetIndString(s, a, i, k): s.ecrit_pstr(a, s.textes_str[k - 1] if 0 < k <= len(s.textes_str) else '')
+    titres = {}
+    textes_str = {}                                  # STR# du tableau de bord (faire_tdb.py)
+    def i_GetIndString(s, a, i, k):                  # d13 : deux listes, une par langue
+        l = s.textes_str.get(signe(i), []) if s.textes_str else []; s.ecrit_pstr(a, l[k - 1] if 0 < k <= len(l) else '')
+    pays = 1                                         # smRegionCode : la France
+    def i_GetScriptManagerVariable(s, v): return s.pays if v == 40 else 0
+    def i_SetControlTitle(s, c, a): s.titres[c - 0x9000] = s.pstr(a)
+    def i_GetControlValue(s, c): return s.dialogue.get(c - 0x9000, 0)
     def demarrer(s):
         s.appel(s.entree, pile=PILES + 0x1F000)
         if s.fiche < 256: raise Faute('INIT non installé : %d' % s.fiche)

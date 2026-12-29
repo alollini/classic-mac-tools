@@ -15,7 +15,7 @@ static int avance(int pc) {
         Texte t;
         dernier = pc;
         t_init(&t, 100);
-        t_ajout(&t, "Création d'un monde calculé d'après Gaia DR4 : "); t_entier(&t, pc); t_ajout(&t, " %");
+        t_ajout(&t, "Making a world computed from Gaia DR4: "); t_entier(&t, pc); t_ajout(&t, " %");
         pf_message(t.b);
         pf_free(t.b);
     }
@@ -29,13 +29,13 @@ static void hexa(Texte *t, u32 v) {
     t_ajout(t, s);
 }
 static int juste(Texte *t, const char *quoi, u32 lue, u32 attendue) {
-    t_ajout(t, "# empreinte "); t_ajout(t, quoi); t_ajout(t, " : "); hexa(t, lue);
-    if (lue == attendue) { t_ligne(t, " juste"); return 1; }
-    t_ajout(t, " FAUSSE, attendue "); hexa(t, attendue); t_ligne(t, " : ce processeur calcule faux");
+    t_ajout(t, "# fingerprint "); t_ajout(t, quoi); t_ajout(t, ": "); hexa(t, lue);
+    if (lue == attendue) { t_ligne(t, " right"); return 1; }
+    t_ajout(t, " WRONG, expected "); hexa(t, attendue); t_ligne(t, ": this machine, or this program, computes wrong");
     return 0;
 }
 static void niveau(Texte *t, const char *nom, double v, const char *unite) {
-    t_ajout(t, "NIVEAU "); t_ajout(t, nom); t_ajout(t, " "); t_reel(t, v, v < 10.0 ? 3 : v < 1000.0 ? 1 : 0); t_ajout(t, " "); t_ligne(t, unite);
+    t_ajout(t, "LEVEL "); t_ajout(t, nom); t_ajout(t, " "); t_reel(t, v, v < 10.0 ? 3 : v < 1000.0 ? 1 : 0); t_ajout(t, " "); t_ligne(t, unite);
 }
 int monde_essai(char *verdict) {
     unsigned char *m = 0;
@@ -47,7 +47,7 @@ int monde_essai(char *verdict) {
     double te = 1e9, tc = 1e9;
     int i, e = 1, bon = 1, lent = 0;
     t_init(&t, 3000);
-    t_ajout(&t, "Aucun catalogue : "); t_entier(&t, n); t_ligne(&t, " octets de mesures (Gaia DR4, amas de Hunt et Reffert 2024, photos de 17 nebuleuses), le reste est calcule, toujours pareil");
+    t_ajout(&t, "No catalog: "); t_entier(&t, n); t_ligne(&t, " bytes of measures (Gaia DR4, clusters of Hunt and Reffert 2024, photos of 17 nebulae), the rest is computed, always the same");
     if (n > 0) for (i = 0; i < 5 && !lent; i++) {                       /* le petit monde : 69 381 étoiles, carte 256 x 128 */
         depart = i * 3; part = 3;
         e = monde_creer(&c, m, n, 1, avance, &b);
@@ -56,12 +56,12 @@ int monde_essai(char *verdict) {
         if (b.t_carte < tc) tc = b.t_carte;
         lent = te + tc > 8.0;                                  /* 39 : un vrai 68040 : le monde entier prend onze fois plus : on s'en passe */
         if (i == 4 || lent || b.e_etoiles != monde_attendu(1, 0) || b.e_carte != monde_attendu(1, 1)) {
-            bon &= juste(&t, "petit monde, etoiles", b.e_etoiles, monde_attendu(1, 0));
-            bon &= juste(&t, "petit monde, carte  ", b.e_carte, monde_attendu(1, 1));
+            bon &= juste(&t, "small world, stars", b.e_etoiles, monde_attendu(1, 0));
+            bon &= juste(&t, "small world, map  ", b.e_carte, monde_attendu(1, 1));
         }
         if (i == 4 || lent) {
-            niveau(&t, "monde.etoiles", te > 0 ? (double)c.ne / te * 1.0e-3 : 0.0, "ketoiles/s");
-            niveau(&t, "monde.carte", tc > 0 ? (double)c.cw * (double)c.ch / tc * 1.0e-6 : 0.0, "Mpixels/s");
+            niveau(&t, "world.stars", te > 0 ? (double)c.ne / te * 1.0e-3 : 0.0, "kstars/s");
+            niveau(&t, "world.map", tc > 0 ? (double)c.cw * (double)c.ch / tc * 1.0e-6 : 0.0, "Mpixels/s");
         }
         monde_detruire(&c);
     }
@@ -74,23 +74,23 @@ int monde_essai(char *verdict) {
     }
     if (!e) {
         int entier = c.cw == 1024;
-        t_entier(&t, (long)c.ne); t_ajout(&t, " etoiles : "); t_entier(&t, b.vraies); t_ajout(&t, " vraies (les plus brillantes de Gaia), ");
-        t_entier(&t, b.champ); t_ajout(&t, " du champ, "); t_entier(&t, b.amas); t_ajout(&t, " dans "); t_entier(&t, b.d_amas);
-        t_ajout(&t, " amas et "); t_entier(&t, b.complexes); t_ajout(&t, " pouponnieres ; "); t_entier(&t, b.nebules); t_ajout(&t, " nebuleuses, dont "); t_entier(&t, (long)c.nmod); t_ligne(&t, " vraies");
-        t_entier(&t, (long)c.nf); t_ajout(&t, " feuilles, "); t_entier(&t, (long)c.nb); t_ajout(&t, " branches ; carte "); t_entier(&t, c.cw); t_ajout(&t, " x ");
-        t_entier(&t, c.ch); t_ajout(&t, " ; memoire "); t_reel(&t, (double)b.octets * 1e-6, 1); t_ajout(&t, " Mo ; etoiles en "); t_reel(&t, b.t_etoiles, 2);
-        t_ajout(&t, " s, carte en "); t_reel(&t, b.t_carte, 2); t_ligne(&t, " s");
-        bon &= juste(&t, "monde entier, etoiles", b.e_etoiles, monde_attendu(!entier, 0));
-        bon &= juste(&t, "monde entier, carte  ", b.e_carte, monde_attendu(!entier, 1));
-        bon &= juste(&t, "nebuleuses           ", b.e_nebules, monde_attendu(!entier, 2));
-        if (!entier) t_ligne(&t, lent ? "Machine trop lente pour le monde entier : le petit sert aux essais suivants." : "Memoire insuffisante pour le monde entier : le petit sert aux essais suivants.");
+        t_entier(&t, (long)c.ne); t_ajout(&t, " stars: "); t_entier(&t, b.vraies); t_ajout(&t, " real (the brightest of Gaia), ");
+        t_entier(&t, b.champ); t_ajout(&t, " of the field, "); t_entier(&t, b.amas); t_ajout(&t, " in "); t_entier(&t, b.d_amas);
+        t_ajout(&t, " clusters and "); t_entier(&t, b.complexes); t_ajout(&t, " nurseries; "); t_entier(&t, b.nebules); t_ajout(&t, " nebulae, of which "); t_entier(&t, (long)c.nmod); t_ligne(&t, " real");
+        t_entier(&t, (long)c.nf); t_ajout(&t, " leaves, "); t_entier(&t, (long)c.nb); t_ajout(&t, " branches; map "); t_entier(&t, c.cw); t_ajout(&t, " x ");
+        t_entier(&t, c.ch); t_ajout(&t, "; memory "); t_reel(&t, (double)b.octets * 1e-6, 1); t_ajout(&t, " MB; stars in "); t_reel(&t, b.t_etoiles, 2);
+        t_ajout(&t, " s, map in "); t_reel(&t, b.t_carte, 2); t_ligne(&t, " s");
+        bon &= juste(&t, "whole world, stars", b.e_etoiles, monde_attendu(!entier, 0));
+        bon &= juste(&t, "whole world, map  ", b.e_carte, monde_attendu(!entier, 1));
+        bon &= juste(&t, "nebulae            ", b.e_nebules, monde_attendu(!entier, 2));
+        if (!entier) t_ligne(&t, lent ? "Machine too slow for the whole world: the small one is used by the next tests." : "Not enough memory for the whole world: the small one is used by the next tests.");
         n = t.n;
-        t_reel(&t, b.t_etoiles + b.t_carte, 1); t_ajout(&t, " s pour "); t_entier(&t, (long)c.ne); t_ajout(&t, " etoiles");
-        t_ajout(&t, bon ? " ; empreintes justes" : " ; EMPREINTE FAUSSE"); if (!entier) t_ajout(&t, " ; petit monde");
+        t_reel(&t, b.t_etoiles + b.t_carte, 1); t_ajout(&t, " s for "); t_entier(&t, (long)c.ne); t_ajout(&t, " stars");
+        t_ajout(&t, bon ? "; fingerprints right" : "; FINGERPRINT WRONG"); if (!entier) t_ajout(&t, "; small world");
     } else {
-        t_ajout(&t, "erreur "); t_entier(&t, e); t_ligne(&t, " (1 : mesures illisibles ; 2 : memoire ; 3 : arrete)");
+        t_ajout(&t, "error "); t_entier(&t, e); t_ligne(&t, " (1: measures not readable; 2: memory; 3: stopped)");
         n = t.n;
-        t_ajout(&t, e == 3 ? "arrete" : e == 2 ? "ECHEC : memoire insuffisante" : "ECHEC : mesures illisibles");
+        t_ajout(&t, e == 3 ? "stopped" : e == 2 ? "FAILED: not enough memory" : "FAILED: measures not readable");
     }
     for (i = 0; i < 99 && n + i < t.n; i++) verdict[i] = t.b[n + i];
     verdict[i] = 0;

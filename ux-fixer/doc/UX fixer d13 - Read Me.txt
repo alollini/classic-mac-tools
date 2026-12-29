@@ -1,0 +1,105 @@
+UX FIXER d13
+A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
+https://github.com/alollini/classic-mac-tools
+(Français : plus bas)
+
+  1. Windows move with their contents, instead of the gray outline.
+  2. Show the desktop: the pointer in the bottom right corner.
+  3. Exposé, all windows: the top right corner. Being prepared, grayed.
+Trial version ("d" is for development).
+
+
+NEW IN d13
+  - English and French: the menu "Language", at the bottom right. It
+    follows the language of your system until you choose; then your choice
+    is kept.
+  - On a 68k Mac, or before Mac OS 8.5: a clear message, and an icon
+    crossed out in red at startup. d12 could freeze Mac OS there.
+  - Power Windows and UX fixer clash. If Power Windows is on, UX fixer
+    does not load, and says so. The Installer turns Power Windows off.
+
+
+SHOW THE DESKTOP
+  Push the pointer into the BOTTOM RIGHT corner and leave it there for a
+  quarter of a second: every window goes away. The real desktop is there:
+  open, drag, rename.
+  To come back, everything as before: the same corner, or the Esc key.
+  The windows also come back by themselves if you go to another program,
+  open a document or a folder, click the menu bar or press a Command key.
+  Only means provided by Apple are used: the Finder hides the other
+  programs, and its own windows wait outside the screen.
+
+
+IF macOS TAKES THE SAME CORNERS
+  ShapeShiftShaver r80 or later, once and for all: Control and comma,
+  "Keyboard and Mouse", tick "In full screen, keep the mouse in the Mac's
+  screen".
+
+
+THE CORNER DOES NOT ANSWER
+  - the mouse button is down, or you clicked in the corner;
+  - a dialog is waiting for an answer;
+  - there is no menu bar (game, screen saver, film);
+  - in Classic: the corners belong to Mac OS X.
+
+
+FULL MOVE
+  The front window follows the pointer with all it contains. The usual
+  outline comes back whenever there is a doubt: window in the background,
+  Command key held, program left out, palette over the window. The status
+  line counts the reasons.
+
+
+TO INSTALL
+  The Installer of Classic Mac Tools does it all. By hand: drag "UX fixer"
+  onto the System Folder (it goes to Control Panels), take Power Windows
+  out of Control Panels, restart. Try on a COPY of the disk first.
+
+
+THE CONTROL PANEL
+  Every box acts at once; all is kept in "UX fixer Preferences" (the older
+  "UX fixer Préférences" is taken over).
+  - Redraw the uncovered windows: off. When on, the other programs run
+    between two frames; it takes the memory of one screen. Of no use in
+    ShapeShiftShaver.
+  - Let ShapeShiftShaver move the window: on; no effect elsewhere. A move
+    left to Mac OS: 1 window partly outside the screen; 2 partly covered;
+    3 shape too complex; 4 refused by ShapeShiftShaver.
+  - Programs left out of the full move: names separated by commas, a part
+    of the name is enough. Applied when the control panel closes.
+
+
+AT STARTUP
+  Control held: only UX fixer does not load.
+  Shift held: no extension at all (the rule of Mac OS).
+
+
+KNOWN LIMITS
+  - Programs without a menu bar (control strip, application switcher) stay
+    on the desktop, as with "Hide Others".
+  - During a move, what passes under a palette or outside the screen comes
+    back empty until you let go. No live resizing.
+
+
+FRANÇAIS
+========
+  Tableau de bord pour Mac OS 8.5 à 9.2.2 (PowerPC). Pour l'avoir en
+  français : menu « Language », en bas à droite. Il suit la langue du
+  système tant que vous n'avez pas choisi ; ensuite, votre choix est gardé.
+
+  1. Déplacer les fenêtres avec leur contenu. Le contour gris revient au
+     moindre doute, ou si la touche Commande est enfoncée.
+  2. Voir le bureau : la souris un quart de seconde dans le coin
+     BAS-DROIT. Pour revenir : le même coin, ou la touche Esc.
+  3. Exposé, en haut à droite : en préparation, sa case est grisée.
+
+  Nouveau dans d13 : anglais et français ; message clair et icône barrée
+  de rouge sur un 68k ; ne se charge pas si Power Windows est actif, et le
+  dit (l'installeur coupe Power Windows).
+  Contrôle tenu au démarrage : seulement UX fixer ne se charge pas.
+
+
+Free (MIT licence, see the repository). Written from scratch: no code is
+taken from Power Windows. The place of the startup icon follows
+ShowInitIcon (Lewis, Walker, Pottier, 1995).
+Alexandre Lollini, December 2026, with Claude.

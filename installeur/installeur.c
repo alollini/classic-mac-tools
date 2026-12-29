@@ -61,7 +61,7 @@ static const struct { OSType code; const char *quoi[2]; } connues[] = {
     { 'clea', { "Tells what the System Folder lacks; repairs, tidies", "Dit ce qui manque au Dossier Système ; répare, range" } },
     { 'grey', { "Kaleidoscope scheme: a quiet grey Platinum", "Thème de Kaleidoscope : Platinum gris, sans rayures" } },
     { 'clpr', { "First aid from Tiger when Classic no longer starts", "Secours, depuis Tiger, quand Classic ne démarre plus" } },
-    { 'gaia', { "Is this Mac, or its emulator, right and fast? (in French)", "Ce Mac, ou son émulateur, calcule-t-il juste ? Vite ?" } } };
+    { 'gaia', { "Is this Mac, or its emulator, right and fast?", "Ce Mac, ou son émulateur, calcule-t-il juste ? Vite ?" } } };
 
 typedef struct { short vol; long dir; } Lieu;
 enum { ABIME = 1, RELU = 2, PLEIN = 3, ABSENT = 4 };                /* nos erreurs, à côté de celles de Mac OS */
@@ -345,14 +345,24 @@ static Boolean pareil(const Lieu *l, const Fichier *f, Boolean a_fond)
 }
 
 /* Une ancienne version : dans les Tableaux de bord et chez les applications, même type et même créateur, quel que
-   soit son nom ; ailleurs (guides, thèmes), le même nom. index : où reprendre */
+   soit son nom ; ailleurs (guides, thèmes), le même nom ; et le guide d'avant, quand il a changé de nom (c3 : « UX fixer -
+   Lisez-moi.txt », devenu « UX fixer - Read Me ») : même début, jusqu'au tiret, et plus dans notre liste */
 static Boolean ancienne(const Lieu *l, const Fichier *f, unsigned char *nom)
 {
     CInfoPBRec c;
     short i;
     if ((f->lieu != PANNEAUX && f->lieu != OUTILS) || f->type == 'TEXT') {
+        short t, k;
         BlockMoveData(f->nom, nom, f->nom[0] + 1);
-        return info(l, 0, nom, &c);
+        if (info(l, 0, nom, &c)) return true;
+        for (t = 1; t + 2 <= f->nom[0] && memcmp(f->nom + t, " - ", 3); t++) ;
+        if (f->lieu != GUIDES || t + 2 > f->nom[0]) return false;
+        for (i = 1; info(l, i, nom, &c); i++) {
+            if ((c.hFileInfo.ioFlAttrib & 0x10) || c.hFileInfo.ioFlFndrInfo.fdType != 'TEXT' || nom[0] < t + 2 || memcmp(nom + 1, f->nom + 1, t + 2)) continue;
+            for (k = 0; k < tete.nfichiers && !(fichiers[k].lieu == GUIDES && EqualString(nom, fichiers[k].nom, false, true)); k++) ;
+            if (k == tete.nfichiers) return true;
+        }
+        return false;
     }
     for (i = 1; info(l, i, nom, &c); i++)
         if (!(c.hFileInfo.ioFlAttrib & 0x10) && ((c.hFileInfo.ioFlFndrInfo.fdType == f->type && c.hFileInfo.ioFlFndrInfo.fdCreator == f->createur)
@@ -514,6 +524,25 @@ static OSErr poser(const Fichier *f, Boolean *change)
 }
 
 /* UX fixer remplace Power Windows : les deux ensemble se gênent. Il va où le Gestionnaire d'extensions met ce qu'il coupe */
+static Boolean est_power_windows(const unsigned char *nom, const CInfoPBRec *c)      /* à son créateur, ou à son nom s'il l'a perdu */
+{
+    Str63 debut;
+    BlockMoveData(nom, debut, 14);
+    if (debut[0] > 13) debut[0] = 13;
+    return !(c->hFileInfo.ioFlAttrib & 0x10) && (c->hFileInfo.ioFlFndrInfo.fdCreator == 'pWin' || EqualString(debut, "\pPower Windows", false, false));
+}
+static Boolean power_windows_actif(void)
+{
+    static const short ou[2] = { PANNEAUX, EXTENSIONS };
+    short k, i;
+    Lieu l;
+    CInfoPBRec c;
+    Str63 nom;
+    for (k = 0; k < 2; k++)
+        if (lieu(ou[k], false, &l))
+            for (i = 1; info(&l, i, nom, &c); i++) if (est_power_windows(nom, &c)) return true;
+    return false;
+}
 static OSErr power_windows(Boolean *change)
 {
     static const short de[2] = { PANNEAUX, EXTENSIONS }, vers[2] = { PANNEAUX_OFF, EXTENSIONS_OFF };
@@ -521,14 +550,11 @@ static OSErr power_windows(Boolean *change)
     for (k = 0; k < 2; k++) {
         Lieu a, b;
         CInfoPBRec c;
-        Str63 nom, fin, debut;
+        Str63 nom, fin;
         OSErr e;
         if (!lieu(de[k], false, &a)) continue;
         for (i = 1; info(&a, i, nom, &c); i++) {
-            if (c.hFileInfo.ioFlAttrib & 0x10) continue;
-            BlockMoveData(nom, debut, 14);
-            if (debut[0] > 13) debut[0] = 13;           /* à son créateur, ou à son nom s'il l'a perdu */
-            if (c.hFileInfo.ioFlFndrInfo.fdCreator != 'pWin' && !EqualString(debut, "\pPower Windows", false, false)) continue;
+            if (!est_power_windows(nom, &c)) continue;
             ou_va = vers[k];
             if (!lieu(ou_va, true, &b) && !lieu(ou_va = ANCIENNES, true, &b)) return dirNFErr;     /* un système sans « (Disabled) » */
             if (!nom_libre(&a, nom, &b, fin)) return dupFNErr;
@@ -760,7 +786,7 @@ static void regarder(Boolean cocher)
             vus++;
             la += lieu(fichiers[i].lieu, false, &l) && pareil(&l, &fichiers[i], false);
         }
-        ici[p] = vus && la == vus;
+        ici[p] = vus && la == vus && !(parties[p].code == 'uxfx' && power_windows_actif());     /* là, mais Power Windows aussi : encore à faire (c3) */
         if (cocher || refus[p] || ici[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];       /* ce qui est installé n'est plus coché */
     }
 }
@@ -784,6 +810,10 @@ static void ligne(short p, char *t, short place)
         Str63 vieux;
         Lieu l;
         if (f->partie != parties[p].code || f->lieu == GUIDES) continue;
+        if (f->partie == 'uxfx' && lieu(f->lieu, false, &l) && pareil(&l, f, false)) {        /* là, mais voir regarder() */
+            plus(t, DIT("Installed. Power Windows, still on, will be turned off.", "Installé. Power Windows, encore actif, sera désactivé."), place);
+            return;
+        }
         plus(t, DIT("Goes to: ", "Va dans : "), place);
         if (f->lieu != OUTILS && lieu(f->lieu, false, &l)) nom_du_dossier(&l, t, place);       /* le nom qu'il a sur ce Mac */
         else plus(t, mots[f->lieu], place);

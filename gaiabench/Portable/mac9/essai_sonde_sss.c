@@ -41,14 +41,14 @@ long sonde_sss_essai(char *verdict) {
     mctx = NewPtr(CTX_SIZE + 32);
     mcode = NewPtr(RUNNER_VEC_WORDS * 4 + 32);
     if (!g_buf || !mctx || !mcode) {
-        const char *m = "PAS FAITE : memoire insuffisante";
+        const char *m = "NOT DONE: not enough memory";
         if (g_buf) DisposePtr((Ptr)g_buf);
         if (mctx) DisposePtr(mctx);
         if (mcode) DisposePtr(mcode);
         g_buf = 0;
         for (i = 0; m[i]; i++) verdict[i] = m[i];
         verdict[i] = 0;
-        mac9_journal_ajouter("Sonde : memoire insuffisante, essai saute.\n", 43);
+        mac9_journal_ajouter("Probe: not enough memory, test skipped.\n", 43);
         return 0;
     }
     g_len = 0; g_ref[0] = 1; g_ref[1] = 0;       /* un seul « fichier » : le journal */
@@ -69,7 +69,7 @@ long sonde_sss_essai(char *verdict) {
     outs("# start"); outkv("fpscr", read_fpscr()); if (vec) outkv("vscr", read_vscr(toc));
     outs(" cases="); outdec(probe_ncases); outkv("crc", probe_blob_crc()); outs("\r");
     flush_out();
-    pf_message("Sonde de SSS : vitesse, BlockMoveData…");
+    pf_message("SSS Probe: speed, BlockMoveData…");
     bench();
     blockmove_test();
     smc_test(toc);
@@ -82,8 +82,8 @@ long sonde_sss_essai(char *verdict) {
         env.exec = mac_exec; env.out = out_cb; env.user = 0; env.vec = vec; env.eol = "\r";
         if ((probe_groups[g].flags & PG_VEC) && !vec) continue;
         t_init(&m, 120);
-        t_ajout(&m, "Sonde de SSS : groupe "); t_entier(&m, g + 1); t_ajout(&m, " sur "); t_entier(&m, probe_ngroups);
-        t_ajout(&m, ", "); t_ajout(&m, probe_groups[g].name); t_ajout(&m, ", "); t_entier(&m, probe_groups[g].count); t_ajout(&m, " cas…");
+        t_ajout(&m, "SSS Probe: group "); t_entier(&m, g + 1); t_ajout(&m, " of "); t_entier(&m, probe_ngroups);
+        t_ajout(&m, ", "); t_ajout(&m, probe_groups[g].name); t_ajout(&m, ", "); t_entier(&m, probe_groups[g].count); t_ajout(&m, " cases…");
         if (m.b) { m.b[m.n] = 0; pf_message(m.b); }
         pf_free(m.b);
         outs("## "); outs(probe_groups[g].name); outs("\r");
@@ -100,10 +100,10 @@ long sonde_sss_essai(char *verdict) {
     DisposePtr((Ptr)g_buf); DisposePtr(mctx); DisposePtr(mcode);
     g_buf = 0;
     t_init(&v, 128);
-    t_entier(&v, cas); t_ajout(&v, " cas, "); t_entier(&v, groupes); t_ajout(&v, " groupes");
-    if (erreurs) { t_ajout(&v, ", "); t_entier(&v, erreurs); t_ajout(&v, " EN ERREUR"); }
-    t_ajout(&v, " ; BlockMoveData : "); t_entier(&v, bm_errors); t_ajout(&v, " erreur(s) ; ");
-    t_entier(&v, sonde_octets / 1024); t_ajout(&v, " ko au journal (a comparer par compare.py)");
+    t_entier(&v, cas); t_ajout(&v, " cases, "); t_entier(&v, groupes); t_ajout(&v, " groups");
+    if (erreurs) { t_ajout(&v, ", "); t_entier(&v, erreurs); t_ajout(&v, " IN ERROR"); }
+    t_ajout(&v, "; BlockMoveData: "); t_entier(&v, bm_errors); t_ajout(&v, " error(s); ");
+    t_entier(&v, sonde_octets / 1024); t_ajout(&v, " KB in the log (to be compared by compare.py)");
     for (i = 0; i < 99 && i < v.n; i++) verdict[i] = v.b[i];
     verdict[i] = 0;
     pf_free(v.b);

@@ -4,6 +4,9 @@
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini) and contributors
  *  GPL 2 or later (see COPYING)
  *
+ *  Version 5, 29 Dec 2026 (Alex): it speaks English, unless French is chosen in
+ *  its Language menu, and then remembers; Repair also looks into a System Folder
+ *  that merely lies on a disk, from an opened .sit for example.
  *  Version 4, 29 Dec 2026: each piece is compared with the version our labs found
  *  good for this Mac OS, 8.1, 9.0.4 or 9.2.2 (reference.h, asked by Alex); what
  *  is older or not there is told, and Repair brings the ticked ones back from
@@ -25,7 +28,8 @@
  *  - Put Back: those, exactly (their names are kept in a small text file of the
  *    Preferences folder, "System Folder Cleaner");
  *  - Repair: a missing or damaged piece is taken from what is turned off, or
- *    copied from another disk or CD with the same Mac OS, then read again and
+ *    copied from another disk or CD with the same Mac OS, or from a System Folder
+ *    of the same Mac OS at the top of a disk or one folder down, then read again and
  *    compared; the damaged one is set aside, not deleted.
  *  On a real Mac each driver may serve: nothing is called needless there.
  *  Texts: English then French, MacRoman (\216 is e acute).
@@ -55,7 +59,8 @@ static const OSType folder_types[2][2] = { { 'extn', 'ctrl' }, { 'extD', 'ctrD' 
 static Place folders[2][2];
 static Item items[MOST], before[MOST];						/* before: whose boxes to keep at the next look */
 static short ref_system = -1;								/* the column of reference.h; -1: no reference */
-static short nitems, nbefore, nfiles[2], here, ppc9, m68k, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
+static short nitems, nbefore, nfiles[2], here, ppc9, m68k, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
+static short french, french_mac;							/* what it speaks (Language menu); what this Mac OS speaks: the names of its pieces */
 static long system_version;
 static u32 lib_on, lib_version[NLIBS], coming;				/* coming: Tiger brings them at Classic's next start */
 static char where[100];
@@ -386,7 +391,7 @@ static short reference_for(short panel, const unsigned char *name, const char *t
 		if (reference[k].version[ref_system] && is_reference(k, panel, name, type_creator)) return k;
 	return -1;
 }
-static void ref_name(short k, unsigned char *name) { c2p(french && reference[k].nom ? reference[k].nom : reference[k].name, name); }
+static void ref_name(short k, unsigned char *name) { c2p(french_mac && reference[k].nom ? reference[k].nom : reference[k].name, name); }
 
 static Boolean same_name(const unsigned char *a, const unsigned char *b)	/* letters alone: no accent, no trade mark */
 {
@@ -626,25 +631,68 @@ static Boolean healthy_in(const Place *at, const Item *it, const CInfoPBRec *lik
 	}
 }
 
-/* First what is turned off here, then the other disks with the same Mac OS */
+/* The System Folders of the same Mac OS that merely lie on a disk, this one too: at its top, or one folder down, as an
+   opened .sit leaves them. One question for each folder: has it a System file of the same size? Looked for once in a Repair. */
+enum { OTHERS = 8, LOOKED_AT = 4000 };
+static Place others[OTHERS];
+static short nothers = -1;									/* -1: not looked for yet */
+static void other_system(const Place *at, const Place *mine, const unsigned char *system, u32 ours)
+{
+	CInfoPBRec c;
+	Str63 name;
+	if (nothers >= OTHERS || (at->vol == mine->vol && at->dir == mine->dir)) return;
+	BlockMoveData(system, name, system[0] + 1);
+	if (info(at, 0, name, &c) && !(c.hFileInfo.ioFlAttrib & 0x10) && c.hFileInfo.ioFlFndrInfo.fdType == 'zsys' && c.hFileInfo.ioFlLgLen == ours)
+		others[nothers++] = *at;
+}
+static void look_for_others(const Place *mine, u32 ours)
+{
+	Str63 system, name;
+	CInfoPBRec c, d;
+	short v, i, j, asked;
+	nothers = 0;
+	for (i = 1; ; i++) {									/* the name of the System file, in the language of this Mac OS */
+		if (!info(mine, i, system, &c)) return;
+		if (!(c.hFileInfo.ioFlAttrib & 0x10) && c.hFileInfo.ioFlFndrInfo.fdType == 'zsys') break;
+	}
+	for (v = 1; ; v++) {
+		HParamBlockRec p;
+		Place top, one, two;
+		memset(&p, 0, sizeof(p));
+		p.volumeParam.ioVolIndex = v;
+		if (PBHGetVInfoSync(&p)) return;
+		top.vol = one.vol = two.vol = p.volumeParam.ioVRefNum;
+		top.dir = 2;
+		for (i = 1, asked = 0; asked < LOOKED_AT && info(&top, i, name, &c); i++, asked++) {
+			if (!(c.hFileInfo.ioFlAttrib & 0x10)) continue;
+			one.dir = c.dirInfo.ioDrDirID;
+			other_system(&one, mine, system, ours);
+			if (one.vol == mine->vol && one.dir == mine->dir) continue;		/* not inside the one it runs from */
+			for (j = 1; asked < LOOKED_AT && info(&one, j, name, &d); j++, asked++)
+				if (d.hFileInfo.ioFlAttrib & 0x10) two.dir = d.dirInfo.ioDrDirID, other_system(&two, mine, system, ours);
+		}
+	}
+}
+
+/* First what is turned off here, then the other disks with the same Mac OS, then the System Folders that lie on a disk */
 static Boolean healthy(const Item *it, Spec *found)
 {
 	CInfoPBRec like, c;
 	Str63 name, folder;
-	Place at;
+	Place at, mine;
 	u32 ours;
 	short v, f = it->folder;
 	BlockMoveData(it->name, name, it->name[0] + 1);
 	if (it->lib < 0 && !it->as && it->ref < 0 && !info(&folders[ON][f], 0, name, &like)) return false;
 	if (folders[OFF][f].dir && healthy_in(&folders[OFF][f], it, &like, found)) return true;
 	if (!info(&folders[ON][f], -1, folder, &c)) return false;	/* there, the folder has the name it has here: same Mac OS */
-	if (FindFolder((short)0x8000, 'macs', false, &at.vol, &at.dir) || !(ours = which_system(&at))) return false;
+	if (FindFolder((short)0x8000, 'macs', false, &mine.vol, &mine.dir) || !(ours = which_system(&mine))) return false;
 	for (v = 1; ; v++) {
 		HParamBlockRec p;
 		short k;
 		memset(&p, 0, sizeof(p));
 		p.volumeParam.ioVolIndex = v;
-		if (PBHGetVInfoSync(&p)) return false;
+		if (PBHGetVInfoSync(&p)) break;
 		if (p.volumeParam.ioVRefNum == folders[ON][0].vol) continue;
 		for (k = 0; k <= 3; k += 3) {						/* the System Folder it starts from; 3: Mac OS 9's, beside a Mac OS X */
 			at.vol = p.volumeParam.ioVRefNum;
@@ -654,6 +702,14 @@ static Boolean healthy(const Item *it, Spec *found)
 			if (healthy_in(&at, it, &like, found)) return true;
 		}
 	}
+	if (nothers < 0) look_for_others(&mine, ours);
+	for (v = 0; v < nothers; v++) {
+		at = others[v];
+		if (!info(&at, 0, folder, &c) || !(c.hFileInfo.ioFlAttrib & 0x10)) continue;
+		at.dir = c.dirInfo.ioDrDirID;
+		if (healthy_in(&at, it, &like, found)) return true;
+	}
+	return false;
 }
 
 /* The damaged one goes among those turned off, under a name that says it; back: "false" */
@@ -714,6 +770,7 @@ static void repair(void)
 {
 	short i, n = 0, left = 0, asked = 0, k, t;
 	Boolean gl = true;
+	nothers = -1;
 	make_off_folders();
 	for (i = 0; i < nitems; i++) {							/* OpenGL's older pieces: all together, or none; a mixture stops programs */
 		Spec found;
@@ -742,7 +799,7 @@ static void repair(void)
 				}
 			} else if (instead && damaged_away(&one, true))
 				left++;
-			else if ((found.at.vol == on->vol ? move(&found.at, found.name, on) : copy(&found, on)) == noErr)
+			else if ((found.at.vol == on->vol && found.at.dir == folders[OFF][one.folder].dir ? move(&found.at, found.name, on) : copy(&found, on)) == noErr)
 				n++;
 			else {
 				if (instead) damaged_away(&one, false);
@@ -947,7 +1004,7 @@ static char *report(Boolean whole_folder)
 	char *t = (char *)NewPtrClear(REPORT), s[200];
 	short i, k, f, on;
 	if (!t) return 0;
-	s[0] = 0; add(s, "System Folder Cleaner 4\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
+	s[0] = 0; add(s, "System Folder Cleaner 5\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
 	put(t, SAY("x: ticked, o: not\r", "x : coch\216, o : non coch\216\r"));
 	for (k = 0; k < KINDS; k++) {
 		if (!count(k)) continue;
@@ -1052,6 +1109,7 @@ static void about(void)
 	Alert(128, 0);
 }
 
+static void speak(void), spoken(Boolean write), machine(void);
 static void menu(long choice)
 {
 	const short m = choice >> 16, i = choice & 0xffff;
@@ -1060,16 +1118,43 @@ static void menu(long choice)
 	else if (m == 129 && i == 1) save_report();
 	else if (m == 129) done = true;
 	else if (m == 130 && i == 4) copy_report();
+	else if (m == 131 && i - 1 != french) {
+		french = i - 1;
+		spoken(true);
+		SetCursor(*GetCursor(4));
+		machine(); speak(); look(); show();
+		SetPort(win); InvalRect(&win->portRect);
+		InitCursor();
+	}
 	HiliteMenu(0);
 }
 
 static pascal OSErr quit_event(const AppleEvent *e, AppleEvent *reply, long ref) { done = true; return noErr; }
 static pascal OSErr other_event(const AppleEvent *e, AppleEvent *reply, long ref) { return noErr; }
 
-static void machine(void)									/* where are we? in which language? */
+/* The language: English, unless French was chosen in the Language menu. One letter in a small file of the Preferences
+   folder; if it cannot be written, the choice holds until Quit. */
+static void spoken(Boolean write)
+{
+	Place p;
+	short rn;
+	long n = 1;
+	char c = french ? 'F' : 'E';
+	Str63 name;
+	c2p("System Folder Cleaner language", name);
+	if (FindFolder((short)0x8000, 'pref', write, &p.vol, &p.dir)) return;
+	if (write) HCreate(p.vol, p.dir, name, 'SSfc', 'pref');	/* (it may be there already) */
+	if (HOpen(p.vol, p.dir, name, write ? fsRdWrPerm : fsRdPerm, &rn)) return;
+	if (write) FSWrite(rn, &n, &c), FlushVol(0, p.vol);
+	else if (!FSRead(rn, &n, &c)) french = c == 'F';
+	FSClose(rn);
+}
+
+static void machine(void)									/* where are we? */
 {
 	long r = GetScriptManagerVariable(40 /* smRegionCode */);
-	french = r == 1 || r == 6 || r == 11 || r == 18 || r == 98;	/* France, Belgium, Canada, Switzerland */
+	french_mac = r == 1 || r == 6 || r == 11 || r == 18 || r == 98;	/* France, Belgium, Canada, Switzerland */
+	where[0] = 0;
 #ifdef FRENCH
 	french = 1;												/* (lab) */
 #endif
@@ -1094,15 +1179,14 @@ static void machine(void)									/* where are we? in which language? */
 	m68k = !Gestalt('sysa', &r) && r == 1;
 }
 
-int main(void)
+static const char *titles[3];									/* the buttons' */
+
+/* The menus and the buttons, in the language chosen; again at each change */
+static void speak(void)
 {
-	static const RGBColor grey = { 0xdddd, 0xdddd, 0xdddd };
-	const char *titles[3];
 	MenuHandle m;
-	Rect r;
-	short f, i;
-	InitGraf(&qd.thePort); InitFonts(); InitWindows(); InitMenus(); TEInit(); InitDialogs(0); InitCursor();
-	machine();
+	short i;
+	for (i = 128; i <= 131; i++) if ((m = GetMenuHandle(i)) != 0) { DeleteMenu(i); DisposeMenu(m); }
 	titles[PUT_BACK] = SAY("Put Back", "Remettre"); titles[REPAIR] = SAY("Repair", "R\216parer"); titles[SET_ASIDE] = SAY("Set Aside", "Mettre de c\231t\216");
 	m = NewMenu(128, "\001\024");
 	AppendMenu(m, french ? "\p\310 propos de System Folder Cleaner\311;(-" : "\pAbout System Folder Cleaner\311;(-");
@@ -1111,7 +1195,22 @@ int main(void)
 	AppendMenu(m, french ? "\pEnregistrer le compte rendu/S;(-;Fermer/W;Quitter/Q" : "\pSave Report/S;(-;Close/W;Quit/Q"); InsertMenu(m, 0);
 	m = NewMenu(130, french ? "\p\203dition" : "\pEdit");
 	AppendMenu(m, french ? "\p(Annuler/Z;(-;(Couper/X;Copier/C;(Coller/V" : "\p(Undo/Z;(-;(Cut/X;Copy/C;(Paste/V"); InsertMenu(m, 0);
+	m = NewMenu(131, french ? "\pLangue" : "\pLanguage");
+	AppendMenu(m, "\pEnglish;Fran\215ais"); InsertMenu(m, 0);
+	CheckItem(m, french + 1, true);
 	DrawMenuBar();
+	if (win) for (i = 0; i < 3; i++) { Str31 t; c2p(titles[i], t); SetControlTitle(button[i], t); }
+}
+
+int main(void)
+{
+	static const RGBColor grey = { 0xdddd, 0xdddd, 0xdddd };
+	Rect r;
+	short f, i;
+	InitGraf(&qd.thePort); InitFonts(); InitWindows(); InitMenus(); TEInit(); InitDialogs(0); InitCursor();
+	spoken(false);
+	machine();
+	speak();
 	AEInstallEventHandler('aevt', 'quit', NewAEEventHandlerUPP(quit_event), 0, false);
 	AEInstallEventHandler('aevt', 'oapp', NewAEEventHandlerUPP(other_event), 0, false);
 	for (i = 0; i < 2; i++)

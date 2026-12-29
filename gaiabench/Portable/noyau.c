@@ -993,7 +993,7 @@ void t_reel(Texte *t, double v, int d) {
     if ((double)f >= p) { e += 1; f = 0; }
     t_entier(t, e);
     if (d > 0) {
-        t_ajout(t, ",");                           /* virgule décimale : journal en français */
+        t_ajout(t, ".");                           /* point décimal : journal en anglais (40) */
         for (k = d - 1; k >= 0; k--) { s[k] = (char)('0' + (int)(f % 10)); f /= 10; }
         s[d] = 0;
         t_ajout(t, s);

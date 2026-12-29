@@ -68,8 +68,8 @@ resource 'ALRT' (129) {
 
 resource 'DITL' (129) {
 	{
-		{ 144, 368, 164, 448 }, Button { enabled, "Continuer" };
-		{ 144, 268, 164, 348 }, Button { enabled, "Annuler" };
+		{ 144, 368, 164, 448 }, Button { enabled, "Continue" };
+		{ 144, 268, 164, 348 }, Button { enabled, "Cancel" };
 		{ 12, 68, 46, 448 }, StaticText { disabled, "^0" };
 		{ 52, 68, 132, 448 }, StaticText { disabled, "^1" };
 	}
@@ -91,8 +91,8 @@ resource 'DLOG' (130) {
 
 resource 'DITL' (130) {
 	{
-		{ 156, 368, 176, 448 }, Button { enabled, "Non" };
-		{ 156, 268, 176, 348 }, Button { enabled, "Oui" };
+		{ 156, 368, 176, 448 }, Button { enabled, "No" };
+		{ 156, 268, 176, 348 }, Button { enabled, "Yes" };
 		{ 12, 68, 46, 448 }, StaticText { disabled, "^0" };      /* nom de 31 caracteres : 2 lignes */
 		{ 52, 68, 146, 448 }, StaticText { disabled, "^1" };
 		{ 12, 20, 44, 52 }, Icon { disabled, 2 };
@@ -113,9 +113,9 @@ resource 'FREF' (130) { 'fold', 0, "" };
 data 'WbCv' (0, "Owner resource") { $"00" };
 
 resource 'vers' (1) {
-	0x00, 0x00, development, 0x09, verFrance,
-	"d9",
-	"d9, 8 dec. 2026 - Iconizer : icones 32 x 32 ; EPS : icone d'apres leur apercu, si on le veut"
+	0x00, 0x00, development, 0x0A, verUS,
+	"d10",
+	"d10, Dec. 29, 2026 - Iconizer: 32 x 32 icons for pictures; EPS: from their preview, if wanted"
 };
 
 #include "icone.r"

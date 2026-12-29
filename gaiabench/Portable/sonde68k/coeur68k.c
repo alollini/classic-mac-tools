@@ -221,7 +221,7 @@ long s68_groupe(int g) {
     u32 t0 = s68_us();
     for (j = 0; j < g; j++) id += (long)groupe[j].nombre;
     avecFpu = (groupe[g].risque & 4) != 0;
-    if (avecFpu && !s68_fpu) { mot("# groupe "); mot(groupe[g].nom); mot(" : pas de coprocesseur utilisable, saute\n"); vider(); return 0; }
+    if (avecFpu && !s68_fpu) { mot("# group "); mot(groupe[g].nom); mot(": no usable coprocessor, skipped\n"); vider(); return 0; }
     mot("## "); mot(groupe[g].nom); car('\n');
     for (i = 0; i < (long)groupe[g].nombre; ) {
         const u8 *lot = p, *q;
@@ -260,7 +260,7 @@ long s68_groupe(int g) {
             memoire();
             if (risque || vu) {                                            /* le cadre : vecteur et format, PC, adresse de l'instruction */
                 mot(" ex=");
-                if (!vu) mot("non");
+                if (!vu) mot("no");
                 else {
                     u32 deb = (u32)(unsigned long)(bloc[0] + c * CASE + 8);
                     hexa(cadre[1] & 0xffff, 4); mot(" pc="); entier((cadre[0] << 16 | cadre[1] >> 16) - deb);
@@ -268,12 +268,12 @@ long s68_groupe(int g) {
                 }
             }
             if ((drapeaux[0] ^ drapeaux[1]) & ~vague) { mot(" base="); hexa((u32)(drapeaux[1] & ~vague), 2); }   /* les drapeaux dépendent de l'adresse */
-            if (mauvais) { mot(" instable="); entier((u32)mauvais); instables++; }
+            if (mauvais) { mot(" unstable="); entier((u32)mauvais); instables++; }
             car('\n');
             if (mauvais) {
-                mot("# "); entier((u32)(id + i)); mot(" au passage "); entier((u32)mauvais + 2); mot(" : cr="); hexa((u32)(drapeaux[2] & ~vague), 2);
+                mot("# "); entier((u32)(id + i)); mot(" at pass "); entier((u32)mauvais + 2); mot(": cr="); hexa((u32)(drapeaux[2] & ~vague), 2);
                 for (j = 0; j < 16; j++) if (sorties[2][j] != sorties[0][j]) registre(j, sorties[2][j], sorties[2][j]);
-                for (j = 0; j < NZONE; j++) if (((u8 *)vus[2])[j] != ((u8 *)vus[0])[j]) { mot(" memoire, octet "); entier((u32)j); break; }
+                for (j = 0; j < NZONE; j++) if (((u8 *)vus[2])[j] != ((u8 *)vus[0])[j]) { mot(" memory, byte "); entier((u32)j); break; }
                 car('\n');
             }
             if (avecFpu) vider();                                          /* sonde 4 : si l'émulateur s'arrête, le cas fautif est le suivant */

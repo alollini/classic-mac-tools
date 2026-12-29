@@ -1,4 +1,4 @@
-PLUMEWEB - user guide                              version b5, 26 Dec 2026
+PLUMEWEB - user guide                              version b6, 29 Dec 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -12,7 +12,8 @@ WHAT IS IT FOR?
   or on a real Mac.
 
 WHAT YOU NEED
-  - a PowerPC Mac or SheepShaver, Mac OS 8.5 to 9.2.2; Classic
+  - a PowerPC Mac or SheepShaver, Mac OS 8.5 to 9.2.2; Classic. On a 68k
+    Mac, PlumeWeb says so and quits (b6; nothing else is new in it)
   - 4 MB of memory for the application; pages and images go into the Mac's
     free memory (20 MB free at least, 60 to be comfortable)
   - TCP/IP configured, date and time right (otherwise certificates are

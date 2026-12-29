@@ -28,6 +28,7 @@ static void lacher(void *q) { if (q) { Garde g = ((Garde *)q)[-1]; munmap(g.debu
 static unsigned long plafond = ~0UL;                            /* « m » : au-delà, pas de mémoire : le petit monde (scénarios rapides) */
 static unsigned long libre = ~0UL;                              /* « l » : la mémoire du programme, en tout (images comprises) */
 void *pf_alloc(unsigned long n) { void *p; if (n > plafond || n + 8192 > libre || !(p = garder(n))) return 0; libre -= ((Garde *)p)[-1].total; return p; }
+static void *lu(unsigned long n) { void *p = garder(n); if (p) libre -= ((Garde *)p)[-1].total; return p; }      /* 40 : un fichier lu compte aussi : pf_free le rendait sans qu'il ait été pris */
 void pf_free(void *p) { if (p) libre += ((Garde *)p)[-1].total; lacher(p); }
 
 /* ---- horloge, événements : « ESSAI:secondes:c » (clic) ou « :q » (touche q), dans l'ordre */
@@ -167,9 +168,9 @@ char mac9_journal[32] = ""; const char *mac9_sortie = "ici"; int altivec = 1; lo
 void pascal_mac(const char *s, Str255 p) { int n = 0; while (s[n] && n < 255) { p[n + 1] = (unsigned char)s[n]; n++; } p[0] = (unsigned char)n; }
 long pf_ascii(const char *s, long n, char *d) { memcpy(d, s, n); return n; }
 static char *monde_bin;
-long pf_lire_integre(unsigned char **b) { FILE *f = fopen(monde_bin, "rb"); long k; if (!f) return -1; fseek(f, 0, 2); k = ftell(f); rewind(f); *b = garder((unsigned long)k); k = (long)fread(*b, 1, (size_t)k, f); fclose(f); return k; }
+long pf_lire_integre(unsigned char **b) { FILE *f = fopen(monde_bin, "rb"); long k; if (!f) return -1; fseek(f, 0, 2); k = ftell(f); rewind(f); *b = lu((unsigned long)k); k = (long)fread(*b, 1, (size_t)k, f); fclose(f); return k; }
 int mac9_existe(const char *n) { FILE *f = fopen(n, "rb"); if (f) fclose(f); return f != 0; }
-long pf_lire(const char *n, unsigned char **b) { FILE *f = fopen(n, "rb"); long k; if (!f) return -1; fseek(f, 0, 2); k = ftell(f); rewind(f); *b = garder((unsigned long)k + 1); k = (long)fread(*b, 1, (size_t)k, f); fclose(f); return k; }
+long pf_lire(const char *n, unsigned char **b) { FILE *f = fopen(n, "rb"); long k; if (!f) return -1; fseek(f, 0, 2); k = ftell(f); rewind(f); *b = lu((unsigned long)k + 1); k = (long)fread(*b, 1, (size_t)k, f); fclose(f); return k; }
 static void cr(FILE *f, const char *t, long n) { long i; for (i = 0; i < n; i++) fputc(t[i] == '\n' ? '\r' : t[i], f); }
 static long section = -1;
 int pf_ecrire(const char *n, const char *t, long k) {
@@ -274,7 +275,7 @@ static int faux_essai(const char *nom, char *v) {
 }
 int niveau_essai(WindowPtr f, char *v) { return faux_essai("niveau", v); }
 #ifdef __m68k__      /* RAVE, DrawSprocket, bancs PowerPC : mac68k/remplacants68k.c, le vrai */
-long sonde68_essai(char *v) { long n; pf_ecrire("Sonde68k etat.txt", "en cours : bcd\n", 15); n = faux_essai("sonde", v); mac9_effacer("Sonde68k etat.txt"); return n; } static int laches = 1;
+long sonde68_essai(char *v) { long n; pf_ecrire("Probe68k state.txt", "under way : bcd\n", 16); n = faux_essai("sonde", v); mac9_effacer("Probe68k state.txt"); return n; } static int laches = 1;
 #else
 int rave_essai(WindowPtr f, Texte *t, char *v) { if (mac9_raveogl) r_ctx(0, 0, 0, 0, 0, 0); return faux_essai("theiere", v); }
 int ravecheck_essai(WindowPtr f, char *v) { return faux_essai("ravecheck", v); } long sonde_sss_essai(char *v) { return faux_essai("sonde", v); }

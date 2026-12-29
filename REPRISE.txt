@@ -53,28 +53,27 @@ n'entre dans main sans l'accord d'Alex.
     DrawSprocket ; avec PP (rectangle noir vu par Alex, r38, PP p10).
   - Ce qui est écrit entre au dépôt le jour même, sur une branche si ce n'est
     pas fini.
-  - LA BRANCHE c2-travail porte la suite. Ne pas la fusionner avant que c1 soit
-    publié : la publication se fabrique depuis main, l'empreinte changerait et
-    serait refusée.
+  - LA BRANCHE c2-travail porte la suite, maintenant c3. c1 n'a pas été publié ;
+    Alex (29 déc., 15 h) : « préparez c3 et je lancerai le release ». Dès que c3
+    est « bon » (ESSAIS.txt), fusionner dans main, puis lui seul lance.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
-  Plume d26       d23 testé, « très bon » ; d25, d26 à essayer  (plume/)
-  PlumeWeb b5     b3 vu par Alex ; b4, b5 à essayer          (plumeweb/)
-  Iconizer d9     testé par Alex, « très bon »               (iconizer/)
-  UX fixer d12    d10 validé ; d12 à essayer                 (ux-fixer/)
+  Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
+  PlumeWeb b6     b3 vu par Alex ; b4 à b6 à essayer         (plumeweb/)
+  Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
+  UX fixer d13    d10 validé ; d13 à essayer                 (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Installeur c1   2e tirage : bon sous 9.0.4 (SSS) et dans Classic (PP), à
-                  publier par Alex ; pas pour 8.1 (c2)        (installeur/)
-  Installeur c2   tout en clair, un dossier par outil ; branche c2-travail, aux
-                  labos (ESSAIS.txt, « attend »)
-  Nettoyeur 3     bon sous 9.0.4 et dans Classic ; sous 8.1 il dit à tort
-                  que QuickTime manque (corrigé : 4, dans c2) (nettoyeur/)
+  Installeur c3   tout en clair, un dossier par outil ; branche c2-travail ;
+                  « attend » dans ESSAIS.txt. c1 : bon sous 9.0.4 et dans
+                  Classic, jamais publié ; c2 : remplacé   (installeur/)
+  Nettoyeur 5     4 vu par Alex en 8.1, « très bien » ; 5 : anglais et menu
+                  Language, Réparer depuis un .sit ouvert     (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
   Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
                                                              (classic-propre/)
-  GaiaBench 39    GaiaBench_Altivec et GaiaBench_68k, dans c2 ; à essayer partout.
+  GaiaBench 40    en anglais ; images 68k justes (noires en 39, Alex) ; à essayer.
                   Gaia a retiré son programme Mac OS 9 (28 déc.)  (gaiabench/)
   En ligne chez les autres : SSS r87 (r88 attend Alex), PP p10, GaiaVoyage
   r39 (r40 attend Alex).
@@ -110,12 +109,16 @@ n'entre dans main sans l'accord d'Alex.
                 avec les versions de référence ; Classic propre sur la liste du
                 nettoyeur ; GaiaBench 39, pour PowerPC et pour 68k ; le .sit tout
                 en clair. Tout est essayé ici, rien dans un vrai Mac OS.
-                Reste : l'avis des labos (FILS.txt, DEMANDE 5), Alex, puis
+  Tour 4        c3 (29 déc., 15 h) : essai d'Alex dans Basilisk II r82 et r88 ;
+                tout ce qu'il a relevé est corrigé (doc/Installeur.txt, 2d).
+                Reste : un essai dans un vrai Mac OS (SSS, DEMANDE 6 ; ou Alex),
                 « bon » dans ESSAIS.txt, main, et « Run workflow ».
+                À lui demander ensuite : publier la réponse à l'issue 11 (UX fixer
+                en anglais) ?
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,
                 NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
-                0 octet ; Exposé (UX fixer d13) ; l'onglet Web de Plume sur
+                0 octet ; Exposé (UX fixer d14) ; l'onglet Web de Plume sur
                 commun/web/ ; les images décodées par l'hôte.
   Perdu         les deux anciens fils ont été supprimés avant leur dernier
                 envoi. Le dépôt est complet au commit 48c3b3d ; manquent les

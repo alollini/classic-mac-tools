@@ -12,13 +12,19 @@ static void P(unsigned char *d, const char *c) { d[0] = (unsigned char)strlen(c)
 
 void GetIndString(unsigned char *s, short id, short k)
 {
-    (void)id;
-    P(s, k == S_FICHIER ? "UX fixer Pr\x8E" "f\x8E" "rences" : "");
+    P(s, k != S_FICHIER ? "" : id == UX_ID ? "UX fixer Preferences" : "UX fixer Pr\x8E" "f\x8E" "rences");
 }
 OSErr FindFolder(short v, OSType t, Boolean c, short *fv, long *fd)
 { (void)v; (void)c; *fv = -1; *fd = 2; return t == 'pref' ? noErr : -1; }
+static int ancien;                                  /* d13 : le fichier est encore sous son nom d'avant (24 lettres), en français */
 OSErr FSMakeFSSpec(short v, long d, ConstStr255Param n, FSSpec *f)
-{ f->vRefNum = v; f->parID = d; memcpy(f->name, n, n[0] + 1); return fnfErr; }
+{
+    FILE *g = fopen(chemin, "rb");
+    if (g) fclose(g);
+    f->vRefNum = v; f->parID = d; memcpy(f->name, n, n[0] + 1);
+    return g && ancien == (n[10] == 'P' && n[12] == 0x8E) ? noErr : fnfErr;
+}
+OSErr FSpRename(const FSSpec *f, ConstStr255Param n) { if (!ancien || f->name[12] != 0x8E || n[12] != 'e') return -1; ancien = 0; return noErr; }
 OSErr FSpCreate(const FSSpec *f, OSType cre, OSType typ, short s)
 { (void)f; (void)s; if (cre != 'UXfx' || typ != 'pref') return -1; return noErr; }
 OSErr FSpOpenDF(const FSSpec *f, signed char perm, short *ref)
@@ -61,14 +67,18 @@ int main(void)
     Verifier(EcrireReglages(&r) == noErr, "écriture");
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);
     Verifier(n == 268 && !memcmp(b, "UXfx\0\1\0\1", 8) && b[8] == 16 && !memcmp(b + 9, "Photoshop, Omnis", 16)
-             && !memcmp(b + 264, "\0\1\1\0", 4),
+             && !memcmp(b + 264, "\0\1\1\0", 4) && r.langue == SYSTEME,
              "fichier : 268 octets, 'UXfx', version 1, cases, liste, puis les cases de d11");
     Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && !s.expose && s.bureau && s.anime && s.exclues[0] == 16,
              "relecture");
     f = fopen(chemin, "wb"); fwrite(b, 1, 264, f); fclose(f);
     Verifier(LireReglages(&s) && !s.plein && s.redessiner && s.hote && s.expose && s.bureau && s.anime && s.exclues[0] == 16,
              "fichier d'avant d11 (264 octets) : lu ; coins actifs");
-    r.hote = false;
+    f = fopen(chemin, "wb"); fwrite(b, 1, 268, f); fclose(f); ancien = 1;
+    Verifier(LireReglages(&s) && s.redessiner && !ancien && s.langue == SYSTEME, "fichier de d12, sous son nom français : lu, renommé");
+    r.langue = FRANCAIS;
+    Verifier(EcrireReglages(&r) == noErr && LireReglages(&s) && s.langue == FRANCAIS && s.redessiner && !s.expose, "langue choisie : gardée");
+    r.langue = SYSTEME; r.hote = false;
     Verifier(EcrireReglages(&r) == noErr && LireReglages(&s) && !s.hote && s.redessiner, "hôte décoché : gardé");
     r.hote = true; EcrireReglages(&r);
     f = fopen(chemin, "rb"); n = (long)fread(b, 1, sizeof b, f); fclose(f);

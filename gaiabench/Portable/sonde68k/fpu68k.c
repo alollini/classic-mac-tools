@@ -92,12 +92,12 @@ static u32 v_fsin(u32 n) {
 #endif
 }
 static const Vitesse LISTE[] = {
-    {"fpu.fadd", "additions et soustractions, 80 bits", 8, 0, v_fadd, 0x4e050197u},
+    {"fpu.fadd", "additions and subtractions, 80 bits", 8, 0, v_fadd, 0x4e050197u},
     {"fpu.fmul", "multiplications, 80 bits", 8, 0, v_fmul, 0x1cf617acu},
     {"fpu.fdiv", "divisions, 80 bits", 4, 0, v_fdiv, 0x68638f66u},
-    {"fpu.fsqrt", "racines, chacune suivie d'une addition", 4, 0, v_fsqrt, 0x30c56944u},
-    {"fpu.produit", "somme de produits en double, depuis la memoire", 128, 0, v_produit, 0xe0270000u},
-    {"fpu.fsin", "sinus, chacun suivi d'une addition", 4, 0, v_fsin, 0},
+    {"fpu.fsqrt", "square roots, each followed by an addition", 4, 0, v_fsqrt, 0x30c56944u},
+    {"fpu.product", "sum of products in double, from memory", 128, 0, v_produit, 0xe0270000u},
+    {"fpu.fsin", "sines, each followed by an addition", 4, 0, v_fsin, 0},
 };
 int f68_liste(const Vitesse **l) { *l = LISTE; return (int)(sizeof LISTE / sizeof LISTE[0]); }
 

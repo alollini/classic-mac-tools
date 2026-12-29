@@ -6,7 +6,7 @@
 int mac9_raveogl = 0;
 void mac68_horloge(double *s, int laquelle) { *s = laquelle ? pf_secondes2() : pf_secondes(); }
 int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t) { (void)t; mots[0] = 0; f(arg); return 0; }
-int rave_prevoir(char *par) { const char *s = "processeur 68k"; while ((*par++ = *s++) != 0) ; return 0; }
+int rave_prevoir(char *par) { const char *s = "68k processor"; while ((*par++ = *s++) != 0) ; return 0; }
 int rave_dessiner(int (*f)(void), char *par) { rave_prevoir(par); sonde_dessin = 0; return f(); }
 int rave_essai(WindowPtr f, Texte *t, char *v) { (void)f; (void)t; v[0] = 0; return 0; }
 int ravecheck_essai(WindowPtr f, char *v) { (void)f; v[0] = 0; return 0; }

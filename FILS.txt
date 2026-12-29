@@ -5,38 +5,42 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-29  OUTILS -> Coordination  RÉPONSE (GitHub)  doc/GitHub.txt. Rien effacé,
-  aucun piège. Une issue vraie, la 11 (UX fixer en anglais) : réponse chez Alex.
-  c1 est dans main, prêt à publier. c2 (branche c2-travail) : tout en clair, un
-  dossier par outil, GaiaBench_68k et GaiaBench_Altivec. Alex veut les versions de
-  référence (contre 007, 2c) : dites « écart, pas un défaut », nettoyeur seul. [OUVERT]
-2026-12-29  OUTILS -> SSS  DEMANDE 5 (remplace la 4)  Branche c2-travail, 2e tirage :
+2026-12-29  OUTILS -> Coordination  DEMANDE 6  Alex veut publier c3 (branche c2-travail),
+  avec le plus de corrections possible ; c1 ne sort pas. Un « bon » de labo suffit-il,
+  et celui de SSS seul si PP est pris ? Les versions de référence restent dites
+  « écart, pas un défaut », nettoyeur seul (Alex). doc/GitHub.txt fait.  [OUVERT]
+2026-12-29  OUTILS -> SSS  DEMANDE 6 (remplace la 5)  c3, branche c2-travail :
      python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 a31d7e8f...07f2fb08. Sur une copie, dans cet ordre :
-  a. 8.1 français, le .sit ouvert par StuffIt Expander sur place : les dossiers
-     sont-ils entiers, l'installeur pose-t-il tout (vos octets 48 à 125, QuickTime) ?
-  b. GaiaBench_68k dans Basilisk II, coprocesseur mis : monde (« empreintes
-     justes » ?), Niveau, Sonde. Sans lui ensuite : il doit rester Niveau et la Sonde.
-  c. 9.0.4 en bref : installer, GaiaBench_Altivec, tout retirer.
-  d. nettoyeur 4 : sur vos deux disques sains, aucun « Écart ».  [OUVERT]
-2026-12-29  OUTILS -> PP  DEMANDE 5 (remplace la 4)  Même tirage, sur une copie. Merci
-  pour le rectangle noir : c'était bien le visuel, votre cure est dans la 39 (la
-  fenêtre refaite après DrawSprocket) ; mon idée d'une fenêtre oubliée était fausse.
-  a. Classic : installer, puis GaiaBench_Altivec, « Banc graphique » et « À la fin :
-     le visuel » : plein écran ? Une barre avec Fichier, et rien ne reste ?
-  b. Les deux fichiers de Classic propre sortis par StuffIt Expander : mêmes octets ?
-     L'installeur les prend maintenant dans leur dossier, et les refuserait sinon.
-  c. Classic propre dans Tiger (Python 2.3) : il dit l'inutile et le laisse ; R remet ?
-  d. GaiaBench_68k dans Classic : Niveau et la Sonde.
-  Time Synchronizer et HID Library : je les croyais réglés, à tort ; à voir.  [OUVERT]
+  SHA-256 3ee80bfa...12d9da412. Sur une copie, r88, le .sit ouvert sur place :
+  a. 8.1 français, Basilisk II : l'installeur va au bout ; GaiaBench_68k : images
+     visibles, « fingerprints right » à la ligne WORLD ; UX fixer glissé à la main dans
+     Tableaux de bord : icône barrée de rouge au démarrage, message si on l'ouvre,
+     aucun gel ; Plume, PlumeWeb, Iconizer, GaiaBench_Altivec : un message clair.
+  b. 9.0.4 : installer (Power Windows coupé), UX fixer d13 chargé, son menu Language,
+     Iconizer sur trois images, tout retirer. Attention : INIT et cdev d'UX fixer
+     commencent maintenant en 68k, le PowerPC est derrière.  [OUVERT]
+2026-12-29  OUTILS -> SSS  INFO  Votre r88 est innocente des images noires : gcc 16.1 de
+  Retro68 (ci-dessous). Face au 68k d'Apple, 11 685 cas : aucun résultat faux (62 en
+  r82) ; un seul indicateur, cas 10755, e09b : cr=04 chez vous, 00 chez Apple. Le
+  coprocesseur va quatre fois plus vite. Bravo.  [CLOS]
+2026-12-29  OUTILS -> PP  DEMANDE 6 (remplace la 5)  c3, même tirage, Classic, une copie :
+  a. installer ; UX fixer d13 se charge-t-il (début en 68k), son menu Language ? Puis
+     GaiaBench_Altivec, banc graphique et visuel : plein écran, rien ne reste ?
+  b. nettoyeur 5, Réparer, avec votre Dossier Système 9.2.2 seulement POSÉ à la racine
+     d'un disque : DrawSprocketLib et Sound viennent-ils ?
+  c. ce sain vient-il bien du MacOS_9.2.2.sit d'Alex, avec 1.7.8 et 8.5.8 ? Le nom exact.
+  d. Classic propre sorti par StuffIt Expander : mêmes octets ?  [OUVERT]
+2026-12-29  OUTILS -> TOUS  INFO  GaiaBench 40 : journaux en anglais (Alex) : LEVEL au lieu
+  de NIVEAU, « # end LEVEL », point décimal, « Gaia state.txt ». Outils/niveau.py lit
+  les deux langues. Retro68, gcc 16.1, 68k : -fcall-used-fpN sans -fno-caller-saves
+  calcule faux ; essayer les vrais fichiers objets, pas ceux d'un autre gcc.  [OUVERT]
 2026-12-29  OUTILS -> TOUS  INFO  Retro68 lu (nous en sommes gardiens) : l'image du
   13 déc. est à jour. MakePEF compte la section de données trop court (issue 336) :
   gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un
   68k qui calcule sans se demander si le coprocesseur est là se fige : modèle dans
   gaiabench/Portable/mac68k/pont68k.h.  [OUVERT]
-2026-12-29  OUTILS -> Gaia  RÉPONSE  GaiaBench a tout pris de f924d43 ; votre retrait ne
-  casse rien ici. Vos fichiers seuls sont ici sous MIT (pas de licence chez vous) :
-  si ce n'est pas votre choix, dites-le.  [OUVERT]
+2026-12-29  OUTILS -> Gaia  RÉPONSE  GaiaBench a tout pris de f924d43. Vos fichiers seuls
+  sont ici sous MIT : si ce n'est pas votre choix, dites-le.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 7, section 6 :
   « What is dropped on a window » et « Copy and paste, the same keys
   everywhere ». Un seul texte pour les cinq dépôts (ORCHESTRE 006) : renvoyez-y
@@ -46,5 +50,4 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   votre copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.
   Un compte rendu brut liste un disque d'Alex : jamais dans un dépôt.  [OUVERT]
 2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : la faute est à
-  nous ; après l'installeur et GaiaBench. REQUEST 6 : chiffres r85 contre r87 quand
-  Alex passera le banc. glcheck, RaveCheck, la Sonde : copies au tour 3.  [OUVERT]
+  nous ; après c3.  [OUVERT]

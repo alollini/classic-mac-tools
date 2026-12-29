@@ -118,10 +118,10 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
     Texte v;
     meilleurNom[0] = 0;
     verdict[0] = 0;
-    t_ligne(t, "Theiere : 960 triangles, image de 512 x 384, 1 s par mesure ; modes fenetre (GWorld puis CopyBits) et direct (ecran, decoupe).");
+    t_ligne(t, "Teapot: 960 triangles, picture of 512 x 384, 1 s per measure; modes window (GWorld then CopyBits) and direct (screen, clipped).");
     if (!premier || !suivant || !gestalt || !ctxNeuf || !ctxFin || !decoupe) {
-        t_ligne(t, "RAVE absent (bibliotheque QuickDraw 3D Accelerator introuvable) : essai saute.");
-        { const char *m = "RAVE absent : rien mesure"; for (i = 0; m[i]; i++) verdict[i] = m[i]; verdict[i] = 0; }
+        t_ligne(t, "RAVE absent (library QuickDraw 3D Accelerator not found): test skipped.");
+        { const char *m = "RAVE absent: nothing measured"; for (i = 0; m[i]; i++) verdict[i] = m[i]; verdict[i] = 0; }
         if (decoupe) DisposeRgn(decoupe);
         return 0;
     }
@@ -132,7 +132,7 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
     if (!rapide && (NewGWorld(&gw, 32, &z, 0, 0, 0) != noErr || !gw || !LockPixels(GetGWorldPixMap(gw)))) {
         if (gw) DisposeGWorld(gw);
         gw = 0;
-        t_ligne(t, "Mode fenetre : pas de memoire pour l'image (saute).");
+        t_ligne(t, "Window mode: no memory for the picture (skipped).");
     }
     for (i = 0; i < 64; i++) for (k = 0; k < 64; k++) damier[i * 64 + k] = (((i >> 3) + (k >> 3)) & 1) ? 0x00FFFFFFUL : 0x00808CB8UL;
     th_construire();
@@ -144,7 +144,7 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
         int apple[MOTEURS_MAX];                      /* le moteur logiciel d'Apple : vendeur 0, moteur 0 */
         int n = 0;
         void *m;
-        const char *nomMode = mode ? "direct" : "fenetre";
+        const char *nomMode = mode ? "direct" : "window";
         for (k = 0; k < 5; k++) app.m[k] = 0;
         if (mode == 0) {
             PixMapHandle pm;
@@ -169,21 +169,21 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
             noms[n][i] = 0;
             if (!i) { noms[n][0] = '?'; noms[n][1] = 0; }
             if (mac9_est_raveogl(noms[n]) != mac9_raveogl) {                      /* r30 : pas cette fois ; sans OpenGLLibrary, le sélecteur 7 le fait déjà planter */
-                if (!mac9_raveogl) { t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " : "); t_ajout(t, noms[n]); t_ligne(t, " : a son essai a part, RAVEOGL, a la fin"); }
+                if (!mac9_raveogl) { t_ajout(t, "ENGINE mode "); t_ajout(t, nomMode); t_ajout(t, ": "); t_ajout(t, noms[n]); t_ligne(t, ": has its own test, RAVEOGL, at the end"); }
                 m = suivant(&app, m);
                 continue;
             }
-            if (mac9_raveogl) { vider(t); gaia_etape("QAEngineGestalt, memoire de textures"); }
+            if (mac9_raveogl) { vider(t); gaia_etape("QAEngineGestalt, texture memory"); }
             gestalt(m, 7, &memoire);
-            t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " "); t_entier(t, n + 1); t_ajout(t, " : "); t_ajout(t, noms[n]);
-            t_ajout(t, " ; vendeur "); t_entier(t, vendeur); t_ajout(t, ", moteur "); t_entier(t, ident);
-            t_ajout(t, ", revision "); t_entier(t, revision); t_ajout(t, " ; options "); t_hex(t, (unsigned long)options[n]);
-            t_ajout(t, ", rapides "); t_hex(t, (unsigned long)rapides); t_ajout(t, " ; memoire de textures "); t_entier(t, memoire / 1024);
-            t_ligne(t, " ko");
+            t_ajout(t, "ENGINE mode "); t_ajout(t, nomMode); t_ajout(t, " "); t_entier(t, n + 1); t_ajout(t, ": "); t_ajout(t, noms[n]);
+            t_ajout(t, "; vendor "); t_entier(t, vendeur); t_ajout(t, ", engine "); t_entier(t, ident);
+            t_ajout(t, ", revision "); t_entier(t, revision); t_ajout(t, "; options "); t_hex(t, (unsigned long)options[n]);
+            t_ajout(t, ", fast "); t_hex(t, (unsigned long)rapides); t_ajout(t, "; texture memory "); t_entier(t, memoire / 1024);
+            t_ligne(t, " KB");
             n++;
             m = suivant(&app, m);
         }
-        if (!n) { t_ajout(t, "Mode "); t_ajout(t, nomMode); t_ligne(t, " : aucun moteur RAVE."); }
+        if (!n) { t_ajout(t, "Mode "); t_ajout(t, nomMode); t_ligne(t, ": no RAVE engine."); }
         for (k = 0; k < n && !pf_interrompu(); k++) {
             QARect r;
             QAClip c;
@@ -209,8 +209,8 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
                 err = ctxNeuf(&app, &r, &c, moteurs[k], 4 /* kQAContext_DoubleBuffer */, &ctx);
             }
             if (err || !ctx || !ctx->renderStart || !ctx->renderEnd || !ctx->drawTriGouraud) {
-                t_ajout(t, "TEST rave."); t_ajout(t, nomMode); t_ajout(t, ".moteur"); t_entier(t, k + 1);
-                t_ajout(t, " ECHEC QADrawContextNew, erreur "); t_entier(t, err); t_ajout(t, " ; "); t_ligne(t, noms[k]);
+                t_ajout(t, "TEST rave."); t_ajout(t, nomMode); t_ajout(t, ".engine"); t_entier(t, k + 1);
+                t_ajout(t, " FAILED QADrawContextNew, error "); t_entier(t, err); t_ajout(t, "; "); t_ligne(t, noms[k]);
                 if (ctx) ctxFin(ctx);
                 echecs++;
                 continue;
@@ -229,10 +229,10 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
             for (tex = rapide; tex < 2 && !pf_interrompu(); tex++) {
                 double t0 = pf_secondes(), d;
                 long images = 0;
-                t_ajout(t, "TEST rave."); t_ajout(t, nomMode); t_ajout(t, ".moteur"); t_entier(t, k + 1);
+                t_ajout(t, "TEST rave."); t_ajout(t, nomMode); t_ajout(t, ".engine"); t_entier(t, k + 1);
                 t_ajout(t, tex ? ".texture " : ".gouraud ");
                 if (tex && !texture) {
-                    t_ajout(t, "pas de texture (erreur QATextureNew "); t_entier(t, errTex); t_ajout(t, ") ; "); t_ligne(t, noms[k]);
+                    t_ajout(t, "no texture (error QATextureNew "); t_entier(t, errTex); t_ajout(t, "); "); t_ligne(t, noms[k]);
                     continue;
                 }
                 do {
@@ -269,8 +269,8 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
                 } while (d < DUREE);
                 {
                     double ips = (double)images / d;
-                    t_reel(t, ips, 1); t_ajout(t, " images/s CRC=00000000 NS="); t_reel(t, d * 1.0e9 / (double)images, 1);
-                    t_ajout(t, " ; "); t_ligne(t, noms[k]);
+                    t_reel(t, ips, 1); t_ajout(t, " frames/s CRC=00000000 NS="); t_reel(t, d * 1.0e9 / (double)images, 1);
+                    t_ajout(t, "; "); t_ligne(t, noms[k]);
                     mesures++;
                     if (apple[k]) { if (ips > ipsLogiciel) ipsLogiciel = ips; }
                     else if (ips > ipsAutre) { ipsAutre = ips; for (i = 0; i < 63 && noms[k][i]; i++) nomAutre[i] = noms[k][i]; nomAutre[i] = 0; }
@@ -290,9 +290,9 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
         SetPort(avant);
     }
     t_init(&v, 128);
-    t_entier(&v, mesures); t_ajout(&v, " mesures");
-    if (echecs) { t_ajout(&v, ", "); t_entier(&v, echecs); t_ajout(&v, " ECHEC(S)"); }
-    if (mesures) { t_ajout(&v, " ; au mieux "); t_reel(&v, meilleur, 0); t_ajout(&v, " images/s ("); t_ajout(&v, meilleurNom); t_ajout(&v, ")"); }
+    t_entier(&v, mesures); t_ajout(&v, " measures");
+    if (echecs) { t_ajout(&v, ", "); t_entier(&v, echecs); t_ajout(&v, " FAILED"); }
+    if (mesures) { t_ajout(&v, "; at best "); t_reel(&v, meilleur, 0); t_ajout(&v, " frames/s ("); t_ajout(&v, meilleurNom); t_ajout(&v, ")"); }
     for (i = 0; i < 99 && i < v.n; i++) verdict[i] = v.b[i];
     verdict[i] = 0;
     pf_free(v.b);

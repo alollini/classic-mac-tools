@@ -110,9 +110,9 @@ int rave_essai(WindowPtr f, Texte *t, char *v) { gaia_etape(mac9_raveogl ? "RAVE
 int ravecheck_essai(WindowPtr f, char *v) { gaia_etape("RaveCheck, scene 1"); etape_faite(mac9_raveogl ? "raveogl.check" : "ravecheck"); strcpy(v, "20 scenes"); return 1; }
 long sonde_sss_essai(char *v) { etape_faite("sonde"); strcpy(v, "21684 cas"); return 1; }
 static void banc(const char *nom) {                           /* comme banc_sss.c : il saute l'étape « en cours » d'un arrêt brutal */
-    unsigned char *b = 0; long n = pf_lire("GaiaVoyage banc etat.txt", &b); char l[200];
+    unsigned char *b = 0; long n = pf_lire("GaiaVoyage bench state.txt", &b); char l[200];
     if (n > 0) { b[n] = 0; if (strstr((char *)b, nom)) { printf("  > %s SAUTE par le banc\n", nom); return; } }
-    sprintf(l, "Gaia banc r38 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
+    sprintf(l, "Gaia banc r38 - state (do not modify)\nunder way : %s\n", nom); pf_ecrire("GaiaVoyage bench state.txt", l, (long)strlen(l));
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }
@@ -131,8 +131,8 @@ static char titre_essai[80]; static long debut_tics; static int dessine;
 static int lire_auto(void) { return 0; }
 #define NewCWindow(a, b, t, v, p, d, g, c) (fenetre_cases = NewCWindow(a, b, t, v, p, d, g, c))
 #define GB_NOM "GaiaBench_Altivec " GV_VERSION                 /* commun_mac9.h */
-#define GAIA_ETAT "Gaia etat.txt"
-#define RAVE_ABSENT "Sans RAVE"
+#define GAIA_ETAT "Gaia state.txt"
+#define RAVE_ABSENT "Without RAVE"
 #define main gaia
 #include "extrait.inc"
 #undef main

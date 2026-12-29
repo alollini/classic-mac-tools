@@ -66,10 +66,10 @@ def trouver(dossier, motif):
 
 # code de la partie, archive, et où va chaque fichier : nom dans l'archive (motif), lieu, nom posé (None : le même)
 PARTIES = [
-    ('uxfx', r'UX fixer d\d+\.sit', [(r'UX fixer', PANNEAUX, None), (r'UX fixer d\d+ - Lisez-moi\.txt', GUIDES, 'UX fixer - Lisez-moi.txt')]),
+    ('uxfx', r'UX fixer d\d+\.sit', [(r'UX fixer', PANNEAUX, None), (r'UX fixer d\d+ - Read Me\.txt', GUIDES, 'UX fixer - Read Me')]),
     ('plum', r'Plume d\d+\.sit', [(r'Plume d\d+', OUTILS, None), (r'Plume - .*|Convertir .*', GUIDES, None)]),
     ('plwb', r'PlumeWeb b\d+\.sit', [(r'PlumeWeb b\d+', OUTILS, None), (r'PlumeWeb - .*', GUIDES, None)]),
-    ('icnz', r'Iconizer d\d+\.sit', [(r'Iconizer d\d+', OUTILS, None), (r'Iconizer d\d+ - Lisez-moi\.txt', GUIDES, 'Iconizer - Lisez-moi.txt')]),
+    ('icnz', r'Iconizer d\d+\.sit', [(r'Iconizer d\d+', OUTILS, None), (r'Iconizer d\d+ - Read Me\.txt', GUIDES, 'Iconizer - Read Me')]),
     ('clea', r'System Folder Cleaner \d+\.sit', [(r'System Folder Cleaner', OUTILS, None), (r'Read Me', GUIDES, 'System Folder Cleaner - Read Me')]),
     ('gaia', r'GaiaBench \d+\.sit', [(r'GaiaBench_68k', OUTILS | POUR_68K, None), (r'GaiaBench_Altivec', OUTILS | POUR_PPC, None), (r'GaiaBench - .*', GUIDES, None)]),
     ('grey', r'Alex grey\.sit', [(r'Alex grey', THEMES, None), (r'Read Me', GUIDES, 'Alex grey - Read Me')]),

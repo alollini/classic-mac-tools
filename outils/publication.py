@@ -4,8 +4,8 @@
 #                           9 et Classic, avec son Lisez-moi (outils/faire_installeur.py) ;
 #   Convertir-WebP-vN.zip   pour macOS et Linux, à part.
 # Fabrique aussi notes.md (texte de la publication) et etiquette.txt (nom de la version).
-# Les outils sont ceux de downloads/, octet pour octet : Plume, PlumeWeb et Iconizer se
-# compilent avec les Universal Interfaces d'Apple, que l'on n'a pas le droit de mettre ici.
+# Les outils sont ceux de downloads/, octet pour octet : Plume et PlumeWeb se compilent
+# avec les Universal Interfaces d'Apple, que l'on n'a pas le droit de mettre ici.
 # Usage : python3 -I outils/publication.py <downloads> <sortie> [--publier]
 # --publier : refuse une archive que personne n'a encore essayée dans un vrai Mac OS
 # (installeur/ESSAIS.txt).
@@ -40,6 +40,10 @@ notes = '''**%s**
 
 For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**: one folder for each tool, ready to open, with its Read Me. Use them from there, or open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
 
+**Languages.** Iconizer and GaiaBench are in English. UX fixer and System Folder Cleaner have a Language menu (English, French), Plume and PlumeWeb a choice in their Preferences.
+
+**On a 68k Mac** (Basilisk II): System Folder Cleaner, GaiaBench_68k and Alex grey. The others say in plain English that they need a PowerPC, instead of "damaged"; UX fixer shows its icon crossed out in red, and does nothing.
+
 | | |
 |---|---|
 | %s | windows move with their contents; bottom-right corner: show the desktop. Takes the place of Power Windows (PowerPC, 8.5 or later) |
@@ -47,7 +51,7 @@ For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic
 | %s | a light web browser for today's sites, no JavaScript; a trial (PowerPC, 8.5 or later) |
 | %s | droplet: icons for pictures, WebP to JPG or PNG, Mac OS 9 names (PowerPC, Mac OS 9) |
 | %s | what the System Folder lacks or has damaged; repairs, sets needless drivers aside (68k and PowerPC, 8.1 or later) |
-| %s | is this Mac, or this emulator, right and fast? `GaiaBench_Altivec` (PowerPC, 8.5 or later) and `GaiaBench_68k` (68020 to 68040; its pictures need a 68040 with its coprocessor); windows in French |
+| %s | is this Mac, or this emulator, right and fast? `GaiaBench_Altivec` (PowerPC, 8.5 or later) and `GaiaBench_68k` (68020 to 68040; its pictures need a 68040 with its coprocessor) |
 | %s | a scheme for Kaleidoscope 2: quiet grey Platinum |
 | %s | first aid for Classic: open `Classic propre.term` in Tiger when Classic no longer starts (in French) |
 

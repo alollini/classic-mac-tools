@@ -65,14 +65,14 @@ int av_preparer(void);
 /* 0.17 : un journal par passage, numéroté (« GaiaVoyage banc 1.txt », « 2 »...) : rien à renommer entre deux
    passages. Le fichier d'état reste le même : laissé en place, il fait sauter au passage suivant l'essai qui a
    planté ou gelé (en 0.15, renommé avec les journaux, il ne servait plus). */
-static char journal_nom[40] = "GaiaVoyage banc 1.txt";
+static char journal_nom[40] = "GaiaVoyage bench 1.txt";
 static int journal_numero = 1;
 static int journal_prefixe = 16;            /* 0.21 : longueur de « GaiaVoyage banc » (17 pour « GaiaVoyage graph ») */
-static const char *resultats_nom = "GaiaVoyage banc resultats.txt";   /* 0.21 : « GaiaVoyage graph resultats.txt » pour
+static const char *resultats_nom = "GaiaVoyage bench results.txt";   /* 0.21 : « GaiaVoyage graph resultats.txt » pour
                                                                          le banc graphique (31 caractères au plus) */
 static int graphique = 0;                   /* 0.21 : banc graphique (choix 0) */
 static int silence = 0;                     /* 0.22 : pas de ligne d'état à l'écran (contexte DrawSprocket actif) */
-#define ETAT "GaiaVoyage banc etat.txt"
+#define ETAT "GaiaVoyage bench state.txt"
 
 typedef unsigned long ul32;                 /* (noyau.h a déjà un ul32 : unsigned int) */
 static int complet = 0;
@@ -122,10 +122,10 @@ static void t_alignements(Texte *t) {
     /* adresses passées par l'assembleur : sinon GCC, qui croit à l'alignement déclaré, écrit 0 sans regarder */
     __asm__ volatile ("mr %0,%1" : "=r"(don) : "r"(repere_donnees));
     __asm__ volatile ("mr %0,%1" : "=r"(bss) : "r"(repere_bss));
-    t_ajout(t, "alignement a l'execution (adresse modulo 16) : code "); t_entier(t, (long)(code & 15));
-    t_ajout(t, ", donnees "); t_entier(t, (long)(don & 15));
-    t_ajout(t, ", donnees a zero "); t_entier(t, (long)(bss & 15));
-    t_ajout(t, ", pile "); t_entier(t, (long)(pile & 15)); t_ligne(t, "");
+    t_ajout(t, "alignment at run time (address modulo 16): code "); t_entier(t, (long)(code & 15));
+    t_ajout(t, ", data "); t_entier(t, (long)(don & 15));
+    t_ajout(t, ", zeroed data "); t_entier(t, (long)(bss & 15));
+    t_ajout(t, ", stack "); t_entier(t, (long)(pile & 15)); t_ligne(t, "");
 }
 
 static unsigned long long tb(void) {
@@ -216,13 +216,14 @@ static void etat_ecrire(const char *en_cours, int fin) {
     int i;
     if (fin && !nsauter) { mac9_effacer(ETAT); return; }       /* r27 : fin normale, rien à sauter : plus de fichier */
     t_init(&t, 4096);
-    t_ligne(&t, "GaiaBench " GV_VERSION " - etat (ne pas modifier)");
-    for (i = 0; i < nsauter; i++) { t_ajout(&t, "sauter : "); t_ligne(&t, sauter[i]); }
-    if (fin) t_ligne(&t, "fin : normale");
-    else { t_ajout(&t, "en cours : "); t_ligne(&t, en_cours); }
+    t_ligne(&t, "GaiaBench " GV_VERSION " - state (do not modify)");
+    for (i = 0; i < nsauter; i++) { t_ajout(&t, "skip : "); t_ligne(&t, sauter[i]); }
+    if (fin) t_ligne(&t, "end : normal");
+    else { t_ajout(&t, "under way : "); t_ligne(&t, en_cours); }
     pf_ecrire(ETAT, t.b, t.n);
     pf_free(t.b);
 }
+static const char *apres(const char *l, const char *mot) { while (*mot && *l == *mot) { l++; mot++; } return *mot ? 0 : l; }     /* 40 : la suite de la ligne, ou 0 */
 static void etat_lire(void) {
     unsigned char *b = 0;
     long n = pf_lire(ETAT, &b), i = 0;
@@ -232,13 +233,14 @@ static void etat_lire(void) {
     while (i < n) {
         long d = i, k;
         char l[128];
+        const char *v;
         while (i < n && b[i] != '\r' && b[i] != '\n') i++;
         k = i - d; if (k > 127) k = 127;
         { long j; for (j = 0; j < k; j++) l[j] = (char)b[d + j]; l[k] = 0; }
         while (i < n && (b[i] == '\r' || b[i] == '\n')) i++;
-        if (k > 9 && l[0] == 's' && l[1] == 'a' && l[6] == ' ' && nsauter < 40) copier(sauter[nsauter++], l + 9, 48);
-        else if (k > 11 && l[0] == 'e' && l[1] == 'n' && l[2] == ' ') copier(en_cours, l + 11, 48);
-        else if (k >= 3 && l[0] == 'f' && l[1] == 'i' && l[2] == 'n') fin = 1;
+        if ((v = apres(l, "skip : ")) != 0 && *v && nsauter < 40) copier(sauter[nsauter++], v, 48);
+        else if ((v = apres(l, "under way : ")) != 0 && *v) copier(en_cours, v, 48);
+        else if (apres(l, "end : normal")) fin = 1;
     }
     pf_free(b);
     if (!fin && en_cours[0] && nsauter < 40) copier(sauter[nsauter++], en_cours, 48);   /* il a planté */
@@ -258,14 +260,14 @@ static void rate(const char *nom, const char *raison) {
 /* r37 : ce que cette machine n'a pas n'est pas un essai raté : dit, mais pas compté */
 static void sans_objet(const char *nom, const char *raison) {
     Texte t;
-    t_init(&t, 260); t_ajout(&t, "  SANS OBJET ICI "); t_ajout(&t, nom); t_ajout(&t, " : "); t_ajout(&t, raison);
+    t_init(&t, 260); t_ajout(&t, "  NOT APPLICABLE HERE "); t_ajout(&t, nom); t_ajout(&t, ": "); t_ajout(&t, raison);
     j_ligne(t.b);
     pf_free(t.b);
 }
 static double dernier_mhz = 0.0;       /* r27 : pour le verdict du résumé */
 static void resultat(const char *nom, double valeur, const char *unite, ul32 crc, double ns) {
     Texte t;
-    if (egal(nom, "cpu.frequence_equivalente")) dernier_mhz = valeur;
+    if (egal(nom, "cpu.equivalent_frequency")) dernier_mhz = valeur;
     t_init(&t, 256);
     t_ajout(&t, "TEST "); t_ajout(&t, nom); t_ajout(&t, " ");
     t_reel(&t, valeur, valeur < 10 ? 4 : (valeur < 1000 ? 2 : 1)); t_ajout(&t, " "); t_ajout(&t, unite);
@@ -306,16 +308,16 @@ static int numero = 0, total = 0;
 static char essai_nom[56];                        /* r30 : le dernier commencé, pour dire lequel a planté */
 static int commencer(const char *nom) {
     Texte t;
-    if (a_sauter(nom)) { rate(nom, "saute : a plante ou gele au passage precedent"); return 0; }
+    if (a_sauter(nom)) { rate(nom, "skipped: crashed or froze the time before"); return 0; }
     copier(essai_nom, nom, 56);
     t_init(&t, 200);
-    t_ajout(&t, "en cours : "); t_ajout(&t, nom);
+    t_ajout(&t, "under way : "); t_ajout(&t, nom);
     j_ligne(t.b);
     etat_ecrire(nom, 0);
     t.n = 0;
-    t_ajout(&t, "Banc "); t_ajout(&t, graphique ? "graphique" : (complet ? "complet" : "rapide")); t_ajout(&t, " : ");
+    t_ajout(&t, "Bench "); t_ajout(&t, graphique ? "graphics" : (complet ? "full" : "quick")); t_ajout(&t, ": ");
     t_entier(&t, ++numero); t_ajout(&t, " / "); t_entier(&t, total); t_ajout(&t, "  "); t_ajout(&t, nom);
-    t_ajout(&t, "  (Echap : arreter)");
+    t_ajout(&t, "  (Esc: stop)");
     if (!silence) pf_message(t.b);
     pf_free(t.b);
     garde.secondes = 0; abandon = 0;
@@ -326,28 +328,28 @@ static void finir(const char *nom) {
     Texte t;
     double d = sec() - t_debut;
     t_init(&t, 200);
-    t_ajout(&t, "fini : "); t_ajout(&t, nom); t_ajout(&t, " "); t_reel(&t, d, 3); t_ajout(&t, " s");
-    if (d > 30.0) t_ajout(&t, "  (CHIEN DE GARDE : plus de 30 s)");
-    if (abandon) t_ajout(&t, "  (arrete par le chien de garde)");
+    t_ajout(&t, "finished : "); t_ajout(&t, nom); t_ajout(&t, " "); t_reel(&t, d, 3); t_ajout(&t, " s");
+    if (d > 30.0) t_ajout(&t, "  (WATCHDOG: more than 30 s)");
+    if (abandon) t_ajout(&t, "  (stopped by the watchdog)");
     j_ligne(t.b);
     pf_free(t.b);
 }
 
 /* ------------------------------------------------------------------ 1b. empreintes de calcul (0.18) */
-#define EMP(nom, expr) if (!pf_interrompu() && commencer(nom)) { ul32 c_ = (ul32)(expr); resultat(nom, 1, "fait", c_, 0); finir(nom); }
+#define EMP(nom, expr) if (!pf_interrompu() && commencer(nom)) { ul32 c_ = (ul32)(expr); resultat(nom, 1, "done", c_, 0); finir(nom); }
 static void r_empreintes(void) {
-    j_ligne("--- empreintes de calcul (les memes que la sonde, choix 1 : identiques partout, sauf les estimations)");
-    EMP("emp.entiers", sonde_empreinte(0))
-    EMP("emp.doubles", sonde_empreinte(1))
-    EMP("emp.fonctions", sonde_empreinte(2))
-    if (typeProcesseur != 0x101) EMP("emp.ppc_fres_frsqrte_estimations", emp_fres())
+    j_ligne("--- fingerprints of calculations (the same everywhere, except the estimates)");
+    EMP("fpr.integers", sonde_empreinte(0))
+    EMP("fpr.doubles", sonde_empreinte(1))
+    EMP("fpr.functions", sonde_empreinte(2))
+    if (typeProcesseur != 0x101) EMP("fpr.ppc_fres_frsqrte_estimates", emp_fres())
     if (instr_altivec) {
-        EMP("emp.av_estimations", av_empreinte_estimations())
-        EMP("emp.av_entiers", av_empreinte_entiers())
-        EMP("emp.av_denormaux_nj1", av_empreinte_denormaux_nj(1))
-        EMP("emp.av_denormaux_nj0", av_empreinte_denormaux_nj(0))
-        EMP("emp.av_fma_1_tour", av_fma(1))
-        if (av_preparer()) EMP("emp.av_flou_1_tour", av_flou(1))
+        EMP("fpr.av_estimates", av_empreinte_estimations())
+        EMP("fpr.av_integers", av_empreinte_entiers())
+        EMP("fpr.av_denormals_nj1", av_empreinte_denormaux_nj(1))
+        EMP("fpr.av_denormals_nj0", av_empreinte_denormaux_nj(0))
+        EMP("fpr.av_fma_1_turn", av_fma(1))
+        if (av_preparer()) EMP("fpr.av_blur_1_turn", av_flou(1))
     }
 }
 
@@ -389,8 +391,8 @@ static void essai_instr(const Instr *t) {
     if (pire > 20.0 * meilleur || pire > 20.0 * cible) {
         Texte l;
         t_init(&l, 160);
-        t_ajout(&l, "  RALENTI en route : "); t_reel(&l, meilleur / cible, 1); t_ajout(&l, " a "); t_reel(&l, pire / cible, 1);
-        t_ajout(&l, " fois la duree prevue par l'etalonnage"); j_ligne(l.b);
+        t_ajout(&l, "  SLOWED DOWN on the way: "); t_reel(&l, meilleur / cible, 1); t_ajout(&l, " a "); t_reel(&l, pire / cible, 1);
+        t_ajout(&l, " times the duration expected from the calibration"); j_ligne(l.b);
         pf_free(l.b);
     }
     /* fréquence : une addition dépendante par cycle sur un G4. 0.17 : temps de la boucle entière (8 additions et
@@ -423,7 +425,7 @@ static ul32 s_res(long n) {
 }
 static ul32 s_fnum(long n) { long i; short f = 0; ul32 c = 0; for (i = 0; i < n; i++) { GetFNum("\pGeneva", &f); c += (ul32)f; } return c; }
 static ul32 s_textwidth(long n) {
-    static const char s[] = "Gaia DR4 : 1 812 millions d'etoiles";
+    static const char s[] = "Gaia DR4: 1,812 million faint stars";
     long i; ul32 c = 0;
     for (i = 0; i < n; i++) c += (ul32)TextWidth((void *)s, 0, (short)(10 + (i & 15)));
     return c;
@@ -459,7 +461,7 @@ static void essai_sys(const char *nom, ul32 (*f)(long)) {
     n = (long)((double)n * cible / (s > 1e-7 ? s : 1e-7));
     if (n < 4) n = 4;
     for (r = 0; r < 3 && !abandon; r++) { s = chrono((unsigned long (*)(long))f, n); if (s < meilleur) meilleur = s; }
-    resultat(nom, (double)n / meilleur * 1.0e-3, "kappels/s", crc, meilleur / (double)n * 1.0e9);
+    resultat(nom, (double)n / meilleur * 1.0e-3, "kcalls/s", crc, meilleur / (double)n * 1.0e9);
     finir(nom);
 }
 
@@ -486,7 +488,7 @@ static int cent_creer(void) {
     HParamBlockRec pb;
     Str255 nom;
     int i;
-    pascal_mac("banc tmp 100", nom);
+    pascal_mac("bench tmp 100", nom);
     pb.fileParam.ioCompletion = 0; pb.fileParam.ioNamePtr = nom; pb.fileParam.ioVRefNum = volApp;
     pb.fileParam.ioDirID = dirApp;
     if (PBDirCreateSync(&pb) == noErr) { dossier_cent = pb.fileParam.ioDirID; vol_cent = volApp; }
@@ -513,7 +515,7 @@ static void cent_effacer(void) {
     Str255 nom;
     if (!dossier_cent) return;
     vider_dossier(vol_cent, dossier_cent);
-    pascal_mac("banc tmp 100", nom);
+    pascal_mac("bench tmp 100", nom);
     { FSSpec s; if (FSMakeFSSpec(volApp, dirApp, nom, &s) == noErr) FSpDelete(&s); }
     dossier_cent = 0;
 }
@@ -528,7 +530,7 @@ static ul32 toc_actuel(void) { ul32 r; __asm__ volatile ("mr %0,2" : "=r"(r)); r
 static volatile TVecteur tv_ppc;
 #define APPEL_TV(f) ({ __asm__ volatile ("" : : "r"(&tv_ppc) : "memory"); (f)(); })
 static void r_auto_ppc(void) {
-    const char *nom = "rob.code_ppc_modifie";
+    const char *nom = "rob.modified_ppc_code";
     ul32 *b, *c, *p;
     long (*f)(void);
     long i, erreurs = 0, n = complet ? 20000 : 2000;
@@ -536,7 +538,7 @@ static void r_auto_ppc(void) {
     double t0;
     if (!commencer(nom)) return;
     b = (ul32 *)NewPtr(12288 + 64);
-    if (!b) { rate(nom, "memoire"); finir(nom); return; }
+    if (!b) { rate(nom, "memory"); finir(nom); return; }
     /* 1. li r3,k ; blr : k changé à chaque appel, MakeDataExecutable à chaque fois */
     c = (ul32 *)(((ul32)b + 31) & ~31u);
     c[0] = 0x38600000u; c[1] = 0x4E800020u;
@@ -550,10 +552,10 @@ static void r_auto_ppc(void) {
         if (APPEL_TV(f) != k) erreurs++;
         crc = crc_mot(crc, (ul32)k);
     }
-    resultat("rob.code_ppc_modifie.li_blr", (double)n / (sec() - t0) * 1e-3, "kappels/s", crc ^ (ul32)erreurs,
+    resultat("rob.modified_ppc_code.li_blr", (double)n / (sec() - t0) * 1e-3, "kcalls/s", crc ^ (ul32)erreurs,
              (sec() - t0) / (double)n * 1e9);
-    if (erreurs) { Texte t; t_init(&t, 120); t_ajout(&t, "code PowerPC modifie : "); t_entier(&t, erreurs);
-                   t_ajout(&t, " appels ont rendu l'ancienne valeur"); rate(nom, t.b); pf_free(t.b); }
+    if (erreurs) { Texte t; t_init(&t, 120); t_ajout(&t, "modified PowerPC code: "); t_entier(&t, erreurs);
+                   t_ajout(&t, " calls returned the old value"); rate(nom, t.b); pf_free(t.b); }
     /* 2. boucle à cheval sur une frontière de page de 4 Ko : li r3,0 ; li r4,N ; mtctr r4 ;
        L: addi r3,r3,1 ×6 ; addi r3,r3,K ; bdnz L ; blr — K (après la frontière) modifié entre les appels */
     p = (ul32 *)((((ul32)b + 64 + 4095) & ~4095u) - 16);  /* 4 mots avant une frontière, dans le bloc */
@@ -576,8 +578,8 @@ static void r_auto_ppc(void) {
             MakeDataExecutable(p, (ul32)(m * 4));
             if (APPEL_TV(f) != N * (6 + K)) erreurs2++;
         }
-        resultat("rob.code_ppc_modifie.frontiere_4K", (double)i, "appels", crc_mot(0x4B, (ul32)erreurs2), 0);
-        if (erreurs2) rate("rob.code_ppc_modifie.frontiere_4K", "boucle a cheval sur 4 Ko : resultats faux apres modification");
+        resultat("rob.modified_ppc_code.4K_boundary", (double)i, "calls", crc_mot(0x4B, (ul32)erreurs2), 0);
+        if (erreurs2) rate("rob.modified_ppc_code.4K_boundary", "loop across a 4 KB boundary: wrong results after modification");
     }
     DisposePtr((Ptr)b);
     finir(nom);
@@ -607,9 +609,9 @@ static void r_68k(void) {
     long t1, t2, t3, i, erreurs = 0, n;
     Ptr a1, a2, a3;
     double t0;
-    if (commencer("rob.code_68k_modifie")) {
+    if (commencer("rob.modified_68k_code")) {
         a3 = code68(132, &t3);
-        if (!a3) rate("rob.code_68k_modifie", "ressource 'GV68' 132 absente");
+        if (!a3) rate("rob.modified_68k_code", "resource 'GV68' 132 missing");
         else {
             UniversalProcPtr u = NewRoutineDescriptor((ProcPtr)a3, INFO_RIEN, kM68kISA);
             long k, j;
@@ -627,16 +629,16 @@ static void r_68k(void) {
                 if (CallUniversalProc(u, INFO_RIEN) != k) erreurs++;
                 crc = crc_mot(crc, (ul32)k);
             }
-            resultat("rob.code_68k_modifie", (double)n / (sec() - t0) * 1e-3, "kappels/s", crc ^ (ul32)erreurs,
+            resultat("rob.modified_68k_code", (double)n / (sec() - t0) * 1e-3, "kcalls/s", crc ^ (ul32)erreurs,
                      (sec() - t0) / (double)n * 1e9);
-            if (erreurs) rate("rob.code_68k_modifie", "l'emulateur 68k a garde l'ancien code apres FlushCodeCacheRange");
+            if (erreurs) rate("rob.modified_68k_code", "the 68k emulator kept the old code after FlushCodeCacheRange");
             DisposeRoutineDescriptor(u);
         }
-        finir("rob.code_68k_modifie");
+        finir("rob.modified_68k_code");
     }
-    if (commencer("rob.mixed_mode_10_niveaux")) {
+    if (commencer("rob.mixed_mode_10_levels")) {
         a1 = code68(130, &t1);
-        if (!a1) rate("rob.mixed_mode_10_niveaux", "ressource 'GV68' 130 absente");
+        if (!a1) rate("rob.mixed_mode_10_levels", "resource 'GV68' 130 missing");
         else {
             UniversalProcPtr u68 = NewRoutineDescriptor((ProcPtr)a1, INFO_MM, kM68kISA);
             long attendu = mm_ref68(10);
@@ -647,23 +649,23 @@ static void r_68k(void) {
             t0 = sec();
             for (i = 0; i < n && !abandon; i++) {
                 long r;
-                if (!(i & 127) && i && sec() - t0 > 5.0) { j_ligne("  arrete apres 5 s : l'empreinte ne se compare pas"); break; }
+                if (!(i & 127) && i && sec() - t0 > 5.0) { j_ligne("  stopped after 5 s: the fingerprint cannot be compared"); break; }
                 r = CallUniversalProc(u68, INFO_MM, 10L, upp_ppc_mm, u68);
                 if (r != attendu) erreurs++;
                 crc = crc_mot(crc, (ul32)r);
             }
             n = i;                                              /* r31 : ceux qui sont faits */
-            resultat("rob.mixed_mode_10_niveaux", (double)n * 10 / (sec() - t0) * 1e-3, "kpassages/s", crc ^ (ul32)erreurs,
+            resultat("rob.mixed_mode_10_levels", (double)n * 10 / (sec() - t0) * 1e-3, "kpasses/s", crc ^ (ul32)erreurs,
                      (sec() - t0) / ((double)n * 10) * 1e9);
-            if (erreurs) rate("rob.mixed_mode_10_niveaux", "resultat faux dans les appels imbriques 68k / PowerPC");
+            if (erreurs) rate("rob.mixed_mode_10_levels", "wrong result in nested 68k / PowerPC calls");
             DisposeRoutineDescriptor(u68);
             DisposeRoutineDescriptor(upp_ppc_mm);
         }
-        finir("rob.mixed_mode_10_niveaux");
+        finir("rob.mixed_mode_10_levels");
     }
     if (commencer("rob.traps_68k")) {
         a2 = code68(131, &t2);
-        if (!a2 || !bloc_a || !bloc_b) rate("rob.traps_68k", "ressource 'GV68' 131 absente");
+        if (!a2 || !bloc_a || !bloc_b) rate("rob.traps_68k", "resource 'GV68' 131 missing");
         else {
             UniversalProcPtr ut = NewRoutineDescriptor((ProcPtr)a2, INFO_TRAP, kM68kISA);
             Handle h = NewHandle(200);
@@ -673,7 +675,7 @@ static void r_68k(void) {
                 unsigned char sa[64], sb[64];
                 t0 = sec();                                     /* r31 : 2000 tours d'abord ; 200 000 seulement en moins de 10 s */
                 CallUniversalProc(ut, INFO_TRAP, 2000L, bloc_a, bloc_b, h);
-                if ((sec() - t0) * (double)m / 2000.0 > 10.0) { m = 2000; j_ligne("  2000 tours seulement (lent ici) : l'empreinte ne se compare pas"); }
+                if ((sec() - t0) * (double)m / 2000.0 > 10.0) { m = 2000; j_ligne("  2000 turns only (slow here): the fingerprint cannot be compared"); }
                 for (i = 0; i < 64; i++) { bloc_a[i] = (unsigned char)(i * 3); sa[i] = bloc_a[i]; }
                 t0 = sec();
                 r68 = (ul32)CallUniversalProc(ut, INFO_TRAP, m, bloc_a, bloc_b, h);
@@ -683,8 +685,8 @@ static void r_68k(void) {
                     rppc = rppc * 31 + sb[i & 63] + (ul32)(200 & 0xFF) + 7;
                     sa[i & 63] = (unsigned char)(sa[i & 63] + 1);
                 }
-                resultat("rob.traps_68k", (double)m / t0 * 1e-3, "ktours/s", r68, t0 / (double)m * 1e9);
-                if (r68 != rppc) rate("rob.traps_68k", "les traps appeles du 68k donnent un autre resultat que le PowerPC");
+                resultat("rob.traps_68k", (double)m / t0 * 1e-3, "kturns/s", r68, t0 / (double)m * 1e9);
+                if (r68 != rppc) rate("rob.traps_68k", "traps called from 68k give another result than from PowerPC");
                 DisposeHandle(h);
             }
             DisposeRoutineDescriptor(ut);
@@ -794,7 +796,7 @@ static ul32 calcul_principal(long n, long *mauvais) {
     return crc;
 }
 static void r_interruptions(void) {
-    const char *nom = "rob.interruptions";
+    const char *nom = "rob.interrupts";
     long n = complet ? 60000 : 8000, mauvais0 = 0, mauvais = 0, m1, tours = 0, fautes = 0;
     ul32 ref, avec = 0, r1;
     double t0, duree, cible = complet ? 4.0 : 1.0;     /* 0.18 : au moins 1 s (0.17 : 50 ms, trop court) */
@@ -826,16 +828,16 @@ static void r_interruptions(void) {
     VRemove(&tvbl.v);
     t0 = sec();
     while (dt_en_file && sec() - t0 < 1.0) {}          /* la dernière tâche différée a fini */
-    resultat("rob.interruptions.calcul", (double)n * tours / duree * 1e-3, "ktours/s", avec,
+    resultat("rob.interrupts.compute", (double)n * tours / duree * 1e-3, "kturns/s", avec,
              duree / ((double)n * tours) * 1e9);
-    resultat("rob.interruptions.time_manager", (double)ttm.n / duree, "par_s", crc_mot((ul32)ttm.faux, attendu_tache), 0);
-    resultat("rob.interruptions.vbl", (double)tvbl.n / duree, "par_s", crc_mot((ul32)tvbl.faux, attendu_tache), 0);
-    resultat("rob.interruptions.differees", (double)n_dt / duree, "par_s", crc_mot((ul32)faux_dt, attendu_tache), 0);
-    if (fautes) rate(nom, "le calcul principal change quand des taches l'interrompent (FPR ou VR perdus)");
-    if (mauvais > mauvais0 * tours) rate(nom, "CR, XER ou CTR changes par une interruption");
-    if (ttm.faux || tvbl.faux || faux_dt) rate(nom, "les taches sous interruption calculent faux");
-    if (ttm.n == 0) rate(nom, "la tache Time Manager ne s'est jamais declenchee");
-    if (tvbl.n == 0) rate(nom, "la tache VBL ne s'est jamais declenchee");
+    resultat("rob.interrupts.time_manager", (double)ttm.n / duree, "per_s", crc_mot((ul32)ttm.faux, attendu_tache), 0);
+    resultat("rob.interrupts.vbl", (double)tvbl.n / duree, "per_s", crc_mot((ul32)tvbl.faux, attendu_tache), 0);
+    resultat("rob.interrupts.deferred", (double)n_dt / duree, "per_s", crc_mot((ul32)faux_dt, attendu_tache), 0);
+    if (fautes) rate(nom, "the main calculation changes when tasks interrupt it (FPR or VR lost)");
+    if (mauvais > mauvais0 * tours) rate(nom, "CR, XER or CTR changed by an interrupt");
+    if (ttm.faux || tvbl.faux || faux_dt) rate(nom, "the tasks under interrupt compute wrong");
+    if (ttm.n == 0) rate(nom, "the Time Manager task never fired");
+    if (tvbl.n == 0) rate(nom, "the VBL task never fired");
     DisposeRoutineDescriptor(utm); DisposeRoutineDescriptor(uvbl);
     if (!dt_en_file) DisposeRoutineDescriptor(upp_dt);
     finir(nom);
@@ -857,15 +859,15 @@ static void essai_fichiers(short vol, long dir, const char *etiquette) {
     UniversalProcPtr ufin;
     OSErr e;
     t_init(&nomT, 80);
-    t_ajout(&nomT, "rob.fichiers."); t_ajout(&nomT, etiquette);
+    t_ajout(&nomT, "rob.files."); t_ajout(&nomT, etiquette);
     if (!commencer(nomT.b)) { pf_free(nomT.b); return; }
-    if (!b || !b2) { rate(nomT.b, "memoire"); goto sortie; }
-    pascal_mac("banc tmp fichier", n1); pascal_mac("banc tmp fichier 2", n2);
+    if (!b || !b2) { rate(nomT.b, "memory"); goto sortie; }
+    pascal_mac("bench tmp file", n1); pascal_mac("bench tmp file 2", n2);
     FSMakeFSSpec(vol, dir, n1, &s); FSpDelete(&s);
     FSMakeFSSpec(vol, dir, n2, &s2); FSpDelete(&s2);
     FSMakeFSSpec(vol, dir, n1, &s); FSMakeFSSpec(vol, dir, n2, &s2);
     if (FSpCreate(&s, 'GVsn', 'TEMP', -1) != noErr || FSpOpenDF(&s, fsRdWrPerm, &ref) != noErr) {
-        rate(nomT.b, "impossible de creer le fichier"); goto sortie;
+        rate(nomT.b, "the file cannot be made"); goto sortie;
     }
     t0 = sec();
     for (k = 0; k < taille; k += morceau) {           /* écriture par morceaux de 64 Ko */
@@ -894,11 +896,11 @@ static void essai_fichiers(short vol, long dir, const char *etiquette) {
     }
     tl = sec() - t0;
     DisposeRoutineDescriptor(ufin);
-    { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".ecriture");      /* 0.18 : nom avec le volume */
-      resultat(t.b, (double)taille / te / 1048576.0, "Mo/s", crc_e, te / ((double)taille / morceau) * 1e9); pf_free(t.b); }
-    { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".lecture_async");
-      resultat(t.b, (double)taille / tl / 1048576.0, "Mo/s", crc_l, calcul / tl * 100.0); pf_free(t.b); }
-    if (crc_l != crc_e) rate(nomT.b, "le fichier relu (lecture asynchrone) differe de ce qui a ete ecrit");
+    { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".write");      /* 0.18 : nom avec le volume */
+      resultat(t.b, (double)taille / te / 1048576.0, "MB/s", crc_e, te / ((double)taille / morceau) * 1e9); pf_free(t.b); }
+    { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".async_read");
+      resultat(t.b, (double)taille / tl / 1048576.0, "MB/s", crc_l, calcul / tl * 100.0); pf_free(t.b); }
+    if (crc_l != crc_e) rate(nomT.b, "the file read back (asynchronous) differs from what was written");
     /* SetEOF (raccourcir, rallonger), échange de fichiers, branche de ressources */
     {
         long fin;
@@ -912,7 +914,7 @@ static void essai_fichiers(short vol, long dir, const char *etiquette) {
             e = FSpExchangeFiles(&s, &s2);
             crc = crc_mot(crc, (ul32)e);
             if (FSpOpenDF(&s, fsRdPerm, &r2) == noErr) { GetEOF(r2, &fin); crc = crc_mot(crc, (ul32)fin); FSClose(r2); }
-            if (e == noErr && fin != 16) rate(nomT.b, "FSpExchangeFiles n'a pas echange les contenus");
+            if (e == noErr && fin != 16) rate(nomT.b, "FSpExchangeFiles did not exchange the contents");
         }
         FSpCreateResFile(&s, 'GVsn', 'TEMP', -1);
         {
@@ -921,7 +923,7 @@ static void essai_fichiers(short vol, long dir, const char *etiquette) {
                 Handle h = NewHandle(1000);
                 if (h) {
                     for (i = 0; i < 1000; i++) (*h)[i] = (char)(i * 7);
-                    AddResource(h, 'GVts', 128, "\pessai");
+                    AddResource(h, 'GVts', 128, "\ptest");
                     WriteResource(h);
                     UpdateResFile(rr);
                 }
@@ -930,13 +932,13 @@ static void essai_fichiers(short vol, long dir, const char *etiquette) {
                 if (rr != -1) {
                     Handle h2 = Get1Resource('GVts', 128);
                     if (h2) { HLock(h2); crc = ps_crc((unsigned char *)*h2, GetHandleSize(h2), crc); HUnlock(h2); }
-                    else rate(nomT.b, "ressource ecrite introuvable a la relecture");
+                    else rate(nomT.b, "resource written, not found when read back");
                     CloseResFile(rr);
                 }
-            } else rate(nomT.b, "branche de ressources impossible a ouvrir");
+            } else rate(nomT.b, "resource fork cannot be opened");
         }
-        { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".seteof_ressources");
-          resultat(t.b, 1, "fait", crc, 0); pf_free(t.b); }
+        { Texte t; t_init(&t, 80); t_ajout(&t, nomT.b); t_ajout(&t, ".seteof_resources");
+          resultat(t.b, 1, "done", crc, 0); pf_free(t.b); }
     }
 sortie:
     if (ref) FSClose(ref);
@@ -960,12 +962,12 @@ static void r_fichiers(void) {
             return;
         }
     }
-    j_ligne("(pas de volume Unix : essai de fichiers sur le volume partage de SheepShaver non fait)");
+    j_ligne("(no Unix volume: file test on the shared volume of SheepShaver not done)");
 }
 
 /* ------------------------------------------------------------------ 3f. mémoire */
 static void r_memoire(void) {
-    const char *nom = "rob.memoire";
+    const char *nom = "rob.memory";
     Handle petits[600], grands[8];
     int i, np = complet ? 600 : 300, ng = 0;
     ul32 crc = 0;
@@ -998,7 +1000,7 @@ static void r_memoire(void) {
             for (j = 0; j < 4L * 1024 * 1024; j += 4096) (*tmp)[j] = (char)(j >> 12);
             for (j = 0; j < 4L * 1024 * 1024; j += 4096) if ((*tmp)[j] != (char)(j >> 12)) mauvais++;
             DisposeHandle(tmp);
-        } else j_ligne("(TempNewHandle de 4 Mo refuse : pas assez de memoire temporaire)");
+        } else j_ligne("(TempNewHandle of 4 MB refused: not enough temporary memory)");
     }
     {                                                 /* jusqu'à l'échec, puis tout rendre */
         Ptr pile[256];
@@ -1008,8 +1010,8 @@ static void r_memoire(void) {
     }
     for (i = 0; i < np; i++) if (petits[i]) DisposeHandle(petits[i]);
     for (i = 0; i < 8; i++) if (grands[i]) DisposeHandle(grands[i]);
-    resultat("rob.memoire", (double)total / 1024.0, "Mo_libres_tas", crc ^ (ul32)mauvais, (sec() - t0) * 1e9 / np);
-    if (mauvais) rate(nom, "contenu de blocs abime apres compaction ou deplacement");
+    resultat("rob.memory", (double)total / 1024.0, "MB_free_heap", crc ^ (ul32)mauvais, (sec() - t0) * 1e9 / np);
+    if (mauvais) rate(nom, "contents of blocks damaged after compaction or move");
     finir(nom);
 }
 
@@ -1055,7 +1057,7 @@ static void r_fils(void) {
     Morceau m[4];
     ul32 ref = 0, comb;
     double t0;
-    if (!d) { if (commencer(nom)) { rate(nom, "memoire"); finir(nom); } return; }
+    if (!d) { if (commencer(nom)) { rate(nom, "memory"); finir(nom); } return; }
     for (i = 0; i < taille; i++) d[i] = (unsigned char)(i * 131 ^ (i >> 7));
     for (i = 0; i < 4; i++) ref = crc_mot(ref, ps_crc(d + i * (taille / 4), taille / 4, 0));
     if (commencer(nom)) {
@@ -1070,18 +1072,18 @@ static void r_fils(void) {
             do { YieldToAnyThread(); fini = m[0].fini && m[1].fini && m[2].fini && m[3].fini; } while (!fini && sec() - t0 < 60);
             comb = 0;
             for (i = 0; i < 4; i++) comb = crc_mot(comb, m[i].crc);
-            resultat(nom, (double)taille / (sec() - t0) / 1048576.0, "Mo/s", comb, 0);
-            if (comb != ref) rate(nom, "les fils coopératifs ne donnent pas le meme resultat qu'un seul fil");
-        } else rate(nom, "NewThread refuse");
+            resultat(nom, (double)taille / (sec() - t0) / 1048576.0, "MB/s", comb, 0);
+            if (comb != ref) rate(nom, "cooperative threads do not give the same result as a single one");
+        } else rate(nom, "NewThread refused");
         finir(nom);
     }
-    if (commencer("rob.taches_mp")) {
+    if (commencer("rob.mp_tasks")) {
         MPCreeFile creefile = (MPCreeFile)symbole("MPLibrary", "MPCreateQueue");
         MPCreeTache creetache = (MPCreeTache)symbole("MPLibrary", "MPCreateTask");
         MPAttendFile attend = (MPAttendFile)symbole("MPLibrary", "MPWaitOnQueue");
         MPDetruitFile detruit = (MPDetruitFile)symbole("MPLibrary", "MPDeleteQueue");
         MPNombre nproc = (MPNombre)symbole("MPLibrary", "MPProcessors");
-        if (!creefile || !creetache || !attend || !detruit) sans_objet("rob.taches_mp", "MPLibrary absente : taches MP non essayees");
+        if (!creefile || !creetache || !attend || !detruit) sans_objet("rob.mp_tasks", "MPLibrary absent: MP tasks not tried");
         else {
             void *q = 0, *taches[4];
             long lances = 0, eq;
@@ -1091,10 +1093,10 @@ static void r_fils(void) {
             if (eq != 0) {                             /* 0.19 : le code d'erreur, et on passe (conseil du fil SSS) */
                 Texte t;
                 t_init(&t, 200);
-                t_ajout(&t, "Multiprocessing Services indisponibles : MPCreateQueue erreur "); t_entier(&t, eq);
-                t_ajout(&t, " ; MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
-                t_ajout(&t, " ; essai passe");
-                sans_objet("rob.taches_mp", t.b);
+                t_ajout(&t, "Multiprocessing Services not available: MPCreateQueue error "); t_entier(&t, eq);
+                t_ajout(&t, "; MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
+                t_ajout(&t, "; test passed");
+                sans_objet("rob.mp_tasks", t.b);
                 pf_free(t.b);
             } else {
                 for (i = 0; i < 4; i++) {
@@ -1128,26 +1130,26 @@ static void r_fils(void) {
                         for (k = 0; k < nt[e]; k++) c2 = crc_mot(c2, m[k].crc);
                         if (faites != nt[e] || tk <= 0.0) break;
                         debit[e] = (double)nt[e] * (double)tours * (double)(taille / 4) / tk / 1048576.0;
-                        t.n = 0; t_ajout(&t, "rob.taches_mp."); t_entier(&t, nt[e]); t_ajout(&t, nt[e] > 1 ? "_taches" : "_tache");
-                        resultat(t.b, debit[e], "Mo/s", c2, 0);
+                        t.n = 0; t_ajout(&t, "rob.mp_tasks."); t_entier(&t, nt[e]); t_ajout(&t, nt[e] > 1 ? "_tasks" : "_task");
+                        resultat(t.b, debit[e], "MB/s", c2, 0);
                     }
                     if (debit[0] > 0.0 && debit[2] > 0.0) {
-                        t.n = 0; t_ajout(&t, "  gain des taches MP : 2 taches x "); t_reel(&t, debit[1] / debit[0], 2);
-                        t_ajout(&t, ", 4 taches x "); t_reel(&t, debit[2] / debit[0], 2);
+                        t.n = 0; t_ajout(&t, "  gain of MP tasks: 2 tasks x "); t_reel(&t, debit[1] / debit[0], 2);
+                        t_ajout(&t, ", 4 tasks x "); t_reel(&t, debit[2] / debit[0], 2);
                         t_ajout(&t, " (MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
-                        t_ajout(&t, " ; attendu : le nombre de processeurs)");
+                        t_ajout(&t, "; expected: the number of processors)");
                         j_ligne(t.b);
-                        resultat("rob.taches_mp.gain_2_taches", debit[1] / debit[0], "fois", 0, 0);
+                        resultat("rob.mp_tasks.gain_2_tasks", debit[1] / debit[0], "times", 0, 0);
                     }
                     pf_free(t.b);
                 }
                 detruit(q);
-                { Texte t; t_init(&t, 60); t_ajout(&t, "rob.taches_mp_"); t_entier(&t, nproc ? (long)nproc() : 1); t_ajout(&t, "_processeurs");
-                  resultat(t.b, t4 > 0.0 ? (double)taille / t4 / 1048576.0 : 0.0, "Mo/s", comb, 0); pf_free(t.b); }
-                if (comb != ref || lances != 4) rate("rob.taches_mp", "les taches MP ne donnent pas le meme resultat qu'un seul fil");
+                { Texte t; t_init(&t, 60); t_ajout(&t, "rob.mp_tasks_"); t_entier(&t, nproc ? (long)nproc() : 1); t_ajout(&t, "_processors");
+                  resultat(t.b, t4 > 0.0 ? (double)taille / t4 / 1048576.0 : 0.0, "MB/s", comb, 0); pf_free(t.b); }
+                if (comb != ref || lances != 4) rate("rob.mp_tasks", "MP tasks do not give the same result as a single thread");
             }
         }
-        finir("rob.taches_mp");
+        finir("rob.mp_tasks");
     }
     DisposePtr((Ptr)d);
 }
@@ -1249,7 +1251,7 @@ static void r_fpu_extremes(void) {
                 resultat(t.b, (double)(4 * (op < 4 ? nv * nv : nv)), "operations", c9[ex][op], 0);
                 pf_free(t.b);
             }
-        j_ligne("DETAIL exc1 : operation, mode d'arrondi (0 au plus pres, 1 vers 0, 2 vers +inf, 3 vers -inf), valeur, resultat, FPSCR apres");
+        j_ligne("DETAIL exc1: operation, rounding mode (0 nearest, 1 toward 0, 2 toward +inf, 3 toward -inf), value, result, FPSCR after");
         for (i = 0; i < ndet; i++) {
             Texte t;
             t_init(&t, 160);
@@ -1267,7 +1269,7 @@ static void r_fpu_extremes(void) {
 }
 static void r_vscr(void) {
     const char *nom = "rob.vscr_saturation";
-    if (!instr_altivec) { if (commencer(nom)) { rate(nom, "pas d'AltiVec"); finir(nom); } return; }
+    if (!instr_altivec) { if (commencer(nom)) { rate(nom, "no AltiVec"); finir(nom); } return; }
     if (!commencer(nom)) return;
     {                                                /* 0.18 : vecteurs faits à l'exécution (voir vf4) */
         vu32b x, y, z, s;
@@ -1326,7 +1328,7 @@ static void r_quickdraw(void) {
     SetRect(&r, 0, 0, 128, 128);
     GetGWorld(&ancien, &ancienD);
     if (NewGWorld(&src, 32, &r, 0, 0, 0) != noErr || NewGWorld(&masque, 1, &r, 0, 0, 0) != noErr) {
-        rate(nom, "NewGWorld refuse"); goto fin;
+        rate(nom, "NewGWorld refused"); goto fin;
     }
     SetGWorld(src, 0); LockPixels(GetGWorldPixMap(src));
     {                                                    /* une image : dégradé de rectangles, ovales, texte */
@@ -1354,7 +1356,7 @@ static void r_quickdraw(void) {
         ul32 crc;
         double t0 = sec();
         Texte t;
-        if (NewGWorld(&dst, profs[k], &r, 0, 0, 0) != noErr) { rate(nom, "NewGWorld refuse a une profondeur"); continue; }
+        if (NewGWorld(&dst, profs[k], &r, 0, 0, 0) != noErr) { rate(nom, "NewGWorld refused at one depth"); continue; }
         SetGWorld(dst, 0); LockPixels(GetGWorldPixMap(dst));
         ForeColor(blackColor); BackColor(whiteColor);
         EraseRect(&r);
@@ -1398,10 +1400,10 @@ static void r_quickdraw(void) {
             SetDepth(gd, 8, 0, 0);
             p1 = (**(**gd).gdPMap).pixelSize;
             SetDepth(gd, p0, 0, 0);
-            resultat("rob.quickdraw.setdepth_8_puis_rendue", (sec() - t0) * 1000.0, "ms",
+            resultat("rob.quickdraw.setdepth_8_then_restored", (sec() - t0) * 1000.0, "ms",
                      crc_mot((ul32)p1, (ul32)(**(**gd).gdPMap).pixelSize), 0);
-            if ((**(**gd).gdPMap).pixelSize != p0) rate(nom, "profondeur de l'ecran pas rendue");
-        } else j_ligne("(SetDepth : ecran deja en 256 couleurs ou 8 bits refuse : non essaye)");
+            if ((**(**gd).gdPMap).pixelSize != p0) rate(nom, "depth of the screen not restored");
+        } else j_ligne("(SetDepth: screen already in 256 colors, or 8 bits refused: not tried)");
     }
 fin:
     SetGWorld(ancien, ancienD);
@@ -1416,7 +1418,7 @@ fin:
 static volatile long rappels = 0;
 static void rappel_son(SndChannelPtr c, SndCommand *cmd) { (void)c; (void)cmd; rappels++; }
 static void r_son(void) {
-    const char *nom = "rob.son";
+    const char *nom = "rob.sound";
     SndChannelPtr canal = 0;
     UniversalProcPtr urap;
     SoundHeader *en;
@@ -1426,7 +1428,7 @@ static void r_son(void) {
     ul32 crc = 0;
     if (!commencer(nom)) return;
     b = NewPtrClear(sizeof(SoundHeader) + n + 16);
-    if (!b) { rate(nom, "memoire"); finir(nom); return; }
+    if (!b) { rate(nom, "memory"); finir(nom); return; }
     en = (SoundHeader *)b;                             /* 0,1 s, 22 050 Hz, 8 bits, un son doux (440 Hz) */
     en->samplePtr = 0; en->length = (unsigned long)n; en->sampleRate = 0x56220000u; en->loopStart = 0; en->loopEnd = 0;
     en->encode = 0; en->baseFrequency = 60;
@@ -1438,7 +1440,7 @@ static void r_son(void) {
     }
     rappels = 0;
     urap = NewRoutineDescriptor((ProcPtr)rappel_son, INFO_SON, kPowerPCISA);
-    if (SndNewChannel(&canal, sampledSynth, 0, (SndCallbackUPP)urap) != noErr) { rate(nom, "SndNewChannel refuse"); goto fin; }
+    if (SndNewChannel(&canal, sampledSynth, 0, (SndCallbackUPP)urap) != noErr) { rate(nom, "SndNewChannel refused"); goto fin; }
     t0 = sec();
     for (i = 0; i < tours; i++) {
         SndCommand c;
@@ -1448,8 +1450,8 @@ static void r_son(void) {
         SndDoCommand(canal, &c, false);
     }
     while (rappels < tours && sec() - t0 < 10.0) {}
-    resultat(nom, (double)rappels, "rappels", crc_mot(crc, (ul32)rappels), (sec() - t0) / tours * 1e9);
-    if (rappels != tours) rate(nom, "des rappels du Sound Manager manquent");
+    resultat(nom, (double)rappels, "callbacks", crc_mot(crc, (ul32)rappels), (sec() - t0) / tours * 1e9);
+    if (rappels != tours) rate(nom, "some callbacks of the Sound Manager are missing");
     SndDisposeChannel(canal, true);
 fin:
     DisposeRoutineDescriptor(urap);
@@ -1504,7 +1506,7 @@ static void attendre_ticks(double secondes) {          /* attente sur TickCount 
 }
 
 static void r_horloges(void) {
-    const char *nom = "rob.horloges";
+    const char *nom = "rob.clocks";
     double duree = complet ? 20.0 : 10.0, u0, u1, k0, k1;      /* r37 : 20 s et non 60 : un battement de TickCount y vaut 0,08 % */
     unsigned long long b0, b1, up0 = 0, up1 = 0;
     FonctionUpTime uptime = (FonctionUpTime)symbole("DriverServicesLib", "UpTime");
@@ -1512,8 +1514,8 @@ static void r_horloges(void) {
     UniversalProcPtr u;
     if (!commencer(nom)) return;
     /* r27 : rien ne bouge à l'écran pendant cette mesure (rien ne doit la troubler) : le dire, on croyait l'ordinateur bloqué */
-    if (!silence) pf_message(complet ? "Mesure des horloges : attendre 20 s (l'écran ne bouge pas, c'est normal)"
-                                     : "Mesure des horloges : attendre 10 s (l'écran ne bouge pas, c'est normal)");
+    if (!silence) pf_message(complet ? "Measuring the clocks: please wait 20 s (the screen does not move, this is normal)"
+                                     : "Measuring the clocks: please wait 10 s (the screen does not move, this is normal)");
     u0 = us_micro(); b0 = tb(); k0 = (double)TickCount(); if (uptime) up0 = absolu(uptime());
     /* 1. InsTime, la moitié du temps */
     u = NewRoutineDescriptor((ProcPtr)tache_retard, INFO_TM, kPowerPCISA);
@@ -1539,25 +1541,25 @@ static void r_horloges(void) {
     u1 = us_micro(); b1 = tb(); k1 = (double)TickCount(); if (uptime) up1 = absolu(uptime());
     {
         double s_us = (u1 - u0) * 1e-6, s_tb = (double)(b1 - b0) / tbHz, s_tk = (k1 - k0) / 60.15;
-        resultat("rob.horloges.tickcount_sur_microseconds", s_tk / s_us, "rapport", 0x71C, 0);
-        resultat("rob.horloges.base_de_temps_sur_microseconds", s_tb / s_us, "rapport", 0x7B, 0);
+        resultat("rob.clocks.tickcount_over_microseconds", s_tk / s_us, "ratio", 0x71C, 0);
+        resultat("rob.clocks.time_base_over_microseconds", s_tb / s_us, "ratio", 0x7B, 0);
         if (uptime) {                                  /* UpTime : unités de la base de temps sur Mac OS 9 */
             double s_up = (double)(up1 - up0) / tbHz;
-            resultat("rob.horloges.uptime_sur_microseconds", s_up / s_us, "rapport", 0x0F, 0);
-        } else j_ligne("(UpTime introuvable dans DriverServicesLib)");
+            resultat("rob.clocks.uptime_over_microseconds", s_up / s_us, "ratio", 0x0F, 0);
+        } else j_ligne("(UpTime not found in DriverServicesLib)");
         if (tm_n > 0) {
-            resultat("rob.horloges.instime_1ms_periode_moyenne", tm_somme / tm_n / tbHz * 1000.0, "ms", 0x1E, 0);
-            resultat("rob.horloges.instime_1ms_periode_pire", tm_max / tbHz * 1000.0, "ms", 0x1F, 0);
-        } else rate(nom, "la tache de 1 ms (InsTime) ne s'est jamais declenchee");
+            resultat("rob.clocks.instime_1ms_average_period", tm_somme / tm_n / tbHz * 1000.0, "ms", 0x1E, 0);
+            resultat("rob.clocks.instime_1ms_worst_period", tm_max / tbHz * 1000.0, "ms", 0x1F, 0);
+        } else rate(nom, "the 1 ms task (InsTime) never fired");
         if (tx_n > 1) {
-            resultat("rob.horloges.insxtime_1ms_periode_moyenne",
+            resultat("rob.clocks.insxtime_1ms_average_period",
                      (double)(tx_dernier - tx_premier) / (double)(tx_n - 1) / tbHz * 1000.0, "ms", 0x20, 0);
-            resultat("rob.horloges.insxtime_1ms_retard_moyen", tx_somme / tx_n / tbHz * 1000.0, "ms", 0x21, 0);
-            resultat("rob.horloges.insxtime_1ms_retard_pire", tx_max / tbHz * 1000.0, "ms", 0x22, 0);
-            resultat("rob.horloges.insxtime_1ms_retards_de_plus_de_1ms", (double)tx_plus_1ms, "appels", 0x23, 0);
-        } else if (!abandon) rate(nom, "la tache de 1 ms (InsXTime) ne s'est jamais declenchee");
-        { Texte t; t_init(&t, 120); t_ajout(&t, "(base de temps etalonnee : "); t_reel(&t, tbHz / 1e6, 3);
-          t_ajout(&t, " MHz ; InsTime puis InsXTime, "); t_reel(&t, duree / 2, 0); t_ajout(&t, " s chacun)");
+            resultat("rob.clocks.insxtime_1ms_average_delay", tx_somme / tx_n / tbHz * 1000.0, "ms", 0x21, 0);
+            resultat("rob.clocks.insxtime_1ms_worst_delay", tx_max / tbHz * 1000.0, "ms", 0x22, 0);
+            resultat("rob.clocks.insxtime_1ms_delays_over_1ms", (double)tx_plus_1ms, "calls", 0x23, 0);
+        } else if (!abandon) rate(nom, "the 1 ms task (InsXTime) never fired");
+        { Texte t; t_init(&t, 120); t_ajout(&t, "(calibrated time base: "); t_reel(&t, tbHz / 1e6, 3);
+          t_ajout(&t, " MHz; InsTime then InsXTime, "); t_reel(&t, duree / 2, 0); t_ajout(&t, " s each)");
           j_ligne(t.b); pf_free(t.b); }
     }
     /* 3. PrimeTime(0) après RmvTime : 100 ms demandées, arrêt au bout de 30 ms, reprise */
@@ -1587,14 +1589,14 @@ static void r_horloges(void) {
                    : (attente > 85.0 && attente < 115.0) ? 2 : 4;
         }
         DisposeRoutineDescriptor(u);
-        resultat("rob.horloges.primetime_0_apres_rmvtime", attente, "ms", crc_mot(0x50300000u, (ul32)classe), 0);
+        resultat("rob.clocks.primetime_0_after_rmvtime", attente, "ms", crc_mot(0x50300000u, (ul32)classe), 0);
         { Texte t; t_init(&t, 200);
-          t_ajout(&t, "(PrimeTime(0) apres RmvTime : tmCount au retrait = "); t_entier(&t, reste);
-          t_ajout(&t, classe == 1 ? " ; reprise avec le reste, environ 70 ms : attendu"
-                    : classe == 0 ? " ; repartie aussitot"
-                    : classe == 2 ? " ; reprise avec les 100 ms entieres"
-                    : classe == 3 ? " ; jamais repartie (0,5 s)"
-                    : classe == 5 ? " ; partie avant 30 ms" : " ; autre delai");
+          t_ajout(&t, "(PrimeTime(0) after RmvTime: tmCount when removed = "); t_entier(&t, reste);
+          t_ajout(&t, classe == 1 ? "; resumed with the rest, about 70 ms: expected"
+                    : classe == 0 ? "; fired at once"
+                    : classe == 2 ? "; resumed with the whole 100 ms"
+                    : classe == 3 ? "; never fired again (0.5 s)"
+                    : classe == 5 ? "; fired before 30 ms" : "; other delay");
           t_ajout(&t, ")"); j_ligne(t.b); pf_free(t.b); }
     }
     finir(nom);
@@ -1612,39 +1614,39 @@ static void r_photoshop(void) {
     ul32 crc;
     long k, k2;
     if (!a || !b || !c || !d || !cm || !z || !f) {
-        if (commencer("ps.memoire")) { rate("ps.memoire", "memoire insuffisante pour l'image (augmenter la memoire de la sonde)"); finir("ps.memoire"); }
+        if (commencer("ps.memory")) { rate("ps.memory", "not enough memory for the picture (give the application more memory)"); finir("ps.memory"); }
         goto fin;
     }
     ps_generer(a, w, h, 20261213u);
     ps_generer(b, w, h, 777u);
 #define PS(nom, expr, mpix) if (commencer(nom)) { t0 = sec(); crc = (expr); t0 = sec() - t0; \
         resultat(nom, (mpix) / t0, "Mpixels/s", crc, t0 / ((mpix) * 1e6) * 1e9); finir(nom); }
-    PS("ps.flou_gaussien_entier", ps_flou_entier(a, c, d, w, h), mp)
-    PS("ps.flou_gaussien_flottant", ps_flou_flottant(a, d, f, w, h, 2.0f), mp)
+    PS("ps.gaussian_blur_integer", ps_flou_entier(a, c, d, w, h), mp)
+    PS("ps.gaussian_blur_float", ps_flou_flottant(a, d, f, w, h, 2.0f), mp)
     ps_flou_entier(a, c, d, w, h);
-    PS("ps.masque_flou", ps_accentuer(a, c, d, w, h, 80, 3), mp)
-    PS("ps.bicubique_reduction_moitie", ps_bicubique(a, w, h, d, w / 2, h / 2), mp / 4)
-    PS("ps.bicubique_agrandissement_x1.4", ps_bicubique(a, w / 2, h / 2, z, w * 7 / 10, h * 7 / 10), mp / 2)
-    PS("ps.rotation_17_degres_bilineaire", ps_rotation(a, d, w, h, 17.0f), mp)
-    PS("ps.niveaux_et_courbes", ps_courbes(a, d, w, h), mp)
-    PS("ps.fusion_produit", ps_fusion(a, b, d, w, h, 0), mp)
-    PS("ps.fusion_incrustation", ps_fusion(a, b, d, w, h, 1), mp)
-    PS("ps.fusion_superposition", ps_fusion(a, b, d, w, h, 2), mp)
-    PS("ps.rvb_cmjn_rvb", ps_cmjn(a, cm, d, w, h), mp)
+    PS("ps.unsharp_mask", ps_accentuer(a, c, d, w, h, 80, 3), mp)
+    PS("ps.bicubic_reduce_half", ps_bicubique(a, w, h, d, w / 2, h / 2), mp / 4)
+    PS("ps.bicubic_enlarge_x1.4", ps_bicubique(a, w / 2, h / 2, z, w * 7 / 10, h * 7 / 10), mp / 2)
+    PS("ps.rotate_17_degrees_bilinear", ps_rotation(a, d, w, h, 17.0f), mp)
+    PS("ps.levels_and_curves", ps_courbes(a, d, w, h), mp)
+    PS("ps.blend_multiply", ps_fusion(a, b, d, w, h, 0), mp)
+    PS("ps.blend_overlay", ps_fusion(a, b, d, w, h, 1), mp)
+    PS("ps.blend_screen", ps_fusion(a, b, d, w, h, 2), mp)
+    PS("ps.rgb_cmyk_rgb", ps_cmjn(a, cm, d, w, h), mp)
     if (commencer("ps.lzw")) {
         t0 = sec(); k = ps_lzw_coder(a, n, z, 2 * n + 1024); k2 = k > 0 ? ps_lzw_decoder(z, k, d, n + 16) : -1; t0 = sec() - t0;
         crc = k > 0 ? ps_crc(z, k, 0) : 0;
-        resultat("ps.lzw_coder_et_decoder", mp / t0, "Mpixels/s", crc ^ (k2 == n ? 0 : 0xBAD), t0 / (mp * 1e6) * 1e9);
-        if (k2 != n || ps_crc(d, n, 0) != ps_crc(a, n, 0)) rate("ps.lzw", "LZW : l'image decodee differe de l'originale");
+        resultat("ps.lzw_encode_and_decode", mp / t0, "Mpixels/s", crc ^ (k2 == n ? 0 : 0xBAD), t0 / (mp * 1e6) * 1e9);
+        if (k2 != n || ps_crc(d, n, 0) != ps_crc(a, n, 0)) rate("ps.lzw", "LZW: the decoded picture differs from the original");
         finir("ps.lzw");
     }
     if (commencer("ps.packbits")) {
         t0 = sec(); k = ps_packbits_coder(a, n, z); k2 = ps_packbits_decoder(z, k, d, n + 16); t0 = sec() - t0;
-        resultat("ps.packbits_coder_et_decoder", mp / t0, "Mpixels/s", ps_crc(z, k, 0) ^ (k2 == n ? 0 : 0xBAD), t0 / (mp * 1e6) * 1e9);
-        if (k2 != n || ps_crc(d, n, 0) != ps_crc(a, n, 0)) rate("ps.packbits", "PackBits : l'image decodee differe de l'originale");
+        resultat("ps.packbits_encode_and_decode", mp / t0, "Mpixels/s", ps_crc(z, k, 0) ^ (k2 == n ? 0 : 0xBAD), t0 / (mp * 1e6) * 1e9);
+        if (k2 != n || ps_crc(d, n, 0) != ps_crc(a, n, 0)) rate("ps.packbits", "PackBits: the decoded picture differs from the original");
         finir("ps.packbits");
     }
-    j_ligne("(decodage JPEG par QuickTime : pas encore)");
+    j_ligne("(JPEG decoding by QuickTime: not yet)");
 fin:
     if (a) DisposePtr((Ptr)a);
     if (b) DisposePtr((Ptr)b);
@@ -1688,9 +1690,9 @@ static void resume(void) {
     if (b) pf_free(b);
     t_init(&t, 200000);
     t_ligne(&t, "");
-    t_ligne(&t, "RESUME (= : meme empreinte qu'au passage precedent ; different ; nouveau)");
-    if (autre_version) t_ligne(&t, "(passage precedent fait par une autre version de la sonde : empreintes non comparees)");
-    t_ligne(&t, "nom                                              valeur          unite         CRC       / avant");
+    t_ligne(&t, "SUMMARY (= : same fingerprint as the time before; different; new)");
+    if (autre_version) t_ligne(&t, "(the time before was with another version of the program: fingerprints not compared)");
+    t_ligne(&t, "name                                             value           unit          CRC       / before");
     for (j = 0; j < nres; j++) {
         int k, trouve = -1;
         long l;
@@ -1702,17 +1704,17 @@ static void resume(void) {
         t_ajout(&t, res[j].unite); for (l = longueur(res[j].unite); l < 14; l++) t_ajout(&t, " ");
         if (longueur(res[j].unite) >= 14) t_ajout(&t, " ");
         t_hex8(&t, res[j].crc);
-        if (trouve < 0) { t_ligne(&t, "  nouveau"); nouveaux++; }
+        if (trouve < 0) { t_ligne(&t, "  new"); nouveaux++; }
         else if (anc[trouve].crc == res[j].crc) { t_ligne(&t, "  ="); egaux++; }
         else { t_ligne(&t, "  different"); diff++; }
     }
-    t_ajout(&t, "Empreintes : "); t_entier(&t, egaux); t_ajout(&t, " egales, "); t_entier(&t, diff);
-    t_ajout(&t, " differentes, "); t_entier(&t, nouveaux); t_ligne(&t, " nouvelles (par rapport au passage precedent)");
+    t_ajout(&t, "Fingerprints: "); t_entier(&t, egaux); t_ajout(&t, " equal, "); t_entier(&t, diff);
+    t_ajout(&t, " different, "); t_entier(&t, nouveaux); t_ligne(&t, " new (compared with the time before)");
     t_ligne(&t, "");
-    if (nrates == 0) t_ligne(&t, "ESSAIS SAUTES OU RATES : aucun");
+    if (nrates == 0) t_ligne(&t, "TESTS SKIPPED OR FAILED: none");
     else {
-        t_ligne(&t, "ESSAIS SAUTES OU RATES");
-        for (j = 0; j < nrates; j++) { t_ajout(&t, "  "); t_ajout(&t, rates[j].nom); t_ajout(&t, " : "); t_ligne(&t, rates[j].raison); }
+        t_ligne(&t, "TESTS SKIPPED OR FAILED");
+        for (j = 0; j < nrates; j++) { t_ajout(&t, "  "); t_ajout(&t, rates[j].nom); t_ajout(&t, ": "); t_ligne(&t, rates[j].raison); }
     }
     j_texte(&t);
     t.n = 0;                                              /* les empreintes, pour la fois suivante */
@@ -1736,7 +1738,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     int ni = instr_liste(&liste), i;
     Texte t;
     repartir();
-    graphique = 0; journal_prefixe = 16; resultats_nom = "GaiaVoyage banc resultats.txt";
+    graphique = 0; journal_prefixe = 16; resultats_nom = "GaiaVoyage bench results.txt";
     complet = est_complet;
     instr_altivec = altivec_present;
     limite = complet ? 120 : 30;
@@ -1745,20 +1747,20 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     j_ouvrir();
     etalonner();
     t_init(&t, 4096);
-    t_ajout(&t, "GaiaBench " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
+    t_ajout(&t, "GaiaBench " GV_VERSION " - bench asked by the ShapeShiftShaver thread - pass ");
     t_entier(&t, journal_numero); t_ligne(&t, "");
-    t_ajout(&t, "mode : "); t_ligne(&t, complet ? "complet (une dizaine de minutes)" : "rapide (une minute environ)");
+    t_ajout(&t, "mode: "); t_ligne(&t, complet ? "full (about ten minutes)" : "quick (about one minute)");
     mac9_infos(&t);
     t_alignements(&t);
-    t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
-    t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par operation");
-    t_ligne(&t, "Avant chaque essai : « en cours : nom » ; apres : « fini : nom duree ». Un essai qui plante ou gele");
-    t_ligne(&t, "est saute au lancement suivant (GaiaVoyage banc etat.txt, dans le dossier du journal : le laisser en place).");
-    t_ligne(&t, "NB : ns par instruction = boucle vide retranchee. Sur un vrai G4, le bdnz de la boucle d'essai est");
-    t_ligne(&t, "replie (gratuit), pas celui de la boucle vide : les instructions d'un cycle y paraissent ~25 % plus");
-    t_ligne(&t, "rapides. La frequence equivalente compte la boucle entiere, sans rien retrancher (0.17).");
-    t_ligne(&t, "Empreintes comparees au passage precedent seulement s'il a ete fait par la meme version de la sonde.");
-    if (nsauter) { t_ajout(&t, "Sautes cette fois (plantes avant) : "); t_entier(&t, nsauter); t_ligne(&t, ""); }
+    t_ajout(&t, "time base: "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, calibrated on Microseconds)");
+    t_ligne(&t, "Format: TEST name value unit CRC=fingerprint NS=nanoseconds per operation");
+    t_ligne(&t, "Before each test: 'under way : name'; after: 'finished : name duration'. A test that crashes or freezes");
+    t_ligne(&t, "is skipped at the next launch (GaiaVoyage bench state.txt, in the folder of the log: leave it there).");
+    t_ligne(&t, "NB: ns per instruction = empty loop taken out. On a real G4, the bdnz of the test loop is");
+    t_ligne(&t, "folded (free), not the one of the empty loop: one-cycle instructions look ~25 % faster than");
+    t_ligne(&t, "they are. The equivalent frequency counts the whole loop, taking nothing out (0.17).");
+    t_ligne(&t, "Fingerprints are compared with the time before only if the same version of the program made it.");
+    if (nsauter) { t_ajout(&t, "Skipped this time (crashed before): "); t_entier(&t, nsauter); t_ligne(&t, ""); }
     t_ligne(&t, "");
     j_texte(&t);
     pf_free(t.b);
@@ -1769,20 +1771,20 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     if (bloc_b) for (i = 0; i < 65536; i++) bloc_b[i] = 0;                /* 0.17 : rien de non écrit */
     r_empreintes();
     /* 2. instructions */
-    j_ligne("--- banc d'instructions (ns par instruction : meilleur de 5, boucle vide retranchee ; CRC sur 4096 tours)");
+    j_ligne("--- instruction bench (ns per instruction: best of 5, empty loop taken out; CRC over 4096 turns)");
     for (i = 0; i < ni && !pf_interrompu(); i++) {
-        if (liste[i].fam >= 3 && !instr_altivec) { rate(liste[i].nom, "pas d'AltiVec"); continue; }
+        if (liste[i].fam >= 3 && !instr_altivec) { rate(liste[i].nom, "no AltiVec"); continue; }
         essai_instr(&liste[i]);
     }
-    if (mhz > 0) resultat("cpu.frequence_equivalente", mhz, "MHz", 0x4D48, 1000.0 / mhz);
+    if (mhz > 0) resultat("cpu.equivalent_frequency", mhz, "MHz", 0x4D48, 1000.0 / mhz);
     /* appels système */
-    j_ligne("--- appels systeme");
+    j_ligne("--- system calls");
     menu = NewMenu(250, "\pGaia");
     h_vers = 0;
     if (bloc_a && bloc_b && !pf_interrompu()) {
-        essai_sys("sys.BlockMoveData_16o", s_bmd16);
-        essai_sys("sys.BlockMoveData_1Ko", s_bmd1k);
-        essai_sys("sys.BlockMoveData_64Ko", s_bmd64k);
+        essai_sys("sys.BlockMoveData_16bytes", s_bmd16);
+        essai_sys("sys.BlockMoveData_1KB", s_bmd1k);
+        essai_sys("sys.BlockMoveData_64KB", s_bmd64k);
     }
     if (!pf_interrompu()) essai_sys("sys.NewHandle+DisposeHandle", s_handle);
     if (!pf_interrompu()) essai_sys("sys.Get1Resource+ReleaseResource", s_res);
@@ -1796,12 +1798,12 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
         essai_sys("sys.TextWidth_Geneva_9", s_textwidth);
         TextFont(f0); TextSize(s0); TextFace((Style)st0);
     }
-    if (!pf_interrompu() && cent_creer()) { essai_sys("sys.PBGetCatInfoSync_100_fichiers", s_catinfo); cent_effacer(); }
+    if (!pf_interrompu() && cent_creer()) { essai_sys("sys.PBGetCatInfoSync_100_files", s_catinfo); cent_effacer(); }
     if (menu && !pf_interrompu()) essai_sys("sys.InsertMenuItem+DeleteMenuItem", s_menu);
     if (!pf_interrompu()) essai_sys("sys.TickCount", s_tick);
     if (!pf_interrompu()) essai_sys("sys.Microseconds", s_micro);
     /* 3. robustesse */
-    j_ligne("--- banc de robustesse");
+    j_ligne("--- robustness bench");
     if (!pf_interrompu()) r_auto_ppc();
     if (!pf_interrompu()) r_68k();
     if (!pf_interrompu()) r_interruptions();
@@ -1814,7 +1816,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     if (!pf_interrompu()) r_son();
     if (!pf_interrompu()) r_horloges();
     if (!pf_interrompu()) r_photoshop();
-    j_ligne("(Open Transport, TCP et UDP en boucle locale : pas encore)");
+    j_ligne("(Open Transport, TCP and UDP in a local loop: not yet)");
     /* 4. résumé */
     garde_oter();
     instr_finir();

@@ -21,8 +21,8 @@ def passage(n):
         if '\n# done\n' in journal(): time.sleep(2); photo('fini'); m.cmd('key', name='q'); time.sleep(3); break
     code = m.p.poll(); m.fin(); return code
 code = passage(1); print('premier passage : code', code)
-if os.path.exists(d + '/app/Gaia etat 68k.txt'): print('Executor est tombe : on relance'); code = passage(2); print('second passage : code', code)
+if os.path.exists(d + '/app/Gaia state 68k.txt'): print('Executor est tombe : on relance'); code = passage(2); print('second passage : code', code)
 j = journal(); r = {l[:15].strip(): l[17:].strip() for l in j.split('\n') if l[15:17] == ': '}
-print(r.get('NIVEAU')); print(r.get('SONDE 68K'))
-ok = code == 0 and 'fait en' in r.get('NIVEAU', '') and '1 justes, 0 fausse' in r['NIVEAU'] and '11685 cas, 0 instable' in r.get('SONDE 68K', '') and 'etape 4 sur 4' in j and not glob.glob(d + '/app/*etat*')
+print(r.get('LEVEL')); print(r.get('68K PROBE'))
+ok = code == 0 and 'done in' in r.get('LEVEL', '') and '1 right, 0 wrong' in r['LEVEL'] and '11685 cases, 0 unstable' in r.get('68K PROBE', '') and 'step 4 of 4' in j and not glob.glob(d + '/app/*state*')
 print('BON' if ok else 'FAUX'); print('photos :', photos); sys.exit(not ok)

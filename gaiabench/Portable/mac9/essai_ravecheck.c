@@ -46,16 +46,16 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     place.top = ((**gd).gdRect.bottom - (**gd).gdRect.top - H) / 2;
     place.right = place.left + W; place.bottom = place.top + H;
     j_txt("RaveCheck " VERSION " - the same scenes by every RAVE engine (ShapeShiftShaver) - in GaiaBench " GV_VERSION); j_end();
-    j_txt("Screen: "); j_nb((**(**gd).gdPMap).pixelSize); j_txt(" bits per point ; scenes of 256 x 256 at "); j_nb(place.left); j_txt(","); j_nb(place.top); j_end();
+    j_txt("Screen: "); j_nb((**(**gd).gdPMap).pixelSize); j_txt(" bits per pixel; scenes of 256 x 256 at "); j_nb(place.left); j_txt(","); j_nb(place.top); j_end();
     nEng = 0; apple = -1;
-    if (!bind_rave()) { j_txt("No RAVE library (QuickDraw 3D Accelerator) in this Mac OS."); j_end(); arret = "RAVE absent : rien fait"; }
+    if (!bind_rave()) { j_txt("No RAVE library (QuickDraw 3D Accelerator) in this Mac OS."); j_end(); arret = "RAVE absent: nothing done"; }
     else {
         make_textures();
         list_engines();
         e = brightness();
         if (e) { j_txt("ShapeShiftShaver's 3D brightness, undone for the comparison: "); j_nb(e); j_txt(" %"); j_end(); }
-        if (nEng == 0) { j_txt("No RAVE engine for the main screen."); j_end(); arret = "aucun moteur RAVE : rien fait"; }
-        else if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected points."); j_end(); }
+        if (nEng == 0) { j_txt("No RAVE engine for the main screen."); j_end(); arret = "no RAVE engine: nothing done"; }
+        else if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected pixels."); j_end(); }
         for (e = 0; e < nEng; e++) {
             if (!mac9_est_raveogl(eng[e].name) || mac9_raveogl) { n++; continue; }
             j_txt("ENGINE "); j_nb(e + 1); j_txt(" has its own test, RAVEOGL, at the end."); j_end();
@@ -81,7 +81,7 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
         }
         for (e = 0; e < nEng; e++)
             if (apple >= 0 && e != apple && drawn[e] && drawn[apple]) compare(s, e);
-        bons += compte(" ; ok");
+        bons += compte("; ok");
         differents += compte("DIFFERENT");
         mac9_journal_ajouter(journal, nJournal);         /* scène par scène : après une panne, les précédentes y sont */
         nJournal = 0;
@@ -89,7 +89,7 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     }
     if (!arret) {
         for (e = 0; e < nEng; e++) if (!mac9_est_raveogl(eng[e].name) || mac9_raveogl) { check_levels(e); check_memory(e); }
-        bons += compte(" ; ok");
+        bons += compte("; ok");
         differents += compte("DIFFERENT");
         j_txt("Nothing left undeleted here (other tests follow in the same program)."); j_end();
         j_txt("Normal end."); j_end();
@@ -106,10 +106,10 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     t_init(&v, 128);
     if (arret) t_ajout(&v, arret);
     else {
-        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, n); t_ajout(&v, n > 1 ? " moteurs ; points : " : " moteur ; points : ");
-        t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents - connus); t_ajout(&v, differents > connus ? " DIFFERENT" : " different");
-        if (connus) { t_ajout(&v, " (+ "); t_entier(&v, connus); t_ajout(&v, " du logiciel d'Apple, connus)"); }
-        if (apple < 0) t_ajout(&v, " ; pas de moteur Apple");
+        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, n); t_ajout(&v, n > 1 ? " engines; pixels: " : " engine; pixels: ");
+        t_entier(&v, bons); t_ajout(&v, " good, "); t_entier(&v, differents - connus); t_ajout(&v, differents > connus ? " DIFFERENT" : " different");
+        if (connus) { t_ajout(&v, " (+ "); t_entier(&v, connus); t_ajout(&v, " of Apple's software, known)"); }
+        if (apple < 0) t_ajout(&v, "; no Apple engine");
     }
     for (i = 0; i < 99 && i < v.n; i++) verdict[i] = v.b[i];
     verdict[i] = 0;

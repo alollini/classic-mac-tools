@@ -96,10 +96,10 @@ resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'FREF' (129) { 'PTab', 1, "" };
 
 resource 'vers' (1) {
-	0x01, 0x00, beta, 0x05, verFrance, "1.0b5", "1.0b5, Espace Lollini"
+	0x01, 0x00, beta, 0x06, verFrance, "1.0b6", "1.0b6, Espace Lollini"
 };
 resource 'vers' (2) {
-	0x01, 0x00, beta, 0x05, verFrance, "1.0b5", "PlumeWeb 1.0b5"
+	0x01, 0x00, beta, 0x06, verFrance, "1.0b6", "PlumeWeb 1.0b6"
 };
 
 #include "icones.r"

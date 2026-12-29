@@ -42,6 +42,7 @@ PERMISES = set('''
     GetGWorld SetGWorld GetPixBaseAddr RGBBackColor RGBForeColor EraseRect MoveTo DrawString StringWidth
     TextFace TextFont TextMode TextSize
     AEInstallEventHandler GlobalToLocal InsetRect PtInRect
+    FSpRename GetControlValue GetScriptManagerVariable PBGetCatInfoSync SetControlTitle
     AppendMenu DeleteMenu DisposeMenu GetScrap InsertMenu NewMenu PopUpMenuSelect
     TEFromScrap TEGetOffset TESetSelect TEToScrap ZeroScrap
 '''.split())
@@ -143,7 +144,8 @@ def ditl_lu(d):
     for _ in range(n):
         if p + 14 > len(d): return None
         rect, genre, ln = struct.unpack('>4h', d[p + 4:p + 12]), d[p + 12], d[p + 13]
-        el.append((rect, genre & 0x7F, not genre & 0x80, d[p + 14:p + 14 + ln].decode('mac_roman')))
+        t = d[p + 14:p + 14 + ln]
+        el.append((rect, genre & 0x7F, not genre & 0x80, t if genre & 0x7F == tdb.COMMANDE else t.decode('mac_roman')))
         p += 14 + ln + (ln & 1)
     return el if p == len(d) else None
 
@@ -161,10 +163,14 @@ dossier = os.path.join(extrait, 'UX fixer %s' % v)
 rf = fourche_appledouble(os.path.join(dossier, 'UX fixer.rsrc'))   # unar -k visible : AppleDouble
 res = lire_fourche(rf)
 
-ok_rdes = {}
+ok_rdes, ok68 = {}, {}
 for (t, i, info, attrs) in ((b'INIT', tdb.ID_INIT, tdb.INFO_INIT, tdb.SYS_HEAP | tdb.LOCKED),
                             (b'cdev', tdb.ID, tdb.INFO_CDEV, tdb.LOCKED)):
     a, d = res.get((t, i), (0, b''))
+    if len(sys.argv) > 3: open(os.path.join(sys.argv[3], t.decode() + '.bin'), 'wb').write(d)
+    k = d.find(b'\xAA\xFE\x07')                       # d13 : le début en 68k (depart68k.c, essai_depart.py), puis le PowerPC
+    verifier(k > 0 and k % 16 == 0, '%s : début en 68k, %d octets, un multiple de 16' % (t.decode(), k))
+    ok68[t], d = d[:k], d[k:]
     tete = struct.unpack('>HBBIBBH', d[:12]) if len(d) > 32 else None
     rout = struct.unpack('>IBBHIII', d[12:32]) if len(d) > 32 else None
     verifier(tete == (0xAAFE, 7, 0, 0, 0, 0, 0) and rout == (info, 0, 1, 7, 32, 0, 0)
@@ -183,7 +189,7 @@ for (t, i, info, attrs) in ((b'INIT', tdb.ID_INIT, tdb.INFO_INIT, tdb.SYS_HEAP |
     hors = sorted(set(sum(libs.values(), [])) - PERMISES)
     verifier(not hors, '%s : fonctions importées toutes prévues%s' % (t.decode(), (' (hors liste : %s)' % hors) if hors else ''))
 
-refait = tdb.fourche(tdb.ressources(ok_rdes.get(b'INIT', b''), ok_rdes.get(b'cdev', b'')))
+refait = tdb.fourche(tdb.ressources(ok_rdes.get(b'INIT', b''), ok_rdes.get(b'cdev', b''), ok68.get(b'INIT', b''), ok68.get(b'cdev', b'')))
 verifier(refait == rf, 'fourche identique à ce que fait faire_tdb.py')
 
 attendus = [(r, g, a, t) for r, g, a, t in tdb.ELEMENTS]
@@ -192,12 +198,17 @@ verifier(ditl_lu(res[(b'DITL', tdb.ID)][1]) == attendus,
 n_ditl = struct.unpack('>h', res[(b'DITL', tdb.ID)][1][:2])[0] + 1
 n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')
-verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iVersion'),
+verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iLangue'),
          'DITL : %d éléments, comme l\'enum de panneau.c' % n_ditl)
-verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_COLLER'),
-         'STR# : %d textes, comme l\'enum de ux_fixer.h' % n_str)
+verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_CASES') + 7,
+         'STR# : %d textes, comme l\'enum de ux_fixer.h (et 8 textes fixes)' % n_str)
+verifier(struct.unpack('>H', res[(b'STR#', tdb.ID + 1)][1][:2])[0] == n_str and all(sorted(re.findall(r'\^\d', a)) == sorted(re.findall(r'\^\d', b)) for a, b in zip(tdb.TEXTES, tdb.TEXTES_FR)),
+         'STR# : autant de textes en français qu\'en anglais, avec les mêmes nombres dedans')
+c, m = res[(b'CNTL', tdb.ID)][1], res[(b'MENU', tdb.ID)][1]
+verifier(struct.unpack('>4h', c[:8]) == tdb.MENU_LANGUE and struct.unpack('>hhI', c[14:22]) == (tdb.ID, 1008, 0) and struct.unpack('>h', m[:2])[0] == tdb.ID and m[-1] == 0,
+         'menu « Language » : la commande, son menu, sa place dans le DITL')
 
-nom_lm = 'UX fixer %s - Lisez-moi.txt' % v
+nom_lm = 'UX fixer %s - Read Me.txt' % v
 lm = open(os.path.join(dossier, nom_lm), 'rb').read()
 verifier(lm == ps.texte_ascii(os.path.join(RACINE, 'ux-fixer', 'doc', nom_lm)), 'Lisez-moi identique (ASCII, CR)')
 print('ÉCHEC' if echecs else 'tout est bon')

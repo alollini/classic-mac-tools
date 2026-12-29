@@ -37,27 +37,27 @@ typedef struct {
 } Mesure;
 #ifndef __m68k__
 static const Mesure PROC[] = {
-    {"entier.add.chaine",       "int.add",            8e-6, "Mi/s", 0x6dc077c1UL, 0},
-    {"entier.add.indep",        "int.add.indep",      8e-6, "Mi/s", 0xce94f5f4UL, 0},
-    {"entier.mullw.chaine",     "int.mullw",          8e-6, "Mi/s", 0xb1f31a9bUL, 0},
-    {"entier.divw.chaine",      "int.divw",           8e-6, "Mi/s", 0xb84d8ea6UL, 0},
-    {"entier.rlwinm.chaine",    "int.rlwinm",         8e-6, "Mi/s", 0x4a090e98UL, 0},
-    {"branche.cmpw_beq",        "br.cmpw+beq_pris",  16e-6, "Mi/s", 0x00000b0bUL, 0},
-    {"appel.bl_blr",            "br.bl+blr",          8e-6, "Mappels/s", 0x00000b1bUL, 0},
-    {"appel.mtctr_bctr",        "br.addi+mtctr+bctr", 8e-6, "Msauts/s", 0x00000bc7UL, 0},
-    {"memoire.lwz.chaine",      "mem.lwz_chaine",     8e-6, "Mi/s", 0x00001a7bUL, 0},
-    {"memoire.stfd_lfd",        "mem.stfd+lfd",      16e-6, "Mi/s", 0x6e5eea06UL, 0},
-    {"fpu.fadd.chaine",         "fpu.fadd",           8e-6, "Mi/s", 0x608945ebUL, 0x82064000UL},
+    {"integer.add.chain",       "int.add",            8e-6, "Mi/s", 0x6dc077c1UL, 0},
+    {"integer.add.indep",        "int.add.indep",      8e-6, "Mi/s", 0xce94f5f4UL, 0},
+    {"integer.mullw.chain",     "int.mullw",          8e-6, "Mi/s", 0xb1f31a9bUL, 0},
+    {"integer.divw.chain",      "int.divw",           8e-6, "Mi/s", 0xb84d8ea6UL, 0},
+    {"integer.rlwinm.chain",    "int.rlwinm",         8e-6, "Mi/s", 0x4a090e98UL, 0},
+    {"branch.cmpw_beq",        "br.cmpw+beq_taken",  16e-6, "Mi/s", 0x00000b0bUL, 0},
+    {"call.bl_blr",            "br.bl+blr",          8e-6, "Mcalls/s", 0x00000b1bUL, 0},
+    {"call.mtctr_bctr",        "br.addi+mtctr+bctr", 8e-6, "Mjumps/s", 0x00000bc7UL, 0},
+    {"memory.lwz.chain",      "mem.lwz_chain",     8e-6, "Mi/s", 0x00001a7bUL, 0},
+    {"memory.stfd_lfd",        "mem.stfd+lfd",      16e-6, "Mi/s", 0x6e5eea06UL, 0},
+    {"fpu.fadd.chain",         "fpu.fadd",           8e-6, "Mi/s", 0x608945ebUL, 0x82064000UL},
     {"fpu.fadd.indep",          "fpu.fadd.indep",     8e-6, "Mi/s", 0x0e693137UL, 0},
-    {"fpu.fmul.chaine",         "fpu.fmul",           8e-6, "Mi/s", 0xbd039c2cUL, 0x82064000UL},
+    {"fpu.fmul.chain",         "fpu.fmul",           8e-6, "Mi/s", 0xbd039c2cUL, 0x82064000UL},
     {"fpu.fmul.indep",          "fpu.fmul.indep",     8e-6, "Mi/s", 0x94ba7355UL, 0},
-    {"fpu.fmadd.chaine",        "fpu.fmadd",          8e-6, "Mi/s", 0x44971928UL, 0x82064000UL},
+    {"fpu.fmadd.chain",        "fpu.fmadd",          8e-6, "Mi/s", 0x44971928UL, 0x82064000UL},
     {"fpu.fmadd.indep",         "fpu.fmadd.indep",    8e-6, "Mi/s", 0xf280471eUL, 0},
-    {"fpu.fmadds.chaine",       "fpus.fmadds",        8e-6, "Mi/s", 0xb1328f1aUL, 0x82024000UL},
+    {"fpu.fmadds.chain",       "fpus.fmadds",        8e-6, "Mi/s", 0xb1328f1aUL, 0x82024000UL},
     {"fpu.fmadds.indep",        "fpus.fmadds.indep",  8e-6, "Mi/s", 0xab4e7712UL, 0},
-    {"altivec.vaddfp.chaine",   "av.vaddfp.nj1",      8e-6, "Mi/s", 0x9111cf75UL, 0},
-    {"altivec.vmaddfp.chaine",  "av.vmaddfp.nj1",     8e-6, "Mi/s", 0x730c997eUL, 0},
-    {"altivec.vperm.chaine",    "avi.vperm",          8e-6, "Mi/s", 0x96a120a9UL, 0},
+    {"altivec.vaddfp.chain",   "av.vaddfp.nj1",      8e-6, "Mi/s", 0x9111cf75UL, 0},
+    {"altivec.vmaddfp.chain",  "av.vmaddfp.nj1",     8e-6, "Mi/s", 0x730c997eUL, 0},
+    {"altivec.vperm.chain",    "avi.vperm",          8e-6, "Mi/s", 0x96a120a9UL, 0},
 };
 #define NPROC ((int)(sizeof PROC / sizeof PROC[0]))
 #define NAUTRES 9                      /* copie x 2, 68k x 2, CopyBits x 2, texte, RAVE x 2 */
@@ -132,7 +132,7 @@ static int annoncer(const char *nom) {                        /* à l'écran ; 0
     Texte t;
     if (pf_interrompu()) return 0;
     t_init(&t, 120);
-    t_ajout(&t, "Niveau : "); t_entier(&t, ++numero); t_ajout(&t, " sur "); t_entier(&t, NPROC + NAUTRES);
+    t_ajout(&t, "Level: "); t_entier(&t, ++numero); t_ajout(&t, " of "); t_entier(&t, NPROC + NAUTRES);
     t_ajout(&t, "  "); t_ajout(&t, nom);
     pf_message(t.b);
     pf_free(t.b);
@@ -140,7 +140,7 @@ static int annoncer(const char *nom) {                        /* à l'écran ; 0
     return 1;
 }
 static void ligne(Texte *t, const char *nom, double v, const char *unite) {
-    t_ajout(t, "NIVEAU "); t_ajout(t, nom); t_ajout(t, " ");
+    t_ajout(t, "LEVEL "); t_ajout(t, nom); t_ajout(t, " ");
     if (v > 0.0) { t_reel(t, v, v < 10.0 ? 3 : (v < 1000.0 ? 1 : 0)); t_ajout(t, " "); t_ligne(t, unite); faites++; }
     else t_ligne(t, "absent");
     ecrire(t);
@@ -157,8 +157,8 @@ static void hexa(Texte *t, unsigned long v) {
 static void juger(Texte *t, const char *nom, unsigned long vu, unsigned long attendu) {
     if (vu == attendu) { justes++; return; }
     fausses++;
-    t_ajout(t, "# FAUX : "); t_ajout(t, nom); t_ajout(t, ", empreinte "); hexa(t, vu); t_ajout(t, " au lieu de "); hexa(t, attendu);
-    t_ligne(t, " : le resultat n'est pas celui du vrai G4, la vitesse ne vaut rien");
+    t_ajout(t, "# WRONG: "); t_ajout(t, nom); t_ajout(t, ", fingerprint "); hexa(t, vu); t_ajout(t, " instead of "); hexa(t, attendu);
+    t_ligne(t, ": the result is not the one of the real G4, the speed is worth nothing");
     ecrire(t);
 }
 #ifndef __m68k__
@@ -174,8 +174,8 @@ static void juger_instr(Texte *t, const Mesure *m, const Instr *x) {
         instr_etat = 0;
         if (vu == m->g4) {
             etats++;
-            t_ajout(t, "# FPSCR : "); t_ajout(t, m->nom); t_ajout(t, ", resultat juste, mais FPSCR "); hexa(t, lu); t_ajout(t, " au lieu de ");
-            hexa(t, m->etat); t_ligne(t, " (vrai G4)");
+            t_ajout(t, "# FPSCR: "); t_ajout(t, m->nom); t_ajout(t, ", right result, but FPSCR "); hexa(t, lu); t_ajout(t, " instead of ");
+            hexa(t, m->etat); t_ligne(t, " (real G4)");
             ecrire(t);
         }
     }
@@ -201,7 +201,7 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         OffsetRect(&rEcran, (short)((r.right - r.left - CB_L) / 2), (short)((r.bottom - r.top - CB_H) / 2));
     }
     t_init(&t, 1200);
-    t_ligne(&t, "# NIVEAU 1 : meilleur de 3 passages de 0,2 s ; plus grand = plus rapide ; un nombre par ligne (Outils/niveau.py compare)");
+    t_ligne(&t, "# LEVEL 1: best of 3 passes of 0.2 s; larger = faster; one number per line (compared by Outils/niveau.py)");
     mac9_entete(&t);
     ecrire(&t);
     /* ---- processeur */
@@ -224,8 +224,8 @@ int niveau_essai(WindowPtr fen, char *verdict) {
     /* ---- copie de mémoire */
     ca = (unsigned char *)NewPtr(GRAND); cb = (unsigned char *)NewPtr(GRAND);
     if (ca && cb) for (i = 0; i < GRAND / 4; i++) { ((unsigned long *)ca)[i] = (unsigned long)i * 2654435761UL; ((unsigned long *)cb)[i] = 0; }
-    if (annoncer("memoire.copie_64ko")) ligne(&t, "memoire.copie_64ko", ca && cb ? tours_par_s(copie_64k, 0) * 0.065536 : 0.0, "Mo/s");
-    if (annoncer("memoire.copie_4mo")) ligne(&t, "memoire.copie_4mo", ca && cb ? tours_par_s(copie_4m, 0) * 4.194304 : 0.0, "Mo/s");
+    if (annoncer("memory.copy_64kb")) ligne(&t, "memory.copy_64kb", ca && cb ? tours_par_s(copie_64k, 0) * 0.065536 : 0.0, "MB/s");
+    if (annoncer("memory.copy_4mb")) ligne(&t, "memory.copy_4mb", ca && cb ? tours_par_s(copie_4m, 0) * 4.194304 : 0.0, "MB/s");
     if (ca) DisposePtr((Ptr)ca);
     if (cb) DisposePtr((Ptr)cb);
     ca = cb = 0;
@@ -233,12 +233,12 @@ int niveau_essai(WindowPtr fen, char *verdict) {
     ok68 = sonde_68k_pret();
     if (annoncer("68k.crc32")) {
         if (ok68) juger(&t, "68k.crc32", sonde_crc_68k(3), sonde_crc_ppc(3));
-        ligne(&t, "68k.crc32", ok68 ? tours_par_s(sonde_crc_68k, 0) * 4096.0e-6 : 0.0, "Mo/s");
+        ligne(&t, "68k.crc32", ok68 ? tours_par_s(sonde_crc_68k, 0) * 4096.0e-6 : 0.0, "MB/s");
     }
 #ifndef __m68k__
     if (annoncer("68k.mixed_mode")) {
         if (ok68) juger(&t, "68k.mixed_mode", sonde_mixed_mode(1000), 1000UL);
-        ligne(&t, "68k.mixed_mode", ok68 ? tours_par_s(sonde_mixed_mode, 0) * 1.0e-3 : 0.0, "kappels/s");
+        ligne(&t, "68k.mixed_mode", ok68 ? tours_par_s(sonde_mixed_mode, 0) * 1.0e-3 : 0.0, "kcalls/s");
     }
 #endif
     /* ---- QuickDraw */
@@ -249,36 +249,36 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         long rb = (**pm).rowBytes & 0x3FFF;
         for (i = 0; i < CB_H; i++) for (j = 0; j < CB_L; j++) ((unsigned long *)(b + (long)i * rb))[j] = ((unsigned long)(i / 2) << 16) | ((unsigned long)(j / 4) << 8) | 0x60;
     }
-    if (annoncer("quickdraw.copybits_memoire"))
-        ligne(&t, "quickdraw.copybits_memoire", ga && gb ? tours_par_s(cb_memoire, 0) * (double)CB_L * CB_H * 1.0e-6 : 0.0, "Mpixels/s");
-    if (annoncer("quickdraw.copybits_ecran"))
-        ligne(&t, "quickdraw.copybits_ecran", ga ? tours_par_s(cb_ecran, 0) * (double)CB_L * CB_H * 1.0e-6 : 0.0, "Mpixels/s");
+    if (annoncer("quickdraw.copybits_memory"))
+        ligne(&t, "quickdraw.copybits_memory", ga && gb ? tours_par_s(cb_memoire, 0) * (double)CB_L * CB_H * 1.0e-6 : 0.0, "Mpixels/s");
+    if (annoncer("quickdraw.copybits_screen"))
+        ligne(&t, "quickdraw.copybits_screen", ga ? tours_par_s(cb_ecran, 0) * (double)CB_L * CB_H * 1.0e-6 : 0.0, "Mpixels/s");
     if (ga) DisposeGWorld(ga);
     if (gb) DisposeGWorld(gb);
     ga = gb = 0;
     okqd = sonde_qd_pret();
-    if (annoncer("quickdraw.texte"))
-        ligne(&t, "quickdraw.texte", okqd ? tours_par_s(sonde_qd_texte, 0) * sonde_qd_texte_car() * 1.0e-3 : 0.0, "kcar/s");
+    if (annoncer("quickdraw.text"))
+        ligne(&t, "quickdraw.text", okqd ? tours_par_s(sonde_qd_texte, 0) * sonde_qd_texte_car() * 1.0e-3 : 0.0, "kchars/s");
     /* ---- les deux horloges sont-elles d'accord ? (une horloge fausse fausserait tout) ; r30 : avant RAVE, qui peut planter */
     d = pf_secondes() - debut; d2 = pf_secondes2() - debut2;
-    t_ajout(&t, "# empreintes : "); t_entier(&t, justes); t_ajout(&t, " justes, "); t_entier(&t, fausses); t_ajout(&t, fausses ? " FAUSSES" : " fausse");
-    if (etats) { t_ajout(&t, " ; FPSCR different du G4 : "); t_entier(&t, etats); }
+    t_ajout(&t, "# fingerprints: "); t_entier(&t, justes); t_ajout(&t, " right, "); t_entier(&t, fausses); t_ajout(&t, fausses ? " WRONG" : " wrong");
+    if (etats) { t_ajout(&t, "; FPSCR different from the G4: "); t_entier(&t, etats); }
     t_ligne(&t, "");
-    t_ajout(&t, "# horloges : "); t_reel(&t, d, 2); t_ajout(&t, " s par Microseconds, "); t_reel(&t, d2, 2); t_ligne(&t, " s par TickCount");
+    t_ajout(&t, "# clocks: "); t_reel(&t, d, 2); t_ajout(&t, " s by Microseconds, "); t_reel(&t, d2, 2); t_ligne(&t, " s by TickCount");
     ecrire(&t);
     /* ---- RAVE : une seconde par moteur */
 #ifndef __m68k__
-    if (annoncer("rave.moteur")) {
+    if (annoncer("rave.engine")) {
         static Rave r;
         char mots[100];
         r.fen = fen; r.logiciel = r.autre = 0.0; r.nom[0] = 0;
-        if (mac9_essayer(rave_faire, &r, mots, &t)) { t_ajout(&t, "# rave : PLANTE, rattrape ; "); t_ligne(&t, mots); }
-        if (r.nom[0]) { t_ajout(&t, "# rave.moteur : "); t_ligne(&t, r.nom); }
-        ligne(&t, "rave.moteur", r.autre, "images/s");
-        ligne(&t, "rave.logiciel_apple", r.logiciel, "images/s");
+        if (mac9_essayer(rave_faire, &r, mots, &t)) { t_ajout(&t, "# rave: CRASHED, caught; "); t_ligne(&t, mots); }
+        if (r.nom[0]) { t_ajout(&t, "# rave.engine: "); t_ligne(&t, r.nom); }
+        ligne(&t, "rave.engine", r.autre, "frames/s");
+        ligne(&t, "rave.apple_software", r.logiciel, "frames/s");
     }
 #endif
-    t_ligne(&t, numero < DERNIERE ? "# fin NIVEAU (ARRETE par l'utilisateur : mesures manquantes)" : "# fin NIVEAU");
+    t_ligne(&t, numero < DERNIERE ? "# end LEVEL (STOPPED by the user: measures missing)" : "# end LEVEL");
     ecrire(&t);
     {                                                         /* l'image s'efface */
         GrafPtr avant;
@@ -286,10 +286,10 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         ForeColor(blackColor); PaintRect(&rEcran);
         SetPort(avant);
     }
-    t_entier(&t, faites); t_ajout(&t, " mesures ; empreintes : "); t_entier(&t, justes); t_ajout(&t, " justes, ");
-    t_entier(&t, fausses); t_ajout(&t, fausses ? " FAUSSES" : " fausse");
-    if (etats) { t_ajout(&t, ", FPSCR differents : "); t_entier(&t, etats); }
-    if (d > 1.0 && (d2 / d > 1.02 || d2 / d < 0.98)) t_ajout(&t, " ; HORLOGES EN DESACCORD");
+    t_entier(&t, faites); t_ajout(&t, " measures; fingerprints: "); t_entier(&t, justes); t_ajout(&t, " right, ");
+    t_entier(&t, fausses); t_ajout(&t, fausses ? " WRONG" : " wrong");
+    if (etats) { t_ajout(&t, ", FPSCR different: "); t_entier(&t, etats); }
+    if (d > 1.0 && (d2 / d > 1.02 || d2 / d < 0.98)) t_ajout(&t, "; CLOCKS DISAGREE");
     for (i = 0; i < 99 && i < t.n; i++) verdict[i] = t.b[i];
     verdict[i] = 0;
     pf_free(t.b);

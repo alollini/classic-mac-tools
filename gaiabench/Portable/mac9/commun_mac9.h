@@ -29,12 +29,12 @@
 /* deux fabrications du même programme : GaiaBench_Altivec (PowerPC) et GaiaBench_68k (68040 ; mac68k/pont68k.h) */
 #ifdef __m68k__
 #define GB_NOM "GaiaBench_68k " GV_VERSION
-#define GAIA_ETAT "Gaia etat 68k.txt"
-#define SONDE68_ETAT "Sonde68k etat.txt"             /* l'étape de la Sonde 68k, et les groupes qu'elle saute */
+#define GAIA_ETAT "Gaia state 68k.txt"
+#define SONDE68_ETAT "Probe68k state.txt"            /* l'étape de la Sonde 68k, et les groupes qu'elle saute */
 long sonde68_essai(char *verdict);                   /* mac68k/essai_sonde68k.c */
 #else
 #define GB_NOM "GaiaBench_Altivec " GV_VERSION
-#define GAIA_ETAT "Gaia etat.txt"
+#define GAIA_ETAT "Gaia state.txt"
 #endif
 extern short volApp;                /* le dossier de l'application : le journal et l'état vont à côté */
 extern long dirApp;

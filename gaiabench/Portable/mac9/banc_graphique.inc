@@ -261,7 +261,7 @@ static void gfx_calcul(void) {                                 /* r38 : le proce
     ul32 e = 0, crc = 0;
     long n = 0, k;
     double t0, t;
-    gfx_nom_taille(nom, gfx_n->nom, "calcul");
+    gfx_nom_taille(nom, gfx_n->nom, "compute");
     if (!commencer(nom)) return;
     gfx_graine = 1;
     t0 = sec();
@@ -270,7 +270,7 @@ static void gfx_calcul(void) {                                 /* r38 : le proce
         if (n++ == 0) crc = e;
     } while ((t = sec() - t0) < 0.5);
     gfx_graine ^= e;                                           /* (le calcul sert : le compilateur le garde) */
-    resultat(nom, (double)n * 0.1 / t, "M tirages/s", crc, t * 1.0e4 / (double)n);
+    resultat(nom, (double)n * 0.1 / t, "M draws/s", crc, t * 1.0e4 / (double)n);
     finir(nom);
 }
 static void gfx_groupe(const GfxEssai *e) {
@@ -292,13 +292,13 @@ static void gfx_groupe(const GfxEssai *e) {
         if (ips <= 0) break;
         t.n = 0; t_ajout(&t, nom);
         if (e->np > 1) { t_ajout(&t, "."); t_entier(&t, e->paliers[k]); }
-        resultat(t.b, ips, "images/s", crc, 1.0e9 / ips);
+        resultat(t.b, ips, "frames/s", crc, 1.0e9 / ips);
         t.n = 0;
-        t_ajout(&t, "  ("); t_entier(&t, images); t_ajout(&t, " images ; par image : dessin "); t_reel(&t, td, 2);
-        t_ajout(&t, " ms, ecran "); t_reel(&t, te, 2); t_ajout(&t, " ms)");
+        t_ajout(&t, "  ("); t_entier(&t, images); t_ajout(&t, " frames; per frame: drawing "); t_reel(&t, td, 2);
+        t_ajout(&t, " ms, screen "); t_reel(&t, te, 2); t_ajout(&t, " ms)");
         j_ligne(t.b);
         ms[faits] = 1000.0 / ips; nn[faits] = e->paliers[k]; faits++;
-        if (ips < 2.0 && k + 1 < e->np) { j_ligne("  (moins de 2 images/s : paliers suivants pas faits)"); break; }
+        if (ips < 2.0 && k + 1 < e->np) { j_ligne("  (below 2 frames/s: the next loads are not run)"); break; }
     }
     if (faits >= 2) {                                          /* charge tenue à 60 et à 30 images/s : droite par les
                                                                   deux paliers extrêmes (temps fixe + temps par élément) */
@@ -308,10 +308,10 @@ static void gfx_groupe(const GfxEssai *e) {
         for (c = 0; c < 2; c++) {
             double v = pente > 1.0e-9 ? (1000.0 / cibles[c] - fixe) / pente : (double)nn[faits - 1];
             if (v < 0) v = 0;
-            t.n = 0; t_ajout(&t, nom); t_ajout(&t, c ? ".a_30_images_s" : ".a_60_images_s");
+            t.n = 0; t_ajout(&t, nom); t_ajout(&t, c ? ".at_30_frames_s" : ".at_60_frames_s");
             resultat(t.b, v, e->unite, 0, 0);
         }
-        if (pente <= 1.0e-9) j_ligne("  (la charge ne ralentit pas : valeur = le plus grand palier, au moins)");
+        if (pente <= 1.0e-9) j_ligne("  (the load does not slow it down: value = the largest load, at least)");
     }
     finir(nom);
     pf_free(t.b);
@@ -322,7 +322,7 @@ static void gfx_ascii(Texte *t, const unsigned char *s, long max) {       /* un 
     long i;
     char c[2];
     c[1] = 0;
-    if (!s) { t_ajout(t, "(rien)"); return; }
+    if (!s) { t_ajout(t, "(nothing)"); return; }
     for (i = 0; i < max && s[i]; i++) { c[0] = (s[i] >= 32 && s[i] < 127) ? (char)s[i] : '?'; t_ajout(t, c); }
 }
 
@@ -338,21 +338,21 @@ static Ptr gfx_symbole(ConstStr63Param bib, const char *nom) {
     return gfx_faute == noErr ? adresse : 0;
 }
 static void gfx_niveaux(void) {
-    const char *nom = "gfx.niveaux";
+    const char *nom = "gfx.levels";
     Texte t;
     long v;
     Ptr p;
     gfx_vers_ecran();
     if (!commencer(nom)) return;
     t_init(&t, 2048);
-    t_ligne(&t, "--- niveaux graphiques de ce Mac OS (QuickDraw, DrawSprocket, OpenGL : mesures plus bas ; RAVE : ses moteurs)");
+    t_ligne(&t, "--- graphics levels of this Mac OS (QuickDraw, DrawSprocket, OpenGL: measured below; RAVE: its engines)");
     p = gfx_symbole("\pDrawSprocketLib", "DSpStartup");
-    t_ajout(&t, "NIVEAU DrawSprocket : "); t_ajout(&t, p ? "present" : "absent");
-    if (Gestalt('dspv', &v) == noErr) { t_ajout(&t, " ; version (Gestalt 'dspv') "); t_hex8(&t, (ul32)v); }
+    t_ajout(&t, "LEVEL DrawSprocket: "); t_ajout(&t, p ? "present" : "absent");
+    if (Gestalt('dspv', &v) == noErr) { t_ajout(&t, "; version (Gestalt 'dspv') "); t_hex8(&t, (ul32)v); }
     t_ligne(&t, "");
     p = gfx_symbole("\pQuickDraw\252 3D Accelerator", "QADrawContextNew");
-    t_ajout(&t, "NIVEAU RAVE : "); t_ligne(&t, p ? "present" : "absent");
-    if (p && !a_sauter("gfx.rave.moteurs")) {                  /* 0.22 : les moteurs qui savent dessiner sur cet écran */
+    t_ajout(&t, "LEVEL RAVE: "); t_ligne(&t, p ? "present" : "absent");
+    if (p && !a_sauter("gfx.rave.engines")) {                  /* 0.22 : les moteurs qui savent dessiner sur cet écran */
         void *(*premier)(const void *) = (void *(*)(const void *))gfx_symbole("\pQuickDraw\252 3D Accelerator", "QADeviceGetFirstEngine");
         void *(*suivant)(const void *, const void *) = (void *(*)(const void *, const void *))gfx_symbole("\pQuickDraw\252 3D Accelerator", "QADeviceGetNextEngine");
         long (*gestalt)(const void *, long, void *) = (long (*)(const void *, long, void *))gfx_symbole("\pQuickDraw\252 3D Accelerator", "QAEngineGestalt");
@@ -362,8 +362,8 @@ static void gfx_niveaux(void) {
             void *m;
             int k = 0;
             j_texte(&t);
-            j_ligne("en cours : gfx.rave.moteurs");
-            etat_ecrire("gfx.rave.moteurs", 0);
+            j_ligne("under way : gfx.rave.engines");
+            etat_ecrire("gfx.rave.engines", 0);
             m = premier(&cible);
             while (m && k < 8) {
                 static unsigned char nomMoteur[260];
@@ -374,39 +374,39 @@ static void gfx_niveaux(void) {
                 if (gestalt(m, 5, &longueur) == 0 && longueur > 0 && longueur < 250) gestalt(m, 6, nomMoteur);
                 nomMoteur[259] = 0;
                 if (!mac9_est_raveogl((const char *)nomMoteur)) gestalt(m, 7, &textures);      /* r30 : sur ce moteur, cet appel ferme l'application */
-                t_ajout(&t, "MOTEUR RAVE "); t_entier(&t, ++k); t_ajout(&t, " : "); gfx_ascii(&t, nomMoteur, 250);
-                t_ajout(&t, " ; vendeur "); t_entier(&t, vendeur); t_ajout(&t, ", moteur "); t_entier(&t, moteur);
-                t_ajout(&t, ", revision "); t_entier(&t, revision); t_ajout(&t, " ; options "); t_hex8(&t, (ul32)options);
-                t_ajout(&t, ", rapides "); t_hex8(&t, (ul32)rapides); t_ajout(&t, " ; memoire de textures ");
-                t_entier(&t, textures / 1024); t_ligne(&t, " ko");
+                t_ajout(&t, "RAVE ENGINE "); t_entier(&t, ++k); t_ajout(&t, ": "); gfx_ascii(&t, nomMoteur, 250);
+                t_ajout(&t, "; vendor "); t_entier(&t, vendeur); t_ajout(&t, ", engine "); t_entier(&t, moteur);
+                t_ajout(&t, ", revision "); t_entier(&t, revision); t_ajout(&t, "; options "); t_hex8(&t, (ul32)options);
+                t_ajout(&t, ", fast "); t_hex8(&t, (ul32)rapides); t_ajout(&t, "; texture memory ");
+                t_entier(&t, textures / 1024); t_ligne(&t, " KB");
                 m = suivant(&cible, m);
             }
-            if (!k) t_ligne(&t, "MOTEUR RAVE : aucun pour cet ecran");
+            if (!k) t_ligne(&t, "RAVE ENGINE: none for this screen");
             j_texte(&t);
-            j_ligne("fini : gfx.rave.moteurs");
+            j_ligne("finished : gfx.rave.engines");
             etat_ecrire(nom, 0);
         }
-    } else if (p) t_ligne(&t, "MOTEUR RAVE : pas enumeres (plantage au passage precedent)");
-    t_ajout(&t, "NIVEAU QuickDraw 3D : ");
+    } else if (p) t_ligne(&t, "RAVE ENGINE: not listed (crashed the time before)");
+    t_ajout(&t, "LEVEL QuickDraw 3D: ");
     if (Gestalt('qd3d', &v) == noErr && (v & 1)) {
         t_ajout(&t, "present");
-        if (Gestalt('q3v ', &v) == noErr) { t_ajout(&t, " ; version (Gestalt 'q3v ') "); t_hex8(&t, (ul32)v); }
+        if (Gestalt('q3v ', &v) == noErr) { t_ajout(&t, "; version (Gestalt 'q3v ') "); t_hex8(&t, (ul32)v); }
         t_ligne(&t, "");
     } else t_ligne(&t, "absent");
     p = gfx_symbole("\pOpenGLLibrary", "aglChoosePixelFormat");
-    t_ajout(&t, "NIVEAU OpenGL : "); t_ajout(&t, p ? "present" : "absent");
-    if (!p) { t_ajout(&t, " (OpenGLLibrary : erreur "); t_entier(&t, gfx_faute); t_ajout(&t, ")"); }
+    t_ajout(&t, "LEVEL OpenGL: "); t_ajout(&t, p ? "present" : "absent");
+    if (!p) { t_ajout(&t, " (OpenGLLibrary: error "); t_entier(&t, gfx_faute); t_ajout(&t, ")"); }
     if (p) p = gfx_symbole("\pOpenGLLibrary", "aglGetVersion");
     if (p) {
         long majeur = 0, mineur = 0;
         ((void (*)(long *, long *))p)(&majeur, &mineur);
-        t_ajout(&t, " ; AGL "); t_entier(&t, majeur); t_ajout(&t, "."); t_entier(&t, mineur);
+        t_ajout(&t, "; AGL "); t_entier(&t, majeur); t_ajout(&t, "."); t_entier(&t, mineur);
     }
     t_ligne(&t, "");
     p = gfx_symbole("\pglide2x", "grGlideInit");
     if (!p) p = gfx_symbole("\pGlide2x", "grGlideInit");
     if (!p) p = gfx_symbole("\p3DfxGlideLib2x", "grGlideInit");
-    t_ajout(&t, "NIVEAU Glide : "); t_ligne(&t, p ? "present" : "absent (aucune bibliotheque Glide 2.x trouvee)");
+    t_ajout(&t, "LEVEL Glide: "); t_ligne(&t, p ? "present" : "absent (no Glide 2.x library found)");
     j_texte(&t);
     pf_free(t.b);
     finir(nom);
@@ -416,9 +416,9 @@ static void gfx_niveaux(void) {
 static void gfx_echec(const char *nom, const char *quoi, long code) {     /* au journal tout de suite, et au résumé */
     Texte t;
     t_init(&t, 200);
-    t_ajout(&t, quoi); t_ajout(&t, " : erreur "); t_entier(&t, code);
+    t_ajout(&t, quoi); t_ajout(&t, ": error "); t_entier(&t, code);
     rate(nom, t.b);
-    t.n = 0; t_ajout(&t, "  ECHEC "); t_ajout(&t, nom); t_ajout(&t, " : "); t_ajout(&t, quoi); t_ajout(&t, " : erreur "); t_entier(&t, code);
+    t.n = 0; t_ajout(&t, "  FAILED "); t_ajout(&t, nom); t_ajout(&t, ": "); t_ajout(&t, quoi); t_ajout(&t, ": error "); t_entier(&t, code);
     j_ligne(t.b);
     pf_free(t.b);
 }
@@ -510,14 +510,14 @@ static int dsp_ouvrir(const char *nom, int synchro) {
     a.options = 0;                                             /* r37 : une option à la recherche fait répondre -30446 partout (lu par SSS dans DrawSprocket) */
     dsp_c = 0;
     e = dsp.f.FindBestContext(&a, &dsp_c);
-    if (e || !dsp_c) { dsp_c = 0; gfx_echec(nom, e == -30446 ? "DSpFindBestContext, aucun mode d'ecran ne convient" : "DSpFindBestContext", e); return 0; }
+    if (e || !dsp_c) { dsp_c = 0; gfx_echec(nom, e == -30446 ? "DSpFindBestContext, no screen mode fits" : "DSpFindBestContext", e); return 0; }
     a.options = synchro ? 0 : 4;                               /* 4 : kDSpContextOption_DontSyncVBL, à la réservation ; refusée : calé sur l'écran */
     e = dsp.f.Reserve(dsp_c, &a);
     if (e && a.options) { a.options = 0; synchro = 1; e = dsp.f.Reserve(dsp_c, &a); }
     if (e) { dsp_c = 0; gfx_echec(nom, "DSpContext_Reserve", e); return 0; }
     e = dsp.f.SetState(dsp_c, 0);
     if (e == -30448) e = 0;                                    /* kDSpConfirmSwitchWarning : actif, mais cette taille n'est pas marquée sûre */
-    if (e) { dsp.f.SetState(dsp_c, 2); dsp.f.Release(dsp_c); dsp_c = 0; gfx_echec(nom, "DSpContext_SetState (actif)", e); return 0; }
+    if (e) { dsp.f.SetState(dsp_c, 2); dsp.f.Release(dsp_c); dsp_c = 0; gfx_echec(nom, "DSpContext_SetState (active)", e); return 0; }
     gfx_a.g = 0; gfx_a.base = 0;
     abandon = 0;
     dsp_debut();
@@ -526,16 +526,16 @@ static int dsp_ouvrir(const char *nom, int synchro) {
     if ((**gfx_a.pm).pixelSize != gfx_prof || b.right - b.left < gfx_W || b.bottom - b.top < gfx_H) {
         long prof = (**gfx_a.pm).pixelSize;
         dsp_fermer();
-        gfx_echec(nom, "tampon arriere inattendu (profondeur ou taille)", prof);
+        gfx_echec(nom, "unexpected back buffer (depth or size)", prof);
         return 0;
     }
     dsp.f.GetMonitorFrequency(dsp_c, &f);
     t_init(&t, 200);
-    t_ajout(&t, "  contexte "); t_entier(&t, gfx_W); t_ajout(&t, " x "); t_entier(&t, gfx_H); t_ajout(&t, ", ");
-    t_entier(&t, gfx_prof); t_ajout(&t, " bits ; tampon arriere : "); t_entier(&t, b.right - b.left); t_ajout(&t, " x ");
-    t_entier(&t, b.bottom - b.top); t_ajout(&t, ", "); t_entier(&t, gfx_a.oct); t_ajout(&t, " octets par rangee ; ecran : ");
-    t_reel(&t, (double)f / 65536.0, 2); t_ajout(&t, " Hz ; echange ");
-    t_ajout(&t, synchro ? "cale sur l'ecran" : "sans attendre l'ecran");
+    t_ajout(&t, "  context "); t_entier(&t, gfx_W); t_ajout(&t, " x "); t_entier(&t, gfx_H); t_ajout(&t, ", ");
+    t_entier(&t, gfx_prof); t_ajout(&t, " bits; back buffer: "); t_entier(&t, b.right - b.left); t_ajout(&t, " x ");
+    t_entier(&t, b.bottom - b.top); t_ajout(&t, ", "); t_entier(&t, gfx_a.oct); t_ajout(&t, " bytes per row; screen: ");
+    t_reel(&t, (double)f / 65536.0, 2); t_ajout(&t, " Hz; swap ");
+    t_ajout(&t, synchro ? "locked to the screen" : "without waiting for the screen");
     j_ligne(t.b);
     pf_free(t.b);
     gfx_motif(&gfx_a, gfx_W, gfx_H, 0);                        /* une première image, toujours la même */
@@ -544,16 +544,16 @@ static int dsp_ouvrir(const char *nom, int synchro) {
 }
 static void gfx_dsp(int SW, int SH) {
     static const GfxEssai essais[4] = {
-        {"echange", "", sc_rien, 1, {0, 0, 0}, 1},
-        {"points", "points", sc_points, 1, {2000, 20000, 200000}, 3},
+        {"swap", "", sc_rien, 1, {0, 0, 0}, 1},
+        {"dots", "dots", sc_points, 1, {2000, 20000, 200000}, 3},
         {"poly", "triangles", sc_poly, 1, {100, 1000, 10000}, 3},
         {"textures", "sprites", sc_textures, 1, {50, 500, 5000}, 3}};
-    static const GfxEssai vbl = {"echange.vbl", "", sc_rien, 1, {0, 0, 0}, 1};
-    const char *dem = "gfx.dsp.demarrage";
+    static const GfxEssai vbl = {"swap.vbl", "", sc_rien, 1, {0, 0, 0}, 1};
+    const char *dem = "gfx.dsp.start";
     int tailles[2][2], nt = 0, i, k, manque = -1;
     char nom[48];
     long e;
-    j_ligne("--- niveau DrawSprocket (le tampon arriere est dessine comme au niveau QuickDraw, puis echange)");
+    j_ligne("--- DrawSprocket level (the back buffer is drawn as at the QuickDraw level, then swapped)");
     if (!commencer(dem)) return;
     for (i = 0; i < DSP_N; i++) {
         dsp.p[i] = gfx_symbole("\pDrawSprocketLib", dsp_noms[i]);
@@ -562,7 +562,7 @@ static void gfx_dsp(int SW, int SH) {
     if (manque >= 0) {
         Texte t;
         t_init(&t, 160);
-        t_ajout(&t, "DrawSprocketLib absente ou incomplete (introuvable : "); t_ajout(&t, dsp_noms[manque]); t_ajout(&t, ")");
+        t_ajout(&t, "DrawSprocketLib absent or incomplete (not found: "); t_ajout(&t, dsp_noms[manque]); t_ajout(&t, ")");
         rate(dem, t.b);
         pf_free(t.b);
         finir(dem);
@@ -579,7 +579,7 @@ static void gfx_dsp(int SW, int SH) {
         int ok;
         gfx_W = tailles[k][0]; gfx_H = tailles[k][1];
         SetRect(&gfx_r, 0, 0, (short)gfx_W, (short)gfx_H);
-        gfx_nom_taille(nom, "dsp", "ouverture");
+        gfx_nom_taille(nom, "dsp", "opening");
         if (!commencer(nom)) continue;
         ok = dsp_ouvrir(nom, 0);
         finir(nom);
@@ -594,7 +594,7 @@ static void gfx_dsp(int SW, int SH) {
         dsp_fermer();
         silence = 0;
         if (pf_interrompu()) break;
-        gfx_nom_taille(nom, "dsp", "ouverture.vbl");           /* le même contexte, échange calé sur l'écran */
+        gfx_nom_taille(nom, "dsp", "opening.vbl");           /* le même contexte, échange calé sur l'écran */
         if (!commencer(nom)) continue;
         ok = dsp_ouvrir(nom, 1);
         finir(nom);
@@ -809,7 +809,7 @@ static int gl_ouvrir(const char *nom, int SW, int SH) {
     if (!gl_fen) { gfx_echec(nom, "NewCWindow", MemError()); return 0; }
     format = gl.f.aChoosePixelFormat(0, 0, avec);
     if (!format) { accelere = 0; format = gl.f.aChoosePixelFormat(0, 0, sans); }
-    if (!format) { gl_fermer(); gfx_echec(nom, "aglChoosePixelFormat (aucun format)", 0); return 0; }
+    if (!format) { gl_fermer(); gfx_echec(nom, "aglChoosePixelFormat (no format)", 0); return 0; }
     gl_ctx = gl.f.aCreateContext(format, 0);
     gl.f.aDestroyPixelFormat(format);
     if (!gl_ctx) { gl_fermer(); gfx_echec(nom, "aglCreateContext", 0); return 0; }
@@ -834,26 +834,26 @@ static int gl_ouvrir(const char *nom, int SW, int SH) {
     gl.f.EnableClientState(0x8074);                            /* GL_VERTEX_ARRAY */
     gl.f.GetIntegerv(0x0D33, &v);                              /* GL_MAX_TEXTURE_SIZE */
     t_init(&t, 600);
-    t_ajout(&t, "  OpenGL : "); t_ajout(&t, accelere ? "accelere par la carte" : "PAS accelere (rendu par le processeur)");
-    t_ajout(&t, " ; GL_VERSION "); gfx_ascii(&t, gl.f.GetString(0x1F02), 80);
-    t_ajout(&t, " ; texture au plus "); t_entier(&t, v); t_ligne(&t, "");
+    t_ajout(&t, "  OpenGL: "); t_ajout(&t, accelere ? "accelerated by the card" : "NOT accelerated (drawn by the processor)");
+    t_ajout(&t, "; GL_VERSION "); gfx_ascii(&t, gl.f.GetString(0x1F02), 80);
+    t_ajout(&t, "; largest texture "); t_entier(&t, v); t_ligne(&t, "");
     t_ajout(&t, "  GL_VENDOR "); gfx_ascii(&t, gl.f.GetString(0x1F00), 80);
-    t_ajout(&t, " ; GL_RENDERER "); gfx_ascii(&t, gl.f.GetString(0x1F01), 120); t_ligne(&t, "");
+    t_ajout(&t, "; GL_RENDERER "); gfx_ascii(&t, gl.f.GetString(0x1F01), 120); t_ligne(&t, "");
     j_texte(&t);
     pf_free(t.b);
     return 1;
 }
 static void gfx_gl(int tailles[][2], int nt, int SW, int SH) {
     static const GfxEssai essais[4] = {
-        {"echange", "", sg_rien, 1, {0, 0, 0}, 1},
-        {"points", "points", sg_points, 1, {2000, 20000, 200000}, 3},
+        {"swap", "", sg_rien, 1, {0, 0, 0}, 1},
+        {"dots", "dots", sg_points, 1, {2000, 20000, 200000}, 3},
         {"poly", "triangles", sg_poly, 1, {1000, 10000, 100000}, 3},
         {"textures", "sprites", sg_textures, 1, {50, 500, 5000}, 3}};
-    static const GfxEssai vbl = {"echange.vbl", "", sg_rien, 1, {0, 0, 0}, 1};
-    const char *dem = "gfx.gl.demarrage";
+    static const GfxEssai vbl = {"swap.vbl", "", sg_rien, 1, {0, 0, 0}, 1};
+    const char *dem = "gfx.gl.start";
     int i, k, manque = -1, extensions = 0;
     char nom[48];
-    j_ligne("--- niveau OpenGL (appels d'OpenGL 1.1, tableaux de sommets ; une fenetre de la taille essayee)");
+    j_ligne("--- OpenGL level (OpenGL 1.1 calls, vertex arrays; a window of the size tried)");
     if (!commencer(dem)) return;
     for (i = 0; i < GL_N; i++) {
         gl.p[i] = gfx_symbole("\pOpenGLLibrary", gl_noms[i]);
@@ -866,10 +866,10 @@ static void gfx_gl(int tailles[][2], int nt, int SW, int SH) {
     if (manque >= 0) {
         Texte t;
         t_init(&t, 160);
-        t_ajout(&t, "OpenGLLibrary absente ou incomplete (introuvable : "); t_ajout(&t, gl_noms[manque]); t_ajout(&t, ")");
+        t_ajout(&t, "OpenGLLibrary absent or incomplete (not found: "); t_ajout(&t, gl_noms[manque]); t_ajout(&t, ")");
         rate(dem, t.b);
         pf_free(t.b);
-    } else if (!gl_xy || !gl_coul || !gl_uv) rate(dem, "memoire insuffisante pour les tableaux de sommets (4 Mo)");
+    } else if (!gl_xy || !gl_coul || !gl_uv) rate(dem, "not enough memory for the vertex arrays (4 MB)");
     finir(dem);
     gl_erreurs = 0; gl_derniere = 0;
     gfx_n = &niveau_gl;
@@ -878,7 +878,7 @@ static void gfx_gl(int tailles[][2], int nt, int SW, int SH) {
         int ok;
         gfx_W = tailles[k][0]; gfx_H = tailles[k][1];
         SetRect(&gfx_r, 0, 0, (short)gfx_W, (short)gfx_H);
-        gfx_nom_taille(nom, "gl", "ouverture");
+        gfx_nom_taille(nom, "gl", "opening");
         if (!commencer(nom)) continue;
         ok = gl_ouvrir(nom, SW, SH);
         if (ok && !extensions) { gl_longue("  GL_EXTENSIONS ", gl.f.GetString(0x1F03)); extensions = 1; }
@@ -894,7 +894,7 @@ static void gfx_gl(int tailles[][2], int nt, int SW, int SH) {
     if (gl_erreurs) {
         Texte t;
         t_init(&t, 160);
-        t_ajout(&t, "glGetError a signale "); t_entier(&t, gl_erreurs); t_ajout(&t, " fois une erreur ; la derniere : 0x");
+        t_ajout(&t, "glGetError reported "); t_entier(&t, gl_erreurs); t_ajout(&t, " times an error; the last one: 0x");
         t_hex8(&t, (ul32)gl_derniere);
         rate("gfx.gl", t.b);
         pf_free(t.b);
@@ -923,14 +923,14 @@ static void gfx_sous_garde(void (*f)(void *)) {
         Texte r;
         silence = 0;
         t_init(&r, 200);
-        t_ajout(&r, "PLANTE, rattrape ; "); t_ajout(&r, mots);
+        t_ajout(&r, "CRASHED, caught; "); t_ajout(&r, mots);
         rate(essai_nom, r.b);
         r.n = 0;
-        t_ajout(&r, "  PLANTE, rattrape (le niveau suivant se fait), pendant "); t_ajout(&r, essai_nom);
+        t_ajout(&r, "  CRASHED, caught (the next level is run), during "); t_ajout(&r, essai_nom);
         j_ligne(r.b);
         j_texte(&t);
         if (mac9_essayer(refermer, 0, mots, 0)) {
-            j_ligne("  (le refermer plante aussi : laisse ouvert)");
+            j_ligne("  (closing it crashes too: left open)");
             dsp_c = 0; gl_ctx = 0;
             gfx_vers_ecran();
         }
@@ -943,12 +943,12 @@ static void gfx_sous_garde(void (*f)(void *)) {
 /* ------------------------------------------------------------------ le banc graphique */
 int banc_graph_lancer(WindowPtr fenetre) {
     static const GfxEssai essais[6] = {
-        {"recopie", "", sc_rien, 2, {0, 0, 0}, 1},
-        {"points", "points", sc_points, 1, {2000, 20000, 200000}, 3},
+        {"blit", "", sc_rien, 2, {0, 0, 0}, 1},
+        {"dots", "dots", sc_points, 1, {2000, 20000, 200000}, 3},
         {"poly", "triangles", sc_poly, 1, {100, 1000, 10000}, 3},
         {"textures", "sprites", sc_textures, 1, {50, 500, 5000}, 3},
         {"direct.rect", "rectangles", sc_rect, 0, {100, 1000, 0}, 2},
-        {"direct.copie", "copies", sc_copie, 0, {100, 1000, 0}, 2}};
+        {"direct.copy", "copies", sc_copie, 0, {100, 1000, 0}, 2}};
     int tailles[3][2], nt = 0, i, k, SW, SH, profEcran;
     CGrafPtr ancien;
     GDHandle ancienD;
@@ -956,7 +956,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     repartir();                                                /* r23 : après un autre banc, dans le même lancement */
     graphique = 1; complet = 0; limite = 120;
     copier(journal_nom, "GaiaVoyage graph 1.txt", 40); journal_prefixe = 17;
-    resultats_nom = "GaiaVoyage graph resultats.txt";
+    resultats_nom = "GaiaVoyage graph results.txt";
     etat_lire();
     j_ouvrir();
     etalonner();
@@ -970,22 +970,22 @@ int banc_graph_lancer(WindowPtr fenetre) {
     if (SW > 960 && SH > 540) { tailles[nt][0] = 960; tailles[nt][1] = 540; nt++; }
     tailles[nt][0] = SW; tailles[nt][1] = SH; nt++;
     t_init(&t, 4096);
-    t_ajout(&t, "GaiaBench " GV_VERSION " - banc graphique (choix 0) - passage "); t_entier(&t, journal_numero); t_ligne(&t, "");
+    t_ajout(&t, "GaiaBench " GV_VERSION " - graphics bench (choice 0) - pass "); t_entier(&t, journal_numero); t_ligne(&t, "");
     mac9_infos(&t);
-    t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
-    t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par image");
-    t_ligne(&t, "Rien n'est bride : images/s aussi vite que possible, 1,5 s par palier.");
-    t_ligne(&t, "Noms : gfx.<niveau>.<taille>.<scene>.<charge> ; niveaux : qd (QuickDraw), dsp (DrawSprocket), gl (OpenGL).");
-    t_ligne(&t, "recopie : le tampon recopie a l'ecran, sans dessin (le plafond) ; echange : l'echange des tampons seul ;");
-    t_ligne(&t, "echange.vbl : cale sur l'ecran ; points ; poly : triangles ; textures : sprites de 64 et 128 points ;");
-    t_ligne(&t, "direct : QuickDraw a l'ecran meme. Les trois niveaux dessinent les memes points, triangles et sprites.");
-    t_ligne(&t, "calcul : le processeur seul, ni memoire ni dessin ; NS : par tirage (qd et dsp devraient etre pareils).");
-    t_ligne(&t, "a_60_images_s, a_30_images_s : charge tenue a cette cadence (droite par les paliers extremes).");
-    t_ligne(&t, "CRC : une premiere image toujours la meme (qd : la zone de l'ecran, lue dans la memoire video ;");
-    t_ligne(&t, "dsp : le tampon arriere ; gl : glReadPixels du tampon arriere).");
-    t_ajout(&t, "Tampons : "); t_entier(&t, gfx_prof); t_ajout(&t, " bits ; ecran : "); t_entier(&t, profEcran); t_ajout(&t, " bits");
-    t_ligne(&t, profEcran < 16 ? " (CONSEIL : milliers ou millions de couleurs ; ici chaque recopie convertit)" : "");
-    if (nsauter) { t_ajout(&t, "Sautes cette fois (plantes avant) : "); t_entier(&t, nsauter); t_ligne(&t, ""); }
+    t_ajout(&t, "time base: "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, calibrated on Microseconds)");
+    t_ligne(&t, "Format: TEST name value unit CRC=fingerprint NS=nanoseconds per frame");
+    t_ligne(&t, "Nothing is held back: frames/s as fast as possible, 1.5 s per load.");
+    t_ligne(&t, "Names: gfx.<level>.<size>.<scene>.<load>; levels: qd (QuickDraw), dsp (DrawSprocket), gl (OpenGL).");
+    t_ligne(&t, "blit: the buffer copied to the screen, nothing drawn (the ceiling); swap: swapping the buffers alone;");
+    t_ligne(&t, "swap.vbl: locked to the screen; dots; poly: triangles; textures: sprites of 64 and 128 pixels;");
+    t_ligne(&t, "direct: QuickDraw on the screen itself. The three levels draw the same dots, triangles and sprites.");
+    t_ligne(&t, "compute: the processor alone, no memory, no drawing; NS: per draw (qd and dsp should be alike).");
+    t_ligne(&t, "at_60_frames_s, at_30_frames_s: the load held at that rate (straight line through the extreme loads).");
+    t_ligne(&t, "CRC: a first picture always the same (qd: the area of the screen, read in the video memory;");
+    t_ligne(&t, "dsp: the back buffer; gl: glReadPixels of the back buffer).");
+    t_ajout(&t, "Buffers: "); t_entier(&t, gfx_prof); t_ajout(&t, " bits; screen: "); t_entier(&t, profEcran); t_ajout(&t, " bits");
+    t_ligne(&t, profEcran < 16 ? " (ADVICE: thousands or millions of colors; here every copy converts)" : "");
+    if (nsauter) { t_ajout(&t, "Skipped this time (crashed before): "); t_entier(&t, nsauter); t_ligne(&t, ""); }
     t_ligne(&t, "");
     j_texte(&t);
     pf_free(t.b);
@@ -994,7 +994,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     GetGWorld(&ancien, &ancienD);
     for (k = 0; k < nt; k++) { gfx_t[k][0] = tailles[k][0]; gfx_t[k][1] = tailles[k][1]; }
     gfx_nt = nt; gfx_ew = SW; gfx_eh = SH;
-    copier(essai_nom, "gfx.niveaux", 56);
+    copier(essai_nom, "gfx.levels", 56);
     if (!pf_interrompu()) gfx_sous_garde(lancer_niveaux);
     gfx_vers_ecran();
     gfx_poly = OpenPoly();                                     /* un triangle (4 points), réécrit à chaque fois */
@@ -1003,7 +1003,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     if (gfx_poly) HLock((Handle)gfx_poly);
     gfx_W = 64; gfx_H = 64;
     if (gfx_tampon(&gfx_tex, 64, 64)) gfx_motif(&gfx_tex, 64, 64, 0);
-    j_ligne("--- niveau QuickDraw");
+    j_ligne("--- QuickDraw level");
     gfx_n = &niveau_qd;
     for (k = 0; k < nt && !pf_interrompu(); k++) {
         gfx_W = tailles[k][0]; gfx_H = tailles[k][1];
@@ -1013,14 +1013,14 @@ int banc_graph_lancer(WindowPtr fenetre) {
         gfx_vers_ecran();
         { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
         if (!gfx_tampon(&gfx_a, gfx_W, gfx_H) || !gfx_tampon(&gfx_b, gfx_W, gfx_H)) {
-            rate("gfx.qd (une taille)", "NewGWorld refuse : pas assez de memoire pour deux tampons de cette taille");
+            rate("gfx.qd (one size)", "NewGWorld refused: not enough memory for two buffers of this size");
             gfx_liberer(&gfx_a); gfx_liberer(&gfx_b);
             continue;
         }
         gfx_motif(&gfx_a, gfx_W, gfx_H, 0); gfx_motif(&gfx_b, gfx_W, gfx_H, 128);
         for (i = 0; i < 6 && !pf_interrompu(); i++) {
-            if (essais[i].f == sc_poly && (!gfx_poly || (**gfx_poly).polySize != 26)) { rate("gfx.qd.poly", "polygone inattendu"); continue; }
-            if (essais[i].f == sc_textures && !gfx_tex.g) { rate("gfx.qd.textures", "pas de texture (memoire)"); continue; }
+            if (essais[i].f == sc_poly && (!gfx_poly || (**gfx_poly).polySize != 26)) { rate("gfx.qd.poly", "unexpected polygon"); continue; }
+            if (essais[i].f == sc_textures && !gfx_tex.g) { rate("gfx.qd.textures", "no texture (memory)"); continue; }
             gfx_groupe(&essais[i]);
         }
         if (k == 0 && !pf_interrompu()) gfx_calcul();
@@ -1028,15 +1028,15 @@ int banc_graph_lancer(WindowPtr fenetre) {
     }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
-    if (!pf_interrompu()) { gfx_sous_garde(lancer_dsp); gfx_fen = mac9_fenetre_neuve(); gfx_restes("apres DrawSprocket"); }
+    if (!pf_interrompu()) { gfx_sous_garde(lancer_dsp); gfx_fen = mac9_fenetre_neuve(); gfx_restes("after DrawSprocket"); }
     gfx_vers_ecran();
-    if (!pf_interrompu()) { gfx_sous_garde(lancer_gl); gfx_restes("apres OpenGL"); }
+    if (!pf_interrompu()) { gfx_sous_garde(lancer_gl); gfx_restes("after OpenGL"); }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
     gfx_liberer(&gfx_tex);
     if (gfx_poly) { HUnlock((Handle)gfx_poly); KillPoly(gfx_poly); gfx_poly = 0; }
     SetGWorld((CGrafPtr)gfx_fen, ancienD);                     /* (39 : pas « ancien » : la fenêtre a été refaite) */
-    j_ligne("(RAVE : mesure par l'essai THEIERE ; QuickDraw 3D, Glide : pas mesures)");
+    j_ligne("(RAVE: measured by the test TEAPOT; QuickDraw 3D, Glide: not measured)");
     garde_oter();
     resume();
     mac9_effacer(resultats_nom);                               /* r27 : à la fin il ne reste que le journal */

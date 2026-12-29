@@ -9,7 +9,8 @@
 #      codes accélérés, fonctions importées, fourche = faire_tdb.py,
 #      Lisez-moi (tests/verifier.py) ;
 #   3. l'INIT et le tableau de bord de cette archive, dans un petit Mac OS 9
-#      simulé (essai_init.py et mac_simule.py, d11) : coins, bureau, Exposé.
+#      simulé (essai_init.py et mac_simule.py, d11) : coins, bureau, Exposé, langue ;
+#      et leur début en 68k, là où ils ne peuvent pas marcher (essai_depart.py, d13).
 # Depuis la racine du dépôt : bash ux-fixer/tests/verifier.sh
 # Demande : gcc, python3 (Pillow, numpy, unicorn), unar/lsar.
 cd "$(dirname "$0")/../.." || exit 1
@@ -35,12 +36,13 @@ echo "ok : CRC de l'archive"
 unar -q -k visible -o "$T/x" "$SIT" >/dev/null || echec "décompression"
 V=$(basename "$SIT" .sit); V=${V#UX fixer }
 LISTE=$(lsar -L "$SIT")
-for e in "UX fixer:cdev:UXfx" "UX fixer $V - Lisez-moi.txt:TEXT:ttxt"; do
+for e in "UX fixer:cdev:UXfx" "UX fixer $V - Read Me.txt:TEXT:ttxt"; do
     IFS=: read -r nom typ cre <<< "$e"
     bloc=$(printf '%s\n' "$LISTE" | awk -v n="UX fixer $V/$nom:" 'index($0, n) == 1 {p=1; next} /^UX fixer/ && p {exit} p')
     grep -q "$typ" <<< "$bloc" && grep -q "$cre" <<< "$bloc" || echec "$nom : type/créateur attendus $typ/$cre"
     echo "ok : $nom : $typ/$cre"
 done
 python3 -I ux-fixer/tests/verifier.py "$SIT" "$T/x" "$T" || echec "archive"
+python3 -I ux-fixer/tests/essai_depart.py "$T/INIT.bin" "$T/cdev.bin" || echec "début en 68k"
 python3 -I ux-fixer/tests/essai_init.py "$T/INIT.pef" "$T/cdev.pef" || echec "INIT dans le Mac simulé"
 echo "UX fixer : tout est bon"

@@ -8,5 +8,6 @@ OSErr FSpCreate(const FSSpec *f, OSType cre, OSType typ, short script);
 OSErr FSRead(short ref, long *n, void *b);
 OSErr FSWrite(short ref, long *n, const void *b);
 OSErr FSClose(short ref);
+OSErr FSpRename(const FSSpec *f, ConstStr255Param n);
 OSErr SetEOF(short ref, long eof);
 #endif

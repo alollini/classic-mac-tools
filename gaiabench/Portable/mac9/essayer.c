@@ -54,8 +54,8 @@ static void t_hexa(Texte *t, unsigned long v) {
 }
 
 int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t) {
-    static const char *const NOM[15] = {"?", "instruction illegale", "trap", "acces refuse", "adresse absente", "zone exclue",
-        "ecriture interdite", "page introuvable", "instruction privilegiee", "?", "?", "?", "entiers", "virgule flottante", "pile debordee"};
+    static const char *const NOM[15] = {"?", "illegal instruction", "trap", "access refused", "missing address", "excluded zone",
+        "writing not allowed", "page not found", "privileged instruction", "?", "?", "?", "integers", "floating point", "stack overflow"};
     static int cherche = 0;
     CGrafPtr port;
     GDHandle ecran;
@@ -89,15 +89,15 @@ int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t) {
         SetGWorld(port, ecran);
         t_init(&m, 160);
         t_ajout(&m, "exception "); t_entier(&m, (long)genre); t_ajout(&m, " ("); t_ajout(&m, NOM[genre]); t_ajout(&m, "), PC "); t_hexa(&m, vu.pc);
-        if (genre >= 3 && genre <= 7) { t_ajout(&m, ", adresse "); t_hexa(&m, vu.adresse); }
+        if (genre >= 3 && genre <= 7) { t_ajout(&m, ", address "); t_hexa(&m, vu.adresse); }
         for (i = 0; i < 99 && i < m.n; i++) mots[i] = m.b[i];
         mots[i] = 0;
         pf_free(m.b);
         if (t) {
             t_ajout(t, "  "); t_ajout(t, mots); t_ajout(t, ", LR "); t_hexa(t, vu.lr); t_ligne(t, "");
-            for (i = 0; i < 32; i++) { t_ajout(t, i % 8 ? " " : "  r"); if (!(i % 8)) { t_entier(t, i); t_ajout(t, i < 10 ? "  : " : " : "); } t_hexa(t, vu.r[i]); if (i % 8 == 7) t_ligne(t, ""); }
-            t_ajout(t, "  code (le mot fautif entre crochets) :");
-            if (vu.dehors) t_ajout(t, " illisible");
+            for (i = 0; i < 32; i++) { t_ajout(t, i % 8 ? " " : "  r"); if (!(i % 8)) { t_entier(t, i); t_ajout(t, i < 10 ? " : " : ": "); } t_hexa(t, vu.r[i]); if (i % 8 == 7) t_ligne(t, ""); }
+            t_ajout(t, "  code (the faulty word in brackets):");
+            if (vu.dehors) t_ajout(t, " not readable");
             else for (i = 0; i < 8; i++) { t_ajout(t, i == 5 ? " [" : " "); t_hexa(t, vu.code[i]); if (i == 5) t_ajout(t, "]"); }
             t_ligne(t, "");
         }

@@ -58,7 +58,7 @@ static Node *of_reference(int vol, int k, int which, const char *name, int vers)
 	if (which) { if (!strcmp(name, "PrintingLib")) r.lib = lib_names[L_PRINT]; if (!strncmp(name, "LaserWriter", 11)) r.lib = lib_names[L_LASER]; if (!strcmp(name, "Open Transport")) r.lib = lib_names[L_OT]; if (!strcmp(name, "Sound Manager")) r.lib = lib_names[L_SNDLIB]; }
 	return add_file(vol, reference[k].is & PANEL ? 'ctrl' : 'extn', &r, 300); }
 static void healthy_disk(int vol, int which) { int k; Node *z; static const Real none[] = { { 0 } }; system_folder(vol, none, 0, 0);
-	for (k = 0; k < REFERENCES; k++) if (reference[k].version[which] && !(which == 0 && reference[k].is & ONLY_PPC)) of_reference(vol, k, which, french && reference[k].nom ? reference[k].nom : reference[k].name, reference[k].version[which]); }
+	for (k = 0; k < REFERENCES; k++) if (reference[k].version[which] && !(which == 0 && reference[k].is & ONLY_PPC)) of_reference(vol, k, which, french_mac && reference[k].nom ? reference[k].nom : reference[k].name, reference[k].version[which]); }
 static void mac_of(int which) { reset(); classic_mode = which == 2; sssi = which == 0 ? "Basilisk II r86 ; x" : which == 1 ? "ShapeShiftShaver r86 ; x" : 0; sysv = which == 0 ? 0x0810 : which == 1 ? 0x0904 : 0x0922; sysa = which ? 2 : 1; }
 static Item *item(short kind, const char *name) { short i; for (i = 0; i < nitems; i++) if (items[i].kind == kind && eq(items[i].name, pn(name))) return &items[i]; return 0; }
 static int version_of(short panel, const char *name) { CInfoPBRec c; Whole w; Str63 n; memcpy(n, pn(name), 64); if (!info(&folders[ON][panel], 0, n, &c) || !judge(&folders[ON][panel], n, &c, &w)) return 0; return w.version; }
@@ -141,8 +141,8 @@ int main(void)
 	bad += !strstr(status, "1 stayed where it was (in use") || !strstr(status, "System Preferences, Classic, Restart") || strstr(status, "Special") || !child(1, sf(1, 'extn'), pn("Apple Enet"));
 	look(); bad += count(ASIDE) != n - 1;
 	printf("12. The reference (reference.h): a healthy 8.1, 9.0.4 and Classic 9.2.2 do not differ; 9.1 has no reference\n");
-	for (i = 0; i < 3; i++) for (region = 0; region < 2; region++) { mac_of(i); machine(); healthy_disk(1, i); begin(); if (count(DIFFERS) || count(MISSING) || count(DAMAGED)) list("not healthy?", 7), bad++; }
-	region = 0; mac_of(2); sysv = 0x0910; healthy_disk(1, 2); child(1, sf(1, 'extn'), pn("CarbonLib"))->n[1] = 0; begin(); bad += count(DIFFERS) != 0;
+	for (french = 0; french < 2; french++) for (i = 0; i < 3; i++) for (region = 0; region < 2; region++) { mac_of(i); machine(); healthy_disk(1, i); begin(); if (count(DIFFERS) || count(MISSING) || count(DAMAGED)) list("not healthy?", 7), bad++; }
+	french = region = 0; mac_of(2); sysv = 0x0910; healthy_disk(1, 2); child(1, sf(1, 'extn'), pn("CarbonLib"))->n[1] = 0; begin(); bad += count(DIFFERS) != 0;
 
 	printf("13. Alex's Classic: DrawSprocketLib 1.7.7, Sound 8.5.6; NetSprocketLib and Color Picker gone; a newer CarbonLib. Another disk has them\n");
 	mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2);
@@ -169,6 +169,25 @@ int main(void)
 	for (n = 1; ; n++) { mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2); fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0177, 300); fill(child(1, sf(1, 'extn'), pn("NetSprocketLib")), 0, 0x0170, 300);
 		begin(); fault = n; repair(); if (fault) break; if (!whole_at("DrawSprocketLib") || !whole_at("NetSprocketLib")) bad++, printf("    lost at %d\n", n); }
 	fault = 0; printf("    %d changes, each refused once\n", n - 1);
+
+	printf("17. No other disk, but a System Folder opened from a .sit: at the top of a disk, or one folder down; never one of another Mac OS\n");
+	for (i = 0; i < 6; i++) {								/* 0-2: on the startup disk; 3-5: on another. 0, 3: at the top; 1, 4: one down; 2, 5: another Mac OS */
+		const int vol = i < 3 ? 1 : 2, wrong = i % 3 == 2; long mine; Node *up = 0, *s;
+		mac_of(2); healthy_disk(1, 2); mine = blessed[1]; if (vol == 2) { Node *x = put_node(2, 2, "Documents", 1); (void)x; }
+		fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0177, 300); child(1, sf(1, 'extn'), pn("Color Picker"))->used = 0;
+		if (i % 3) up = put_node(vol, 2, "MacOS_9.2.2", 1);
+		if (vol == 1) byid(1, mine)->parent = 3;			/* (two of the same name at the top: the first one steps aside while the second is made) */
+		healthy_disk(vol, 2); s = byid(vol, blessed[vol]); if (up) s->parent = up->id; if (wrong) { child(vol, s->id, pn("System"))->n[0] = 4990; }
+		if (vol == 1) { memcpy(s->name, "\017Dossier Systeme", 16); byid(1, mine)->parent = 2; blessed[1] = mine; } else blessed[2] = 1;		/* 1: a disk that starts nothing */
+		begin(); if (item(DIFFERS, "Color Picker")) item(DIFFERS, "Color Picker")->ticked = 1;
+		repair(); look(); printf("    %d: %s | DrawSprocketLib %x, Color Picker %x\n", i, status, version_of(0, "DrawSprocketLib"), version_of(0, "Color Picker"));
+		bad += wrong ? version_of(0, "DrawSprocketLib") != 0x0177 || version_of(0, "Color Picker") : version_of(0, "DrawSprocketLib") != 0x0178 || version_of(0, "Color Picker") != 0x0211 || count(DIFFERS) != 0;
+		{ Node *x = child(vol, s->id, pn("Extensions")); bad += !child(vol, x->id, pn("DrawSprocketLib")) || !child(vol, x->id, pn("Color Picker")); }	/* copied, not moved: nothing left the opened folder */
+	}
+
+	printf("18. The language: English on a French Mac too; French once chosen, and remembered\n");
+	mac_of(0); region = 1; machine(); healthy_disk(1, 0); spoken(false); machine(); bad += french || !french_mac || !strstr(where, " in ");
+	french = 1; spoken(true); french = 0; spoken(false); machine(); bad += !french || !strstr(where, " dans "); french = 0; spoken(true); french = 1; spoken(false); bad += french;
 	printf("%d faults\n", bad);
 	return bad != 0;
 }

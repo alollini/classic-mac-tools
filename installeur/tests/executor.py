@@ -28,7 +28,7 @@ def macbinaire(nom, donnees, r):
 app, photos = sys.argv[1], sys.argv[2]; os.makedirs(photos, exist_ok=True)
 t = tempfile.mkdtemp(); os.environ['HOME'] = t; S = t + '/.executor/System Folder'
 pilote = module('pilote', 'outils/banc/pilote.py')
-liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c2')
+liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c3')
 os.makedirs(t + '/c2'); open(t + '/c2/Installer.bin', 'wb').write(macbinaire(b'Installer', liste, faire.sit.lire_macbinary(app)[1]))
 tout = {}                                                          # (dossier, nom) -> (données, ressources) ; sur le disque : le fichier, et ses ressources dans « %nom » (AppleDouble)
 for d, contenu in clair:

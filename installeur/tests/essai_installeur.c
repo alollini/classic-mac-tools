@@ -111,9 +111,18 @@ int main(int argc, char **argv)
 	arbre(1, child(1, 2, pn("Applications"))->id, 0); t = note_lire(); for (k = 0; t && t[k]; k++) putchar(t[k] == '\r' ? '\n' : t[k]);
 	printf("%s\n", cas = "2. Relancé : tout y est déjà"); ouvrir_installeur(); dire("au lancement"); for (k = 0; k < tete.nparties; k++) if (coche[k]) faux("coché alors qu'il est là", ""); else coche[k] = !refus[k];
 	installer(); printf("    -> %s\n", etat); if (etape != FAIT) faux("il redemande de redémarrer", "");
+	printf("%s\n", cas = "2b. Tout y est, mais Power Windows est revenu : UX fixer est encore à faire, et lui seul");
+	{ long ctrl = dans(1, blessed[1], nom_ctrl, 0)->id; Node *off = child(1, dans(1, blessed[1], "Control Panels (Disabled)", 0)->id, pn("Power Windows")); long la = off->parent; off->parent = ctrl; ouvrir_installeur(); dire("au lancement");
+		for (k = 0; k < tete.nparties; k++) if (coche[k] != (parties[k].code == 'uxfx')) faux("pas les bonnes cases", "");
+		installer(); printf("    -> %s\n", etat); if (ici_existe(PANNEAUX, "Power Windows") || off->parent != la || etape != REDEMARRER) faux("Power Windows encore là", ""); }
 	printf("%s\n", cas = "3. Tout retirer, après le changement d'heure"); for (k = 0; k < NODES; k++) N[k].cr -= 3600; for (k = 0; k < NODES; k++) avant[k].cr -= 3600; etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "3b. Tout retirer, sur un disque qui ne garde pas les dates de création"); mac(9); retenir(); ouvrir_installeur(); installer(); for (k = 0; k < NODES; k++) avant[k].cr = N[k].cr = 7; etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
+
+	printf("%s\n", cas = "3d. Les guides d'avant, sous leur nom français : rangés avec les anciennes versions, les autres restent"); nu = 1; mac(9); ouvrir_installeur(); installer();
+	{ Lieu g; Node *a, *b; lieu(GUIDES, false, &g); a = child(1, g.dir, pn("UX fixer - Read Me")); a->used = 0; mettre(1, g.dir, "UX fixer - Lisez-moi.txt", "TEXTttxt", "vieux"); mettre(1, g.dir, "Mes notes - Lisez-moi.txt", "TEXTttxt", "a moi"); child(1, dans(1, blessed[1], nom_ctrl, 0)->id, pn("UX fixer"))->n[1] -= 4;
+		ouvrir_installeur(); installer(); printf("    -> %s\n", etat);
+		if (!ici_existe(GUIDES, "UX fixer - Read Me") || ici_existe(GUIDES, "UX fixer - Lisez-moi.txt") || !ici_existe(ANCIENNES, "UX fixer - Lisez-moi.txt") || !ici_existe(GUIDES, "Mes notes - Lisez-moi.txt") || !ici_existe(GUIDES, "Plume - Lisez-moi.txt") || !ici_existe(GUIDES, "Plume - Read Me.txt")) faux("guides", ""); } nu = 0;
 
 	printf("%s\n", cas = "3c. Mac OS 9.0.4 du labo : rien à nous, pas de dossier Applications, Kaleidoscope et Power Windows");
 	nu = 1; mac(9); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1); if (poses() != tete.nfichiers - 2) faux("tout n'est pas posé", "");
@@ -142,11 +151,11 @@ int main(int argc, char **argv)
 	printf("%s\n", cas = "7. Disque plein"); mac(9); libres = 100; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); rien_perdu(1); if (poses()) faux("quelque chose est posé", "");
 
 	libre(); octets = (unsigned char *)lire(argv[3], &combien); clair = (unsigned char *)lire(argv[4], &long_clair);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
-	printf("%s\n", cas = "8. Un outil abîmé dans son dossier"); mac(0); { Node *d = child(1, paquet_ici->parent, pn("Plume d26")), *x = child(1, d->id, pn("Plume d26")); victime = &x->f[1][5000]; *victime ^= 1; } retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole")) faux("la raison n'est pas dite", ""); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); *victime ^= 1;
-	printf("%s\n", cas = "8b. Un dossier manque, puis un fichier dans son dossier, puis l'installeur est seul"); sans_dossier = "Plume d26"; mac(9); retenir(); ouvrir_installeur(); dire("sans le dossier de Plume");
-	if (!refus[partie('plum')] || !strstr(refus[partie('plum')], "beside this installer") || refus[partie('plwb')]) faux("la raison du gris", ""); installer(); printf("    -> %s\n", etat); if (etape != REDEMARRER || !ici_existe(OUTILS, "PlumeWeb b5")) faux("les autres ne sont pas posés", "");
+	printf("%s\n", cas = "8. Un outil abîmé dans son dossier"); mac(0); { Node *d = child(1, paquet_ici->parent, pn("Plume d27")), *x = child(1, d->id, pn("Plume d27")); victime = &x->f[1][5000]; *victime ^= 1; } retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole")) faux("la raison n'est pas dite", ""); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); *victime ^= 1;
+	printf("%s\n", cas = "8b. Un dossier manque, puis un fichier dans son dossier, puis l'installeur est seul"); sans_dossier = "Plume d27"; mac(9); retenir(); ouvrir_installeur(); dire("sans le dossier de Plume");
+	if (!refus[partie('plum')] || !strstr(refus[partie('plum')], "beside this installer") || refus[partie('plwb')]) faux("la raison du gris", ""); installer(); printf("    -> %s\n", etat); if (etape != REDEMARRER || !ici_existe(OUTILS, "PlumeWeb b6")) faux("les autres ne sont pas posés", "");
 	rien_perdu(0); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1); sans_dossier = "";
-	sans_fichier = "PlumeWeb b5"; mac(9); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole") || !strstr(etat, "PlumeWeb b5 is not installed")) faux("la raison n'est pas dite", "");
+	sans_fichier = "PlumeWeb b6"; mac(9); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole") || !strstr(etat, "PlumeWeb b6 is not installed")) faux("la raison n'est pas dite", "");
 	rien_perdu(0); les_notres(1, 1); ouvrir_installeur(); retirer(); rien_perdu(1); les_notres(0, 1); sans_fichier = "";
 	seul = 1; mac(9); retenir(); ouvrir_installeur(); dire("seul"); for (k = 0; k < tete.nparties; k++) if (!refus[k] || coche[k]) faux("proposé alors qu'il n'est pas là", ""); seul = 0;
 

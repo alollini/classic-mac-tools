@@ -56,10 +56,10 @@ static u32 v_tableau(u32 n) {                                            /* parc
     return s;
 }
 static const Vitesse LISTE[] = {
-    {"crc32", "CRC-32, 10 instructions par octet", 2560, 256, v_crc, 0x5410ef8cu},
-    {"copie", "copie de memoire, move.l (a0)+,(a1)+", 10, 32, v_copie, 0x9516ab2cu},
-    {"appels", "appel, link, movem, unlk, retour", 14, 0, v_appels, 3000},
-    {"calcul", "decalages, ou exclusif, mulu, rotations", 16, 0, v_calcul, 0xd1597ef1u},
-    {"tableau", "lecture indexee, addition, branchement", 8, 0, v_tableau, 0x152b82e8u},
+    {"crc32", "CRC-32, 10 instructions per byte", 2560, 256, v_crc, 0x5410ef8cu},
+    {"copy", "memory copy, move.l (a0)+,(a1)+", 10, 32, v_copie, 0x9516ab2cu},
+    {"calls", "call, link, movem, unlk, return", 14, 0, v_appels, 3000},
+    {"compute", "shifts, exclusive or, mulu, rotations", 16, 0, v_calcul, 0xd1597ef1u},
+    {"table", "indexed read, addition, branch", 8, 0, v_tableau, 0x152b82e8u},
 };
 int v68_liste(const Vitesse **l) { *l = LISTE; return (int)(sizeof LISTE / sizeof LISTE[0]); }

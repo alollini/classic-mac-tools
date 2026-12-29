@@ -8,8 +8,8 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       9        /* format de la fiche Gestalt (d12 : clic droit du tableau de bord) */
-#define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
+#define UX_FICHE       10       /* format de la fiche Gestalt (d13 : langue) */
+#define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) ; STR# : l'anglais, et à UX_ID + 1 le français */
 #define UX_ID_INIT     (-4048)
 
 /* Gestalt 'UXfx' : adresse de la fiche si l'INIT est chargé ; sinon un de ces
@@ -17,6 +17,7 @@
 enum {
     UX_SAUTE   = 1,   /* touche Contrôle tenue au démarrage */
     UX_MEMOIRE = 3,   /* code ou données hors du tas système : pas installé */
+    UX_POWER   = 4,   /* d13 : Power Windows est là : les deux se gênent, on ne s'installe pas */
     UX_CODES   = 255
 };
 
@@ -46,7 +47,9 @@ enum {
     S_ERREUR,         /* d11 : « (erreur ^0) » */
     S_ARRET,          /* d11 : « Arrêt : » ; les raisons X_* suivent, dans l'ordre */
     S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE,
-    S_COUPER, S_COPIER, S_COLLER   /* d12 : menu contextuel de la liste des programmes exclus */
+    S_COUPER, S_COPIER, S_COLLER,  /* d12 : menu contextuel de la liste des programmes exclus */
+    S_POWER,          /* d13 : pas chargé, à cause de Power Windows */
+    S_CASES           /* d13 : et les huit textes fixes du tableau de bord, dans l'ordre de CASES (panneau.c) */
 };
 
 typedef struct {
@@ -57,7 +60,9 @@ typedef struct {
     Boolean bureau;       /* d11 : coin bas-droit, voir le bureau */
     Boolean anime;        /* d11 : animation d'Exposé */
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
+    Boolean langue;       /* d13 : 0 pas choisie (celle du système), 1 anglais, 2 français ; à la fin : les places d'avant ne bougent pas */
 } Reglages;
+enum { SYSTEME = 0, ANGLAIS, FRANCAIS };
 
 /* Pourquoi un déplacement est rendu au contour (compteurs, d4) */
 enum {
