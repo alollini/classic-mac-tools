@@ -14,7 +14,8 @@
 # LE TABLEAU NOMME CE QU'IL Y A SUR UN DISQUE : pour le labo et pour Alex, jamais dans un dépôt. --preuves, lui, ne dit que des pièces d'Apple.
 # Une pièce se reconnaît à deux empreintes, 16 chiffres d'un SHA-256 : D, la fourche de données telle quelle (le code : la même dans toutes
 # les langues, le plus souvent) ; R, ses ressources une par une (type, numéro, nom, attributs, octets), pas la fourche brute : le Mac y
-# laisse des traces de mémoire à chaque ouverture, deux copies saines n'y sont pas égales à l'octet.
+# laisse des traces de mémoire à chaque ouverture, deux copies saines n'y sont pas égales à l'octet. R ne compte pas « vers » 2 (le
+# paquet qui l'apportait : la même pièce dit « Mac OS 9.0 » ou « Mac OS 9.2.2 ») ni la place gardée d'une fenêtre (wloc, wpos).
 # (C) 2026 Alexandre Lollini (alollini) et contributeurs. GPL 2 ou suivante, comme la liste.
 import bisect, hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata, zipfile
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -113,7 +114,7 @@ class Piece:
         return 0, '-', '-'
     def empreintes(s):
         h = hashlib.sha256()
-        for t, i, n, a, d in sorted(s.ressources()): h.update(struct.pack('>4shBB', t, i, a, len(n)) + n + struct.pack('>I', len(d)) + d)
+        for t, i, n, a, d in sorted(r for r in s.ressources() if r[0] not in (b'wloc', b'wpos') and r[:2] != (b'vers', 2)): h.update(struct.pack('>4shBB', t, i, a, len(n)) + n + struct.pack('>I', len(d)) + d)
         return (s.long[0], hashlib.sha256(s.data()).hexdigest()[:16] if s.long[0] else '-'), (s.long[1], h.hexdigest()[:16] if s.long[1] else '-')
 
 class DansTome(Piece):
@@ -294,6 +295,13 @@ PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'dossier men
 def lire_zone(p, racine):
     """(sous-dossier, zone) d'une pièce dans son Dossier Système"""
     c = p.chemin[len(racine):-1]; return ':'.join(x.decode('mac_roman') for x in c), zone(c[0]) if len(c) == 1 else None
+# Trois vieux virus du Mac, et leurs restes : la famille nVIR (1987 ; un type de ressource à elle), le ver AutoStart (1998 ; une extension
+# au nom presque juste), SevenDust (1998 ; un nom qui commence par un caractère invisible). Trouvé le 29 déc. 2026 : « nVIR » 1 seul, 428
+# octets, dans des tableaux de bord PowerPC du MacOS_9.2.2.sit d'Alex et de l'iso ; inerte, faute de CODE à infecter. Pas un antivirus.
+NVIR = (b'nVIR', b'Hpat', b'AIDS', b'MEV#', b'nFLU', b'nCAM', b'Jude', b'kOOL', b'MODM')
+def virus(p):
+    if any(r[0] in NVIR for r in p.ressources()): return 'virus nVIR' + ('' if any(r[:2] in ((b'CODE', 256), (b'INIT', 32)) for r in p.ressources()) else ', un reste inerte')
+    n = nu(p.nom); return 'virus AutoStart ?' if n == 'desktop print spooler' else 'virus SevenDust ?' if p.nom[0] < 32 and n.endswith('graphics accelerator') else ''
 def apple(p):
     try: return any(t == b'vers' and b'Apple Comp' in d for t, _, _, _, d in p.ressources())
     except Illisible: return False
@@ -303,7 +311,7 @@ def powerpc_seul(p):
     return b'cfrg' in t and not t & {b'CODE', b'INIT', b'cdev', b'DRVR', b'PACK', b'proc'} and not any(x[0] == b'cfrg' and b'm68k' in x[4] for x in p.ressources())
 def fiche(p, f, colonne):
     """tout ce qui se lit d'une pièce : sans jamais s'arrêter sur un fichier abîmé"""
-    try: v, d, faute = p.version(), p.empreintes(), ''
+    try: v, d, faute = p.version(), p.empreintes(), virus(p)
     except Illisible as e: v, d, faute = (0, '?', '-'), ((p.long[0], '?'), (p.long[1], '?')), str(e)
     return dict(p=p, v=v, e=d, faute=faute, ref=numero_de(p, f, colonne) if f is not None and colonne is not None else None)
 def bcd(v): return '%x.%x' % (v >> 8, v >> 4 & 15) + ('.%x' % (v & 15) if v & 15 else '')
@@ -323,7 +331,7 @@ def tableau(titre, racine, systeme, pieces, tout):
         if not tout and lieu and commence(lieu.split(':')[0].encode('mac_roman'), '|'.join(PERSONNEL).encode(), False): perso += 1; continue
         x = fiche(p, f, colonne); note = ''; k = x['ref']; i = inutile(p.nom, p.tc, ou) if f in (0, 1) and ou else None
         if f in (0, 1) and colonne is not None: vus |= {j for j, r in enumerate(REFS) if ('PANEL' in r['mots']) == bool(f) and (j == k or nu(p.nom) in (nu(r['nom']), nu(r['francais'] or r['nom'])))}
-        if x['faute']: etat, note = 'ABIME', x['faute']
+        if x['faute']: etat, note = 'VIRUS' if 'virus' in x['faute'] else 'ABIME', x['faute']
         elif i: etat, note = 'inutile', i
         elif k is None:
             chemin = (lieu + ':' if lieu else '') + affiche(p.nom); la = nu(chemin.encode('mac_roman', 'replace')); autres.add(la); l = PREUVES.get((systeme, la), [])
