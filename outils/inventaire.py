@@ -289,7 +289,7 @@ def systemes(pieces):
                     except Illisible: pass
             r.append((p.chemin[:-1], v[1], [q for q in pieces if q.chemin[:n] == p.chemin[:n]]))
     return r
-PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'menu pomme', 'favorites', 'favoris', 'documents recents', 'recent ', 'applications recentes', 'serveurs recents', 'internet search', 'launcher', 'lanceur',
+PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'dossier menu pomme', 'help', 'favorites', 'favoris', 'documents recents', 'recent ', 'applications recentes', 'serveurs recents', 'internet search', 'launcher', 'lanceur',
              'startup items', 'ouverture au demarrage', 'shutdown items', 'fermeture', 'claris', 'application support', 'users', 'servers', 'serveurs', 'appearance', 'apparence', 'text encodings', 'printmonitor')
 def lire_zone(p, racine):
     """(sous-dossier, zone) d'une pièce dans son Dossier Système"""
@@ -411,24 +411,26 @@ def listes(chemin, voulu, sources):
         if x['v'][0] and any(q[0][0] > mini for q in meilleures(k, cle(x['p']), res, systeme == '8.1')): n += 1; print('   %s : %s ici' % (affiche(x['p'].nom), x['v'][1])); ou_prendre(k, cle(x['p']), mini, True)
     if not n: print('   rien')
 
-SANS_PREUVE = ('modem scripts', 'voix', 'voices', 'printer descriptions', "descriptions d'imprimantes")
+# (les zones où une pièce d'Apple fait marcher Mac OS ; l'aide, iTunes, les profils, les scripts d'exemple : non)
+ZONES = ('', 'extensions', 'control panels', 'tableaux de bord', 'extensions:quicktime extensions', 'extensions:mrj libraries', 'extensions:multiprocessing', 'extensions:find', 'extensions:bibliotheques opendoc',
+         'scripting additions', 'complements de pilotage', 'contextual menu items', 'control strip modules', 'text encodings', 'encodages texte')
 def preuves(chemin, voulu, sources):
     """une ligne par pièce : celles de la liste, à la version de la référence, où qu'elles soient ; puis les autres pièces d'Apple de la cible"""
-    racine, systeme, pieces = cible(chemin, voulu); colonne, ou, _ = SYSTEMES[systeme]; ici, autres, source = {}, [], os.path.basename(chemin.rstrip('/'))
-    def ligne(lieu, v, e, d): print('PROOF %s  %s  %s %s  D %d %s  R %d %s  %s' % (systeme, lieu, v[1], v[2], *e[0], *e[1], d))
-    for s in [chemin] + sources:
+    racine, systeme, pieces = cible(chemin, voulu); colonne, ou, _ = SYSTEMES[systeme]; ici, autres, source, court = {}, [], os.path.basename(chemin.rstrip('/')), {}
+    def ligne(lieu, v, e, d): print('PROOF %s  %s  %s %s  D %d %s  R %d %s  %s' % (systeme, lieu, v[1], v[2], *e[0], *e[1], court.get(d, d)))
+    for s in dict.fromkeys([chemin] + sources):
         if os.path.isfile(s):
             h = hashlib.sha256()
             with open(s, 'rb') as f:
                 for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
-            print('SOURCE %s  %s' % (h.hexdigest(), os.path.basename(s)))
+            court[os.path.basename(s)] = h.hexdigest()[:8]; print('SOURCE %s  %s' % (h.hexdigest(), os.path.basename(s)))
     for p in pieces:
         lieu, f = lire_zone(p, racine)
-        if lieu and commence(lieu.split(':')[0].encode('mac_roman'), '|'.join(PERSONNEL).encode(), False): continue
+        if nu(lieu.encode('mac_roman')) not in ZONES: continue
         x = fiche(p, f, colonne)
         if x['faute']: continue
         if x['ref'] is not None: ici.setdefault(x['ref'], []).append((x['v'], source, '', x['e']))
-        elif apple(p) and nu(lieu.split(':')[-1].encode('mac_roman')) not in SANS_PREUVE and not inutile(p.nom, p.tc, ou) and zone(p.chemin[len(racine)]) not in (2, 3): autres.append(((lieu + ':' if lieu else '') + affiche(p.nom), x))
+        elif apple(p) and not inutile(p.nom, p.tc, ou): autres.append(((lieu + ':' if lieu else '') + affiche(p.nom), x))
     res = reserve(sources, set())
     for k, r in enumerate(REFS):
         v = r['v'][colonne]; faites = set()
