@@ -347,9 +347,10 @@ def absentes(vus, colonne, ou, sans):
 
 # ---------------------------------------------------------------- d'un disque aux autres
 def cible(chemin, voulu):
+    """le Dossier Système à juger : celui de la version voulue ; s'il y en a plusieurs, le plus garni"""
     l = [x for x in systemes(ouvrir(chemin)) if x[1] in SYSTEMES and voulu in (None, x[1])]
-    if len(l) != 1: sys.exit('%s : %d Dossiers Système à référence ; --systeme 8.1, 9.0.4 ou 9.2.2 ?' % (os.path.basename(chemin), len(l)))
-    return l[0]
+    if len({x[1] for x in l}) != 1: sys.exit('%s : %d Dossiers Système à référence ; --systeme 8.1, 9.0.4 ou 9.2.2 ?' % (os.path.basename(chemin), len(l)))
+    return max(l, key=lambda x: len(x[2]))
 def cle(p): return p.tc, nu(p.nom)
 def meilleures(k, c, reserve):
     """où trouver cette pièce : (numéro de version, langue, source, chemin, empreintes), la plus récente d'abord, une ligne par contenu"""
@@ -383,7 +384,7 @@ def listes(chemin, voulu, sources):
         l = [m for m in meilleures(k, c, res) if (m[0][0] > mini if strict else m[0][0] >= mini)]
         for v, source, ch, e in l[:4]: print('      %-9s %-3s %s : %s   D %d %s   R %d %s' % (v[1], v[2], source, ch, *e[0], *e[1]))
         return bool(l)
-    print('\nMac OS %s : les trois listes. Cible : %s\n' % (systeme, os.path.basename(chemin.rstrip('/'))))
+    print('\nMac OS %s : les trois listes. Cible : %s : %s\n' % (systeme, os.path.basename(chemin.rstrip('/')), ':'.join(affiche(x) for x in racine)))
     print('1. CE QUI MANQUE'); m = absentes(vus, colonne, ou, sans)
     for k in m:
         v = REFS[k]['v'][colonne]; print('   %s, %s' % (nom_de(k), bcd(v)))
