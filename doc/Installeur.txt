@@ -108,6 +108,16 @@ REPRISE.txt, 2a.
     créateur avant l'extension : il aurait ouvert TextEdit [80 %]. Dans le
     .sit ils ont donc le type '????' et le créateur 'trmx', celui du Terminal ;
     posés par l'installeur, ils restent sans type, comme PP les a essayés.
+  - Vu au labo de SSS (28 déc., 2e tirage, 8.1 français) et corrigé dans c2 :
+    le nettoyeur était refusé, « ce qui est écrit ne se relit pas pareil ». La
+    fourche était entière, mais Mac OS 8.1 écrit de lui-même le nom, le type et
+    le créateur du fichier dans les octets 48 à 125 de sa fourche de ressources
+    (9.0.4 y laisse des zéros). Les octets 16 à 255 sont réservés, aucun
+    programme ne les lit : le CRC d'une fourche de ressources ne les compte
+    plus, ni ici ni dans faire_installeur.py ; « Repair » du nettoyeur, qui
+    comparait de même, les saute aussi. Plutôt que de ne pas relire sous 8.1 :
+    une vraie faute de disque s'y voit toujours. Le disque d'essai en mémoire
+    écrit maintenant ces octets comme 8.1 ; l'ancien code y échoue.
   - ORCHESTRE 006, 2f, confirmé dans le code d'UX fixer d12 : dans Classic, les
     coins, « voir le bureau » et Exposé sont éteints et grisés, avec la raison ;
     ceux de Tiger servent seuls. Seul le déplacement plein y travaille.
@@ -115,7 +125,7 @@ REPRISE.txt, 2a.
     dossier d'archives) n'est ni cherchée ni déplacée. Seule celle qui est à la
     place du nouveau va dans « Old versions ».
 
-3. LE NETTOYEUR (System Folder Cleaner), VERSION 3
+3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
   Les 4 fautes de la version 2 :
@@ -145,6 +155,14 @@ REPRISE.txt, 2a.
       Redémarrer » et non le menu Spécial ; un fichier qui dit partir et reste
       (Time Synchronizer, en service) est compté et dit ; le compte rendu met
       un point à la place d'un octet de commande dans un type ou un créateur.
+  Fait dans la version 4 :
+    - 8.1 : « Manque : QuickTime » alors qu'il y est (SSS). Son créateur est
+      « ånd6 » (8C 6E 64 36) ; les listes du labo ôtent les accents et disaient
+      « and6 ». Classic propre avait le bon ;
+    - 8.1 : « Repair » depuis un autre disque (octets réservés, plus haut).
+  known.h est LA liste de l'inutile (ORCHESTRE 007, 2b). Classic propre en a une
+  copie que fait outils/liste_classic.py (à relancer après tout changement :
+  GitHub refuse une copie en retard) ; GaiaBench l'inclut.
   Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
 
 4. CLASSIC PROPRE
@@ -152,6 +170,15 @@ REPRISE.txt, 2a.
   GPL 2 ou suivante. C'est le secours quand Classic ne démarre plus, car il agit
   depuis Tiger : le présenter ainsi. Les fichiers d'Apple qu'il sait prendre
   (dossier « OpenGL » à côté de lui) n'entrent jamais dans le dépôt.
+  Changé le 29 déc. (ORCHESTRE 007, 2b et 2c ; dans c2) :
+  - l'inutile est dit avec sa raison, essayé comme le reste, et laissé à sa
+    place : le ranger, c'est le nettoyeur ; le compte rendu le dit. Avant, il en
+    mettait une partie de côté, selon une liste à lui, plus large et sans les
+    deux QuickTime FireWire DV ni USBAppleMonitorModule ;
+  - plus de « version de référence ». Une version ne se dit que trop vieille
+    (RAVE avant 1.6, DrawSprocket et InputSprocket avant 1.7 : cleaner.c, least) ;
+  - essayé en entier sur un faux Tiger (tests/essai_disque.py), et 924 noms
+    comparés au C du nettoyeur. Python 2.7 : le 2.3 de Tiger est au labo de PP.
 
 5. GAIABENCH 39
   « Gaia r38 » pour Mac OS 9 (publié le 28 déc., 1,2 Mo) sous son nouveau nom ;
@@ -162,6 +189,24 @@ REPRISE.txt, 2a.
   paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c, apercu.py ; monde/ sans
   gaz.py ni ajuster_gaz.c ; Bancs/ ; manuel, § 4, 5, 9 (depuis le 25 déc.), 11 et
   12 ; PLAN.txt, § 29.4.
+  FAIT le 29 déc. (branche c2-travail, gaiabench/) :
+  - copie telle quelle, un commit à part ; puis la cible GaiaBanc ôtée ;
+  - la sortie. Alex a vu (r38, Classic, PP p10), après le visuel, un rectangle
+    noir et une barre des menus vide. Mesuré sur sa capture : 640 x 480, au
+    coin de l'écran ; c'est la place et la taille du contexte de DrawSprocket,
+    la fenêtre d'OpenGL étant au centre [85 %]. La barre était la nôtre : la
+    r38 n'avait aucun menu [90 %]. La r38 rendait pourtant RAVE (contexte et
+    textures) et DrawSprocket (Release, Shutdown). Donc, avant de quitter :
+    DrawSprocket et OpenGL lâchés même après un plantage, notre fenêtre fermée,
+    puis la barre rendue, avec nos menus (Pomme, Fichier) ; toute fenêtre
+    laissée par une bibliothèque est dite au journal et cachée ; quelques
+    tours d'événements ; la fin s'écrit aussi après le visuel. Pas prouvé dans
+    un vrai Classic : PP (FILS.txt, DEMANDE 4) ;
+  - l'inutile : nettoyeur/known.h, la liste unique ;
+  - essais : gaiabench/Outils/essai_enchainement.py (10 min), essai_reprise.py,
+    essai_banc_graphique.c. Construire : bash gaiabench/construire.sh <dossier>.
+  RESTE : la version 68k (plus bas), la Sonde 68k dans la PowerPC, l'animation
+  qui s'arrête seule, son Lisez-moi, sa place dans l'installeur.
   Pièges dits par Gaia : cmake s'arrête sans GaiaPetit.bin (Portable/mac9/
   CMakeLists.txt : ôter les lignes 11, 12, 15 à 24, 29 et 31) ; sss/ravecheck.c
   est en GPL 2 ou suivante, donc le programme qui l'inclut aussi ; Monde.bin ne se

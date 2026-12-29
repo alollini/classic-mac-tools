@@ -89,11 +89,12 @@ jobs:
           bash ux-fixer/tests/verifier.sh 2>&1 | tee essais-uxfixer.txt
           ! grep -q "ÉCHEC" essais-uxfixer.txt
 
-      - name: Tests - System Folder Cleaner and the installer (68k code run by qemu, on disks in memory, every disk operation refused in turn)
+      - name: Tests - System Folder Cleaner, the installer and Classic propre (68k code run by qemu, on disks in memory, every disk operation refused in turn)
         run: |
           set -o pipefail
           bash nettoyeur/tests/essai.sh 2>&1 | tee essais-nettoyeur.txt
           bash installeur/tests/essai.sh 2>&1 | tee essais-installeur.txt
+          bash classic-propre/tests/essai.sh 2>&1 | tail -5
           ! grep -q "FAUTE" essais-installeur.txt
 
       - name: Package (classic-mac-tools.sit, the installer with the tools of downloads/; Convertir WebP apart)

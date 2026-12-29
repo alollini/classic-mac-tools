@@ -50,6 +50,9 @@ nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), whole.h (u
 classic-propre/  classic-propre.command, « Classic propre.term » (il le lance
                  sans droit d'exécution : un .sit ne le casse pas), ORIGINE.txt,
                  tests/
+gaiabench/       GaiaBench 39 (en chantier) : Portable/ (le programme, mac9/ pour
+                 Mac OS 9), Outils/ (essais, comparer deux journaux), Bancs/
+                 (mesures), construire.sh, ORIGINE.txt ; essai/ : pour les labos
 REPRISE.txt      état, règles, publication : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;

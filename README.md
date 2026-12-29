@@ -100,6 +100,9 @@ installeur/       the installer: one 68k program, tests/ (on disks in memory,
                   every disk operation refused in turn; in Executor)
 nettoyeur/        System Folder Cleaner (68k), tests/ (GPL 2 or later)
 classic-propre/   Classic propre, and the .term file Tiger opens (GPL 2 or later)
+gaiabench/        GaiaBench 39, being prepared: benchmarks and checks for Mac OS 9,
+                  Classic and the emulators (GPL 2 or later); came from
+                  espacelollini-gaia-voyage-dev
 convertir-webp/   webpconv_unix.c (Linux and macOS), build and installer
                   scripts, guides, tests/
 outils/           faire_installeur.py (fills the installer), packaging (StuffIt
@@ -181,7 +184,7 @@ Plume's C tests run under AddressSanitizer and UndefinedBehaviorSanitizer.
 ## Licence
 
 The code of this repository is under the MIT licence (see `LICENSE`), except
-`installeur/`, `nettoyeur/` and `classic-propre/`: GNU GPL 2 or later (see
+`installeur/`, `nettoyeur/`, `classic-propre/` and the GaiaBench program: GNU GPL 2 or later (see
 `nettoyeur/COPYING`), as in the projects they come from.
 
 Third-party parts keep their own licences:
