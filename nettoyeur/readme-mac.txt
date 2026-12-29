@@ -12,6 +12,11 @@ WHAT IT SHOWS
   Damaged or old   files cut short by a bad copy, files that have lost their
                    resources or their type; a Sound Manager put back by an old
                    installer.
+  Not as on the    each piece of Mac OS 8.1, 9.0.4 and 9.2.2 is compared with
+  healthy disk     the version found good on the healthy disks of our labs. An
+                   older one is ticked; one that is not there is not: your
+                   choice. No fault: Mac OS works with it. A newer one is
+                   never told.
   Not needed       drivers of parts this machine does not have. Ticked: sure.
                    Not ticked: your choice (speech, Sherlock's index...).
                    Click a line to change it.
@@ -24,6 +29,9 @@ THE BUTTONS
               another disk or CD with the same Mac OS: have it on the desktop
               first. The piece is read again and compared. The damaged one is
               turned off, its name ends in "damaged" or "old".
+              It also brings the ticked ones of "Not as on the healthy
+              disk". This program holds no piece of Apple's: the other disk
+              must have them.
               In Classic, printing, RAVE and OpenGLLibrary need no CD: they
               come from Tiger. Restart Classic, click Update in its window.
   It counts from the next start (Special > Restart).
@@ -52,6 +60,11 @@ CE QU'IL MONTRE
   Abime ou vieux   fichiers coupes par une mauvaise copie, qui ont perdu leurs
                    ressources ou leur type ; un Gestionnaire audio remis par
                    un vieil installeur.
+  Ecart avec le    chaque piece de Mac OS 8.1, 9.0.4 et 9.2.2 est comparee a la
+  disque sain      version jugee bonne sur les disques sains de nos labos. Une
+                   plus vieille est cochee ; une absente ne l'est pas : a vous
+                   de voir. Ce n'est pas un defaut : Mac OS marche avec. Une
+                   plus recente n'est jamais dite.
   Inutile          pilotes de materiel que cette machine n'a pas. Coches :
                    surs. Non coches : a vous de voir (voix, index de
                    Sherlock...). Cliquez une ligne pour la changer.
@@ -65,6 +78,9 @@ LES BOUTONS
                    mettre sur le bureau avant. La piece est relue et comparee.
                    L'abimee est desactivee, son nom finit par "abime" ou
                    "vieux".
+                   Il apporte aussi les cochees de "Ecart avec le disque
+                   sain". Ce programme ne contient aucune piece d'Apple :
+                   l'autre disque doit les avoir.
                    Dans Classic, l'impression, RAVE et OpenGLLibrary se
                    passent de CD : ils viennent de Tiger. Redemarrez Classic,
                    cliquez Update dans sa fenetre.

@@ -37,7 +37,7 @@ static const Real nine22[] = {
 	{ "OpenGLEngine", "shlbgli1", "OpenGLEngine", 0x0124 }, { "OpenGLMemory", "shlbglm1", "OpenGLMemory", 0x0124 }, { "OpenGLRenderer", "shlbgld1", "OpenGLRenderer", 0x0124 },
 	{ "OpenGLUtility", "shlbglu1", "OpenGLUtility", 0x0124 }, { "OpenGLRendererATI", "shlbgld1", "OpenGLRendererATI", 0x0134 }, { "QuickDraw\252 3D RAVE", "shlbQD3D", "QuickDraw\252 3D Accelerator", 0x0181 },
 	{ "Classic RAVE", "shlbrvgl", "ClassicRAVE", 0x0181 }, { "DrawSprocketLib", "shlbcfrg", "DrawSprocketLib", 0x0178 }, { "InputSprocket Extension", "shlbinsp", "InputSprocketLib", 0x0173 },
-	{ "SoundSprocketLib", "shlb????", "SoundSprocketLib", 0x0100 }, { "LaserWriter 8", "PRERvgrd", "PrGeneralLib", 0x0873 }, { "PrintingLib", "shlbvgrd", "PSUtilsLib", 0x0873 },
+	{ "SoundSprocketLib", "shlbcfrg", "SoundSprocketLib", 0x0171 }, { "LaserWriter 8", "PRERvgrd", "PrGeneralLib", 0x0873 }, { "PrintingLib", "shlbvgrd", "PSUtilsLib", 0x0873 },
 	{ "Sound Manager", "INITsad ", "SoundLib", 0x0371 }, { "HID Library", "shlbusbm", "HIDLib", 0x0159 }, { "Apple Enet", "ndrvcfrg", 0, 0x0245 }, { "ATI Radeon 3D Accelerator", "shlbtnsl", "ATIx", 0x0635 },
 	{ "Printer Share", "INITpbc2", 0, 0x0113 }, { "Startup Disk", "APPCsdsk", 0, 0x0921, 1 }, { "Energy Saver", "APPCwnkl", 0, 0x0305, 1 }, { "General Controls", "cdevgctl", 0, 0x0803, 1 }, { 0 } };
 static void system_folder(int vol, const Real *all, const char *without, int gl_same) { Node *s = put_node(vol, 2, "System Folder", 1), *z; const Real *r; blessed[vol] = s->id;
@@ -45,11 +45,24 @@ static void system_folder(int vol, const Real *all, const char *without, int gl_
 	for (r = all; r->name; r++) { Real x = *r; if (without && strstr(without, r->name)) continue; if (gl_same && !strncmp(r->name, "OpenGL", 6)) x.vers = gl_same; add_file(vol, r->panel ? 'ctrl' : 'extn', &x, 300); } }
 static void reset(void) { memset(N, 0, sizeof N); memset(O, 0, sizeof O); memset(blessed, 0, sizeof blessed); next_id = 100; nitems = nbefore = 0; where[0] = status[0] = 0; here = 0; memset(folders, 0, sizeof folders); qd.screenBits.bounds.bottom = 768; }
 static void begin(void) { short f, i; machine(); for (i = 0; i < 2; i++) for (f = 0; f < 2; f++) FindFolder(0, folder_types[i][f], false, &folders[i][f].vol, &folders[i][f].dir); look(); }
-static void list(const char *t, int kinds) { short i; static const char *const k[] = { "missing ", "damaged ", "needless", "aside   " }; printf("  %s\n", t); for (i = 0; i < nitems; i++) if (kinds >> items[i].kind & 1) printf("    %s %s%-26.*s %s\n", k[items[i].kind], items[i].ticked > 0 ? "x " : "  ", items[i].name[0], items[i].name + 1, items[i].why); if (!count(MISSING) && !count(DAMAGED)) printf("    nothing missing, nothing damaged\n"); if (*status) printf("    -> %s\n", status); }
+static void list(const char *t, int kinds) { short i; static const char *const k[] = { "missing ", "damaged ", "differs ", "needless", "aside   " }; printf("  %s\n", t); for (i = 0; i < nitems; i++) if (kinds >> items[i].kind & 1) printf("    %s %s%-26.*s %s\n", k[items[i].kind], items[i].ticked > 0 ? "x " : "  ", items[i].name[0], items[i].name + 1, items[i].why); if (!count(MISSING) && !count(DAMAGED)) printf("    nothing missing, nothing damaged\n"); if (*status) printf("    -> %s\n", status); }
 static const char *state(const char *name) { static char b[80]; Node *x = child(1, sf(1, 'extn'), pn(name)); if (!x) return "not there"; sprintf(b, "there, %ld bytes of resources", x->n[1]); return b; }
 static void tiger_copy(const char *name, const Real *r) { static const char *const p[] = { "System", "Library", "CoreServices", "Classic Startup.app", "Contents", "Resources", "UniversalForks" }; long d = 2; int i; Node *x; for (i = 0; i < 7; i++) { x = child(1, d, pn(p[i])); if (!x) x = put_node(1, d, p[i], 1); d = x->id; } x = put_node(1, d, name, 0); fill(x, r->lib, r->vers, 0); }
 static const Real *real(const char *n) { const Real *r; for (r = nine22; r->name && strcmp(r->name, n); r++) ; return r; }
 static void strip(const char *n) { Node *x = child(1, sf(1, 'extn'), pn(n)); fill(x, real(n)->lib, real(n)->vers, 0); }
+/* A System Folder made of reference.h itself, for one of its three Mac OS: every piece on the version our labs found good */
+static Node *of_reference(int vol, int k, int which, const char *name, int vers) {
+	const char *t = reference[k].type_creator; char tc[9] = "zzzzzzzz"; Real r = { name, tc, 0, vers }; int j; Node *x;
+	if (t) memcpy(tc, t, strlen(t)); for (j = 0; j < NLIBS; j++) if (!strcmp(name, lib_names[j])) r.lib = lib_names[j];
+	if (strstr(name, "RAVE") && !strstr(name, "Classic")) r.lib = lib_names[L_RAVE]; if (!strcmp(name, "InputSprocket Extension")) r.lib = lib_names[L_INPUT];
+	if (which) { if (!strcmp(name, "PrintingLib")) r.lib = lib_names[L_PRINT]; if (!strncmp(name, "LaserWriter", 11)) r.lib = lib_names[L_LASER]; if (!strcmp(name, "Open Transport")) r.lib = lib_names[L_OT]; if (!strcmp(name, "Sound Manager")) r.lib = lib_names[L_SNDLIB]; }
+	return add_file(vol, reference[k].is & PANEL ? 'ctrl' : 'extn', &r, 300); }
+static void healthy_disk(int vol, int which) { int k; Node *z; static const Real none[] = { { 0 } }; system_folder(vol, none, 0, 0);
+	for (k = 0; k < REFERENCES; k++) if (reference[k].version[which] && !(which == 0 && reference[k].is & ONLY_PPC)) of_reference(vol, k, which, french && reference[k].nom ? reference[k].nom : reference[k].name, reference[k].version[which]); }
+static void mac_of(int which) { reset(); classic_mode = which == 2; sssi = which == 0 ? "Basilisk II r86 ; x" : which == 1 ? "ShapeShiftShaver r86 ; x" : 0; sysv = which == 0 ? 0x0810 : which == 1 ? 0x0904 : 0x0922; sysa = which ? 2 : 1; }
+static Item *item(short kind, const char *name) { short i; for (i = 0; i < nitems; i++) if (items[i].kind == kind && eq(items[i].name, pn(name))) return &items[i]; return 0; }
+static int version_of(short panel, const char *name) { CInfoPBRec c; Whole w; Str63 n; memcpy(n, pn(name), 64); if (!info(&folders[ON][panel], 0, n, &c) || !judge(&folders[ON][panel], n, &c, &w)) return 0; return w.version; }
+static int whole_at(const char *name) { Node *x = child(1, sf(1, 'extn'), pn(name)); return x && x->n[1] > 324; }		/* in its place, the old one or the new */
 static void reset_look(void) { short f; make_off_folders(); for (f = 0; f < 2; f++) FindFolder(0, folder_types[OFF][f], false, &folders[OFF][f].vol, &folders[OFF][f].dir); look(); }
 int main(void)
 {
@@ -74,7 +87,7 @@ int main(void)
 
 	printf("4. ShapeShiftShaver, 9.0.4, OpenGL 1.2.1 everywhere\n");
 	reset(); classic_mode = 0; sssi = "ShapeShiftShaver r86 ; x"; sysv = 0x0904; system_folder(1, nine22, 0, 0x0121);
-	begin(); list("at the start", 7); bad += count(DAMAGED) + count(MISSING);
+	begin(); list("at the start", 11); bad += count(DAMAGED) + count(MISSING);
 
 	printf("5. The same, OpenGLRenderer 1.1.2 among them: it must be told\n");
 	reset(); system_folder(1, nine22, 0, 0x0121); x = child(1, sf(1, 'extn'), pn("OpenGLRenderer")); fill(x, "OpenGLRenderer", 0x0112, 300);
@@ -127,6 +140,35 @@ int main(void)
 	begin(); n = ticked(); stuck = "Apple Enet"; set_aside(); printf("    -> %s\n", status); stuck = 0;
 	bad += !strstr(status, "1 stayed where it was (in use") || !strstr(status, "System Preferences, Classic, Restart") || strstr(status, "Special") || !child(1, sf(1, 'extn'), pn("Apple Enet"));
 	look(); bad += count(ASIDE) != n - 1;
+	printf("12. The reference (reference.h): a healthy 8.1, 9.0.4 and Classic 9.2.2 do not differ; 9.1 has no reference\n");
+	for (i = 0; i < 3; i++) for (region = 0; region < 2; region++) { mac_of(i); machine(); healthy_disk(1, i); begin(); if (count(DIFFERS) || count(MISSING) || count(DAMAGED)) list("not healthy?", 7), bad++; }
+	region = 0; mac_of(2); sysv = 0x0910; healthy_disk(1, 2); child(1, sf(1, 'extn'), pn("CarbonLib"))->n[1] = 0; begin(); bad += count(DIFFERS) != 0;
+
+	printf("13. Alex's Classic: DrawSprocketLib 1.7.7, Sound 8.5.6; NetSprocketLib and Color Picker gone; a newer CarbonLib. Another disk has them\n");
+	mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2);
+	fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0177, 300); fill(child(1, sf(1, 'ctrl'), pn("Sound")), 0, 0x0856, 300);
+	fill(child(1, sf(1, 'extn'), pn("CarbonLib")), "CarbonLib", 0x0170, 300); child(1, sf(1, 'extn'), pn("NetSprocketLib"))->used = 0; child(1, sf(1, 'extn'), pn("Color Picker"))->used = 0;
+	begin(); { char *t = report(true); char *p = strstr(t, "Not as on"); if (p) printf("%.*s\n", (int)(strstr(p, "\r\r") - p), p); bad += !p || !strstr(t, "DrawSprocketLib: 1.7.7 here, the reference is 1.7.8") || !strstr(t, "Color Picker: not there; the reference is 2.1.1") || !strstr(t, "Reference: the healthy"); }
+	bad += count(DIFFERS) != 4 || count(MISSING) || count(DAMAGED) || !item(DIFFERS, "DrawSprocketLib") || item(DIFFERS, "DrawSprocketLib")->ticked != 1 || item(DIFFERS, "Color Picker")->ticked != 0 || to_repair() != 2;
+	n = ticked(); set_aside(); look(); bad += count(DIFFERS) != 4 || count(ASIDE) != n; put_back(); look();		/* Set Aside leaves them alone */
+	if (item(DIFFERS, "Color Picker")) item(DIFFERS, "Color Picker")->ticked = 1;
+	repair(); printf("    -> %s\n", status); look();
+	bad += count(DIFFERS) != 1 || !item(DIFFERS, "NetSprocketLib") || version_of(0, "DrawSprocketLib") != 0x0178 || version_of(1, "Sound") != 0x0858 || version_of(0, "Color Picker") != 0x0211 || version_of(0, "CarbonLib") != 0x0170 || !child(1, sf(1, 'extD'), pn("DrawSprocketLib old"));
+
+	printf("14. No other disk, or one no better: nothing changes, and it says what to do\n");
+	for (i = 0; i < 2; i++) { mac_of(2); healthy_disk(1, 2); fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0177, 300);
+		if (i) { healthy_disk(2, 2); fill(child(2, sf(2, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0176, 300); }
+		begin(); memcpy(was, N, sizeof(N)); repair(); bad += memcmp(was, N, sizeof(N)) != 0 || !strstr(status, "healthy Mac OS 9.2.2"); }
+
+	printf("15. 9.0.4, OpenGL 1.1.2 in place of 1.1.3: its five pieces together, or none\n");
+	for (i = 0; i < 2; i++) { mac_of(1); healthy_disk(1, 1); healthy_disk(2, 1); for (n = 0; n < 5; n++) fill(child(1, sf(1, 'extn'), pn(lib_names[n])), lib_names[n], 0x0112, 300);
+		if (i) child(2, sf(2, 'extn'), pn("OpenGLMemory"))->used = 0;
+		begin(); bad += count(DIFFERS) != 5; repair(); look(); printf("    %s: %d still differ\n", i ? "one is not on the other disk" : "all there", count(DIFFERS)); bad += count(DIFFERS) != (i ? 5 : 0) || count(DAMAGED); }
+
+	printf("16. Each change to the disk refused once while DrawSprocketLib and Sound are replaced: none is ever lost\n");
+	for (n = 1; ; n++) { mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2); fill(child(1, sf(1, 'extn'), pn("DrawSprocketLib")), "DrawSprocketLib", 0x0177, 300); fill(child(1, sf(1, 'extn'), pn("NetSprocketLib")), 0, 0x0170, 300);
+		begin(); fault = n; repair(); if (fault) break; if (!whole_at("DrawSprocketLib") || !whole_at("NetSprocketLib")) bad++, printf("    lost at %d\n", n); }
+	fault = 0; printf("    %d changes, each refused once\n", n - 1);
 	printf("%d faults\n", bad);
 	return bad != 0;
 }

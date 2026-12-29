@@ -4,6 +4,10 @@
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini) and contributors
  *  GPL 2 or later (see COPYING)
  *
+ *  Version 4, 29 Dec 2026: each piece is compared with the version our labs found
+ *  good for this Mac OS, 8.1, 9.0.4 or 9.2.2 (reference.h, asked by Alex); what
+ *  is older or not there is told, and Repair brings the ticked ones back from
+ *  another disk.
  *  Version 3, 28 Dec 2026: from ShapeShiftShaver (ORIGINE.txt), its home is now
  *  classic-mac-tools. New: in Classic, a missing piece that Tiger has comes from
  *  Tiger; RAVE and the sprockets too old are told; a short list for Mac OS 8.
@@ -30,8 +34,9 @@
 #include <Multiverse.h>
 #include "whole.h"
 #include "known.h"
+#include "reference.h"
 
-enum { MISSING, DAMAGED, NEEDLESS, ASIDE, KINDS };			/* the window's four groups, in order */
+enum { MISSING, DAMAGED, DIFFERS, NEEDLESS, ASIDE, KINDS };	/* the window's groups, in order */
 enum { ON, OFF };
 
 typedef struct { short vol; long dir; } Place;
@@ -41,12 +46,15 @@ typedef struct {
 	short wrong, ticked;									/* ticked: -1 = no box */
 	Str63 name;
 	const char *why, *as;									/* as: Mac OS 8's missing one, by type and creator */
+	short ref;												/* DIFFERS: its line of reference.h; else -1 */
+	u32 version;											/* DIFFERS: the one that is here; 0: none is */
 } Item;
 
-enum { MOST = 120 };
+enum { MOST = 200 };
 static const OSType folder_types[2][2] = { { 'extn', 'ctrl' }, { 'extD', 'ctrD' } };	/* ON, OFF */
 static Place folders[2][2];
 static Item items[MOST], before[MOST];						/* before: whose boxes to keep at the next look */
+static short ref_system = -1;								/* the column of reference.h; -1: no reference */
 static short nitems, nbefore, nfiles[2], here, ppc9, m68k, french, gl_all;	/* gl_all: the pieces of OpenGL wanted here */
 static long system_version;
 static u32 lib_on, lib_version[NLIBS], coming;				/* coming: Tiger brings them at Classic's next start */
@@ -254,7 +262,7 @@ static void new_item(short kind, short folder, const unsigned char *name, const 
 	Item *i = &items[nitems];
 	short k;
 	if (nitems >= MOST) return;
-	i->as = 0;
+	i->as = 0; i->ref = -1; i->version = 0;
 	i->kind = kind; i->folder = folder; i->why = why; i->lib = lib; i->wrong = wrong; i->ticked = ticked;
 	BlockMoveData(name, i->name, name[0] + 1);
 	for (k = 0; k < nbefore && ticked >= 0; k++)
@@ -370,15 +378,64 @@ static short tigers_own(short lib, const unsigned char *name)
 	return -1;
 }
 
+/* Which piece of reference.h is this one, for this Mac OS? -1: none */
+static short reference_for(short panel, const unsigned char *name, const char *type_creator)
+{
+	short k;
+	for (k = 0; k < REFERENCES && ref_system >= 0; k++)
+		if (reference[k].version[ref_system] && is_reference(k, panel, name, type_creator)) return k;
+	return -1;
+}
+static void ref_name(short k, unsigned char *name) { c2p(french && reference[k].nom ? reference[k].nom : reference[k].name, name); }
+
+static Boolean same_name(const unsigned char *a, const unsigned char *b)	/* letters alone: no accent, no trade mark */
+{
+	short i = 1, j = 1;
+	for (;; i++, j++) {
+		while (i <= a[0] && !plain(a[i])) i++;
+		while (j <= b[0] && !plain(b[j])) j++;
+		if (i > a[0] || j > b[0]) return i > a[0] && j > b[0];
+		if (plain(a[i]) != plain(b[j])) return false;
+	}
+}
+
+static void differs(short k, const unsigned char *name, u32 version)	/* older: ticked; not there: Alex's choice */
+{
+	const short at = nitems;
+	new_item(DIFFERS, (reference[k].is & PANEL) != 0, name, "", -1, version ? TOO_OLD : FINE, version != 0);
+	if (nitems > at) items[at].ref = k, items[at].version = version;
+}
+
+/* The pieces of the reference that are not there. Not those of another processor or of Classic, nor what is of no
+   use here, nor what stands already under "Missing" */
+static void absent(const Boolean *seen)
+{
+	const short all = nitems;
+	short k, i;
+	for (k = 0; k < REFERENCES && ref_system >= 0; k++) {
+		const short is = reference[k].is;
+		const char *t = reference[k].type_creator;
+		Str63 name;
+		ref_name(k, name);
+		if (seen[k] || !reference[k].version[ref_system] || !nfiles[is & PANEL]) continue;
+		if ((is & ONLY_68K && !m68k) || (is & ONLY_PPC && m68k) || (is & ONLY_CLASSIC && here != CLASSIC)) continue;
+		if (useless(name, t && strlen(t) == 8 ? t : "        ", here) >= 0) continue;
+		for (i = 0; i < all && !(items[i].kind == MISSING && same_name(items[i].name, name)); i++) ;
+		if (i == all) differs(k, name, 0);
+	}
+}
+
 static void look(void)
 {
 	static const unsigned char five[] = "\006OpenGL";
+	static Boolean seen[REFERENCES];
 	short f, i, k, u;
 	u32 v = 0, seen8 = 0;
 	BlockMoveData(items, before, sizeof(items));
 	nbefore = nitems;
 	nitems = 0;
 	lib_on = coming = 0;
+	memset(seen, 0, sizeof(seen));
 	gl_all = here == CLASSIC ? 1 | 4 | 16 : 31;				/* in Classic the engine and the renderer are Tiger's */
 	for (f = 0; f < 2; f++)
 		for (nfiles[f] = 0, i = 1; ; i++) {
@@ -388,6 +445,11 @@ static void look(void)
 			if (!info(&folders[ON][f], i, name, &c)) break;
 			if ((c.hFileInfo.ioFlAttrib & 0x10) || (c.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000)) continue;	/* folder, invisible */
 			nfiles[f]++;
+			for (k = 0; k < REFERENCES && ref_system >= 0; k++) {	/* there, by its letters or by its name alone */
+				Str63 n;
+				ref_name(k, n);
+				if ((reference[k].is & PANEL) == f && (is_reference(k, f, name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType) || same_name(name, n))) seen[k] = true;
+			}
 			for (k = 0; k < NEEDS8 && !f; k++)
 				if (!memcmp(needs8[k].type_creator, &c.hFileInfo.ioFlFndrInfo.fdType, 8)) seen8 |= 1ul << k;
 			if (!judge(&folders[ON][f], name, &c, &w)) continue;
@@ -406,6 +468,8 @@ static void look(void)
 				new_item(DAMAGED, f, name, wrongs[TOO_OLD][french], k, TOO_OLD, 0);
 			else if ((u = useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here)) >= 0)
 				new_item(NEEDLESS, f, name, reasons[known[u].why][french], -1, FINE, !(known[u].where & CHOICE));
+			else if (w.version && (k = reference_for(f, name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType)) >= 0 && w.version < reference[k].version[ref_system])
+				differs(k, name, w.version);
 		}
 	if (ppc9) {
 		if (!((lib_on | coming) & gl_all))
@@ -434,6 +498,7 @@ static void look(void)
 				new_item(MISSING, 0, n, needs8[k].why[french], -1, FINE, -1);
 				if (nitems > at) items[at].as = needs8[k].type_creator;
 			}
+	absent(seen);
 	notes_read();
 }
 
@@ -449,14 +514,14 @@ static short count(short kind)
 static short to_repair(void)								/* what waits for Tiger is done already */
 {
 	short i, n = 0;
-	for (i = 0; i < nitems; i++) n += (items[i].kind == MISSING || items[i].kind == DAMAGED) && items[i].wrong != COMES;
+	for (i = 0; i < nitems; i++) n += ((items[i].kind == MISSING || items[i].kind == DAMAGED) && items[i].wrong != COMES) || (items[i].kind == DIFFERS && items[i].ticked > 0);
 	return n;
 }
 
-static short ticked(void)
+static short ticked(void)									/* for Set Aside */
 {
 	short i, n = 0;
-	for (i = 0; i < nitems; i++) n += items[i].ticked > 0;
+	for (i = 0; i < nitems; i++) n += items[i].ticked > 0 && items[i].kind != DIFFERS;
 	return n;
 }
 
@@ -503,7 +568,7 @@ static void set_aside(void)
 	OSErr err = noErr, e;
 	make_off_folders();
 	for (i = 0; i < nitems; i++)
-		if (items[i].ticked > 0) {
+		if (items[i].ticked > 0 && items[i].kind != DIFFERS) {
 			e = move_seen(&folders[ON][items[i].folder], items[i].name, &folders[OFF][items[i].folder]);
 			if (e) err = e, left++;
 			else items[i].kind = ASIDE, items[i].ticked = -1, n++;
@@ -530,7 +595,7 @@ static void put_back(void)
 	if (left) not_moved(left, err);
 }
 
-/* A healthy file for an item, in one folder: by its library, or by its name, type and creator */
+/* A healthy file for an item, in one folder: by its library, by its line of reference.h, or by its name, type and creator */
 static Boolean healthy_in(const Place *at, const Item *it, const CInfoPBRec *like, Spec *found)
 {
 	short i;
@@ -539,6 +604,12 @@ static Boolean healthy_in(const Place *at, const Item *it, const CInfoPBRec *lik
 		Whole w;
 		if (!info(at, i, found->name, &c)) return false;
 		if (c.hFileInfo.ioFlAttrib & 0x10) continue;
+		if (it->ref >= 0) {									/* the version of the reference, or a newer one */
+			if (!is_reference(it->ref, it->folder, found->name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType)) continue;
+			if (!judge(at, found->name, &c, &w) || w.wrong || w.version < reference[it->ref].version[ref_system] || textless(found->name, &c)) continue;
+			found->at = *at;
+			return true;
+		}
 		if (it->as && memcmp(it->as, &c.hFileInfo.ioFlFndrInfo.fdType, 8)) continue;
 		if (it->lib < 0 && !it->as && (!EqualString(found->name, it->name, false, true) || (it->wrong != NO_TYPE
 				&& (c.hFileInfo.ioFlFndrInfo.fdType != like->hFileInfo.ioFlFndrInfo.fdType
@@ -564,7 +635,7 @@ static Boolean healthy(const Item *it, Spec *found)
 	u32 ours;
 	short v, f = it->folder;
 	BlockMoveData(it->name, name, it->name[0] + 1);
-	if (it->lib < 0 && !it->as && !info(&folders[ON][f], 0, name, &like)) return false;
+	if (it->lib < 0 && !it->as && it->ref < 0 && !info(&folders[ON][f], 0, name, &like)) return false;
 	if (folders[OFF][f].dir && healthy_in(&folders[OFF][f], it, &like, found)) return true;
 	if (!info(&folders[ON][f], -1, folder, &c)) return false;	/* there, the folder has the name it has here: same Mac OS */
 	if (FindFolder((short)0x8000, 'macs', false, &at.vol, &at.dir) || !(ours = which_system(&at))) return false;
@@ -632,14 +703,28 @@ static OSErr ask_tiger(short k)
 	return err;
 }
 
+static Boolean is_gl(short ref)								/* one of the five of OpenGL */
+{
+	short k;
+	for (k = 0; k < 5; k++) if (ref >= 0 && !strcmp(reference[ref].name, lib_names[k])) return true;
+	return false;
+}
+
 static void repair(void)
 {
 	short i, n = 0, left = 0, asked = 0, k, t;
+	Boolean gl = true;
 	make_off_folders();
+	for (i = 0; i < nitems; i++) {							/* OpenGL's older pieces: all together, or none; a mixture stops programs */
+		Spec found;
+		if (items[i].kind == DIFFERS && items[i].version && is_gl(items[i].ref) && (items[i].ticked <= 0 || !healthy(&items[i], &found))) gl = false;
+	}
 	for (i = 0; i < nitems; i++) {
 		Item one = items[i];
 		short last = one.lib;
-		if ((one.kind != MISSING && one.kind != DAMAGED) || one.wrong == COMES) continue;
+		const Boolean instead = one.kind == DAMAGED || (one.kind == DIFFERS && one.version);	/* another is in its place */
+		if (one.kind == DIFFERS ? one.ticked <= 0 : (one.kind != MISSING && one.kind != DAMAGED) || one.wrong == COMES) continue;
+		if (one.kind == DIFFERS && !gl && is_gl(one.ref)) { left++; continue; }
 		if (one.kind == MISSING && one.lib == 0 && !(lib_on & gl_all)) last = 4;	/* OpenGL: all its pieces, or none */
 		for (k = one.lib; k <= last; k++) {
 			Spec found;
@@ -647,20 +732,20 @@ static void repair(void)
 			if (k >= 0 && k < 5 && !(gl_all >> k & 1)) continue;
 			one.lib = k;
 			if (!healthy(&one, &found)) {
-				if ((t = tigers_own(k, one.name)) < 0 || (one.kind == DAMAGED && damaged_away(&one, true)))
+				if ((t = tigers_own(k, one.name)) < 0 || (instead && damaged_away(&one, true)))
 					left++;
 				else if (ask_tiger(t) == noErr)
 					asked++;
 				else {
-					if (one.kind == DAMAGED) damaged_away(&one, false);
+					if (instead) damaged_away(&one, false);
 					left++;
 				}
-			} else if (one.kind == DAMAGED && damaged_away(&one, true))
+			} else if (instead && damaged_away(&one, true))
 				left++;
 			else if ((found.at.vol == on->vol ? move(&found.at, found.name, on) : copy(&found, on)) == noErr)
 				n++;
 			else {
-				if (one.kind == DAMAGED) damaged_away(&one, false);
+				if (instead) damaged_away(&one, false);
 				left++;
 			}
 		}
@@ -693,11 +778,20 @@ static void text(short x, short y, const char *c) { MoveTo(x, y); DrawText((Ptr)
 static void head(char *s, short kind)						/* a group's title */
 {
 	static const char *const heads[][2] = { { "Missing", "Manque" }, { "Damaged or old", "Ab\224m\216 ou trop vieux" },
+		{ "Not as on the healthy disk of our labs (no fault). Ticked: Repair brings it", "\203cart avec le disque sain de nos labos (pas un d\216faut). Coch\216 : R\216parer l'apporte" },
 		{ "Not needed", "Inutile" }, { "Set aside by this program", "Mis de c\231t\216 par ce programme" } };
 	add(s, heads[kind][french]);
 	if (kind == NEEDLESS)
 		add(s, here & CLASSIC ? SAY(" in Classic; a Mac started from this System Folder needs them",
 			" dans Classic ; un Mac d\216marr\216 de ce Dossier Syst\217me en a besoin") : where);
+}
+
+static void words(char *s, const Item *it)					/* what is said of it */
+{
+	if (it->ref < 0) { add(s, it->why); return; }
+	if (it->version) { addv(s, it->version); add(s, SAY(" here, the reference is ", " ici, la r\216f\216rence est ")); }
+	else add(s, SAY("not there; the reference is ", "absent ; la r\216f\216rence est "));
+	addv(s, reference[it->ref].version[ref_system]);
 }
 
 static void row(short i)									/* the i-th one shown */
@@ -728,7 +822,8 @@ static void row(short i)									/* the i-th one shown */
 		}
 		MoveTo(NAME, y + 10);
 		DrawString(it->name);
-		text(REASON, y + 10, it->why);
+		words(s, it);
+		text(REASON, y + 10, s);
 	}
 }
 
@@ -860,11 +955,13 @@ static char *report(Boolean whole_folder)
 		for (i = 0; i < nitems; i++)
 			if (items[i].kind == k) {
 				s[0] = 0; add(s, items[i].ticked > 0 ? "  x " : items[i].ticked ? "    " : "  o "); addp(s, items[i].name);
-				if (*items[i].why) { add(s, ": "); add(s, items[i].why); }
+				if (*items[i].why || items[i].ref >= 0) { add(s, ": "); words(s, &items[i]); }
 				add(s, "\r"); put(t, s);
 			}
 	}
 	if (*status) { put(t, "\r"); put(t, status); put(t, "\r"); }
+	put(t, ref_system >= 0 ? SAY("\rReference: the healthy disks of our labs, 28 Dec 2026.\r", "\rR\216f\216rence : les disques sains de nos labos, 28 d\216c. 2026.\r")
+		: SAY("\rNo reference for this Mac OS: 8.1, 9.0.4 and 9.2.2 have one.\r", "\rPas de r\216f\216rence pour ce Mac OS : 8.1, 9.0.4 et 9.2.2 en ont une.\r"));
 	for (on = ON; on <= OFF && whole_folder; on++)
 		for (f = 0; f < 2; f++) {
 			CInfoPBRec c;
@@ -992,6 +1089,7 @@ static void machine(void)									/* where are we? in which language? */
 	here = PRETEND;
 #endif
 	system_version = !Gestalt('sysv', &r) ? r : 0;
+	ref_system = reference_of(system_version);
 	ppc9 = !Gestalt('sysa', &r) && r == 2 && system_version >= 0x0900;
 	m68k = !Gestalt('sysa', &r) && r == 1;
 }
@@ -1069,7 +1167,7 @@ int main(void)
 							&& first + i < nrows && rows[first + i] >= 0 && items[rows[first + i]].ticked >= 0) {	/* a line with a box */
 						items[rows[first + i]].ticked ^= 1;
 						row(i);
-						if (((*button[SET_ASIDE])->contrlHilite != 255) != (ticked() > 0)) show();
+						if (((*button[SET_ASIDE])->contrlHilite != 255) != (ticked() > 0) || ((*button[REPAIR])->contrlHilite != 255) != (to_repair() > 0)) show();
 					}
 				}
 			}
