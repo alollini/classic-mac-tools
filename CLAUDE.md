@@ -9,8 +9,8 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 ## Chaque tour
 1. Lire les boîtes des autres : ShapeShiftShaver, Ptolemy-Ports et
    Fusion-2005, docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt.
-   Le fil « Coordination 3D » décide de l'ordre (ORCHESTRE 006 : REPRISE.txt,
-   1b) ; Alex porte ses messages.
+   Le fil « Coordination 3D » décide de l'ordre (ORCHESTRE 006 et 007 :
+   REPRISE.txt, 1b et 1c) ; Alex porte ses messages.
 2. Travailler sur une branche et la pousser. Rien n'entre dans main sans
    l'accord d'Alex : il fusionne, ou dit « oui » et le fil le fait (le 28 déc.,
    GitHub refusait au fil d'ouvrir une pull request : 403). Finir par
