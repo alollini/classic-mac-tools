@@ -6,13 +6,15 @@ macOS and Linux. Written for the daily work of Espace Lollini
 (astrophilately), with Photoshop and Quark XPress on Mac OS 9.
 
 **From version c1 on: one file, one installer.** Open `classic-mac-tools.sit` with
-StuffIt Expander on the Mac (8.1 to 9.2.2, or Classic in Mac OS X Tiger), then
+StuffIt Expander on the Mac (Mac OS 9, or Classic in Mac OS X Tiger), then
 open **Installer**. It knows the system it is in, puts each tool where it
 belongs, and says why a tool does not suit this Mac. Nothing is overwritten or
 deleted: an older version goes to "Old versions", and "Remove All" puts
 everything back as it was. Convertir WebP, for modern macOS and Linux, is a file
-apart in the same release. (c1 is being tried in real Mac OS first: until it is
-released, the latest release still holds the six separate archives.)
+apart in the same release. c1 was tried on Mac OS 9.0.4 and in Classic 9.2.2;
+Mac OS 8.1 is not ready yet: the installer stops there with a message, nothing
+is lost, and c2 will correct it. (If the latest release still holds six separate
+archives, c1 is not out yet.)
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
