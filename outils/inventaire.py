@@ -16,7 +16,7 @@
 # les langues, le plus souvent) ; R, ses ressources une par une (type, numéro, nom, attributs, octets), pas la fourche brute : le Mac y
 # laisse des traces de mémoire à chaque ouverture, deux copies saines n'y sont pas égales à l'octet.
 # (C) 2026 Alexandre Lollini (alollini) et contributeurs. GPL 2 ou suivante, comme la liste.
-import hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata, zipfile
+import bisect, hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata, zipfile
 ICI = os.path.dirname(os.path.abspath(__file__))
 u16 = lambda b, o: struct.unpack_from('>H', b, o)[0]
 u32 = lambda b, o: struct.unpack_from('>I', b, o)[0]
@@ -71,10 +71,22 @@ class Bandes:
             r += b + bytes(k - len(b)); o += k; n -= k
         return bytes(r)
 
+class Fourche:
+    """une fourche lue sur place, d'après ses morceaux (début, longueur) sur le disque : une image de disque peut y dormir"""
+    def __init__(s, d, morceaux, taille): s.d, s.m, s.taille = d, morceaux, taille
+    def lire(s, o, n):
+        r = bytearray(); n = max(0, min(n, s.taille - o))
+        for a, l in s.m:
+            if n and o < l: k = min(n, l - o); r += s.d.lire(a + o, k); o += k; n -= k
+            o -= l
+            if not n: break
+        return bytes(r)
+
 class Piece:
     """un fichier du Mac : chemin (noms MacRoman), type, créateur, drapeaux, et de quoi lire ses fourches"""
     def __init__(s, chemin, tc, drapeaux, longueurs, lire): s.chemin, s.nom, s.tc, s.drapeaux, s.long, s.lire, s._r = chemin, chemin[-1], tc, drapeaux, longueurs, lire, None
     def data(s): return s.lire(0)
+    def flux(s): return Fichier(io.BytesIO(s.data()))
     def ressources(s):
         """[(type, numéro, nom, attributs, octets)] ; Illisible si la carte ment ou si un octet manque"""
         if s._r is None:
@@ -138,15 +150,15 @@ class Volume:
                 g, parent, nom = r[0], u32(cle, 2), cle[7:7 + cle[6]]
                 if g == 1: s.dossiers[u32(r, 6)] = (parent, nom)
                 elif g == 2: s.fichiers.append((parent, nom, u32(r, 20), r[4:12], u16(r, 12), [(u32(r, 26), struct.unpack_from('>6H', r, 74)), (u32(r, 36), struct.unpack_from('>6H', r, 86))]))
-    def fourche(s, numero, genre, longueur, morceaux):
+    def flux(s, numero, genre, longueur, morceaux):
         m = [x for x in zip(morceaux[::2], morceaux[1::2]) if x[1]]; eu = sum(n for _, n in m)
         for debut, suite in sorted(s.etendues.get((numero, 0xFF if genre else 0), [])):
             if debut >= eu: p = [x for x in zip(suite[::2], suite[1::2]) if x[1]]; m += p; eu += sum(n for _, n in p)
-        r = bytearray()
-        for b, n in m:
-            if len(r) < longueur: r += s.d.lire(s.debut + b * s.bloc, min(n * s.bloc, longueur - len(r)))
-        if len(r) < longueur: raise Illisible('fourche coupée')
-        return bytes(r)
+        return Fourche(s.d, [(s.debut + b * s.bloc, n * s.bloc) for b, n in m], longueur)
+    def fourche(s, *f):
+        r = s.flux(*f).lire(0, f[2])
+        if len(r) < f[2]: raise Illisible('fourche coupée')
+        return r
     def feuilles(s, b):
         if len(b) < 512: return
         t, n, vus = u16(b, 32), u32(b, 24), set()
@@ -161,7 +173,8 @@ class Volume:
             if i not in chemins: p, n = s.dossiers.get(i, (0, b'?')); chemins[i] = [] if i <= 1 or not p else chemin(p) + [n]
             return chemins[i]
         for parent, nom, numero, tc, drap, f in s.fichiers:
-            yield Piece(chemin(parent)[1:] + [nom], tc, drap, (f[0][0], f[1][0]), lambda g, numero=numero, f=f: s.fourche(numero, g, *f[g]))
+            p = Piece(chemin(parent)[1:] + [nom], tc, drap, (f[0][0], f[1][0]), lambda g, numero=numero, f=f: s.fourche(numero, g, *f[g]))
+            p.flux = lambda numero=numero, f=f: s.flux(numero, 0, *f[0]); yield p
 
 def dossier(racine):
     """un dossier de Linux, les ressources dans « ._x », ou dans « x.rsrc » comme les pose unar"""
@@ -184,30 +197,55 @@ def macbinaire(d):
     if len(h) < 128 or h[0] or h[74] or not 0 < h[1] < 64 or h[122] not in (0, 129, 130): return None
     l = u32(h, 83), u32(h, 87)
     return Piece([h[2:2 + h[1]]], h[65:73], h[73] << 8 | h[101], l, lambda g: d.lire(128 + (l[0] + 127) // 128 * 128 if g else 128, l[g])) if 128 + sum(l) <= d.taille else None
-def ndif(p):
-    """l'image de disque d'Apple Disk Copy 6 (« .smi », « .img ») : la ressource « bcem » dit ses blocs, vides, bruts, ou serrés par ADC"""
-    b = next((d for t, _, _, _, d in p.ressources() if t == b'bcem'), None)
-    if not b: return None
-    x, r = p.data(), bytearray(512 * u32(b, 68))
-    for k in range(u32(b, 124)):
-        a, o, l = struct.unpack_from('>3I', b, 128 + 12 * k); a, genre = 512 * (a >> 8), a & 255
-        if genre == 2: r[a:a + l] = x[o:o + l]
-        elif genre == 0x83:
-            e, c, i = x[o:o + l], bytearray(), 0
-            while i < l:
-                n = e[i]
-                if n & 0x80: c += e[i + 1:i + 2 + (n & 127)]; i += 2 + (n & 127); continue
-                if n & 0x40: n, loin, i = (n & 63) + 4, u16(e, i + 1) + 1, i + 3
-                else: n, loin, i = (n >> 2) + 3, ((n & 3) << 8 | e[i + 1]) + 1, i + 2
-                for _ in range(n): c.append(c[-loin])
-            r[a:a + len(c)] = c
-        elif genre not in (0, 0xFF): raise Illisible('image serrée autrement (%02x)' % genre)
-    return Fichier(io.BytesIO(r))
+class Ndif:
+    """l'image d'Apple Disk Copy 6 (« .smi », « .img ») : la ressource « bcem » dit ses blocs, vides, bruts, ou serrés par ADC ; défaits à la demande"""
+    def __init__(s, b, x):
+        s.x, s.taille, s.faits = x, 512 * u32(b, 68), {}
+        s.blocs = [(512 * (a >> 8), a & 255, o, l) for a, o, l in (struct.unpack_from('>3I', b, 128 + 12 * k) for k in range(u32(b, 124)))]
+        if any(g not in (0, 2, 0x83, 0xFF) for _, g, _, _ in s.blocs): raise Illisible('image serrée autrement que par ADC')
+        s.debuts = [a for a, _, _, _ in s.blocs]
+    def adc(s, e):
+        c, i, l = bytearray(), 0, len(e)
+        while i < l:
+            n = e[i]
+            if n & 0x80: c += e[i + 1:i + 2 + (n & 127)]; i += 2 + (n & 127); continue
+            if n & 0x40: n, loin, i = (n & 63) + 4, (e[i + 1] << 8 | e[i + 2]) + 1, i + 3
+            else: n, loin, i = (n >> 2) + 3, ((n & 3) << 8 | e[i + 1]) + 1, i + 2
+            q = len(c) - loin; c += c[q:q + n] if loin >= n else (c[q:] * (n // loin + 1))[:n]
+        return bytes(c)
+    def lire(s, o, n):
+        r = bytearray(); n = max(0, min(n, s.taille - o))
+        while n:
+            k = bisect.bisect_right(s.debuts, o) - 1; a, g, p, l = s.blocs[k]; fin = s.debuts[k + 1] if k + 1 < len(s.blocs) else s.taille
+            if k not in s.faits:
+                if len(s.faits) > 200: s.faits.pop(next(iter(s.faits)))
+                s.faits[k] = s.x.lire(p, l) if g == 2 else s.adc(s.x.lire(p, l)) if g == 0x83 else b''
+            m = min(n, fin - o); b = s.faits[k][o - a:o - a + m]; r += b + bytes(m - len(b)); o += m; n -= m
+        return bytes(r)
+def image(p):
+    """le disque qui dort dans une pièce (Disk Copy 6 ou 4.2, ou brut), ou None"""
+    b = next((d for t, _, _, _, d in p.ressources() if t == b'bcem'), None); x = p.flux()
+    return Ndif(b, x) if b else Fourche(x, [(84, x.taille - 84)], x.taille - 84) if p.tc == b'dImgdCpy' else x
 
 MENAGE = []                                                      # les dossiers de passage, défaits à la fin
 def ouvrir(chemin):
-    """toutes les pièces d'une source, et celles des installeurs d'Apple qui s'y trouvent"""
-    r = list(lire_source(chemin)); return r + [q for p in r if p.tc == b'idcpkakc' for q in tome(p)]
+    """toutes les pièces d'une source, et celles des images de disque et des installeurs d'Apple qui s'y trouvent"""
+    r = list(lire_source(chemin))
+    for p in r:                                                  # (r s'allonge en route : une image dans une image)
+        if p.tc[:4] in (b'rohd', b'dImg') or p.tc == b'APPLoneb':
+            try: dedans = volumes(image(p))[0]
+            except (Illisible, struct.error, IndexError): continue
+            for q in dedans: q.chemin = p.chemin + q.chemin; r.append(q)
+    return r + [q for p in r if p.tc == b'idcpkakc' for q in tome(p)]
+def volumes(d):
+    """(les pièces des volumes HFS et HFS+ d'un disque, ce qui a empêché d'en lire un)"""
+    debuts, r, erreur = [0], [], None
+    if d.lire(512, 2) == b'PM':
+        debuts = [512 * u32(p, 8) for p in (d.lire(512 * (i + 1), 512) for i in range(min(u32(d.lire(512, 8), 4), 64))) if p[48:58] == b'Apple_HFS\0']
+    for b in debuts:
+        try: r += Volume(d, b).pieces()
+        except Illisible as e: erreur = e
+    return r, erreur
 def lire_source(chemin):
     if os.path.isdir(chemin):
         if os.path.exists(chemin + '/Info.plist') and os.path.isdir(chemin + '/bands'): d = Bandes(chemin)
@@ -218,14 +256,8 @@ def lire_source(chemin):
         with z.open(m) as e: shutil.copyfileobj(e, f, 1 << 20)
         d = Fichier(f)
     else:
-        d = Fichier(open(chemin, 'rb')); p = macbinaire(d); d = (p and ndif(p)) or d
-    debuts = [0]
-    if d.lire(512, 2) == b'PM':
-        debuts = [512 * u32(p, 8) for p in (d.lire(512 * (i + 1), 512) for i in range(min(u32(d.lire(512, 8), 4), 64))) if p[48:58] == b'Apple_HFS\0']
-    r, erreur = [], None
-    for b in debuts:
-        try: r += Volume(d, b).pieces()
-        except Illisible as e: erreur = e
+        d = Fichier(open(chemin, 'rb')); p = macbinaire(d); d = image(p) if p else d
+    r, erreur = volumes(d)
     if r: return r
     if not isinstance(d, Bandes) and shutil.which('unar'):
         t = tempfile.mkdtemp(); MENAGE.append(t)
