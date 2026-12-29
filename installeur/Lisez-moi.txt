@@ -25,6 +25,8 @@ NOTHING IS LOST
   UX fixer takes the place of Power Windows, which is turned off.
 
 WHICH MAC?
+  The folders' icons say it: blue M68K, every Mac; red PPC, PowerPC
+  only; green UNIX, Mac OS X; plain, see inside.
   68k (Basilisk II, a real 68040): System Folder Cleaner, GaiaBench_68k
   and Alex grey. The others need a PowerPC: opened on a 68k, each says so
   and quits; UX fixer shows its icon crossed out in red and does nothing.
@@ -64,6 +66,8 @@ RIEN N'EST PERDU
   UX fixer prend la place de Power Windows, qui est desactive.
 
 QUEL MAC ?
+  L'icone du dossier le dit : M68K bleu, tous les Mac ; PPC rouge,
+  PowerPC seulement ; UNIX vert, Mac OS X ; sans rien, voir dedans.
   68k (Basilisk II, un vrai 68040) : System Folder Cleaner, GaiaBench_68k
   et Alex grey. Les autres veulent un PowerPC : ouverts sur un 68k, chacun
   le dit et quitte ; UX fixer montre son icone barree de rouge et ne fait

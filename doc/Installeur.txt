@@ -172,6 +172,21 @@ REPRISE.txt, 2a.
     PlumeWeb, non (Open Transport) : d27 et b6 sont d26 et b5, à leur numéro et à
     la réponse au 68k près.
 
+  - Icônes (29 déc., 16 h, deuxième tirage) : chaque dossier du .sit dit pour quel
+    Mac est son contenu, et chaque GaiaBench le sien : M68K bleu, PPC rouge, UNIX
+    vert (couleurs d'Alex), neutre pour GaiaBench et Alex grey. Dessins à nous :
+    les logos de Motorola et de PowerPC sont des marques. outils/icones_plateforme.py
+    (fichier Icon + retour, invisible, ressources -16455 ; drapeau 0x0400 sur le
+    dossier), relu par outils/essai_icones.py. La boîte à outils d'Executor les
+    dessine bien ; à voir : ce que StuffIt Expander en garde.
+  - Faute à nous dans le premier tirage : la croix rouge d'UX fixer. Vue dans
+    Executor, puis perdue par une retouche faite après l'essai (Gestalt 'icon', à
+    quoi Executor ne répond pas ; un vrai Mac OS, si [85 %]). Le test est maintenant
+    « System 7 au moins », et construire.sh passe l'essai sur le tirage même.
+  - Alex, 29 déc., SSS r88 sous Linux, SSS derrière une autre fenêtre : le banc
+    graphique passe l'écran en 640 x 480 (voulu), et la fenêtre de SSS revient
+    devant, au centre. À SSS (DEMANDE 7) ; notre Read Me le dit.
+
 3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.

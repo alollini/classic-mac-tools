@@ -107,6 +107,10 @@ def paquet(dossier, numero):
     assert len(t) == 40 + 36 * len(parties) + 104 * len(fichiers), len(t)
     return t, parties, fichiers, clair
 
+# L'icône de chaque dossier dit pour quel processeur est son contenu (Alex, 29 déc. ; icones_plateforme.py). System Folder Cleaner est
+# en 68k : il marche partout. Neutre : GaiaBench (une application pour chacun, avec son icône) et Alex grey (un thème, pas un programme).
+PLATEFORMES = {'uxfx': 'PPC', 'plum': 'PPC', 'plwb': 'PPC', 'icnz': 'PPC', 'clea': 'M68K', 'gaia': None, 'grey': None, 'clpr': 'UNIX'}
+
 def faire(dossier, sortie):
     chez = os.path.join(ici, '..', 'installeur')
     app = trouver(chez, r'Installer c\d+\.bin')
@@ -114,10 +118,14 @@ def faire(dossier, sortie):
     liste, parties, fichiers, clair = paquet(dossier, numero)
     vide, r = sit.lire_macbinary(os.path.join(chez, app))
     assert not vide, 'l\'installeur ne doit pas avoir de fourche de données à lui'
+    sys.path.insert(0, ici)
+    import icones_plateforme as ip
+    noms = {n: c for c, n in parties}
+    vetus = [(d, contenu + [ip.fichier_icone(PLATEFORMES[noms[d]], DATE)], ip.PERSO) for d, contenu in clair]
     nom = 'Classic Mac Tools ' + numero
     chemin = os.path.join(sortie, nom + '.sit')
     sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', r, liste),
-        (b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', sit.texte_ascii(os.path.join(chez, 'Lisez-moi.txt')))] + clair, DATE)
+        (b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', sit.texte_ascii(os.path.join(chez, 'Lisez-moi.txt')))] + vetus, DATE)
     return chemin, numero, parties, clair
 
 if __name__ == '__main__':

@@ -34,6 +34,10 @@ THE TESTS
   Teapot, RaveCheck, Benches, RAVEOGL
                 Altivec only: 3D, QuickDraw, DrawSprocket, OpenGL.
 
+The benches change the screen to 640 x 480 and back, several times, on
+purpose. Keep the emulator in front until the end of the run:
+in the background, its window may come to the front by itself.
+
 On a real 68040, one picture takes several seconds: a click is enough to
 go on.
 

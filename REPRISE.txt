@@ -110,7 +110,9 @@ n'entre dans main sans l'accord d'Alex.
                 nettoyeur ; GaiaBench 39, pour PowerPC et pour 68k ; le .sit tout
                 en clair. Tout est essayé ici, rien dans un vrai Mac OS.
   Tour 4        c3 (29 déc., 15 h) : essai d'Alex dans Basilisk II r82 et r88 ;
-                tout ce qu'il a relevé est corrigé (doc/Installeur.txt, 2d).
+                tout ce qu'il a relevé est corrigé (doc/Installeur.txt, 2d) ; 16 h :
+                icônes M68K, PPC, UNIX (outils/icones_plateforme.py). Ses journaux
+                de SSS r88, GaiaBench 39 : 23 empreintes justes, aucune fausse.
                 Reste : un essai dans un vrai Mac OS (SSS, DEMANDE 6 ; ou Alex),
                 « bon » dans ESSAIS.txt, main, et « Run workflow ».
                 À lui demander ensuite : publier la réponse à l'issue 11 (UX fixer

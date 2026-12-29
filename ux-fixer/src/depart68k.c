@@ -62,7 +62,7 @@ static __attribute__((used)) void pas_ici(void)      /* static : les deux sauts 
     union { GrafPort simple; CGrafPort couleur; } port;
     Rect r;
     long garde;
-    if (!(gestalt('icon') & 1)) return;        /* avant System 7, pas de PlotIconID : pas d'icône */
+    if (gestalt('sysv') < 0x700) return;       /* PlotIconID vient avec System 7 ; pas Gestalt 'icon' : Executor n'y répond pas, l'essai ne verrait rien */
     __asm__ volatile("move.l %%a5,%0\n move.l %1,%%a5" : "=d"(garde) : "d"(&g.a5));
     InitGraf(&g.qd.thePort);
     if (controle(PLACE_H) != CONTROLE_H) PLACE_H = 8;

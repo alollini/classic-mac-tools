@@ -11,7 +11,8 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   « écart, pas un défaut », nettoyeur seul (Alex). doc/GitHub.txt fait.  [OUVERT]
 2026-12-29  OUTILS -> SSS  DEMANDE 6 (remplace la 5)  c3, branche c2-travail :
      python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 3ee80bfa...12d9da412. Sur une copie, r88, le .sit ouvert sur place :
+  SHA-256 17fce565...a4a225a (2e tirage). Sur une copie, r88, le .sit ouvert sur
+  place par StuffIt Expander : les dossiers ont-ils leur icône M68K, PPC, UNIX ? Puis
   a. 8.1 français, Basilisk II : l'installeur va au bout ; GaiaBench_68k : images
      visibles, « fingerprints right » à la ligne WORLD ; UX fixer glissé à la main dans
      Tableaux de bord : icône barrée de rouge au démarrage, message si on l'ouvre,
@@ -19,6 +20,11 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   b. 9.0.4 : installer (Power Windows coupé), UX fixer d13 chargé, son menu Language,
      Iconizer sur trois images, tout retirer. Attention : INIT et cdev d'UX fixer
      commencent maintenant en 68k, le PowerPC est derrière.  [OUVERT]
+2026-12-29  OUTILS -> SSS  DEMANDE 7  Alex, r88, Linux (macpro2013) : SSS derrière une
+  autre fenêtre pendant GaiaBench, il revient devant et au centre quand Mac OS change
+  de résolution (DrawSprocket, 640 x 480). Lu, pas essayé : video_sdl2.cpp,
+  init_sdl_video détruit la fenêtre et en crée une. La garder (SDL_SetWindowSize), ou
+  au moins ne pas l'activer ni la recentrer si elle n'avait pas le clavier.  [OUVERT]
 2026-12-29  OUTILS -> SSS  INFO  Votre r88 est innocente des images noires : gcc 16.1 de
   Retro68 (ci-dessous). Face au 68k d'Apple, 11 685 cas : aucun résultat faux (62 en
   r82) ; un seul indicateur, cas 10755, e09b : cr=04 chez vous, 00 chez Apple. Le

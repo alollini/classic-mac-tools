@@ -60,12 +60,12 @@ def jouer(code, gestalt, arguments=b'', couleur=True, ecran=(540, 960)):
     return etat
 
 init, cdev = (open(f, 'rb').read() for f in sys.argv[1:3])
-PPC, PPC81, M68, NU = {b'sysa': 2, b'sysv': 0x904}, {b'sysa': 2, b'sysv': 0x810}, {b'sysa': 1, b'sysv': 0x810, b'qd  ': 0x230, b'icon': 1}, {}
+PPC, PPC81, M68, NU = {b'sysa': 2, b'sysv': 0x904}, {b'sysa': 2, b'sysv': 0x810}, {b'sysa': 1, b'sysv': 0x810, b'qd  ': 0x230}, {}
 def arg(message, item=0): return struct.pack('>IIIhhhhI', DIALOGUE, 3, 0x7000, -4064, 5, item, message, 0xEEEEEEEE)
 for nom, code, a in (('INIT', init, b''), ('cdev', cdev, arg(0))):
     for quoi, g in (('Mac OS 9.0.4', PPC), ('Mac OS 9.2.2', {b'sysa': 2, b'sysv': 0x922}), ('8.5, le plus vieux', {b'sysa': 2, b'sysv': 0x850})):
         e = jouer(code, g, a); verifier(e['ou'] == 'ppc' and e['pile'] == 0 and e['gardes'] and not e['appels'] and not e['ecrits'], '%s, Power Mac, %s : au PowerPC, rien de touché (%s)' % (nom, quoi, e['ou']))
-for quoi, g in (('68k, 8.1 (Basilisk II)', M68), ('Power Mac, 8.1', {**PPC81, b'qd  ': 0x230, b'icon': 1}), ('68k sans couleurs', {b'sysa': 1, b'sysv': 0x755, b'icon': 1}), ('sans Gestalt', NU)):
+for quoi, g in (('68k, 8.1 (Basilisk II)', M68), ('Power Mac, 8.1', {**PPC81, b'qd  ': 0x230}), ('68k sans couleurs', {b'sysa': 1, b'sysv': 0x755}), ('sans Gestalt', NU)):
     e = jouer(init, g); hors = [x for x in e['ecrits'] if x[0] != 'qd' and not (isinstance(x[0], int) and 0x928 <= x[0] < 0x930)]
     verifier(e['ou'] == 'retour' and e['pile'] == 4 and e['gardes'] and not hors, 'INIT, %s : revient, pile et registres rendus, rien d\'écrit ailleurs (%s, %s)' % (quoi, e['ou'], hors[:3]))
     if g: verifier(e.get('icone', (0,))[0] == -4048 and e['rect'] == (500, 8, 532, 40), 'INIT, %s : l\'icône barrée, en bas à gauche (%s)' % (quoi, e.get('rect')))

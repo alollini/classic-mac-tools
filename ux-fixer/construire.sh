@@ -10,3 +10,6 @@ docker run --rm --network none -v "$ici:/depot:ro" -v "$s:/out" ghcr.io/autc04/r
   make -f CMakeFiles/paquet.dir/build.make init.pef panneau.pef >> /tmp/make.log 2>&1 || { tail -40 /tmp/make.log; exit 1; }
   grep warning /tmp/make.log; cp init.pef panneau.pef init68.bin panneau68.bin init68.o panneau68.o /out/'
 python3 -I "$ici/ux-fixer/outils/faire_tdb.py" "$s/init.pef" "$s/panneau.pef" "$s/init68.bin" "$s/panneau68.bin" "$s/UX fixer $v.sit" --fourche "$s/UXfixer.rsrc" --apercus "$s/apercus"
+# L'essai en images se passe sur CE tirage-ci : le 29 déc., une retouche faite après lui avait effacé la croix rouge sans qu'on le voie
+if [ -n "$EXECUTOR" ] && [ -f "$MONTRE" ]; then python3 "$ici/ux-fixer/tests/essai_montre.py" "$MONTRE" "$s/UXfixer.rsrc" "$s/photos"
+else echo "PAS ESSAYÉ : tests/essai_montre.py (EXECUTOR=…, MONTRE=<Montre68k.bin>)"; fi

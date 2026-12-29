@@ -20,4 +20,6 @@ bash "$ici/gaiabench/Outils/essai_objets68k.sh" "$s/brut/calculs"
 python3 -I "$ici/gaiabench/Outils/paquet_sonde.py" "$s/brut/GaiaBench_Altivec.bin" - 40 "$s/GaiaBench_Altivec.bin" - "GaiaBench_Altivec"
 python3 -I "$ici/outils/porte68k.py" "$s/GaiaBench_Altivec.bin" "$s/brut/porte.bin" "GaiaBench_Altivec needs a Power Macintosh. On this Mac, open GaiaBench_68k: it is beside it."
 mv "$s/brut/porte.bin" "$s/GaiaBench_Altivec.bin"
+for a in "Altivec PPC" "68k M68K"; do set -- $a      # chacune son icône : même créateur, le Finder les confondrait
+  python3 -I "$ici/outils/icones_plateforme.py" --app $2 "$s/GaiaBench_$1.bin" "$s/brut/icone.bin"; mv "$s/brut/icone.bin" "$s/GaiaBench_$1.bin"; done
 sha256sum "$s"/GaiaBench_*.bin

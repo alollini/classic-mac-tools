@@ -1,6 +1,6 @@
 #!/bin/bash
 # essai.sh : l'installeur sur des disques en mémoire, en 68k sous QEMU (essai_installeur.c dit quoi).
-#   apt install gcc-m68k-linux-gnu libc6-dev-m68k-cross qemu-user ; bash installeur/tests/essai.sh
+#   apt install gcc-m68k-linux-gnu libc6-dev-m68k-cross qemu-user unar python3-numpy python3-pil ; bash installeur/tests/essai.sh
 set -e
 cd "$(dirname "$0")/../.."; t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 python3 -I - "$t" <<'P'
@@ -25,3 +25,4 @@ open(sys.argv[1] + '/installeur.c', 'w', encoding='utf-8').write(c)
 P
 m68k-linux-gnu-gcc -static -std=gnu11 -O1 -w -fexec-charset=UTF-8 -I"$t" -Inettoyeur/tests/fake installeur/tests/essai_installeur.c -o "$t/essai" -Wl,--unresolved-symbols=ignore-all
 qemu-m68k "$t/essai" "$t/grand.liste" "$t/grand" "$t/petit.liste" "$t/petit"
+python3 -I outils/faire_installeur.py downloads "$t/sit" > "$t/sit.txt"; python3 -I outils/essai_icones.py "$t"/sit/*.sit     # les icônes de plateforme, dans le .sit même

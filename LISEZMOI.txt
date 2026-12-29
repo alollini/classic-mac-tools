@@ -292,6 +292,8 @@ ESSAIS (Linux)
   EXECUTOR=... python3 nettoyeur/tests/executor.py ...    (menu Language)
   EXECUTOR=... python3 ux-fixer/tests/essai_montre.py ... (UX fixer vu par un 68k)
   EXECUTOR=... python3 outils/essai_porte68k.py ...       (les PowerPC sur un 68k)
+  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c3.sit"   (M68K, PPC, UNIX)
+  python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
   bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
                                              tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
