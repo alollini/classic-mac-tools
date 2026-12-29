@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "r38"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
+#define GV_VERSION "39"             /* GaiaBench 39 : la suite de « Gaia r38 » (../ORIGINE.txt) */
 
 /* ---- données */
 typedef struct {

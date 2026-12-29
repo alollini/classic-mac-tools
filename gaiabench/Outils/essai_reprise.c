@@ -19,7 +19,7 @@ typedef struct { PixMapHandle gdPMap; Rect gdRect; } GDevice, *GDPtr, **GDHandle
 typedef struct { Rect contrlRect; short valeur; int id; char titre[260]; } ControlRecord, *ControlPtr, **ControlHandle;
 typedef struct { short what; long message; Point where; short modifiers; } EventRecord;
 typedef struct { short year, month, day, hour, minute, second, dayOfWeek; } DateTimeRec;
-enum { everyEvent = -1, updateEvt = 6, keyDown = 3, mouseDown = 1, charCodeMask = 255, cmdKey = 256, inSysWindow = 2, inDrag = 4, inGoAway = 6,
+enum { everyEvent = -1, updateEvt = 6, keyDown = 3, mouseDown = 1, charCodeMask = 255, cmdKey = 256, inMenuBar = 1, inSysWindow = 2, inDrag = 4, inGoAway = 6,
        inContent = 3, noGrowDocProc = 4, plainDBox = 2, checkBoxProc = 1, pushButProc = 0 };
 static struct { struct { Rect bounds; } screenBits; } qd;
 static PixMap pm = {32}, *ppm = &pm; static GDevice gd0 = {&ppm, {0, 0, 768, 1024}}, *pgd = &gd0;
@@ -116,6 +116,7 @@ static void banc(const char *nom) {                           /* comme banc_sss.
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }
+void banc_graph_lacher(void *p) { } static WindowPtr fen; static void mac9_menus(void) { } static int mac9_menu(Point p) { return 0; } static int mac9_fenetres(Texte *t, const char *q, WindowPtr w, int c) { return 0; } static void mac9_calme(void) { } static void DrawMenuBar(void) { }
 int banc_graph_lancer(WindowPtr f) { banc("gfx.gl.ouverture"); return 0; }
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
 int sonde_passes_max, sonde_visuel; double sonde_ips, sonde_orbite, sonde_tenue, sonde_etoiles; long sonde_reduites; float sonde_gaz = 1; char sonde_bilan[200];

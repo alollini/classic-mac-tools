@@ -94,13 +94,19 @@ void DrawString(const unsigned char *p) {
 short StringWidth(const unsigned char *p) { return (short)(p[0] * 6); }
 /* ---- fenêtres, contrôles */
 static ControlHandle tous[24]; static int ncontroles; static WindowPtr fenetre;
+/* 39 : la liste des fenêtres et la barre des menus (fenetres.c, le vrai) */
+static WindowPeek liste; static int articles, barre = 1, barre_dessinee; WindowPeek LMGetWindowList(void) { return liste; } void HideWindow(WindowPtr w) { ((WindowPeek)w)->visible = 0; }
+MenuHandle NewMenu(short id, const unsigned char *t) { return 0; } void AppendMenu(MenuHandle m, const unsigned char *t) { articles++; } void AppendResMenu(MenuHandle m, OSType t) { } void InsertMenu(MenuHandle m, short a) { }
+void DrawMenuBar(void) { barre_dessinee = barre; } long MenuSelect(Point p) { return 0; } void HiliteMenu(short m) { } void GetMenuItemText(MenuHandle m, short a, unsigned char *s) { s[0] = 0; } MenuHandle GetMenuHandle(short m) { return 0; } short OpenDeskAcc(const unsigned char *s) { return 0; }
+void HideMenuBar(void) { barre = barre_dessinee = 0; } void ShowMenuBar(void) { barre = 1; }
 WindowPtr NewCWindow(void *s, const Rect *r, const unsigned char *t, int v, int p, WindowPtr d, int g, long c) {
-    WindowPtr w = calloc(1, sizeof *w); w->portBits = ecranPort.portBits; w->pmp = ecranPort.pmp; w->portRect = *r; OffsetRect(&w->portRect, -r->left, -r->top); if (p == noGrowDocProc) fenetre = w; return w;
+    WindowPeek q = calloc(1, sizeof *q); WindowPtr w = &q->port; static Region *reg[40]; static int nr; reg[nr] = calloc(1, sizeof(Region)); reg[nr]->rgnBBox = *r; q->contRgn = &reg[nr++];
+    q->visible = v; q->refCon = c; q->nextWindow = liste; liste = q; w->portBits = ecranPort.portBits; w->pmp = ecranPort.pmp; w->portRect = *r; OffsetRect(&w->portRect, -r->left, -r->top); if (p == noGrowDocProc) fenetre = w; return w;
 }
 void SizeWindow(WindowPtr w, short l, short h, int m) { SetRect(&w->portRect, 0, 0, l, h); }
 void MoveWindow(WindowPtr w, short x, short y, int d) { int h = w->portRect.bottom; printf("  fenetre %d x %d en %d, %d\n", w->portRect.right, h, x, y); if (x < 0 || y < 40 || y + h > SH0) printf("FAUX : la fenetre depasse l'ecran\n"); }
 void ShowWindow(WindowPtr w) { }
-void DisposeWindow(WindowPtr w) { if (w == fenetre) fenetre = 0; free(w); }
+void DisposeWindow(WindowPtr w) { WindowPeek *q = &liste; if (w == fenetre) fenetre = 0; while (*q && &(*q)->port != w) q = &(*q)->nextWindow; if (!*q) { printf("FAUX : DisposeWindow deux fois\n"); return; } *q = (*q)->nextWindow; free(w); }
 ControlHandle NewControl(WindowPtr w, const Rect *r, const unsigned char *t, int v, short val, short a, short b, short proc, long ref) {
     ControlHandle h = malloc(sizeof *h); *h = calloc(1, sizeof **h); (**h).contrlRect = *r; (**h).valeur = val; (**h).id = (int)ref; memcpy((**h).titre, t + 1, t[0]); tous[ncontroles++] = h; return h;
 }
@@ -258,7 +264,9 @@ static int faux_essai(const char *nom, char *v) {
 }
 int niveau_essai(WindowPtr f, char *v) { return faux_essai("niveau", v); } int rave_essai(WindowPtr f, Texte *t, char *v) { if (mac9_raveogl) r_ctx(0, 0, 0, 0, 0, 0); return faux_essai("theiere", v); }
 int ravecheck_essai(WindowPtr f, char *v) { return faux_essai("ravecheck", v); } long sonde_sss_essai(char *v) { return faux_essai("sonde", v); }
-int banc_sss_lancer(int c, int a) { faux_essai("banc", 0); return 0; } int banc_graph_lancer(WindowPtr f) { faux_essai("graphique", 0); return 0; }
+int banc_sss_lancer(int c, int a) { faux_essai("banc", 0); return 0; } static int laches;
+int banc_graph_lancer(WindowPtr f) { Rect r; faux_essai("graphique", 0); SetRect(&r, 0, 0, 640, 480); NewCWindow(0, &r, 0, 1, 2, 0, 0, 7); return 0; }      /* 39 : comme DrawSprocket dans Classic : une fenêtre oubliée */
+void banc_graph_lacher(void *p) { laches++; }
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
 void (*__DTOR_LIST__[2])(void); void (*__CTOR_LIST__[2])(void); void (*__stdio_exit_handler)(void);
 void photo(const char *nom) { FILE *f = fopen(nom, "wb"); int i; fprintf(f, "P6 %d %d 255\n", SW0, SH0); for (i = 0; i < SW0 * SH0; i++) { unsigned int v = ((unsigned int *)ecranPort.portBits.baseAddr)[i]; fputc(v >> 16, f); fputc(v >> 8, f); fputc(v, f); } fclose(f); }
@@ -274,6 +282,7 @@ int main(int c, char **v) {
     { GWorldPtr g = port_neuf(SW0, SH0, 32); ecranPort = *g; }
     r = gaia();
     printf("fin : code %d ; GWorld restants %d ; contextes RAVE ouverts %d, textures %d ; RAVE : %ld images, %ld triangles, %ld points, %ld carres d'un pixel, %ld hors de l'image\n", r, ngw, ctx_ouvert, tex_vivantes, rave_images, rave_tri, rave_pts, rave_carres, rave_hors);
+    { WindowPeek w; int vues = 0; for (w = liste; w; w = w->nextWindow) vues += w->visible; if (vues || !barre || !barre_dessinee || articles != 1 || laches != 1) printf("FAUX : a la sortie, %d fenetres visibles, barre %d, dessinee %d, menus %d, laches %d\n", vues, barre, barre_dessinee, articles, laches); }
     if (rave_hors) printf("FAUX : des sommets hors de l'image\n");
     return r;
 }

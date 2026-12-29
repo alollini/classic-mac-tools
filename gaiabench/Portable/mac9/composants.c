@@ -1,21 +1,16 @@
 /* Gaia r36 — le bilan du Dossier Système, en haut de la fenêtre du lancement (demande d'Alex du 27 déc. 2026).
    MANQUANTS : les bibliothèques que les essais appellent, cherchées comme ils le font (GetSharedLibrary : leur nom ne dépend pas de la langue
    du système) ; pour OpenGL, ceux de ses cinq fichiers qui ne sont pas dans Extensions. Un essai qui ne peut pas s'en passer est décoché (main).
-   INUTILES : les pilotes d'un matériel que la machine n'a pas, présents dans Extensions ou Tableaux de bord. Dit seulement là où l'on sait ce
-   qu'elle a : sous SSS (ses huit composants d'Apple, par créateur et type : prefs_editor_imgui.cpp, branche emset-button, et son manuel) et
-   dans Classic, où la carte graphique, l'USB et FireWire sont à Mac OS X. SSS et PP l'ont mesuré : ils ne coûtent rien qui se voie.
+   INUTILES : ce que nettoyeur/known.h dit inutile ici (39 : une seule liste, ORCHESTRE 007, 2b ; Gaia avait la sienne jusqu'à la r38), dans
+   Extensions ou Tableaux de bord, sans ce qui y est « au choix ». Dit seulement là où elle sait juger : SSS, Basilisk II, Classic. SSS et PP
+   l'ont mesuré : ils ne coûtent rien qui se voie. Les mettre de côté, c'est System Folder Cleaner.
    Une information, pas une consigne : Gaia ne touche à rien. */
+#include <string.h>
 #include "commun_mac9.h"
+#include "../../../nettoyeur/known.h"                          /* GPL 2 ou suivante, comme le programme (sss/ravecheck.c) */
 
-static const char *const familles[] = {"ATI", "NVIDIA", "3dfx", "USB", "FireWire", "AirPort"};
-static const struct { const char *debut; int famille; } debuts[] = {{"ATI ", 0}, {"OpenGLRendererATI", 0}, {"NVIDIA", 1}, {"3dfx", 2},
-    {"USB", 3}, {"FireWire", 4}, {"QuickTime FireWire", 4}, {"AirPort", 5}};
-static const struct { OSType createur, type; const char *nom; } seuls[] = {     /* seulement sous SSS */
-    {'aaud', 'INIT', "Apple Audio Extension"}, {'psap', 'INIT', "Apple CD/DVD Driver"}, {'cfrg', 'ndrv', "Apple Enet"},
-    {'pbc2', 'INIT', "Printer Share"}, {'tims', 'appe', "Time Synchronizer"}, {'wnkl', 'APPC', "Energy Saver"},
-    {'dvfw', 'ndrv', "QuickTime FireWire DV Enabler"}, {'dvfw', 'INIT', "QuickTime FireWire DV Support"}};
 static const char *const opengl[] = {"OpenGLLibrary", "OpenGLEngine", "OpenGLMemory", "OpenGLRenderer", "OpenGLUtility"};
-enum { NFAM = 6, NDEBUTS = 8, NSEULS = 8, NGL = 5 };
+enum { NGL = 5 };
 
 static int bas(int c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 static int debute(const unsigned char *p, const char *mot) {  /* rend la longueur du mot si le nom commence par lui */
@@ -30,7 +25,7 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
     static const OSType dossiers[2] = {'extn', 'ctrl'};
     char mots[208];
     int sss = mac9_sssi(mots, 201), classic = mac9_classic(mots, 24), k, i, j, rend = 0, absents = 0;
-    int combien[NFAM] = {0, 0, 0, 0, 0, 0}, vus[NSEULS] = {0, 0, 0, 0, 0, 0, 0, 0}, la[NGL] = {0, 0, 0, 0, 0};
+    int ici = sss ? (mots[0] == 'B' ? BASILISK : SSS) : classic ? CLASSIC : 0, combien = 0, la[NGL] = {0, 0, 0, 0, 0};
     long e_gl = 0;
     for (k = 0; k < 2; k++) {
         short vol;
@@ -46,14 +41,8 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
             if (PBGetCatInfoSync(&c) != noErr) break;
             if (c.hFileInfo.ioFlAttrib & 0x10) continue;      /* un dossier */
             for (j = 0; j < NGL; j++) if (debute(n, opengl[j]) == n[0]) la[j] = 1;
-            if (!sss && !classic) continue;
-            for (j = 0; j < NDEBUTS && !debute(n, debuts[j].debut); j++) ;
-            if (j < NDEBUTS) combien[debuts[j].famille]++;
-            else {
-                for (j = 0; j < NSEULS && (c.hFileInfo.ioFlFndrInfo.fdCreator != seuls[j].createur || c.hFileInfo.ioFlFndrInfo.fdType != seuls[j].type); j++) ;
-                if (!sss || j == NSEULS) continue;
-                vus[j] = 1;
-            }
+            if (!ici || (j = useless(n, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, ici)) < 0 || (known[j].where & CHOICE)) continue;
+            combien++;
             for (j = 0; j < n[0] && j < 63; j++) nom[j] = n[j + 1] >= 32 && n[j + 1] < 127 ? (char)n[j + 1] : '?';
             nom[j] = 0;
             ajouter(noms, nom);
@@ -73,9 +62,8 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
         pascal_mac("DrawSprocketLib", p);
         if (GetSharedLibrary(p, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) != noErr) { rend |= 4; ajouter(manque, "DrawSprocketLib (le banc graphique saute DrawSprocket)"); }
     }
-    for (i = 0; i < NFAM; i++) if (combien[i]) { ajouter(inutile, familles[i]); t_ajout(inutile, " ("); t_entier(inutile, combien[i]); t_ajout(inutile, combien[i] > 1 ? " fichiers)" : " fichier)"); }
-    for (i = 0; i < NSEULS; i++) if (vus[i]) ajouter(inutile, seuls[i].nom);
-    if (!inutile->n) t_ajout(inutile, sss || classic ? "aucun" : "pas jugé : Gaia ne connaît que le matériel de SSS et de Classic");
+    if (combien) { t_entier(inutile, combien); t_ajout(inutile, combien > 1 ? " fichiers ; System Folder Cleaner les met de côté" : " fichier ; System Folder Cleaner le met de côté"); }
+    else t_ajout(inutile, ici ? "aucun" : "pas jugé : la liste ne vaut que pour SSS, Basilisk II et Classic");
     if (!manque->n) t_ajout(manque, "aucun");
     return rend;
 }

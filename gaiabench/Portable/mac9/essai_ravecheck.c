@@ -45,7 +45,7 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     place.left = ((**gd).gdRect.right - (**gd).gdRect.left - W) / 2;
     place.top = ((**gd).gdRect.bottom - (**gd).gdRect.top - H) / 2;
     place.right = place.left + W; place.bottom = place.top + H;
-    j_txt("RaveCheck " VERSION " - the same scenes by every RAVE engine (ShapeShiftShaver) - in Gaia " GV_VERSION); j_end();
+    j_txt("RaveCheck " VERSION " - the same scenes by every RAVE engine (ShapeShiftShaver) - in GaiaBench " GV_VERSION); j_end();
     j_txt("Screen: "); j_nb((**(**gd).gdPMap).pixelSize); j_txt(" bits per point ; scenes of 256 x 256 at "); j_nb(place.left); j_txt(","); j_nb(place.top); j_end();
     nEng = 0; apple = -1;
     if (!bind_rave()) { j_txt("No RAVE library (QuickDraw 3D Accelerator) in this Mac OS."); j_end(); arret = "RAVE absent : rien fait"; }

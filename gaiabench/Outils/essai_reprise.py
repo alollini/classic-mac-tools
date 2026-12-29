@@ -80,7 +80,7 @@ s.lancer(p='animation'); os.remove(s.d + '/J1.txt')
 s.lancer().coches(*SSS[5:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait au lancement precedent', ANIMATION='PLANTE au lancement precedent', BANC_COMPLET='fait en')
 s = Suite("état laissé par une autre version")
 s.lancer(p='gfx.gl.ouverture')
-e = s.d + '/Gaia etat.txt'; b = open(e, 'rb').read(); open(e, 'wb').write(re.sub(rb'Gaia r\d+', b'Gaia r1', b, count=1))
+e = s.d + '/Gaia etat.txt'; b = open(e, 'rb').read(); assert b.count(b'GaiaBench 39') >= 1; open(e, 'wb').write(re.sub(rb'GaiaBench \d+', b'Gaia r38', b, count=1))      # 39 : la vraie r38
 s.lancer().coches(*SSS).fichiers('J1.txt', 'J2.txt').resume('J2.txt', BANC_GRAPHIQUE='fait en')
 s.dire('SAUTE par le banc' not in s.sortie and 'ARRET BRUTAL au lancement precedent' in s.journal, 'rien à sauter')
 s = Suite("état laissé par un autre émulateur, dans le même dossier partagé")

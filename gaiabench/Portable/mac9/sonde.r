@@ -26,9 +26,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x38, 0x00, release, 0x00, 1,
-	"r38",
-	"Gaia r38 - Espace Lollini, 2026"
+	0x39, 0x00, development, 0x00, 1,
+	"39",
+	"GaiaBench 39 - Espace Lollini, 2026"
 };
 
 /* r32 : plus de catalogue : les mesures dont monde.c tire le monde (Portable/Monde.bin) */

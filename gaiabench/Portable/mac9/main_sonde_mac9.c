@@ -20,6 +20,7 @@ extern pascal OSErr FlushCodeCacheRange(void *adresse, unsigned long n);
 
 /* 0.15 : banc_sss.c (banc d'instructions et de robustesse demandé par le fil ShapeShiftShaver) */
 int banc_sss_lancer(int complet, int altivec_present);
+void banc_graph_lacher(void *);       /* 39 : DrawSprocket et OpenGL, s'ils sont encore ouverts */
 int banc_graph_lancer(WindowPtr fenetre);   /* 0.21 : banc graphique (choix 0) */
 void banc_sss_nettoyer(void);
 const char *banc_sss_journal(void);    /* 0.18 : « GaiaVoyage banc 3.txt » */
@@ -76,7 +77,7 @@ static void titre(void) {
     Texte t;
     if (plein || incruste || zone.top < 24) return;
     t_init(&t, 200);
-    t_ajout(&t, "Gaia " GV_VERSION); if (titre_essai[0]) { t_ajout(&t, " — "); t_ajout(&t, titre_essai); }
+    t_ajout(&t, "GaiaBench " GV_VERSION); if (titre_essai[0]) { t_ajout(&t, " — "); t_ajout(&t, titre_essai); }
     if (dessine) t_ajout(&t, sonde_dessin ? ", par RAVE" : ", par le processeur");
     t_ajout(&t, " — un clic : essai suivant ; Échap ou q : tout arrêter");
     pascal_mac(t.b, p);
@@ -667,7 +668,7 @@ static int catalogue = 0;             /* 0 : TEST.dataset lisible ; sinon le cod
    fonction : c'est le motif relevé par le fil SSS (deux lectures, puis un saut). On relève donc ces cinq mots au
    lancement et à chaque étape de la fin ; un mot non nul (écrit là par erreur : par la sonde ou par l'émulateur)
    est noté, puis remis à zéro pour finir proprement. */
-static int journal_ferme = 0;         /* r27 : le visuel final a commencé */
+static int journal_ferme = 0;         /* r27 : pendant le visuel final, rien n'est écrit */
 extern void (*__DTOR_LIST__[2])(void);
 extern void (*__CTOR_LIST__[2])(void);
 extern void (*__stdio_exit_handler)(void);
@@ -707,7 +708,7 @@ static void sortie(int etape, const char *quoi) {             /* r23 : à la fin
         __DTOR_LIST__[0] = 0; __DTOR_LIST__[1] = 0; __CTOR_LIST__[0] = 0; __CTOR_LIST__[1] = 0;
         __stdio_exit_handler = 0;
     }
-    if (!journal_ferme) mac9_journal_ajouter(t.b, t.n);        /* r27 : après le visuel final, plus rien n'est écrit */
+    if (!journal_ferme) mac9_journal_ajouter(t.b, t.n);
     pf_free(t.b);
 }
 
@@ -788,7 +789,7 @@ static void t_essais(Texte *t, const char *titre, int statut) {
 static void etat_gaia(void) {
     Texte t;
     t_init(&t, 700);
-    t_ligne(&t, "Gaia " GV_VERSION " - etat (essais en cours ; efface a la fin normale)");
+    t_ligne(&t, "GaiaBench " GV_VERSION " - etat (essais en cours ; efface a la fin normale)");
     { char m[24]; mac9_machine(m); t_ajout(&t, "machine : "); t_ligne(&t, m); }
     t_ajout(&t, "journal : "); t_ligne(&t, mac9_journal);
     t_ajout(&t, "resume a : "); t_entier(&t, resume_a); t_ligne(&t, "");
@@ -844,7 +845,7 @@ static char banc_plante[48] = "";                             /* l'étape du ban
 /* Rend 0 : fin normale la dernière fois, ou (r31) l'état d'une autre machine, resté dans le même dossier partagé ; 1 : arrêt brutal de cette version (cases, statuts et journal repris) ;
    2 : arrêt brutal d'une autre version (on repart de zéro). */
 static int etat_relire(void) {
-    static const char version[] = "Gaia " GV_VERSION " - etat";
+    static const char version[] = "GaiaBench " GV_VERSION " - etat";
     unsigned char *b = 0;
     char v[200], nom[32];
     long n = pf_lire(GAIA_ETAT, &b), i;
@@ -939,7 +940,7 @@ static int bilan(int dessiner) {
     TextFont(3); TextSize(9);
     for (k = 0; k < 2; k++) {
         TextFace(1);
-        pascal_mac(k ? "Inutiles sur cette machine (pilotes d'un matériel absent) :" : "Manquants dans le Dossier Système :", p);
+        pascal_mac(k ? "Inutiles sur cette machine :" : "Manquants dans le Dossier Système :", p);
         if (dessiner) { MoveTo(16, (short)y); DrawString(p); }
         TextFace(0);
         y += 12 * (1 + paragraphe(k ? inutiles.b : manquants.b, y + 12, SH < 600 ? 2 : 3, dessiner)) + 5;
@@ -955,7 +956,7 @@ static int cases(int reprise) {
     int i, n = 0, haut, reponse = -1, y0;
     for (i = 1; i < NESSAIS; i++) n += e_present[i];          /* 0 : le monde, sans case */
     SetRect(&r, 0, 0, 470, 100);
-    w = NewCWindow(0, &r, "\pGaia " GV_VERSION, false, noGrowDocProc, (WindowPtr)-1L, true, 0);      /* montrée une fois mesurée */
+    w = NewCWindow(0, &r, "\pGaiaBench " GV_VERSION, false, noGrowDocProc, (WindowPtr)-1L, true, 0);      /* montrée une fois mesurée */
     if (!w) return 1;                                         /* pas de fenêtre : tout, comme coché */
     SetPort((GrafPtr)w);
     y0 = bilan(0) + CASES;
@@ -1025,6 +1026,7 @@ static int cases(int reprise) {
             WindowPtr ou;
             short part = FindWindow(ev.where, &ou);
             if (part == inSysWindow) SystemClick(&ev, ou);
+            else if (part == inMenuBar) { if (mac9_menu(ev.where)) reponse = 0; }
             else if (ou != w) continue;
             else if (part == inDrag) DragWindow(w, ev.where, &qd.screenBits.bounds);
             else if (part == inGoAway) { if (TrackGoAway(w, ev.where)) reponse = 0; }
@@ -1100,7 +1102,7 @@ static void journal_commencer(long *pos, int reprise) {
     int e, premier, n = 0;
     mac9_journal_nommer(0);
     t_init(&t, 3000);
-    t_ajout(&t, "Gaia " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, " ; programme construit le " __DATE__ " a " __TIME__);
+    t_ajout(&t, "GaiaBench " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, " ; programme construit le " __DATE__ " a " __TIME__);
     if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
     else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
     else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
@@ -1195,6 +1197,7 @@ int main(void) {
         else if (m & 2) e_manque[E_RAVEOGL] = "il manque OpenGL";
         for (e = 0; e < NESSAIS; e++) if (e_manque[e]) e_coche[e] = 0;
     }
+    mac9_menus();
     neuf = reprise != 1;                  /* une série neuve, ou la suite de celle qui s'est arrêtée */
     automatique = lire_auto() != 0;       /* « GaiaVoyage auto.txt » : tout, sans fenêtre ni visuel (personne pour l'arrêter) */
     if (automatique) e_coche[E_VISUEL] = 0;
@@ -1213,7 +1216,7 @@ int main(void) {
     if (!reprise) mac9_effacer("GaiaVoyage etat.txt");        /* r31 : s'il est là, il est à une autre machine */
     for (e = 0; e < NESSAIS; e++) if (e_coche[e]) e_statut[e] = A_FAIRE;       /* coché : à faire, même s'il avait planté */
     masquer(1);
-    fen = NewCWindow(0, &ecran, "\pGaia", true, plainDBox, (WindowPtr)-1L, false, 0);
+    fen = NewCWindow(0, &ecran, "\pGaiaBench", true, plainDBox, (WindowPtr)-1L, false, 0);
     if (!fen) { masquer(0); return 1; }
     SetPort((GrafPtr)fen);
     tout_redessiner();
@@ -1328,12 +1331,13 @@ int main(void) {
                 t_ajout(&v, " etoiles ; "); t_ajout(&v, par);
             }
         } else {                          /* le visuel : le résumé est écrit AVANT ; ensuite le journal ne bouge plus */
-            t_ajout(&v, "lance a "); heure(&v); t_ajout(&v, " ; "); t_ajout(&v, par); t_ajout(&v, " ; une ligne au journal, puis plus rien");
+            t_ajout(&v, "lance a "); heure(&v); t_ajout(&v, " ; "); t_ajout(&v, par); t_ajout(&v, " ; une ligne au journal, puis rien jusqu'au clic");
             ligne_resume(pos[e], e, v.b);
             sonde_visuel = 1;
             journal_ferme = 1;
             rave_dessiner(sonde_performance, par);
             sonde_visuel = 0;
+            journal_ferme = 0;            /* 39 : le clic est passé : la fin se note, elle aussi */
             pf_free(v.b);
             break;
         }
@@ -1365,9 +1369,20 @@ int main(void) {
     sortie(1, "essais finis, avant le nettoyage");
     banc_sss_nettoyer();                  /* tâches, FPSCR, VSCR, fichiers temporaires : rendus quoi qu'il arrive */
     sortie(2, "nettoyage fait (taches, FPSCR, VSCR, fichiers temporaires)");
-    masquer(0);
-    DisposeWindow(fen);
-    sortie(3, "barre des menus et fenetre rendues");
+    {   /* 39 (Alex : un rectangle noir, une barre vide ; fenetres.c) : tout lâcher, fermer notre fenêtre, rendre la barre, puis laisser faire */
+        Texte t;
+        char mots[100];
+        t_init(&t, 1500);
+        if (mac9_essayer(banc_graph_lacher, 0, mots, 0)) { t_ajout(&t, "DrawSprocket ou OpenGL, pour les lacher : "); t_ligne(&t, mots); }
+        DisposeWindow(fen); fen = 0;
+        masquer(0);
+        mac9_fenetres(&t, "a la fin", 0, 1);
+        DrawMenuBar();
+        mac9_calme();
+        mac9_journal_ajouter(t.b, t.n);
+        pf_free(t.b);
+    }
+    sortie(3, "DrawSprocket et OpenGL laches, fenetre fermee, barre des menus rendue");
     sortie(4, "fin de main : la suite est la sortie de la bibliotheque C, puis ExitToShell");
     return 0;
 }

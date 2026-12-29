@@ -330,7 +330,7 @@ int main(void) {
     mac9_journal_nommer(0);
     t.n = 0;
     t_ligne(&t, "# ShapeShift Probe 68k " VERSION68 ".0");
-    t_ligne(&t, "# Sonde 68k " VERSION68 " (Gaia " GV_VERSION "), Espace Lollini ; se compare avec compare.py (Portable/sonde68k)");
+    t_ligne(&t, "# Sonde 68k " VERSION68 " (GaiaBench " GV_VERSION "), Espace Lollini ; se compare avec compare.py (Portable/sonde68k)");
     mac9_entete(&t);
     ligne_gestalt(&t);
     fpu_chercher(&t);

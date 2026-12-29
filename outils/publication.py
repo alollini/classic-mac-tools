@@ -38,9 +38,7 @@ titre = 'Classic Mac Tools %s' % numero
 noms = dict(parties)
 notes = '''**%s**
 
-For Mac OS 9 (SheepShaver, ShapeShiftShaver) and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**, then open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
-
-Tried on Mac OS 9.0.4 and in Classic 9.2.2. **Mac OS 8.1: not yet.** There the installer stops at System Folder Cleaner with a message, and nothing is lost; c2 will correct it.
+For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**, then open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
 
 | | |
 |---|---|
@@ -48,7 +46,7 @@ Tried on Mac OS 9.0.4 and in Classic 9.2.2. **Mac OS 8.1: not yet.** There the i
 | %s | Claude on Mac OS 9: chat, translation, rewriting, text-mode web, images (PowerPC, 8.5 or later) |
 | %s | a light web browser for today's sites, no JavaScript; a trial (PowerPC, 8.5 or later) |
 | %s | droplet: icons for pictures, WebP to JPG or PNG, Mac OS 9 names (PowerPC, Mac OS 9) |
-| %s | what the System Folder lacks or has damaged; repairs, sets needless drivers aside (68k and PowerPC) |
+| %s | what the System Folder lacks or has damaged; repairs, sets needless drivers aside (68k and PowerPC, 8.1 or later) |
 | %s | a scheme for Kaleidoscope 2: quiet grey Platinum |
 | %s | first aid for Classic, also beside the installer: open `Classic propre.term` in Tiger when Classic no longer starts (in French) |
 

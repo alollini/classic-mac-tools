@@ -216,7 +216,7 @@ static void etat_ecrire(const char *en_cours, int fin) {
     int i;
     if (fin && !nsauter) { mac9_effacer(ETAT); return; }       /* r27 : fin normale, rien à sauter : plus de fichier */
     t_init(&t, 4096);
-    t_ligne(&t, "Gaia banc " GV_VERSION " - etat (ne pas modifier)");
+    t_ligne(&t, "GaiaBench " GV_VERSION " - etat (ne pas modifier)");
     for (i = 0; i < nsauter; i++) { t_ajout(&t, "sauter : "); t_ligne(&t, sauter[i]); }
     if (fin) t_ligne(&t, "fin : normale");
     else { t_ajout(&t, "en cours : "); t_ligne(&t, en_cours); }
@@ -1745,7 +1745,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     j_ouvrir();
     etalonner();
     t_init(&t, 4096);
-    t_ajout(&t, "Gaia " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
+    t_ajout(&t, "GaiaBench " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
     t_entier(&t, journal_numero); t_ligne(&t, "");
     t_ajout(&t, "mode : "); t_ligne(&t, complet ? "complet (une dizaine de minutes)" : "rapide (une minute environ)");
     mac9_infos(&t);

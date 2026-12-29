@@ -8,5 +8,5 @@ Domicile depuis le 29 déc. 2026 : ici. GaiaVoyage, l'économiseur, reste chez G
 Portable/Monde.bin (mesures de Gaia DR4, ESA/Gaia/DPAC ; amas de Hunt et Reffert
 2024 ; photos de 17 nébuleuses) ne se refait que chez Gaia.
 Licence : GNU GPL 2 ou suivante (nettoyeur/COPYING) pour le programme, car il
-contient sss/ravecheck.c de ShapeShiftShaver ; les fichiers propres à Gaia seuls
-restent sous MIT.
+contient sss/ravecheck.c de ShapeShiftShaver. Le dépôt de Gaia n'a pas de fichier de
+licence : les fichiers qui ne viennent que de lui suivent la règle d'ici, MIT.

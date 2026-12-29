@@ -28,7 +28,7 @@ def macbinaire(nom, donnees, r):
 app, photos = sys.argv[1], sys.argv[2]; os.makedirs(photos, exist_ok=True)
 t = tempfile.mkdtemp(); os.environ['HOME'] = t; S = t + '/.executor/System Folder'
 pilote = module('pilote', 'outils/banc/pilote.py')
-donnees, parties, fichiers = faire.paquet(os.path.join(racine, 'downloads'), 'c1')
+donnees, parties, fichiers = faire.paquet(os.path.join(racine, 'downloads'), 'c2')
 open(t + '/Installer.bin', 'wb').write(macbinaire(b'Installer', donnees, faire.sit.lire_macbinary(app)[1]))
 fautes, debut = 0, 40 + 36 * len(parties) + 76 * len(fichiers)     # debut : où commencent les fourches dans le paquet
 def verifier(vrai, quoi):

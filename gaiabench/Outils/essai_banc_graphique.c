@@ -187,6 +187,7 @@ void *pf_alloc(unsigned long n) { return malloc(n); } void pf_free(void *p) { fr
 double pf_secondes(void) { return 0; } long pf_lire(const char *n, unsigned char **d) { return -1; } long pf_lire_integre(unsigned char **d) { return -1; }
 int pf_ecrire(const char *n, const char *t, long k) { return 0; } void pf_afficher(const unsigned int *i, int w, int h) { } void pf_message(const char *t) { }
 int pf_interrompu(void) { return 0; } void pf_infos(void *t) { } const char *pf_nom(void) { return "essai"; } double pf_vecteurs(long n) { return 0; }
+int mac9_fenetres(Texte *t, const char *quand, WindowPtr nous, int cacher) { t_ajout(t, "FENETRES "); t_ligne(t, quand); return 0; }
 #include "banc_graphique.inc"
 int main(int argc, char **argv) {
     struct Port *e;
@@ -197,6 +198,7 @@ int main(int argc, char **argv) {
     e = port_neuf(w, h, 32);
     ecran1.gdPMap = e->pm; SetRect(&ecran1.gdRect, 0, 0, (short)w, (short)h);
     banc_graph_lancer(e);
+    banc_graph_lacher(0); banc_graph_lacher(0);
     printf("\nessais annonces : %d (total affiche : %d) ; sommets OpenGL : %ld ; x max %.1f, y max %.1f ; contexte DSp actif : %d\n", numero, total, gl_sommets, gl_xmax, gl_ymax, dsp_actif);
     for (i = 0; i < nappels; i++) printf("  %-26s %ld\n", noms_appels[i], appels[i]);
     return 0;

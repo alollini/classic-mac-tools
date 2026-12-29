@@ -467,6 +467,7 @@ static const char *const dsp_noms[DSP_N] = {"DSpStartup", "DSpShutdown", "DSpFin
     "DSpContext_Release", "DSpContext_SetState", "DSpContext_GetBackBuffer", "DSpContext_SwapBuffers",
     "DSpContext_GetMonitorFrequency"};
 static void *dsp_c;
+static int dsp_la = 0;                                          /* 39 : DSpStartup fait, DSpShutdown pas encore */
 
 static void dsp_debut(void) {                                  /* le tampon arrière de cette image, dans gfx_a */
     CGrafPtr p = 0;
@@ -570,6 +571,7 @@ static void gfx_dsp(int SW, int SH) {
     e = dsp.f.Startup();
     finir(dem);
     if (e) { gfx_echec(dem, "DSpStartup", e); return; }
+    dsp_la = 1;
     if (SW > 640 && SH > 480) { tailles[nt][0] = 640; tailles[nt][1] = 480; nt++; }
     tailles[nt][0] = SW; tailles[nt][1] = SH; nt++;
     gfx_n = &niveau_dsp;
@@ -602,6 +604,7 @@ static void gfx_dsp(int SW, int SH) {
         dsp_fermer();
         silence = 0;
     }
+    dsp_la = 0;
     dsp.f.Shutdown();
     gfx_vers_ecran();
 }
@@ -910,6 +913,8 @@ static void lancer_niveaux(void *p) { (void)p; gfx_niveaux(); }
 static void lancer_dsp(void *p) { (void)p; gfx_dsp(gfx_ew, gfx_eh); }
 static void lancer_gl(void *p) { (void)p; gfx_gl(gfx_t, gfx_nt, gfx_ew, gfx_eh); }
 static void refermer(void *p) { (void)p; dsp_fermer(); gl_fermer(); }
+void banc_graph_lacher(void *p) { refermer(p); if (dsp_la) { dsp_la = 0; dsp.f.Shutdown(); } }      /* 39 : à la fin du programme, après un plantage aussi */
+static void gfx_restes(const char *quand) { Texte t; t_init(&t, 1500); mac9_fenetres(&t, quand, gfx_fen, 0); j_texte(&t); pf_free(t.b); }
 static void gfx_sous_garde(void (*f)(void *)) {
     char mots[100];
     Texte t;
@@ -965,7 +970,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     if (SW > 960 && SH > 540) { tailles[nt][0] = 960; tailles[nt][1] = 540; nt++; }
     tailles[nt][0] = SW; tailles[nt][1] = SH; nt++;
     t_init(&t, 4096);
-    t_ajout(&t, "Gaia " GV_VERSION " - banc graphique (choix 0) - passage "); t_entier(&t, journal_numero); t_ligne(&t, "");
+    t_ajout(&t, "GaiaBench " GV_VERSION " - banc graphique (choix 0) - passage "); t_entier(&t, journal_numero); t_ligne(&t, "");
     mac9_infos(&t);
     t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
     t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par image");
@@ -1023,9 +1028,9 @@ int banc_graph_lancer(WindowPtr fenetre) {
     }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
-    if (!pf_interrompu()) gfx_sous_garde(lancer_dsp);          /* 0.22 */
+    if (!pf_interrompu()) { gfx_sous_garde(lancer_dsp); gfx_restes("apres DrawSprocket"); }
     gfx_vers_ecran();
-    if (!pf_interrompu()) gfx_sous_garde(lancer_gl);           /* 0.22 */
+    if (!pf_interrompu()) { gfx_sous_garde(lancer_gl); gfx_restes("apres OpenGL"); }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
     gfx_liberer(&gfx_tex);

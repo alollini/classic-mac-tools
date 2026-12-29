@@ -16,9 +16,12 @@ typedef struct { short year, month, day, hour, minute, second, dayOfWeek; } Date
 typedef struct { unsigned short red, green, blue; } RGBColor;
 typedef struct { OSType fdType, fdCreator; } FInfo; typedef union { struct { void *ioCompletion; unsigned char *ioNamePtr; short ioVRefNum, ioFDirIndex; signed char ioFlAttrib; FInfo ioFlFndrInfo; long ioDirID; } hFileInfo; } CInfoPBRec;
 OSErr FindFolder(short, OSType, Boolean, short *, LONGINT *); OSErr PBGetCatInfoSync(CInfoPBRec *); OSErr GetSharedLibrary(const unsigned char *, OSType, int, ConnectionID *, Ptr *, unsigned char *);
-typedef long **RgnHandle, **PicHandle; typedef struct { Rect srcRect; long hRes, vRes; short version, reserved1; long reserved2; } OpenCPicParams;
+typedef struct { short rgnSize; Rect rgnBBox; } Region, **RgnHandle; typedef long **PicHandle; typedef struct { int id; } **MenuHandle;
+typedef struct FauxW { struct Port port; short windowKind; Boolean visible; RgnHandle contRgn; long refCon; struct FauxW *nextWindow; } *WindowPeek; WindowPeek LMGetWindowList(void); void HideWindow(WindowPtr);
+MenuHandle NewMenu(short, const unsigned char *); void AppendMenu(MenuHandle, const unsigned char *); void AppendResMenu(MenuHandle, OSType); void InsertMenu(MenuHandle, short); void DrawMenuBar(void); long MenuSelect(Point); void HiliteMenu(short);
+void GetMenuItemText(MenuHandle, short, unsigned char *); MenuHandle GetMenuHandle(short); short OpenDeskAcc(const unsigned char *); typedef struct { Rect srcRect; long hRes, vRes; short version, reserved1; long reserved2; } OpenCPicParams;
 struct Qd { struct { Rect bounds; } screenBits; }; extern struct Qd qd;
-enum { noErr = 0, everyEvent = -1, updateEvt = 6, mouseDown = 1, keyDown = 3, autoKey = 5, charCodeMask = 255, cmdKey = 256, inSysWindow = 2, inContent = 3, inDrag = 4, inGoAway = 6, noGrowDocProc = 4, plainDBox = 2, checkBoxProc = 1, pushButProc = 0,
+enum { noErr = 0, everyEvent = -1, updateEvt = 6, mouseDown = 1, keyDown = 3, autoKey = 5, charCodeMask = 255, cmdKey = 256, inMenuBar = 1, inSysWindow = 2, inContent = 3, inDrag = 4, inGoAway = 6, noGrowDocProc = 4, plainDBox = 2, checkBoxProc = 1, pushButProc = 0,
     blackColor = 33, whiteColor = 30, srcCopy = 0, srcOr = 1, kCStackBased = 1, kM68kISA = 0, mDownMask = 2, keyDownMask = 8, autoKeyMask = 32 };
 #define RIEN(n) static inline void n() { }
 RIEN(HideMenuBar_) RIEN(PaintOval) RIEN(FrameOval) RIEN(OpenRgn) RIEN(CloseRgn) RIEN(UnionRgn) RIEN(DiffRgn) RIEN(InvertRgn) RIEN(PaintRgn) RIEN(PenNormal) RIEN(PenSize) RIEN(FrameRoundRect) RIEN(EraseRect) RIEN(TextFont) RIEN(TextSize)

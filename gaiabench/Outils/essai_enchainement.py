@@ -19,12 +19,14 @@ s = re.sub(r'(CHAINE\[\] = )"\\p([^"]*)"', lambda m: '%s"\\%03o" "%s"' % (m[1], 
 s = re.sub(r'"\\p((?:[^"\\]|\\.)*)"((?: GV_VERSION)?)', r'PAS("\1"\2)', s)
 s = s.replace('int main(void) {', 'int gaia(void) {')
 s = s.replace('#include "commun_mac9.h"', '#include "commun_mac9.h"\nstatic unsigned char *PAS(const char *t) { static Str255 p[6]; static int k; k = (k + 1) % 6; pascal_mac(t, p[k]); return p[k]; }\n'
-              'void HideMenuBar(void) { } void ShowMenuBar(void) { } OSErr FlushCodeCacheRange(void *a, unsigned long n) { return 0; }', 1)
+              'OSErr FlushCodeCacheRange(void *a, unsigned long n) { return 0; }', 1)
 open(os.path.join(tmp, 'main_sonde.c'), 'w', encoding='utf-8').write(s)
+f = open(os.path.join(P, 'mac9/fenetres.c'), encoding='utf-8').read().replace(r'"\p\024"', r'"\001\024"'); f = re.sub(r'"\\p([^"]*)"', lambda m: '"\\%03o" "%s"' % (len(m[1]), m[1]), f)
+open(os.path.join(tmp, 'fenetres.c'), 'w', encoding='utf-8').write(f)
 CC = ['powerpc-linux-gnu-gcc', '-O2', '-g', '-static', '-w', '-I' + tmp, '-I' + P, '-I' + P + '/mac9']
 for f, o in (('mac9/essais_altivec.c', ['-maltivec', '-fno-tree-vectorize']), ('noyau.c', ['-ffp-contract=off']), ('monde.c', ['-ffp-contract=off'])):        # comme CMakeLists.txt
     subprocess.run(CC + o + ['-c', P + '/' + f, '-o', tmp + '/' + os.path.basename(f) + '.o'], check=True)
-subprocess.run(CC + [ici + '/essai_enchainement.c', tmp + '/main_sonde.c', P + '/mac9/essai_monde.c', P + '/mac9/visuel_rave.c', P + '/mac9/composants.c', P + '/sonde.c', P + '/maths.c']
+subprocess.run(CC + [ici + '/essai_enchainement.c', tmp + '/main_sonde.c', tmp + '/fenetres.c', P + '/mac9/essai_monde.c', P + '/mac9/visuel_rave.c', P + '/mac9/composants.c', P + '/sonde.c', P + '/maths.c']
                + [tmp + '/' + f + '.c.o' for f in ('essais_altivec', 'noyau', 'monde')] + ['-o', tmp + '/gaia', '-lm'], check=True)
 def lancer(nom, dossier=None, code=0, **o):
     """o : r=moteur RAVE, s=[gestes], c=[cases à basculer], e=écran, x=ce qui manque au Dossier Système ; rend (sortie, journal, dossier)"""
@@ -50,13 +52,15 @@ if __name__ == '__main__':
         for e in ('NIVEAU', 'THEIERE', 'RAVECHECK', 'BANC COMPLET', 'BANC GRAPHIQUE', 'SONDE SSS'): exiger('fait en' in r(j, e), e, r(j, e))
         exiger('processeur (OpenGLLibrary manque' in r(j, 'ORBITE') and 'SAUTE par un clic' in r(j, 'ANIMATION') and "decoche d'office : il manque OpenGL" in r(j, 'RAVEOGL') and 'lance a' in r(j, 'VISUEL'), 'resume', j[:3000])
         exiger(re.search('GWorld restants [04] ', o), 'images oubliées', o[-600:])
-        exiger('manquants : OpenGLLibrary, OpenGLEngine, OpenGLMemory, OpenGLRenderer, OpenGLUtility (' in j and 'inutiles sur cette machine : ATI (3 fichiers), NVIDIA (1 fichier), USB (2 fichiers), FireWire (2 fichiers), AirPort (1 fichier)\n' in j and '[ ] RAVEOGL' in o, 'bilan du Dossier Système', j[:2000], o[:2000])
+        fin = j[j.index('==== Fin du programme'):]              # 39 : la fin se note, même après le visuel ; la fenêtre oubliée est dite, et cachée
+        exiger('FENETRES a la fin : ecran 1280 x 720 ; 1 qui ne sont pas a nous' in fin and '640 x 480 en 0, 0 ; visible ; sorte 0 ; refCon 7 ; je la cache' in fin and 'etape 4 sur 4' in fin, 'la fin', fin)
+        exiger('manquants : OpenGLLibrary, OpenGLEngine, OpenGLMemory, OpenGLRenderer, OpenGLUtility (' in j and 'inutiles sur cette machine : 13 fichiers ; System Folder Cleaner' in j and ', Horloge r?seau, ' in j and 'Atiyah' not in j and '[ ] RAVEOGL' in o, 'bilan du Dossier Système', j[:2000], o[:2000])
     if oui('bilan'):                                           # r36 : le Dossier Système et les cases, sans aller plus loin que le monde
         COURT = ['Orbite', 'Niveau :', 'Animation', 'Banc complet', 'Banc graphique', 'Sonde', 'À la fin']
         for nom, o_, manque, inutile, cases in (
-            ('SSS complet', dict(r='sss'), 'aucun\n', "ATI (3 fichiers), NVIDIA (1 fichier), USB (2 fichiers), FireWire (2 fichiers), AirPort (1 fichier), Apple Audio Extension, Apple Enet, Time Synchronizer, Energy Saver\n", ['Th', 'RaveCheck']),
-            ('SSS sans RAVE ni DrawSprocket', dict(r='aucun', x='d'), 'QuickDraw 3D RAVE (ni théière, ni RaveCheck, ni nébulosités), DrawSprocketLib (', 'ATI (3', []),
-            ('Classic, petit écran, sans rien', dict(r='ogl', x='d', e='640x480'), 'OpenGLLibrary, OpenGLEngine', 'ATI (3', ['Th', 'RaveCheck'])):
+            ('SSS complet', dict(r='sss'), 'aucun\n', '13 fichiers ;', ['Th', 'RaveCheck']),
+            ('SSS sans RAVE ni DrawSprocket', dict(r='aucun', x='d'), 'QuickDraw 3D RAVE (ni théière, ni RaveCheck, ni nébulosités), DrawSprocketLib (', '13 fichiers ;', []),
+            ('Classic, petit écran, sans rien', dict(r='ogl', x='d', e='640x480'), 'OpenGLLibrary, OpenGLEngine', '13 fichiers ;', ['Th', 'RaveCheck'])):
             o, j, d = lancer('bilan : ' + nom, m=PETIT, c=COURT + cases, s=['MONDE:16:c', 'MONDE:45:c', 'MONDE:90:c'], **o_)      # un clic reçu avant la fin du monde ne compte pas
             exiger('manquants : ' + manque in j and 'inutiles sur cette machine : ' + inutile in j and 'fait en' in r(j, 'MONDE'), 'bilan', j[:2500])
             exiger(('decoche d\'office : il manque RAVE' in r(j, 'THEIERE') and 'decoche d\'office : il manque RAVE' in r(j, 'RAVECHECK')) == (o_['r'] == 'aucun'), 'cases', j[:2500])

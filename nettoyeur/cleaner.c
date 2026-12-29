@@ -852,7 +852,7 @@ static char *report(Boolean whole_folder)
 	char *t = (char *)NewPtrClear(REPORT), s[200];
 	short i, k, f, on;
 	if (!t) return 0;
-	s[0] = 0; add(s, "System Folder Cleaner 3\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
+	s[0] = 0; add(s, "System Folder Cleaner 4\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
 	put(t, SAY("x: ticked, o: not\r", "x : coch\216, o : non coch\216\r"));
 	for (k = 0; k < KINDS; k++) {
 		if (!count(k)) continue;

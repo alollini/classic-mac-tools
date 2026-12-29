@@ -1,6 +1,6 @@
 SOURCES DE CLASSIC MAC TOOLS
-(28 déc. 2026 : installeur c1, Plume d26, PlumeWeb b5, Iconizer d9,
-Convertir WebP v3, Alex grey, UX fixer d12, System Folder Cleaner 3,
+(29 déc. 2026 : installeur c2, Plume d26, PlumeWeb b5, Iconizer d9,
+Convertir WebP v3, Alex grey, UX fixer d12, System Folder Cleaner 4,
 Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
@@ -32,9 +32,9 @@ fois (commun/).
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
-  Installeur c1    68k, Mac OS 8.1 à 9.2.2, Classic : met chaque outil à sa
+  Installeur c2    68k, Mac OS 8.1 à 9.2.2, Classic : met chaque outil à sa
                    place, retire tout                            installeur/
-  System Folder Cleaner 3   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
+  System Folder Cleaner 4   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
   Classic propre   Tiger : secours quand Classic ne démarre plus
                                                             classic-propre/
@@ -226,7 +226,7 @@ COMPILER (depuis atelier/)
                   cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
                     -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
                   mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
-              puis : cp build/Installer.bin "downloads/Installer c1.bin"
+              puis : cp build/Installer.bin "downloads/Installer c2.bin"
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
@@ -235,8 +235,8 @@ EMPAQUETER
   python3 -I outils/faire_installeur.py downloads dist   (« Classic Mac Tools
       cN.sit », toujours les mêmes octets pour les mêmes downloads/)
   Les outils, un par un, dans downloads/ :
-  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 3.sit" \
-      "System Folder Cleaner 3" \
+  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 4.sit" \
+      "System Folder Cleaner 4" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
   python3 -I outils/paquet_sit.py "dist/Plume d26.sit" "Plume d26" \

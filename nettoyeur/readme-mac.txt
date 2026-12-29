@@ -1,4 +1,4 @@
-System Folder Cleaner 3
+System Folder Cleaner 4
 =======================
 (Francais : plus bas)
 
@@ -40,7 +40,7 @@ GOOD TO KNOW
   Edit > Copy copies the window's list.
 
 
-NETTOYEUR DE DOSSIER SYSTEME 3
+NETTOYEUR DE DOSSIER SYSTEME 4
 ==============================
 Pour Mac OS 8.1 a 9.2.2 dans ShapeShiftShaver, Basilisk II et Classic.
 Il regarde les Extensions et les Tableaux de bord du disque de demarrage, et

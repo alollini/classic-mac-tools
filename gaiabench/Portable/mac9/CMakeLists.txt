@@ -1,35 +1,13 @@
 # GaiaVoyage — banc d'essai et sonde pour Mac OS 9 (PowerPC), chaîne Retro68 :
 #   mkdir construction && cd construction
 #   cmake .. -DCMAKE_TOOLCHAIN_FILE=<Retro68-build>/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-#            -DGAIAPETIT=<GaiaPetit.bin fait par Outils/preparer_petit.py>
-#   make        -> GaiaBanc.bin, GaiaSonde.bin (MacBinary), .dsk (images disque), .APPL
+#            -DRETRO68_ROOT=<Retro68-build>/toolchain -DCMAKE_BUILD_TYPE=Release
+#   make        -> GaiaBench.bin (MacBinary), .dsk, .APPL ; ici : bash gaiabench/construire.sh
 #   la sonde contient aussi du code 68k (m68k-apple-macos-gcc, à côté du compilateur PowerPC dans la chaîne)
 cmake_minimum_required(VERSION 3.10)
-project(GaiaBanc C)
+project(GaiaBench C)
 
-# 0.13 : le catalogue réduit va dans l'application (ressource 'GVdt' 128, lue par banc.r dans ce dossier)
-set(GAIAPETIT "${CMAKE_CURRENT_SOURCE_DIR}/../GaiaPetit.bin" CACHE FILEPATH "catalogue réduit (Outils/preparer_petit.py)")
-configure_file(${GAIAPETIT} ${CMAKE_CURRENT_BINARY_DIR}/GaiaPetit.dat COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../Monde.bin ${CMAKE_CURRENT_BINARY_DIR}/Monde.dat COPYONLY)     # r32
-
-add_application(GaiaBanc
-    main_mac9.c
-    commun_mac9.c
-    ../maths.c
-    ../noyau.c
-    ../banc.c
-    banc.r
-    CREATOR "GVyg")
-target_compile_options(GaiaBanc PRIVATE -O2 -ffunction-sections -Wno-multichar)
-set_target_properties(GaiaBanc PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
-
-# AltiVec : mesuré seulement si le processeur l'a ; ALTIVEC=OFF si le compilateur le refuse
-option(ALTIVEC "mesure du calcul vectoriel AltiVec" ON)
-if(ALTIVEC)
-    target_sources(GaiaBanc PRIVATE vecteurs_altivec.c)
-    set_source_files_properties(vecteurs_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec")
-    target_compile_definitions(GaiaBanc PRIVATE AVEC_ALTIVEC)
-endif()
 
 # ---- 0.13 : la sonde (plein écran, essais pendant l'animation, journal). Code 68k : deux petites fonctions compilées
 # pour le 68020 et rangées telles quelles (ressources 'GV68' 128 et 129), appelées par le Mixed Mode.
@@ -57,7 +35,7 @@ set_source_files_properties(sss/probe_core.c ${CMAKE_CURRENT_BINARY_DIR}/cases_d
     COMPILE_OPTIONS "-O2;-ffp-contract=off;-I${CMAKE_CURRENT_SOURCE_DIR}/sss")
 set_source_files_properties(essai_ravecheck.c PROPERTIES COMPILE_OPTIONS "-Wno-multichar;-Wno-unused-function")
 
-add_application(GaiaSonde
+add_application(GaiaBench
     main_sonde_mac9.c
     commun_mac9.c
     essais_altivec.c
@@ -68,6 +46,7 @@ add_application(GaiaSonde
     visuel_rave.c
     essai_ravecheck.c
     composants.c
+    fenetres.c
     essayer.c
     essai_sonde_sss.c
     sss/probe_core.c
@@ -80,10 +59,10 @@ add_application(GaiaSonde
     ../sonde.c
     sonde.r
     CREATOR "GVsn")
-add_dependencies(GaiaSonde code68k)
-target_link_libraries(GaiaSonde MenusLib ThreadsLib)
-target_compile_options(GaiaSonde PRIVATE -O2 -ffunction-sections -Wno-multichar)
-set_target_properties(GaiaSonde PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
+add_dependencies(GaiaBench code68k)
+target_link_libraries(GaiaBench MenusLib ThreadsLib)
+target_compile_options(GaiaBench PRIVATE -O2 -ffunction-sections -Wno-multichar)
+set_target_properties(GaiaBench PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
 # 0.18 : pas de vectorisation automatique non plus : elle rangeait des constantes vectorielles dans le code, que Mac OS 9
 # charge à 12 modulo 16 (lvx les lisait décalées)
 set_source_files_properties(essais_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec;-fno-tree-vectorize")

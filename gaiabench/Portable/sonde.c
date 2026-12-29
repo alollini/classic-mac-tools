@@ -442,7 +442,7 @@ static void etat_disque(int passe, const char *essai, long image, double t) {
     Texte s;
     double t0 = pf_secondes(), dt;
     t_init(&s, 256);
-    t_ligne(&s, "Gaia " GV_VERSION " - etat (pour retrouver un gel ou un plantage)");
+    t_ligne(&s, "GaiaBench " GV_VERSION " - etat (pour retrouver un gel ou un plantage)");
     t_ajout(&s, "passe : "); t_entier(&s, passe); t_ajout(&s, "\n");
     t_ajout(&s, "essai : "); t_ajout(&s, essai); t_ajout(&s, "\n");
     t_ajout(&s, "image : "); t_entier(&s, image); t_ajout(&s, "\n");
@@ -554,7 +554,7 @@ int sonde_lancer(void) {
 
     if (J.b) pf_free(J.b);
     t_init(&J, 32768);
-    t_ligne(&J, "Gaia " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
+    t_ligne(&J, "GaiaBench " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
     pf_infos(&J);
 
@@ -996,7 +996,7 @@ int sonde_performance(void) {
 
     if (J.b) pf_free(J.b);
     t_init(&J, 16384);
-    t_ligne(&J, "Gaia " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
+    t_ligne(&J, "GaiaBench " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
     pf_infos(&J);
     if (sonde_ciel(&ciel, &source, 0, 0, 0)) { t_ligne(&J, MSG_CATALOGUE); if (!muet) ecrire(); return 1; }
@@ -1131,7 +1131,7 @@ int sonde_performance(void) {
                 if (sonde_visuel) {
                     sonde_ips = ips;
                     if (pf_note_affichage()[0]) t_ligne(&J, pf_note_affichage());
-                    t_ligne(&J, "Journal ferme ici : le visuel continue jusqu'au clic, sans rien ecrire.");
+                    t_ligne(&J, "Le visuel continue jusqu'au clic, sans rien ecrire ; ensuite, la fin du programme.");
                     muet = 1;
                 }
                 ecrire();
