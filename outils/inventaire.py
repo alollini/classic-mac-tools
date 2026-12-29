@@ -297,6 +297,10 @@ def lire_zone(p, racine):
 def apple(p):
     try: return any(t == b'vers' and b'Apple Comp' in d for t, _, _, _, d in p.ressources())
     except Illisible: return False
+def powerpc_seul(p):
+    """du code PowerPC (« cfrg ») et rien pour un 68k : inutile sous un 8.1 de Basilisk II"""
+    t = {r[0] for r in p.ressources()} if p.long[1] else set()
+    return b'cfrg' in t and not t & {b'CODE', b'INIT', b'cdev', b'DRVR', b'PACK', b'proc'} and not any(x[0] == b'cfrg' and b'm68k' in x[4] for x in p.ressources())
 def fiche(p, f, colonne):
     """tout ce qui se lit d'une pièce : sans jamais s'arrêter sur un fichier abîmé"""
     try: v, d, faute = p.version(), p.empreintes(), ''
@@ -351,15 +355,16 @@ def cible(chemin, voulu):
     l = [x for x in systemes(ouvrir(chemin)) if x[1] in SYSTEMES and voulu in (None, x[1])]
     if len({x[1] for x in l}) != 1: sys.exit('%s : %d Dossiers Système à référence ; --systeme 8.1, 9.0.4 ou 9.2.2 ?' % (os.path.basename(chemin), len(l)))
     return max(l, key=lambda x: len(x[2]))
-def cle(p): return p.tc, nu(p.nom)
-def meilleures(k, c, reserve):
-    """où trouver cette pièce : (numéro de version, langue, source, chemin, empreintes), la plus récente d'abord, une ligne par contenu"""
-    r, vues = [], set()
+def cle(p): return p.tc, nu(p.nom), p.nom
+def meilleures(k, c, reserve, m68k=False):
+    """où trouver cette pièce : (version, source, chemin, empreintes), la plus récente d'abord, une ligne par contenu"""
+    r, vues, noms = [], set(), {nu(x) for x in ((REFS[k]['nom'], REFS[k]['francais'] or b'') if k is not None else ()) + ((c[2],) if c else ()) if x}
     for source, ref, parcle in reserve:
         for x in ref.get(k, []) if k is not None else parcle.get(c, []):
-            if x['faute'] or (x['e'], source) in vues: continue
+            if x['faute'] or (x['e'], source) in vues or (k is not None and not REFS[k]['noms'] and nu(x['p'].nom) not in noms) or (m68k and x['e'][0][1] != '(tome)' and powerpc_seul(x['p'])): continue
             vues.add((x['e'], source)); r.append((x['v'], source, ':'.join(affiche(n) for n in x['p'].chemin), x['e']))
     return sorted(r, key=lambda x: -x[0][0])
+# Dans Tiger, Classic Startup.app garde ses pièces en deux : le code (UniversalForks), les textes de chaque langue (.lproj). Une moitié n'est pas une pièce.
 def reserve(sources, voulues):
     """les pièces qui nous intéressent, partout dans chaque source, même hors d'un Dossier Système"""
     r = []
@@ -377,12 +382,15 @@ def listes(chemin, voulu, sources):
     for p in pieces:
         _, f = lire_zone(p, racine)
         if f not in (0, 1) or inutile(p.nom, p.tc, ou): continue
-        x = fiche(p, f, colonne); la.append(x)
+        x = fiche(p, f, colonne)
+        if x['ref'] is not None or x['faute'] or apple(p): la.append(x)      # (ce qui n'est pas d'Apple : l'affaire d'Alex)
         vus |= {j for j, r in enumerate(REFS) if ('PANEL' in r['mots']) == bool(f) and (j == x['ref'] or nu(p.nom) in (nu(r['nom']), nu(r['francais'] or r['nom'])))}
     res = reserve(sources, {cle(x['p']) for x in la})
     def ou_prendre(k, c, mini, strict=False):
-        l = [m for m in meilleures(k, c, res) if (m[0][0] > mini if strict else m[0][0] >= mini)]
-        for v, source, ch, e in l[:4]: print('      %-9s %-3s %s : %s   D %d %s   R %d %s' % (v[1], v[2], source, ch, *e[0], *e[1]))
+        l = [m for m in meilleures(k, c, res, systeme == '8.1') if (m[0][0] > mini if strict else m[0][0] >= mini)]
+        entieres = [m for m in l if not re.search(r'UniversalForks|[.]lproj:', m[2])]; hautes = [m for m in l if m[0][0] > max([e[0][0] for e in entieres], default=0)]
+        for v, source, ch, e in entieres[:3]: print('      %-7s %-3s %s : %s   D %d %s   R %d %s' % (v[1], v[2], source, ch, *e[0], *e[1]))
+        if hautes: print('      %-7s     %s : en deux moitiés dans Classic Startup.app ; Classic l\'assemble à son démarrage (« Update »)' % (hautes[0][0][1], hautes[0][1]))
         return bool(l)
     print('\nMac OS %s : les trois listes. Cible : %s : %s\n' % (systeme, os.path.basename(chemin.rstrip('/')), ':'.join(affiche(x) for x in racine)))
     print('1. CE QUI MANQUE'); m = absentes(vus, colonne, ou, sans)
@@ -400,7 +408,7 @@ def listes(chemin, voulu, sources):
     print('\n3. CE QUI EXISTE EN PLUS RÉCENT, À PROUVER SUR CE SYSTÈME AVANT DE LE PRENDRE'); n = 0
     for x in la:
         k = x['ref']; mini = max(x['v'][0], REFS[k]['v'][colonne] if k is not None else 0)
-        if x['v'][0] and any(q[0][0] > mini for q in meilleures(k, cle(x['p']), res)): n += 1; print('   %s : %s ici' % (affiche(x['p'].nom), x['v'][1])); ou_prendre(k, cle(x['p']), mini, True)
+        if x['v'][0] and any(q[0][0] > mini for q in meilleures(k, cle(x['p']), res, systeme == '8.1')): n += 1; print('   %s : %s ici' % (affiche(x['p'].nom), x['v'][1])); ou_prendre(k, cle(x['p']), mini, True)
     if not n: print('   rien')
 
 SANS_PREUVE = ('modem scripts', 'voix', 'voices', 'printer descriptions', "descriptions d'imprimantes")
@@ -424,8 +432,9 @@ def preuves(chemin, voulu, sources):
     res = reserve(sources, set())
     for k, r in enumerate(REFS):
         v = r['v'][colonne]; faites = set()
-        for q, d, _, e in ici.get(k, []) + meilleures(k, None, res):
-            if v and q[0] == v and e not in faites and e[0][1] != '(tome)' != e[1][1]: faites.add(e); ligne(lieu_de(k), q, e, d)
+        for q, d, ch, e in ici.get(k, []) + meilleures(k, None, res):
+            if v and q[0] == v and e not in faites and e[0][1] != '(tome)' != e[1][1] and not re.search(r'UniversalForks|[.]lproj:', ch): faites.add(e); ligne(lieu_de(k), q, e, d)
+        if v and not faites: print('SANS PREUVE %s  %s  %s' % (systeme, lieu_de(k), bcd(v)), file=sys.stderr)
     for lieu, x in sorted(autres, key=lambda y: y[0]): ligne(lieu, x['v'], x['e'], source)
 
 def macbinary(p):
