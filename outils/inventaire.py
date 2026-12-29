@@ -38,9 +38,11 @@ def liste():
     haut, plus = (chaines(re.search(r'char %s\[\] = (.*);' % x, k)[1]) for x in ('high', 'more'))
     NU[:] = [chr(c + 32) if 65 <= c <= 90 else chr(c) if c < 128 else chr(haut[c - 128]) if c < 160 else '' for c in range(256)]
     for c, l in zip(plus[::2], plus[1::2]): NU[c] = chr(l)
+    mots = re.search(r'enum \{ (CARD[A-Z, ]+) \};', k)[1].split(', '); dits = re.findall(r'\{ "[^"]*", ("[^"]*") \}', k[k.index('reasons[]'):k.index('known[]')])
+    pourquoi = {m: chaines(d).decode('mac_roman') for m, d in zip(mots, dits)}
     k = k[k.index('} known[] = {'):k.index('/* A letter of a name')]
     k = re.sub(r'/\*.*?\*/', '', k, flags=re.S)
-    inutile = [(set(m[1].split(' | ')), m[2], chaines(m[3]), chaines(m[4])) for m in re.finditer(r'\{ ([A-Z| ]+), ([A-Z]+), ("[^"]*"|0), ((?:"[^"]*"\s*)+|0) \}', k)]
+    inutile = [(set(m[1].split(' | ')), pourquoi[m[2]], chaines(m[3]), chaines(m[4])) for m in re.finditer(r'\{ ([A-Z| ]+), ([A-Z]+), ("[^"]*"|0), ((?:"[^"]*"\s*)+|0) \}', k)]
     preuves = {}
     for m in re.finditer(r'^PROOF (\S+)  (.+?)  ([\d.]+\S*) (\S+)  D (\d+) (\w+|-)  R (\d+) (\w+|-)  (\S+)$', t, re.M):
         preuves.setdefault((m[1], m[2]), []).append(dict(version=m[3], langue=m[4], d=(int(m[5]), m[6]), r=(int(m[7]), m[8]), source=m[9]))
@@ -208,11 +210,13 @@ def systemes(pieces):
     """[(chemin du Dossier Système, sa version, ses pièces)] : un dossier où se trouve un fichier « zsys »"""
     r = []
     for p in pieces:
-        if p.tc[:4] == b'zsys' and p.long[1] > 100000:
-            n = len(p.chemin) - 1
-            try: v = p.version()[1]
-            except Illisible: v = '?'
-            r.append((p.chemin[:-1], v, [q for q in pieces if q.chemin[:n] == p.chemin[:n]]))
+        if p.tc == b'zsysMACS' and p.long[1] > 1000000:          # (celui de Mac OS X, qui en porte le nom, n'a que 256 Ko)
+            n = len(p.chemin) - 1; v = (0, '?')
+            for q in pieces:                                     # 9.0.4 est un 9.0 mis à jour : son System dit 9.0, System Resources dit 9.0.4
+                if q.chemin[:-1] == p.chemin[:-1] and q.tc in (b'zsysMACS', b'zsyrMACS'):
+                    try: v = max(v, q.version()[:2])
+                    except Illisible: pass
+            r.append((p.chemin[:-1], v[1], [q for q in pieces if q.chemin[:n] == p.chemin[:n]]))
     return r
 PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'menu pomme', 'favorites', 'favoris', 'documents recents', 'recent ', 'applications recentes', 'serveurs recents', 'internet search', 'launcher', 'lanceur',
              'startup items', 'ouverture au demarrage', 'shutdown items', 'fermeture', 'claris', 'application support', 'users', 'servers', 'serveurs', 'appearance', 'apparence', 'text encodings', 'printmonitor')
@@ -223,7 +227,7 @@ def fiche(p, f, colonne):
     """tout ce qui se lit d'une pièce : sans jamais s'arrêter sur un fichier abîmé"""
     try: v, d, faute = p.version(), p.empreintes(), ''
     except Illisible as e: v, d, faute = (0, '?', '-'), ((p.long[0], '?'), (p.long[1], '?')), str(e)
-    return dict(p=p, v=v, e=d, faute=faute, ref=numero_de(p, f, colonne) if f is not None else None)
+    return dict(p=p, v=v, e=d, faute=faute, ref=numero_de(p, f, colonne) if f is not None and colonne is not None else None)
 def bcd(v): return '%x.%x' % (v >> 8, v >> 4 & 15) + ('.%x' % (v & 15) if v & 15 else '')
 def affiche(b): return ''.join(c if c.isprintable() else '.' for c in b.decode('mac_roman'))
 def nom_de(k, langue='FR'): return affiche(REFS[k]['nom'])
