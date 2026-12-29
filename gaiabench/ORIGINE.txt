@@ -1,0 +1,12 @@
+GAIABENCH
+Origine : alollini/espacelollini-gaia-voyage-dev, commit f924d43 (28 déc. 2026), où
+il s'appelait « Gaia r38 » pour Mac OS 9 (Portable/mac9, cible GaiaSonde).
+Pris tel quel, selon la liste de Gaia (FILS.txt chez elle, 28 déc.) : Portable/ sans
+GaiaPetit.bin ; Outils/ : essai_* et leurs aides ; Outils/monde/ sans gaz.py ni
+ajuster_gaz.c ; Bancs/ ; les extraits de son manuel (doc/).
+Domicile depuis le 29 déc. 2026 : ici. GaiaVoyage, l'économiseur, reste chez Gaia.
+Portable/Monde.bin (mesures de Gaia DR4, ESA/Gaia/DPAC ; amas de Hunt et Reffert
+2024 ; photos de 17 nébuleuses) ne se refait que chez Gaia.
+Licence : GNU GPL 2 ou suivante (nettoyeur/COPYING) pour le programme, car il
+contient sss/ravecheck.c de ShapeShiftShaver ; les fichiers propres à Gaia seuls
+restent sous MIT.
