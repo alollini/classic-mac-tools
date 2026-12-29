@@ -6,7 +6,8 @@
 #   dossier de Linux (fourches en AppleDouble), et, si « unar » est là, tout ce qu'il ouvre (.sit, .hqx...).
 #
 #   python3 -I outils/inventaire.py SOURCE...                       un tableau par Dossier Système trouvé
-#   python3 -I outils/inventaire.py --listes CIBLE SOURCE...        les trois listes : manque, plus vieux, plus récent ; et où prendre
+#   python3 -I outils/inventaire.py --listes CIBLE [SOURCE...]      les trois listes : manque, plus vieux, plus récent ; et où prendre
+#                                                                   (les sources données, et celles que connaît déjà la liste)
 #   python3 -I outils/inventaire.py --preuves CIBLE [SOURCE...]     les lignes « PROOF » de reference.h
 #   python3 -I outils/inventaire.py --sortir CHEMIN SOURCE X.bin    une pièce, ses deux fourches, en MacBinary (CHEMIN : celui du tableau)
 #   options : --systeme 9.2.2 (si la cible a plusieurs Dossiers Système) ; --tout (Préférences, Polices et autres zones personnelles aussi)
@@ -29,7 +30,7 @@ def chaines(s):
     m = re.findall(r'"((?:[^"\\]|\\.)*)"', s)
     if not m: return None
     return b''.join(re.sub(rb'\\([0-7]{1,3})', lambda x: bytes([int(x.group(1), 8)]), x.encode('ascii')) for x in m)
-NU = []
+NU, SOURCES = [], {}
 def nu(nom): return ''.join(NU[c] for c in nom)                  # plain() de known.h : petites lettres sans accent ; ™ et autres : rien
 def liste():
     d = os.path.join(ICI, '..', 'nettoyeur'); t = open(os.path.join(d, 'reference.h'), encoding='utf-8').read()
@@ -49,6 +50,7 @@ def liste():
     for m in re.finditer(r'^PROOF (\S+)  (.+?)  (\S+) (\S+)  D (\d+) (\w+|-)  R (\d+) (\w+|-)  (\S+)$', t, re.M):
         preuves.setdefault((m[1], nu(m[2].encode('mac_roman'))), []).append(dict(nom=m[2], version=m[3], langue=m[4], d=(int(m[5]), m[6]), r=(int(m[7]), m[8]), source=m[9]))
     if len(refs) < 100 or len(inutile) < 30: sys.exit('reference.h ou known.h : je ne sais plus les lire (%d, %d)' % (len(refs), len(inutile)))
+    for m in re.finditer(r'^SOURCE (\w{8})\w*  (\S+)', t, re.M): SOURCES[m[1]] = m[2]
     return refs, inutile, preuves
 
 def commence(nom, ceux, entier):
@@ -110,7 +112,7 @@ class Piece:
             if t == b'vers' and i == 1 and len(d) >= 7:
                 n = '%x.%x' % (d[0], d[1] >> 4) + ('.%x' % (d[1] & 15) if d[1] & 15 else '')
                 if d[2] in (0x20, 0x40, 0x60): n += {0x20: 'd', 0x40: 'a', 0x60: 'b'}[d[2]] + '%x' % d[3]
-                return u16(d, 0), n, {0: 'US', 1: 'FR', 2: 'GB', 3: 'DE', 4: 'IT', 7: 'SE', 8: 'ES', 37: 'WW'}.get(u16(d, 4), str(u16(d, 4)))
+                return u16(d, 0), n, {0: 'US', 1: 'FR', 2: 'GB', 3: 'DE', 4: 'IT', 7: 'SE', 8: 'ES', 37: 'WW', 91: 'FR'}.get(u16(d, 4), str(u16(d, 4)))
         return 0, '-', '-'
     def empreintes(s):
         h = hashlib.sha256()
@@ -291,7 +293,7 @@ def systemes(pieces):
             r.append((p.chemin[:-1], v[1], [q for q in pieces if q.chemin[:n] == p.chemin[:n]]))
     return r
 PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'dossier menu pomme', 'help', 'favorites', 'favoris', 'documents recents', 'recent ', 'applications recentes', 'serveurs recents', 'internet search', 'launcher', 'lanceur',
-             'startup items', 'ouverture au demarrage', 'shutdown items', 'fermeture', 'claris', 'application support', 'users', 'servers', 'serveurs', 'appearance', 'apparence', 'text encodings', 'printmonitor')
+             'startup items', 'ouverture au demarrage', 'shutdown items', 'fermeture', 'claris', 'application support', 'users', 'servers', 'serveurs', 'appearance', 'apparence', 'printmonitor')
 def lire_zone(p, racine):
     """(sous-dossier, zone) d'une pièce dans son Dossier Système"""
     c = p.chemin[len(racine):-1]; return ':'.join(x.decode('mac_roman') for x in c), zone(c[0]) if len(c) == 1 else None
@@ -371,6 +373,12 @@ def meilleures(k, c, reserve, m68k=False):
         for x in ref.get(k, []) if k is not None else parcle.get(c, []):
             if x['faute'] or (x['e'], source) in vues or (k is not None and not REFS[k]['noms'] and nu(x['p'].nom) not in noms) or (m68k and x['e'][0][1] != '(tome)' and powerpc_seul(x['p'])): continue
             vues.add((x['e'], source)); r.append((x['v'], source, ':'.join(affiche(n) for n in x['p'].chemin), x['e']))
+    donnees = {s for s, _, _ in reserve}                         # et la liste même : ses preuves disent quelle version est dans quel fichier
+    for (sy, _), l in PREUVES.items():
+        for x in l:
+            lieu, _, n = x['nom'].rpartition(':'); d = SOURCES.get(x['source'], x['source']); v = re.match(r'(\d+)[.](\d)(?:[.](\d))?', x['version'])
+            if not v or d in donnees or (x['d'], x['r'][1], d) in vues or nu(n.encode('mac_roman')) not in noms or (k is not None and lieu != ('Control Panels' if 'PANEL' in REFS[k]['mots'] else 'Extensions')): continue
+            vues.add((x['d'], x['r'][1], d)); r.append(((int(v[1], 16) << 8 | int(v[2]) << 4 | int(v[3] or 0), x['version'], x['langue']), d, x['nom'] + (' (PowerPC seul ?)' if m68k and sy != '8.1' else ''), (x['d'], x['r'])))
     return sorted(r, key=lambda x: -x[0][0])
 # Dans Tiger, Classic Startup.app garde ses pièces en deux : le code (UniversalForks), les textes de chaque langue (.lproj). Une moitié n'est pas une pièce.
 def reserve(sources, voulues):
