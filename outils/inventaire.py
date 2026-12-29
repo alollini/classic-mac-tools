@@ -438,12 +438,12 @@ def preuves(chemin, voulu, sources):
         x = fiche(p, f, colonne)
         if x['faute']: continue
         if x['ref'] is not None: ici.setdefault(x['ref'], []).append((x['v'], source, '', x['e']))
-        elif apple(p) and not inutile(p.nom, p.tc, ou): autres.append(((lieu + ':' if lieu else '') + affiche(p.nom), x))
+        elif apple(p) and not inutile(p.nom, p.tc, ou) and p.tc[:4] not in (b'sbkt', b'CLIP'): autres.append(((lieu + ':' if lieu else '') + affiche(p.nom), x))
     res = reserve(sources, set())
     for k, r in enumerate(REFS):
         v = r['v'][colonne]; faites = set()
         for q, d, ch, e in ici.get(k, []) + meilleures(k, None, res):
-            if v and q[0] == v and e not in faites and e[0][1] != '(tome)' != e[1][1] and not re.search(r'UniversalForks|[.]lproj:', ch): faites.add(e); ligne(lieu_de(k), q, e, d)
+            if v and q[0] == v and (e[0], e[1][1]) not in faites and e[0][1] != '(tome)' != e[1][1] and not re.search(r'UniversalForks|[.]lproj:', ch): faites.add((e[0], e[1][1])); ligne(lieu_de(k), q, e, d)
         if v and not faites: print('SANS PREUVE %s  %s  %s' % (systeme, lieu_de(k), bcd(v)), file=sys.stderr)
     for lieu, x in sorted(autres, key=lambda y: y[0]): ligne(lieu, x['v'], x['e'], source)
 
