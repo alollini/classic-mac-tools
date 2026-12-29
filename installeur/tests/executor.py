@@ -28,7 +28,7 @@ def macbinaire(nom, donnees, r):
 app, photos = sys.argv[1], sys.argv[2]; os.makedirs(photos, exist_ok=True)
 t = tempfile.mkdtemp(); os.environ['HOME'] = t; S = t + '/.executor/System Folder'
 pilote = module('pilote', 'outils/banc/pilote.py')
-liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c3')
+liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c4')
 os.makedirs(t + '/c2'); open(t + '/c2/Installer.bin', 'wb').write(macbinaire(b'Installer', liste, faire.sit.lire_macbinary(app)[1]))
 tout = {}                                                          # (dossier, nom) -> (données, ressources) ; sur le disque : le fichier, et ses ressources dans « %nom » (AppleDouble)
 for d, contenu in clair:
@@ -43,6 +43,13 @@ def verifier(vrai, quoi):
 def lancer(): m = pilote.Mac(t + '/c2/Installer.bin', '800x600', extra=('--system', '9.0.4')); time.sleep(3); return m
 def photo(m, nom):
     r = m.cmd('frame'); Image.frombytes('RGBA', (r['width'], r['height']), base64.b64decode(r['data'])).convert('RGB').save('%s/%s.png' % (photos, nom))
+def fini_seul():                                                   # ouvert, puis plus touché : quitte-t-il de lui-même ?
+    m = pilote.Mac(t + '/c2/Installer.bin', '800x600', extra=('--system', '9.0.4'))
+    for _ in range(40):
+        time.sleep(0.5)
+        try: m.cmd('frame')
+        except (OSError, ValueError): m.fin(); return True
+    m.fin(); return False
 def vus(d): return sorted(n for n in os.listdir(d) if n[0] not in '%.') if os.path.isdir(d) else []
 cree = not os.path.exists('/Applications')
 try:
@@ -68,6 +75,12 @@ try:
     m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=488); time.sleep(5); photo(m, '4-retire'); m.fin()
     print('Après « Tout retirer » :', vus(S + '/Control Panels'), vus('/Applications'))
     verifier(vus(S + '/Control Panels') == ['Power Windows'] and not vus('/Applications') and not os.path.exists(note), 'tout n\'est pas comme avant')
+    # sans personne (c4) : il travaille dès qu'il s'ouvre, écrit son compte rendu à côté de lui, et quitte
+    open(t + '/c2/Installer orders', 'w').write('install\rquit'); verifier(fini_seul(), 'sans personne : il ne quitte pas')
+    r = [x for x in os.listdir(t + '/c2') if x.startswith('Installer-report')]; texte = open(t + '/c2/' + r[0], encoding='mac_roman', newline='').read().replace('\r', '\n') if r else ''
+    print('Sans personne :', r, texte.split('\n')[:2], vus(S + '/Control Panels')); verifier('result = done' in texte and 'UX fixer' in vus(S + '/Control Panels'), 'sans personne : pas fait')
+    os.remove(t + '/c2/' + r[0]) if r else None; open(t + '/c2/Installer orders', 'w').write('remove\rquit'); verifier(fini_seul(), 'sans personne : il ne quitte pas après le retrait')
+    verifier(vus(S + '/Control Panels') == ['Power Windows'] and not vus('/Applications'), 'sans personne : pas retiré')
     verifier(not os.path.isdir(S + '/Control Panels (Disabled)') and not os.path.isdir(S + '/Kaleidoscope Schemes/Old versions'), 'un dossier vide est resté')
 finally:
     if cree: shutil.rmtree('/Applications', ignore_errors=True)

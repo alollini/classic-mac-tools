@@ -9,6 +9,12 @@
  * manquer, aucun des nôtres n'être à moitié écrit, et « Tout retirer » doit tout rendre.
  * Lancer : bash installeur/tests/essai.sh ; la dernière ligne compte les fautes.
  */
+#include <Multiverse.h>
+/* la fenêtre et le Finder, quand il travaille seul (8c) */
+static OSType suivant; OSErr AECreateDesc(OSType a, const void *b, long c, AEDesc *d) { return 0; } OSErr AECreateAppleEvent(OSType a, OSType id, const AEDesc *d, short r, long t, AppleEvent *e) { suivant = id; return 0; }
+OSErr AESend(const AppleEvent *a, AppleEvent *b, long c, short d, long e, void *f, void *g) { return 0; } OSErr AEDisposeDesc(AppleEvent *a) { return 0; }
+void HideControl(ControlHandle c) {} void ShowControl(ControlHandle c) {} void HiliteControl(ControlHandle c, short k) { (*c)->contrlHilite = k; } void SetControlValue(ControlHandle c, short k) {} void SetControlTitle(ControlHandle c, ConstStr255Param t) {} void InvalRect(const Rect *r) {}
+void MoveTo(short a, short b) {} void LineTo(short a, short b) {} void DrawText(const void *p, short a, short b) {} void DrawControls(WindowPtr w) {} void RGBForeColor(const RGBColor *c) {} void ForeColor(long c) {} void FrameRoundRect(const Rect *r, short a, short b) {} void PenSize(short a, short b) {} void PenNormal(void) {} void DrawString(ConstStr255Param s) {} void InsetRect(Rect *r, short a, short b) {} void SetPort(GrafPtr p) {}
 #define main installeur_main
 #include "installeur.c"
 #undef main
@@ -159,6 +165,20 @@ int main(int argc, char **argv)
 	rien_perdu(0); les_notres(1, 1); ouvrir_installeur(); retirer(); rien_perdu(1); les_notres(0, 1); sans_fichier = "";
 	seul = 1; mac(9); retenir(); ouvrir_installeur(); dire("seul"); for (k = 0; k < tete.nparties; k++) if (!refus[k] || coche[k]) faux("proposé alors qu'il n'est pas là", ""); seul = 0;
 
+
+	printf("%s\n", cas = "8c. Sans personne : « Installer orders » ; le compte rendu à côté de lui, et la suite demandée ; un disque verrouillé ; sans ordre, rien");
+	{ static ControlRecord rec[PARTIES + 3], *pr[PARTIES + 3]; static const char *const o[] = { "install\rshut down", "Remove, then Quit", "install\rrestart", "install", "hello" }; static const OSType suite[] = { 'shut', 0, 'rest', 0, 0 }; Node *x, *r;
+	for (k = 0; k < PARTIES + 3; k++) { pr[k] = &rec[k]; if (k < PARTIES) cases[k] = &pr[k]; else bouton[k - PARTIES] = &pr[k]; } fen = calloc(1, sizeof *fen);
+	nu = 0; mac(9); retenir();
+	for (k = 0; k < 5; k++) { const char *nom[] = { "Installer-report.txt", "Installer-report 2.txt", "Installer-report 3.txt", "Installer-report.txt" }; long ou_ = paquet_ici->parent;
+		if (k == 3) { mac(9); retenir(); dans(1, 2, "debug", 1); } x = child(1, ou_, pn("Installer orders")); if (x) x->used = 0; x = put_node(1, ou_, "Installer orders", 0); x->f[0] = (unsigned char *)strdup(o[k]); x->n[0] = strlen(o[k]);
+		ouvrir_installeur(); fini = tout_seul = rate = false; suivant = 0; etat[0] = 0; if (k == 3) no_write_vol = 1, no_write_dir = ou_; sans_personne(); no_write_vol = no_write_dir = 0;
+		if (k == 4) { if (fini || tout_seul || etat[0]) faux("il a travaillé sans ordre", ""); continue; }
+		printf("    %d. %s\n", k, etat); r = k == 3 ? child(1, dans(1, 2, "debug", 0)->id, pn(nom[k])) : child(1, ou_, pn(nom[k]));
+		if (!fini || suivant != suite[k] || !r || !r->n[0]) { faux("ordre mal suivi :", o[k]); continue; } r->f[0] = realloc(r->f[0], r->n[0] + 1); r->f[0][r->n[0]] = 0;
+		if ((k != 3 && !strstr((char *)r->f[0], "result = done")) || strstr((char *)r->f[0], "failed")) faux("le compte rendu ne le dit pas", o[k]); if (k != 1 && poses() != tete.nfichiers - 2) faux("tout n'est pas posé", o[k]); if (k == 1 && (poses() || note_faite)) faux("pas retiré", "");		/* (le vieux d10 est revenu à sa place) */ }
+	sans_fichier = "PlumeWeb b6"; mac(9); x = put_node(1, paquet_ici->parent, "Installer orders", 0); x->f[0] = (unsigned char *)strdup("install"); x->n[0] = 7; ouvrir_installeur(); fini = tout_seul = rate = false; sans_personne(); sans_fichier = "";
+	r = child(1, paquet_ici->parent, pn("Installer-report.txt")); if (!r) faux("pas de compte rendu", ""); else { r->f[0] = realloc(r->f[0], r->n[0] + 1); r->f[0][r->n[0]] = 0; if (!strstr((char *)r->f[0], "result = failed") || !strstr((char *)r->f[0], "PlumeWeb b6 is not installed")) faux("l'échec n'est pas dit", ""); } }
 
 	for (k = 18; k >= 0; k -= 9) {
 		nu = k == 18; if (nu) k = 9;				/* d'abord le 9.0.4 du labo, où tous les dossiers sont à créer */

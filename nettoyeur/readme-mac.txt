@@ -1,4 +1,4 @@
-System Folder Cleaner 5
+System Folder Cleaner 6
 =======================
 (Francais : plus bas)
 
@@ -12,7 +12,7 @@ WHAT IT SHOWS
                    there or is turned off.
   Damaged or old   files cut short by a bad copy, files that have lost their
                    resources or their type; a Sound Manager put back by an old
-                   installer.
+                   installer; a remain of the old nVIR virus.
   Not as on the    each piece of Mac OS 8.1, 9.0.4 and 9.2.2 is compared with
   healthy disk     the version found good on the healthy disks of our labs. An
                    older one is ticked; one that is not there is not: your
@@ -26,10 +26,14 @@ THE BUTTONS
   Set Aside   the ticked ones go where Extensions Manager puts what it turns
               off: it shows them unticked.
   Put Back    brings these back, exactly.
-  Repair      takes a missing or damaged piece from those turned off, or from
-              another disk or CD with the same Mac OS: have it on the desktop
-              first. The piece is read again and compared. The damaged one is
-              turned off, its name ends in "damaged" or "old".
+  Repair      takes a missing or damaged piece from a reference disk, if one
+              is on the desktop: a disk whose name begins with "Reference",
+              with the same Mac OS. It may be locked: it is only read. A
+              piece whose code is not that disk's is told too.
+              Else from those turned off, or from another disk or CD with
+              the same Mac OS: have it on the desktop first. The piece is
+              read again and compared. The damaged one is turned off, its
+              name ends in "damaged" or "old".
               It also looks for a System Folder of the same Mac OS that
               merely lies on a disk, at its top or one folder down: a .sit
               of yours, opened by StuffIt Expander, will do.
@@ -52,7 +56,7 @@ GOOD TO KNOW
   Edit > Copy copies the window's list.
 
 
-NETTOYEUR DE DOSSIER SYSTEME 5
+NETTOYEUR DE DOSSIER SYSTEME 6
 ==============================
 Pour Mac OS 8.1 a 9.2.2 dans ShapeShiftShaver, Basilisk II et Classic.
 Il regarde les Extensions et les Tableaux de bord du disque de demarrage, et
@@ -65,7 +69,7 @@ CE QU'IL MONTRE
                    n'est pas la, ou qui est desactivee.
   Abime ou vieux   fichiers coupes par une mauvaise copie, qui ont perdu leurs
                    ressources ou leur type ; un Gestionnaire audio remis par
-                   un vieil installeur.
+                   un vieil installeur ; un reste du vieux virus nVIR.
   Ecart avec le    chaque piece de Mac OS 8.1, 9.0.4 et 9.2.2 est comparee a la
   disque sain      version jugee bonne sur les disques sains de nos labos. Une
                    plus vieille est cochee ; une absente ne l'est pas : a vous
@@ -79,11 +83,15 @@ LES BOUTONS
   Mettre de cote   les coches vont la ou le Gestionnaire d'extensions met ce
                    qu'il desactive : il les montre decoches.
   Remettre         les ramene, exactement.
-  Reparer          prend la piece manquante ou abimee parmi les desactivees,
-                   ou sur un autre disque ou un CD avec le meme Mac OS : a
-                   mettre sur le bureau avant. La piece est relue et comparee.
-                   L'abimee est desactivee, son nom finit par "abime" ou
-                   "vieux".
+  Reparer          prend la piece manquante ou abimee sur un disque de
+                   reference, s'il y en a un sur le bureau : un disque dont le
+                   nom commence par "Reference", avec le meme Mac OS. Il peut
+                   etre verrouille : il est seulement lu. Une piece dont le
+                   code n'est pas celui de ce disque est dite aussi.
+                   Sinon parmi les desactivees, ou sur un autre disque ou un
+                   CD avec le meme Mac OS : a mettre sur le bureau avant. La
+                   piece est relue et comparee. L'abimee est desactivee, son
+                   nom finit par "abime" ou "vieux".
                    Il cherche aussi un Dossier Systeme du meme Mac OS
                    simplement pose sur un disque, a la racine ou dans un
                    dossier : un .sit a vous, ouvert par StuffIt Expander,

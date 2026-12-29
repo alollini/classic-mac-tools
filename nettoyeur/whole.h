@@ -31,7 +31,7 @@ typedef struct {
 	u32 libs;									/* a bit for each name of lib_names it holds */
 } Whole;
 
-enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, NO_TEXTS, TOO_OLD, NOT_ALIKE, COMES };	/* (the last four: cleaner.c) */
+enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, VIRUS, NO_TEXTS, TOO_OLD, NOT_ALIKE, COMES };	/* (the last four: cleaner.c) */
 
 enum { L_GL = 0, L_RAVE = 5, L_DRAW, L_INPUT, L_SOUND, L_CARBON, L_PRINT, L_LASER, L_OT, L_SNDLIB, L_MACE, NLIBS };	/* 0-4: OpenGL's five */
 static const char *const lib_names[NLIBS] = {
@@ -100,7 +100,7 @@ static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w
 {
 	u8 h[16], *m = 0;
 	u32 dat, dl, map, ml, types, names, n, i, last = 0, some = 0, cfrg = 0, cl = 0;
-	short wrong = 0;
+	short wrong = 0, sick = 0;
 	if (rlen < 16 + 28 || rd(file, 1, 0, h, 16))
 		return CUT;
 	dat = get4(h); map = get4(h + 4); dl = get4(h + 8); ml = get4(h + 12);
@@ -120,6 +120,8 @@ static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w
 		u32 count = get2(t + 4) + 1, refs = types + get2(t + 6), j;
 		if (!within(refs, 12 * count, ml))
 			wrong = BAD;
+		if (!memcmp(t, "nVIR", 4) || !memcmp(t, "Hpat", 4) || !memcmp(t, "MEV#", 4) || !memcmp(t, "nFLU", 4))
+			sick = 1;							/* the virus of 1987 and its copies: a type of resource of their own */
 		for (j = 0; j < count && !wrong; j++) {
 			const u8 *r = m + refs + 12 * j;
 			const u32 off = get4(r + 4) & 0xffffff, id = get2(r), name = get2(r + 2);
@@ -145,7 +147,7 @@ static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w
 		else
 			wrong = whole_cfrg(rd, file, cfrg, cl, dlen, w);
 	}
-	return wrong;
+	return !wrong && sick ? VIRUS : wrong;
 }
 
 /* Kinds of files that are nothing without resources; "type" as 4 letters */

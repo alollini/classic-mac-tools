@@ -12,9 +12,9 @@ resource 'SIZE' (-1) {
 	700 * 1024, 500 * 1024
 };
 
-resource 'vers' (1) { 0x05, 0x00, release, 0x00, 0, "5", "5, classic-mac-tools, Espace Lollini, 2026" };
+resource 'vers' (1) { 0x06, 0x00, release, 0x00, 0, "6", "6, classic-mac-tools, Espace Lollini, 2026" };
 
-data 'SSfc' (0) { "\0x17System Folder Cleaner 5" };				/* the program's signature, and its icon */
+data 'SSfc' (0) { "\0x17System Folder Cleaner 6" };				/* the program's signature, and its icon */
 resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'BNDL' (128) { 'SSfc', 0, { 'ICN#', { 0, 128 }, 'FREF', { 0, 128 } } };
 
@@ -22,5 +22,5 @@ resource 'ALRT' (128) { { 80, 80, 236, 480 }, 128, { OK, visible, silent, OK, vi
 resource 'DITL' (128) { {
 	{ 122, 306, 142, 386 }, Button { enabled, "OK" };
 	{ 14, 20, 112, 386 }, StaticText { disabled,
-		"System Folder Cleaner 5\r\r^0\r^1" }
+		"System Folder Cleaner 6\r\r^0\r^1" }
 } };

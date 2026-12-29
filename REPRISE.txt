@@ -53,9 +53,23 @@ n'entre dans main sans l'accord d'Alex.
     DrawSprocket ; avec PP (rectangle noir vu par Alex, r38, PP p10).
   - Ce qui est écrit entre au dépôt le jour même, sur une branche si ce n'est
     pas fini.
-  - LA BRANCHE c2-travail porte la suite, maintenant c3. c1 n'a pas été publié ;
-    Alex (29 déc., 15 h) : « préparez c3 et je lancerai le release ». Dès que c3
-    est « bon » (ESSAIS.txt), fusionner dans main, puis lui seul lance.
+  - LA BRANCHE c2-travail porte c3, « bon » en 8.1 et dans Classic (ESSAIS.txt),
+    pas essayé sous 9.0.4. Figée : elle attend le « oui » d'Alex pour main ; puis
+    lui seul lance « Run workflow ». La suite est sur c4-travail.
+
+1d. ORCHESTRE 008 (Coordination, 29 déc., soir) : CE QUI NOUS REVIENT
+  - Trois disques de référence anonymes, faits par un script : Reference-8.1 et
+    Reference-9.0.4 (SSS), Reference-Tiger (PP). Nous : la liste, l'inventaire,
+    « Réparer » depuis un tel disque, l'installeur sans personne. FAIT, c4.
+  - UNE liste : nettoyeur/reference.h (versions ; en bas, les PROOF : où est chaque
+    pièce, et ses empreintes) et known.h. outils/inventaire.py la lit et dresse
+    le même tableau partout ; il écrit aussi les PROOF (--preuves).
+  - Les origines sont chez Alex (Mac mini M4, dossier Ptolemy-Ports, lecture
+    seule) ; jamais dans un dépôt : disques, ROM, MOTS.txt, manifeste, tableaux
+    d'inventaire. L'iso ne se copie pas ici (plus de 400 Mo) : l'outil tourne
+    là-bas, dans la machine virtuelle du M4 (Python seul, pas d'unar).
+  - Une pièce plus récente entre dans la liste quand un labo l'a prouvée : changer
+    sa version dans le tableau, refaire ses PROOF.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
@@ -64,11 +78,11 @@ n'entre dans main sans l'accord d'Alex.
   UX fixer d13    d10 validé ; d13 à essayer                 (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Installeur c3   tout en clair, un dossier par outil ; branche c2-travail ;
-                  « attend » dans ESSAIS.txt. c1 : bon sous 9.0.4 et dans
+  Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
+                  c3 : bon en 8.1 et dans Classic, branche c2-travail. c1 : bon sous 9.0.4 et dans
                   Classic, jamais publié ; c2 : remplacé   (installeur/)
-  Nettoyeur 5     4 vu par Alex en 8.1, « très bien » ; 5 : anglais et menu
-                  Language, Réparer depuis un .sit ouvert     (nettoyeur/)
+  Nettoyeur 6     4 vu par Alex en 8.1, « très bien » ; 5 bon chez SSS et PP ;
+                  6 : disque « Reference... » d'abord, restes de nVIR (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
   Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
@@ -113,8 +127,13 @@ n'entre dans main sans l'accord d'Alex.
                 tout ce qu'il a relevé est corrigé (doc/Installeur.txt, 2d) ; 16 h :
                 icônes M68K, PPC, UNIX (outils/icones_plateforme.py). Ses journaux
                 de SSS r88, GaiaBench 39 : 23 empreintes justes, aucune fausse.
-                Reste : un essai dans un vrai Mac OS (SSS, DEMANDE 6 ; ou Alex),
-                « bon » dans ESSAIS.txt, main, et « Run workflow ».
+                Bon chez SSS (8.1) et chez PP (Classic). Reste : main, sur un
+                « oui » d'Alex, et « Run workflow ».
+  Tour 5        ORCHESTRE 008 (29 déc., 22 h) : voir 1d et doc/Installeur.txt, 2e.
+                Pour c4 encore : GaiaBench 41 (PP : la barre des menus et le Dock
+                passent sur l'image après DrawSprocket ; dans
+                mac9_fenetre_neuve(), avant NewCWindow : if (cache)
+                HideMenuBar();).
                 À lui demander ensuite : publier la réponse à l'issue 11 (UX fixer
                 en anglais) ?
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,

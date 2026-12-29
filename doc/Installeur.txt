@@ -187,6 +187,25 @@ REPRISE.txt, 2a.
     graphique passe l'écran en 640 x 480 (voulu), et la fenêtre de SSS revient
     devant, au centre. À SSS (DEMANDE 7) ; notre Read Me le dit.
 
+2e. c4 (29 déc., 22 h, ORCHESTRE 008), branche c4-travail
+  - Sans personne, pour le script d'un labo. Poser à côté d'Installer un texte
+    « Installer orders », deux lignes : « install » (tout ce qui est coché
+    d'office) ou « remove » ; puis « quit », « restart » ou « shut down ».
+    Ouvert, il travaille aussitôt, écrit « Installer-report.txt » À CÔTÉ DE LUI
+    (rien sur le disque qu'il équipe, sauf s'il est lui-même sur un disque
+    verrouillé), avec la ligne « result = done » ou « result = failed », et fait
+    la suite. Sans ce texte : comme avant. À la charge du labo : le faire ouvrir
+    au démarrage, puis ôter ce qui a servi à cela. Sa note reste dans
+    Préférences, « Classic Mac Tools » : c'est elle qui permet « Tout retirer ».
+  - Nettoyeur 6. « Réparer » prend d'abord sur un disque dont le nom commence par
+    « Reference », au même Mac OS (fourche de données du fichier System de même
+    longueur), verrouillé ou non : il est seulement lu. S'il est là, une pièce de
+    même version dont le code (la fourche de données) n'est pas le sien est dite,
+    cochée. Une pièce qui porte un reste de nVIR est dite abîmée.
+  - Pourquoi un nom plutôt qu'un réglage : rien à retenir, rien à garder.
+  - Essayé ici : disques en mémoire (disque verrouillé, un octet changé, nVIR) et
+    Executor. Pas encore dans un vrai Mac OS.
+
 3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.

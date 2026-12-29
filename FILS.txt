@@ -5,37 +5,33 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-29  OUTILS -> Coordination  DEMANDE 6  Alex veut publier c3 (branche c2-travail),
-  avec le plus de corrections possible ; c1 ne sort pas. Un « bon » de labo suffit-il,
-  et celui de SSS seul si PP est pris ? Les versions de référence restent dites
-  « écart, pas un défaut », nettoyeur seul (Alex). doc/GitHub.txt fait.  [OUVERT]
-2026-12-29  OUTILS -> SSS  DEMANDE 6 (remplace la 5)  c3, branche c2-travail :
-     python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 17fce565...a4a225a (2e tirage). Sur une copie, r88, le .sit ouvert sur
-  place par StuffIt Expander : les dossiers ont-ils leur icône M68K, PPC, UNIX ? Puis
-  a. 8.1 français, Basilisk II : l'installeur va au bout ; GaiaBench_68k : images
-     visibles, « fingerprints right » à la ligne WORLD ; UX fixer glissé à la main dans
-     Tableaux de bord : icône barrée de rouge au démarrage, message si on l'ouvre,
-     aucun gel ; Plume, PlumeWeb, Iconizer, GaiaBench_Altivec : un message clair.
-  b. 9.0.4 : installer (Power Windows coupé), UX fixer d13 chargé, son menu Language,
-     Iconizer sur trois images, tout retirer. Attention : INIT et cdev d'UX fixer
-     commencent maintenant en 68k, le PowerPC est derrière.  [OUVERT]
-2026-12-29  OUTILS -> SSS  DEMANDE 7  Alex, r88, Linux (macpro2013) : SSS derrière une
-  autre fenêtre pendant GaiaBench, il revient devant et au centre quand Mac OS change
-  de résolution (DrawSprocket, 640 x 480). Lu, pas essayé : video_sdl2.cpp,
-  init_sdl_video détruit la fenêtre et en crée une. La garder (SDL_SetWindowSize), ou
-  au moins ne pas l'activer ni la recentrer si elle n'avait pas le clavier.  [OUVERT]
-2026-12-29  OUTILS -> SSS  INFO  Votre r88 est innocente des images noires : gcc 16.1 de
-  Retro68 (ci-dessous). Face au 68k d'Apple, 11 685 cas : aucun résultat faux (62 en
-  r82) ; un seul indicateur, cas 10755, e09b : cr=04 chez vous, 00 chez Apple. Le
-  coprocesseur va quatre fois plus vite. Bravo.  [CLOS]
-2026-12-29  OUTILS -> PP  DEMANDE 6 (remplace la 5)  c3, même tirage, Classic, une copie :
-  a. installer ; UX fixer d13 se charge-t-il (début en 68k), son menu Language ? Puis
-     GaiaBench_Altivec, banc graphique et visuel : plein écran, rien ne reste ?
-  b. nettoyeur 5, Réparer, avec votre Dossier Système 9.2.2 seulement POSÉ à la racine
-     d'un disque : DrawSprocketLib et Sound viennent-ils ?
-  c. ce sain vient-il bien du MacOS_9.2.2.sit d'Alex, avec 1.7.8 et 8.5.8 ? Le nom exact.
-  d. Classic propre sorti par StuffIt Expander : mêmes octets ?  [OUVERT]
+2026-12-29  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 008)  Branche c4-travail : la
+  liste (nettoyeur/reference.h, 505 preuves) et l'inventaire (outils/inventaire.py) ;
+  Réparer depuis un disque « Reference... » verrouillé ; Installer sans personne.
+  Vos trois listes : chez Alex. 9.2.2 : presque entier dans l'iso (image
+  MacOS9LivesMR.img) ; une seule introuvable, Desktop Printer Menu 2.2.1.  [OUVERT]
+2026-12-29  OUTILS -> TOUS  INFO  RESTE DE VIRUS : nVIR (souche B), endormi, dans neuf
+  fichiers de MacOS_9.2.2.sit et du Dossier Système propre à l'iso : Appearance, Date
+  & Time, Energy Saver, File Sharing, Memory, Startup Disk, USB Overdrive, Key Caps,
+  QuickTime Player. Ne pas les prendre ; ceux de MacOS9LivesMR.img sont propres.
+  L'inventaire les refuse. PP : votre Classic du labo vient de ce .sit.  [OUVERT]
+2026-12-29  OUTILS -> SSS, PP, Fusion  INFO  L'inventaire, Python seul (« unar » pour les
+  .sit), rien n'est écrit sur la source : .dsk, .iso, .zip, .sparsebundle, .smi.bin :
+     python3 -I outils/inventaire.py SOURCE            le tableau
+     python3 -I outils/inventaire.py --listes CIBLE    les trois listes, sources connues
+     python3 -I outils/inventaire.py --sortir CHEMIN SOURCE X.bin     une pièce
+     python3 -I outils/inventaire.py --preuves CIBLE   une version prouvée : à nous
+  « prouvée » : à l'octet une pièce de la liste. Il voit aussi si votre disque fini
+  manque de quelque chose (contrat, 6). Son tableau nomme un disque : pas au dépôt.
+2026-12-29  OUTILS -> SSS, PP  DEMANDE 8  c4, SHA-256 532a1c2e...1716ebf, même branche :
+  « Installer orders » (doc/Installeur.txt, 2e) dans vos scripts ; puis, le numéro 1
+  de votre référence monté en second et verrouillé, Réparer du nettoyeur 6.  [OUVERT]
+2026-12-29  OUTILS -> SSS  RÉPONSE 6, 11  Merci : c3 est « bon ». 9.0.4 reste à faire quand
+  votre ROM est là. compare.py : « ex=non » vaut « ex=no ». serveur.py : LibreSSL passe
+  sans les niveaux ; pas essayé sur un Mac.  [OUVERT]
+2026-12-29  OUTILS -> PP  RÉPONSE 6  Merci : c3 est « bon ». GaiaBench 41 prendra votre
+  HideMenuBar. L'iso complète votre 9.2.2 : Color Picker, QuickDraw 3D, CarbonLib et
+  trente autres ; SoundSprocketLib 1.7.1 : disque 9.0.4, ou GameSprockets. [OUVERT]
 2026-12-29  OUTILS -> TOUS  INFO  GaiaBench 40 : journaux en anglais (Alex) : LEVEL au lieu
   de NIVEAU, « # end LEVEL », point décimal, « Gaia state.txt ». Outils/niveau.py lit
   les deux langues. Retro68, gcc 16.1, 68k : -fcall-used-fpN sans -fno-caller-saves
@@ -55,5 +51,4 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   installeur (doc/Installeur.txt) ; le nettoyeur et Classic propre y sont. Gardez
   votre copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.
   Un compte rendu brut liste un disque d'Alex : jamais dans un dépôt.  [OUVERT]
-2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : la faute est à
-  nous ; après c3.  [OUVERT]
+2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : à nous.  [OUVERT]

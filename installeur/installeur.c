@@ -23,6 +23,11 @@
  * Un fichier n'est à nous que si sa date de création, ou ses longueurs, sont celles
  * qui sont notées.
  *
+ * Sans personne (ORCHESTRE 008, c4), pour le script d'un labo : un texte « Installer orders » posé à côté de lui, et il
+ * travaille seul dès qu'on l'ouvre, comme si l'on avait cliqué. Dedans, « install » (ce qui est coché d'office) ou
+ * « remove » ; puis « quit », « restart » ou « shut down ». Son compte rendu va à côté de lui, pas sur le disque qu'il
+ * équipe ; la ligne « result = » dit done ou failed. Sans ce texte, rien ne change.
+ *
  * Textes : anglais puis français, écrits ici en UTF-8 ; le compilateur les met en
  * MacRoman (-fexec-charset=MACINTOSH).
  */
@@ -82,7 +87,7 @@ static WindowPtr fen;
 static ControlHandle cases[PARTIES], bouton[3];
 enum { RETIRER, ANNULER, INSTALLER };
 static enum { AVANT, FAIT, REDEMARRER } etape;
-static Boolean fini;
+static Boolean fini, tout_seul, rate;                   /* tout_seul : sans personne ; rate : un geste a échoué */
 
 /* ------------------------------------------------------------ textes */
 
@@ -899,13 +904,13 @@ static void montrer(void)                               /* cases et boutons, d'a
     InvalRect(&fen->portRect);
 }
 
-static void redemarrer(void)                            /* par le Finder : il fait quitter les programmes, qui demandent d'enregistrer */
+static void redemarrer(OSType quoi)                     /* par le Finder : il fait quitter les programmes, qui demandent d'enregistrer ; 'rest', ou 'shut' : éteindre */
 {
     static const OSType finder = 'MACS';
     AEDesc a;
     AppleEvent ae, r;
     OSErr e = AECreateDesc(typeApplSignature, &finder, 4, &a);
-    if (!e && (e = AECreateAppleEvent('FNDR', 'rest', &a, -1, 0, &ae)) == noErr) {
+    if (!e && (e = AECreateAppleEvent('FNDR', quoi, &a, -1, 0, &ae)) == noErr) {
         e = AESend(&ae, &r, kAENoReply, 0, kAEDefaultTimeout, 0, 0);
         AEDisposeDesc(&ae);
     }
@@ -919,7 +924,7 @@ static void appuyer(short b)
 {
     if ((*bouton[b])->contrlHilite == 255) return;
     if (b == ANNULER || (b == INSTALLER && etape == FAIT)) { fini = true; return; }
-    if (b == INSTALLER && etape == REDEMARRER) { redemarrer(); return; }
+    if (b == INSTALLER && etape == REDEMARRER) { redemarrer('rest'); return; }
     SetCursor(*GetCursor(4 /* la montre */));
     if (b == INSTALLER) installer(); else retirer();
     regarder(etape != AVANT);
@@ -954,7 +959,9 @@ static char *rapport(void)
     short k, p;
     Lieu l;
     if (!t) return 0;
-    plus(t, "Classic Mac Tools ", RAPPORT); plus_p(t, tete.numero, RAPPORT); plus(t, "\r", RAPPORT); plus(t, ou, RAPPORT); plus(t, "\r\r", RAPPORT);
+    plus(t, "Classic Mac Tools ", RAPPORT); plus_p(t, tete.numero, RAPPORT); plus(t, "\r", RAPPORT);
+    if (tout_seul) plus(t, rate ? "result = failed\r" : "result = done\r", RAPPORT);
+    plus(t, ou, RAPPORT); plus(t, "\r\r", RAPPORT);
     for (k = 0; k < NLIEUX; k++) {
         plus(t, mots[k], RAPPORT); plus(t, " = ", RAPPORT);
         if (lieu(k, false, &l)) chemin(&l, t); else plus(t, "-", RAPPORT);
@@ -985,6 +992,7 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
     char *t = rapport();
     short v, rn;
     OSErr e = memFullErr;
+    if (tout_seul) l = chez_nous;
     for (v = 1; !l.dir; v++) {
         HParamBlockRec p;
         memset(&p, 0, sizeof(p));
@@ -1009,6 +1017,7 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
         FlushVol(0, l.vol);
         DisposePtr(t);
     }
+    if (e && tout_seul) { tout_seul = false; enregistrer_rapport(); return; }      /* un disque verrouillé : où l'on peut */
     etat[0] = 0;
     if (e) { plus(etat, DIT("The report is not written: ", "Le compte rendu n'est pas écrit : "), sizeof(etat)); raison(etat, e); }
     else {
@@ -1018,6 +1027,31 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
         plus(etat, ".", sizeof(etat));
     }
     dessiner_etat();
+}
+
+/* ------------------------------------------------------------ sans personne */
+
+static void sans_personne(void)
+{
+    char t[256];
+    long n = sizeof(t) - 1, k;
+    short rn;
+    if (HOpen(chez_nous.vol, chez_nous.dir, "\pInstaller orders", fsRdPerm, &rn)) return;
+    FSRead(rn, &n, t);                                  /* un texte court : la fin du fichier n'est pas une erreur ; n dit ce qui est lu */
+    FSClose(rn);
+    for (k = 0; k < n; k++) if (t[k] >= 'A' && t[k] <= 'Z') t[k] += 32;
+    t[n] = 0;
+    if (!strstr(t, "install") && !strstr(t, "remove")) return;
+    tout_seul = true;
+    dessiner();
+    if (!strstr(t, "remove")) { installer(); rate = etape == AVANT; }
+    else if (note_faite) { retirer(); rate = etape == AVANT; }
+    regarder(etape != AVANT);
+    montrer();
+    enregistrer_rapport();
+    if (strstr(t, "shut down")) redemarrer('shut');
+    else if (strstr(t, "restart")) redemarrer('rest');
+    fini = true;
 }
 
 /* ------------------------------------------------------------ menus, démarrage */
@@ -1177,6 +1211,7 @@ int main(void)
     fenetre();
     montrer();
     ShowWindow(fen);
+    sans_personne();
     while (!fini) {
         EventRecord e;
         if (!WaitNextEvent(everyEvent, &e, 60, 0)) continue;

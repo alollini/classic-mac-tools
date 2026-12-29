@@ -28,7 +28,7 @@ def load(path):
         if line.startswith("# end") and grp: groups_time[grp] = line; continue
         if line.startswith("#") or line.startswith("bm"): head.append(line); continue
         p = line.split()
-        if p[0].isdigit(): cases[int(p[0])] = p[1:]
+        if p[0].isdigit(): cases[int(p[0])] = ["ex=no" if t == "ex=non" else t for t in p[1:]]   # (non: the journals before GaiaBench 40)
     return head, cases, groups_time
 
 FLAGS = ("cr", "xer", "fs", "vs")

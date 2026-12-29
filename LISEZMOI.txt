@@ -1,6 +1,6 @@
 SOURCES DE CLASSIC MAC TOOLS
-(29 déc. 2026 : installeur c3, Plume d27, PlumeWeb b6, Iconizer d10,
-Convertir WebP v3, Alex grey, UX fixer d13, System Folder Cleaner 5,
+(29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
+Convertir WebP v3, Alex grey, UX fixer d13, System Folder Cleaner 6,
 GaiaBench 40, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
@@ -32,10 +32,10 @@ fois (commun/).
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
-  Installeur c3    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
+  Installeur c4    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
                    dossiers à côté de lui, met chacun à sa place, retire
                    tout                                          installeur/
-  System Folder Cleaner 5   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
+  System Folder Cleaner 6   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
                    et ce qui diffère d'un disque sain (8.1, 9.0.4, 9.2.2)
   GaiaBench 40     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
@@ -186,6 +186,9 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
 outils/banc/     bancs communs : pilote.py (une application du Mac dans
                  Executor, sans écran)
 outils/          faire_installeur.py (la liste de l'installeur et le .sit, en clair),
+                 inventaire.py (d'un disque, d'une iso, d'un .sit : ce que vaut
+                 chaque pièce d'un Dossier Système face à nettoyeur/reference.h ;
+                 où trouver ce qui manque ; mode d'emploi en tête du fichier),
                  publication.py, paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
@@ -237,7 +240,7 @@ COMPILER (depuis atelier/)
                   cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
                     -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
                   mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
-              puis : cp build/Installer.bin "installeur/Installer c3.bin"
+              puis : cp build/Installer.bin "installeur/Installer c4.bin"
   GaiaBench (les deux) : bash gaiabench/construire.sh build/gaiabench   (même
               image de Docker ; il rejoue lui-même les calculs 68k)
   Iconizer : bash iconizer/construire.sh build/iconizer   (sans rien d'Apple :
@@ -250,8 +253,8 @@ EMPAQUETER
   python3 -I outils/faire_installeur.py downloads dist   (« Classic Mac Tools
       cN.sit », toujours les mêmes octets pour les mêmes downloads/)
   Les outils, un par un, dans downloads/ :
-  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 5.sit" \
-      "System Folder Cleaner 5" \
+  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 6.sit" \
+      "System Folder Cleaner 6" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
   python3 -I outils/paquet_sit.py "downloads/GaiaBench 40.sit" "GaiaBench 40" \
@@ -287,12 +290,13 @@ EMPAQUETER
 ESSAIS (Linux)
   bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
                                              QEMU, disques en mémoire)
+  python3 -I outils/essai_inventaire.py      (six formes de disque ; hfsutils)
   bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
   EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
   EXECUTOR=... python3 nettoyeur/tests/executor.py ...    (menu Language)
   EXECUTOR=... python3 ux-fixer/tests/essai_montre.py ... (UX fixer vu par un 68k)
   EXECUTOR=... python3 outils/essai_porte68k.py ...       (les PowerPC sur un 68k)
-  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c3.sit"   (M68K, PPC, UNIX)
+  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c4.sit"   (M68K, PPC, UNIX)
   python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
   bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
                                              tête du fichier)

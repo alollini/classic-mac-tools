@@ -43,7 +43,7 @@ static const Real nine22[] = {
 static void system_folder(int vol, const Real *all, const char *without, int gl_same) { Node *s = put_node(vol, 2, "System Folder", 1), *z; const Real *r; blessed[vol] = s->id;
 	z = put_node(vol, s->id, "System", 0); z->type = 'zsys'; z->creator = 'MACS'; z->f[0] = calloc(1, 5000); z->n[0] = 5000;
 	for (r = all; r->name; r++) { Real x = *r; if (without && strstr(without, r->name)) continue; if (gl_same && !strncmp(r->name, "OpenGL", 6)) x.vers = gl_same; add_file(vol, r->panel ? 'ctrl' : 'extn', &x, 300); } }
-static void reset(void) { memset(N, 0, sizeof N); memset(O, 0, sizeof O); memset(blessed, 0, sizeof blessed); next_id = 100; nitems = nbefore = 0; where[0] = status[0] = 0; here = 0; memset(folders, 0, sizeof folders); qd.screenBits.bounds.bottom = 768; }
+static void reset(void) { locked_vol = locked_tries = 0; vol_name[2] = 0; memset(N, 0, sizeof N); memset(O, 0, sizeof O); memset(blessed, 0, sizeof blessed); next_id = 100; nitems = nbefore = 0; where[0] = status[0] = 0; here = 0; memset(folders, 0, sizeof folders); qd.screenBits.bounds.bottom = 768; }
 static void begin(void) { short f, i; machine(); for (i = 0; i < 2; i++) for (f = 0; f < 2; f++) FindFolder(0, folder_types[i][f], false, &folders[i][f].vol, &folders[i][f].dir); look(); }
 static void list(const char *t, int kinds) { short i; static const char *const k[] = { "missing ", "damaged ", "differs ", "needless", "aside   " }; printf("  %s\n", t); for (i = 0; i < nitems; i++) if (kinds >> items[i].kind & 1) printf("    %s %s%-26.*s %s\n", k[items[i].kind], items[i].ticked > 0 ? "x " : "  ", items[i].name[0], items[i].name + 1, items[i].why); if (!count(MISSING) && !count(DAMAGED)) printf("    nothing missing, nothing damaged\n"); if (*status) printf("    -> %s\n", status); }
 static const char *state(const char *name) { static char b[80]; Node *x = child(1, sf(1, 'extn'), pn(name)); if (!x) return "not there"; sprintf(b, "there, %ld bytes of resources", x->n[1]); return b; }
@@ -71,6 +71,7 @@ int main(void)
 	Node *x;
 	char said[200];
 
+	setvbuf(stdout, 0, _IONBF, 0);							/* (what is said before a crash is seen) */
 	printf("1. Classic, a healthy 9.2.2: OpenGLLibrary 1.2.5, its other pieces 1.2.4\n");
 	reset(); classic_mode = 1; system_folder(1, nine22, 0, 0);
 	begin(); list("at the start", 3); bad += count(DAMAGED) + count(MISSING);
@@ -188,6 +189,25 @@ int main(void)
 	printf("18. The language: English on a French Mac too; French once chosen, and remembered\n");
 	mac_of(0); region = 1; machine(); healthy_disk(1, 0); spoken(false); machine(); bad += french || !french_mac || !strstr(where, " in ");
 	french = 1; spoken(true); french = 0; spoken(false); machine(); bad += !french || !strstr(where, " dans "); french = 0; spoken(true); french = 1; spoken(false); bad += french;
+	printf("19. The reference disk, locked: before a copy turned off here; a piece of the same version whose code is another is told; nothing is written on it\n");
+	region = french = 0; machine();
+	for (i = 0; i < 3; i++) { static const char *const names[] = { "Reference-8.1", "Reference-9.0.4", "Reference-Tiger" }; const char *what = i ? "SOMobjects\252 for Mac OS" : "Text Encoding Converter"; const int f0 = 0; Node *z;
+		mac_of(i); healthy_disk(1, i); healthy_disk(2, i); vol_name[2] = names[i]; locked_vol = 2;
+		begin(); if (!ref_vol || strcmp(ref_disk, names[i]) || count(DIFFERS) + count(DAMAGED) + count(MISSING)) bad++, printf("    %d: not the same?\n", i), list("", 7);
+		for (n = 1; n < 3; n++) { z = child(n, sf(n, 'extn'), pn(what)); z->f[0] = calloc(1, 50000); z->n[0] = 50000; memset(z->f[0], 7, 50000); }
+		child(1, sf(1, 'extn'), pn(what))->f[0][40000] = 8; child(1, sf(1, 'extn'), pn(what))->md++;		/* one byte, in its second half */
+		begin(); { char *t = report(false); bad += count(DIFFERS) != 1 || !item(DIFFERS, what) || item(DIFFERS, what)->ticked != 1 || !strstr(t, "but its code is not the one on Reference-") || !strstr(t, "Compared with the disk Reference-"); if (!i) printf("    %s\n", strstr(t, what)); }
+		memcpy(was, N, sizeof(N)); repair(); printf("    %s: %s\n", names[i], status); look();
+		z = child(1, sf(1, 'extn'), pn(what)); bad += count(DIFFERS) != 0 || !z || z->f[0][40000] != 7 || locked_tries || !child(1, sf(1, 'extD'), pn(i ? "SOMobjects\252 for Mac OS old" : "Text Encoding Converter old"));
+		for (n = 0; n < NODES; n++) if (was[n].used && was[n].vol == 2 && memcmp(&was[n], &N[n], sizeof(Node))) bad++, printf("    changed on the locked disk\n"); }
+	mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2); vol_name[2] = "Reference-Tiger"; child(2, blessed[2], pn("System"))->n[0]--; begin(); bad += ref_vol != 0;	/* another Mac OS: no reference */
+
+	printf("20. A remain of nVIR in Sound: told damaged, and replaced; in what is not needed: set aside like the rest\n");
+	mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2); vol_name[2] = "Reference-Tiger"; locked_vol = 2;
+	{ Real rs = { "Startup Disk", "APPCsd2k", 0, 0x0926 }; Node *z[2]; z[0] = child(1, sf(1, 'ctrl'), pn("Sound")); z[1] = child(1, sf(1, 'ctrl'), pn("Startup Disk")); if (!z[1]) z[1] = add_file(1, 'ctrl', &rs, 300);
+	for (n = 0; n < 2; n++) for (i = 0; i + 4 < z[n]->n[1]; i++) if (!memcmp(z[n]->f[1] + i, "STR#", 4)) memcpy(z[n]->f[1] + i, "nVIR", 4); }
+	begin(); { char *t = report(false); bad += count(DAMAGED) != 1 || !item(DAMAGED, "Sound") || !item(NEEDLESS, "Startup Disk") || !strstr(t, "Sound: carries a remain of an old virus (nVIR)"); }
+	repair(); printf("    -> %s\n", status); look(); list("after Repair", 3); bad += count(DAMAGED) || locked_tries || !child(1, sf(1, 'ctrD'), pn("Sound damaged"));
 	printf("%d faults\n", bad);
 	return bad != 0;
 }

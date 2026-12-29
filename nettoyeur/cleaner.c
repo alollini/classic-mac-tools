@@ -4,6 +4,9 @@
  *  ShapeShiftShaver (C) 2026 Alexandre Lollini (alollini) and contributors
  *  GPL 2 or later (see COPYING)
  *
+ *  Version 6, 29 Dec 2026 (ORCHESTRE 008): a disk named "Reference..." comes before
+ *  any other, locked or not; a piece whose code is not that disk's is told; so is
+ *  what carries a remain of the nVIR virus (found that day in an old 9.2.2).
  *  Version 5, 29 Dec 2026 (Alex): it speaks English, unless French is chosen in
  *  its Language menu, and then remembers; Repair also looks into a System Folder
  *  that merely lies on a disk, from an opened .sit for example.
@@ -79,6 +82,7 @@ static const char *const wrongs[][2] = {
 	{ "is damaged", "est ab\224m\216" },
 	{ "has lost its type: Mac OS does not see it", "a perdu son type : Mac OS ne le voit pas" },
 	{ "has lost its resources", "a perdu ses ressources" },
+	{ "carries a remain of an old virus (nVIR)", "porte un reste d'un vieux virus (nVIR)" },
 	{ "has lost its texts: it can stop Classic's start", "a perdu ses textes : il peut emp\220cher Classic de d\216marrer" },
 	{ "is older than Mac OS 9's, by an old installer: games quit", "est plus vieux que celui de Mac OS 9 : des jeux quittent" },
 	{ "is not of the same version as OpenGLLibrary", "n'est pas de la m\220me version qu'OpenGLLibrary" },
@@ -404,6 +408,72 @@ static Boolean same_name(const unsigned char *a, const unsigned char *b)	/* lett
 	}
 }
 
+/* The System Folder of a disk named "Reference...", this same Mac OS (Reference-8.1, Reference-9.0.4, Reference-Tiger). It is
+   only read: it may be locked */
+static Boolean same_system(short vol, const HParamBlockRec *p, u32 ours, const unsigned char *folder, Place *at);
+static short ref_vol;										/* that disk; 0: none is there */
+static Place ref_at[2];										/* its Extensions, its Control Panels */
+static char ref_disk[32];
+static void find_reference(void)
+{
+	Place mine;
+	Str63 folder, disk;
+	CInfoPBRec c;
+	u32 ours;
+	short v, f;
+	ref_vol = 0;
+	if (FindFolder((short)0x8000, 'macs', false, &mine.vol, &mine.dir) || !(ours = which_system(&mine))) return;
+	for (v = 1; ; v++) {
+		HParamBlockRec p;
+		memset(&p, 0, sizeof(p));
+		p.volumeParam.ioNamePtr = disk;
+		p.volumeParam.ioVolIndex = v;
+		if (PBHGetVInfoSync(&p)) return;
+		if (p.volumeParam.ioVRefNum == mine.vol || !begins(disk, "reference", 0)) continue;
+		for (f = 0; f < 2 && info(&folders[ON][f], -1, folder, &c) && same_system(p.volumeParam.ioVRefNum, &p, ours, folder, &ref_at[f]); f++) ;
+		if (f < 2) continue;
+		ref_vol = p.volumeParam.ioVRefNum;
+		ref_disk[0] = 0; addp(ref_disk, disk);
+		return;
+	}
+}
+
+/* Has it the code (the data fork) of the same piece on that disk? One of another version there says nothing. Read once for
+   each file, as long as it does not change */
+static Boolean other_code(short f, const unsigned char *name, const CInfoPBRec *mine, u32 version)
+{
+	static struct { long id; unsigned long date; short vol, other; } known_code[REFERENCES + 60];
+	static short next;
+	const long size = 32768, id = mine->hFileInfo.ioDirID;
+	CInfoPBRec c;
+	Whole w;
+	Str63 n;
+	Ptr buf;
+	short k, a = 0, b = 0, other = 0;
+	long left = mine->hFileInfo.ioFlLgLen, x, y;
+	for (k = 0; k < REFERENCES + 60; k++)
+		if (known_code[k].id == id && known_code[k].date == mine->hFileInfo.ioFlMdDat && known_code[k].vol == ref_vol) return known_code[k].other;
+	BlockMoveData(name, n, name[0] + 1);
+	if (!info(&ref_at[f], 0, n, &c) || c.hFileInfo.ioFlFndrInfo.fdCreator != mine->hFileInfo.ioFlFndrInfo.fdCreator
+			|| !judge(&ref_at[f], n, &c, &w) || w.wrong || w.version != version) return false;
+	if (c.hFileInfo.ioFlLgLen != left) other = 1;
+	else if (left && (buf = NewPtr(2 * size)) != 0) {
+		if (HOpen(ref_at[f].vol, ref_at[f].dir, n, fsRdPerm, &a)) a = 0;
+		else if (HOpen(folders[ON][f].vol, folders[ON][f].dir, n, fsRdPerm, &b)) b = 0;
+		for (; left > 0 && a && b && !other; left -= x) {
+			x = y = left < size ? left : size;
+			if (FSRead(a, &x, buf) || FSRead(b, &y, buf + size)) break;	/* not read, not judged */
+			other = memcmp(buf, buf + size, x) != 0;
+		}
+		if (a) FSClose(a);
+		if (b) FSClose(b);
+		DisposePtr(buf);
+	}
+	known_code[next].id = id; known_code[next].date = mine->hFileInfo.ioFlMdDat; known_code[next].vol = ref_vol; known_code[next].other = other;
+	next = (next + 1) % (REFERENCES + 60);
+	return other;
+}
+
 static void differs(short k, const unsigned char *name, u32 version)	/* older: ticked; not there: Alex's choice */
 {
 	const short at = nitems;
@@ -441,6 +511,7 @@ static void look(void)
 	nitems = 0;
 	lib_on = coming = 0;
 	memset(seen, 0, sizeof(seen));
+	find_reference();
 	gl_all = here == CLASSIC ? 1 | 4 | 16 : 31;				/* in Classic the engine and the renderer are Tiger's */
 	for (f = 0; f < 2; f++)
 		for (nfiles[f] = 0, i = 1; ; i++) {
@@ -467,13 +538,13 @@ static void look(void)
 				if (w.libs >> k & 1) lib_version[k] = w.version;
 			lib_on |= w.libs;
 			if (!w.wrong && textless(name, &c)) w.wrong = NO_TEXTS;
-			if (w.wrong)
+			if (w.wrong && !(w.wrong == VIRUS && useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here) >= 0))
 				new_item(DAMAGED, f, name, wrongs[w.wrong][french], -1, w.wrong, w.wrong == NO_TEXTS);
 			else if ((k = too_old(w.libs, w.version)) >= 0)
 				new_item(DAMAGED, f, name, wrongs[TOO_OLD][french], k, TOO_OLD, 0);
 			else if ((u = useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here)) >= 0)
 				new_item(NEEDLESS, f, name, reasons[known[u].why][french], -1, FINE, !(known[u].where & CHOICE));
-			else if (w.version && (k = reference_for(f, name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType)) >= 0 && w.version < reference[k].version[ref_system])
+			else if (w.version && (k = reference_for(f, name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType)) >= 0 && (w.version < reference[k].version[ref_system] || (ref_vol && other_code(f, name, &c, w.version))))
 				differs(k, name, w.version);
 		}
 	if (ppc9) {
@@ -674,7 +745,25 @@ static void look_for_others(const Place *mine, u32 ours)
 	}
 }
 
-/* First what is turned off here, then the other disks with the same Mac OS, then the System Folders that lie on a disk */
+/* Does this disk start the same Mac OS? "at": its folder of that name */
+static Boolean same_system(short vol, const HParamBlockRec *p, u32 ours, const unsigned char *folder, Place *at)
+{
+	CInfoPBRec c;
+	Str63 name;
+	short k;
+	for (k = 0; k <= 3; k += 3) {							/* the System Folder it starts from; 3: Mac OS 9's, beside a Mac OS X */
+		at->vol = vol;
+		at->dir = p->volumeParam.ioVFndrInfo[k];
+		BlockMoveData(folder, name, folder[0] + 1);
+		if (!at->dir || which_system(at) != ours || !info(at, 0, name, &c) || !(c.hFileInfo.ioFlAttrib & 0x10)) continue;
+		at->dir = c.dirInfo.ioDrDirID;
+		return true;
+	}
+	return false;
+}
+
+/* First the reference disk, then what is turned off here, then the other disks with the same Mac OS, then the System Folders
+   that lie on a disk */
 static Boolean healthy(const Item *it, Spec *found)
 {
 	CInfoPBRec like, c;
@@ -684,23 +773,17 @@ static Boolean healthy(const Item *it, Spec *found)
 	short v, f = it->folder;
 	BlockMoveData(it->name, name, it->name[0] + 1);
 	if (it->lib < 0 && !it->as && it->ref < 0 && !info(&folders[ON][f], 0, name, &like)) return false;
+	if (ref_vol && healthy_in(&ref_at[f], it, &like, found)) return true;
 	if (folders[OFF][f].dir && healthy_in(&folders[OFF][f], it, &like, found)) return true;
 	if (!info(&folders[ON][f], -1, folder, &c)) return false;	/* there, the folder has the name it has here: same Mac OS */
 	if (FindFolder((short)0x8000, 'macs', false, &mine.vol, &mine.dir) || !(ours = which_system(&mine))) return false;
 	for (v = 1; ; v++) {
 		HParamBlockRec p;
-		short k;
 		memset(&p, 0, sizeof(p));
 		p.volumeParam.ioVolIndex = v;
 		if (PBHGetVInfoSync(&p)) break;
-		if (p.volumeParam.ioVRefNum == folders[ON][0].vol) continue;
-		for (k = 0; k <= 3; k += 3) {						/* the System Folder it starts from; 3: Mac OS 9's, beside a Mac OS X */
-			at.vol = p.volumeParam.ioVRefNum;
-			at.dir = p.volumeParam.ioVFndrInfo[k];
-			if (!at.dir || which_system(&at) != ours || !info(&at, 0, folder, &c) || !(c.hFileInfo.ioFlAttrib & 0x10)) continue;
-			at.dir = c.dirInfo.ioDrDirID;
-			if (healthy_in(&at, it, &like, found)) return true;
-		}
+		if (p.volumeParam.ioVRefNum == folders[ON][0].vol || !same_system(p.volumeParam.ioVRefNum, &p, ours, folder, &at)) continue;
+		if (healthy_in(&at, it, &like, found)) return true;
 	}
 	if (nothers < 0) look_for_others(&mine, ours);
 	for (v = 0; v < nothers; v++) {
@@ -817,7 +900,7 @@ static void repair(void)
 	} else if (left) {
 		status[0] = 0;
 		if (n) { addn(status, n); add(status, SAY(" repaired. ", n < 2 ? " r\216par\216. " : " r\216par\216s. ")); }
-		add(status, SAY("For the rest: insert a CD or a disk with a healthy Mac OS ", "Pour le reste : ins\216rez un CD ou un disque avec un Mac OS "));
+		add(status, SAY("For the rest: the reference disk, or a CD or a disk with a healthy Mac OS ", "Pour le reste : le disque de r\216f\216rence, ou un CD ou un disque avec un Mac OS "));
 		addv(status, system_version);
 		add(status, SAY(", then Repair.", " sain, puis R\216parer."));
 	}
@@ -846,6 +929,10 @@ static void head(char *s, short kind)						/* a group's title */
 static void words(char *s, const Item *it)					/* what is said of it */
 {
 	if (it->ref < 0) { add(s, it->why); return; }
+	if (it->version >= reference[it->ref].version[ref_system]) {	/* (other_code) */
+		addv(s, it->version); add(s, SAY(", but its code is not the one on ", ", mais son code n'est pas celui de ")); add(s, ref_disk);
+		return;
+	}
 	if (it->version) { addv(s, it->version); add(s, SAY(" here, the reference is ", " ici, la r\216f\216rence est ")); }
 	else add(s, SAY("not there; the reference is ", "absent ; la r\216f\216rence est "));
 	addv(s, reference[it->ref].version[ref_system]);
@@ -1004,7 +1091,7 @@ static char *report(Boolean whole_folder)
 	char *t = (char *)NewPtrClear(REPORT), s[200];
 	short i, k, f, on;
 	if (!t) return 0;
-	s[0] = 0; add(s, "System Folder Cleaner 5\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
+	s[0] = 0; add(s, "System Folder Cleaner 6\rMac OS "); addv(s, system_version); add(s, where); add(s, "\r"); put(t, s);
 	put(t, SAY("x: ticked, o: not\r", "x : coch\216, o : non coch\216\r"));
 	for (k = 0; k < KINDS; k++) {
 		if (!count(k)) continue;
@@ -1019,6 +1106,7 @@ static char *report(Boolean whole_folder)
 	if (*status) { put(t, "\r"); put(t, status); put(t, "\r"); }
 	put(t, ref_system >= 0 ? SAY("\rReference: the healthy disks of our labs, 28 Dec 2026.\r", "\rR\216f\216rence : les disques sains de nos labos, 28 d\216c. 2026.\r")
 		: SAY("\rNo reference for this Mac OS: 8.1, 9.0.4 and 9.2.2 have one.\r", "\rPas de r\216f\216rence pour ce Mac OS : 8.1, 9.0.4 et 9.2.2 en ont une.\r"));
+	if (ref_vol) { s[0] = 0; add(s, SAY("Compared with the disk ", "Compar\216 au disque ")); add(s, ref_disk); add(s, ".\r"); put(t, s); }
 	for (on = ON; on <= OFF && whole_folder; on++)
 		for (f = 0; f < 2; f++) {
 			CInfoPBRec c;
