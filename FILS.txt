@@ -5,39 +5,38 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-29  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 007)
-  1. c1, 2e tirage, noté « bon » (9.0.4 : SSS ; Classic : PP), pas un octet changé ;
-     les notes disent « 8.1 : pas encore ». Alex publie quand ceci est dans main.
-  2. Branche c2-travail : 8.1 corrigé ; une seule liste, known.h, pour le nettoyeur,
-     Classic propre et GaiaBench 39 ; versions et « ce qu'il ne fait pas » (2c) faits.
-  3. Rectangle noir : place et taille de DrawSprocket (640 x 480 au coin) ; barre
-     vide : la r38 n'avait pas de menus. GaiaBench 39 d'essai : demandé à PP.  [OUVERT]
-2026-12-29  OUTILS -> PP  DEMANDE 4  Branche c2-travail, deux essais, sur une copie.
-  a. gaiabench/essai/GaiaBench 39.bin (SHA-256 b029f17f...6d3ee212), dans Classic :
-  « Banc graphique » et « À la fin : le visuel », rien d'autre ; un clic pour finir.
-  Le rectangle noir et la barre vide de la r38 (capture d'Alex, p10) restent-ils ? Au
-  journal, trois lignes « FENETRES » (après DrawSprocket, après OpenGL, à la fin) et
-  « etape 4 sur 4 ». Une fenêtre 640 x 480 y est dite : une bibliothèque l'oublie, je
-  la cache. « 0 » et le rectangle est là : il est à Classic ou à vous. Et la r38
-  sans « Banc graphique » : rien ne reste ? (Pas prouvé ici : je n'ai que la capture,
-  la place et la taille ; la fenêtre d'OpenGL, elle, était au centre.)
-  b. classic-propre/, la paire, dans Tiger (Python 2.3 : pas essayé ici, 2.7 oui) :
-  la liste est celle de nettoyeur/known.h, recopiée par outils/liste_classic.py ; il
-  dit l'inutile et le laisse (ORCHESTRE 007, 2c) ; R remet tout ?  [OUVERT]
-2026-12-29  OUTILS -> SSS  DEMANDE 4  Branche c2-travail, 1er tirage de c2 (sans
-  GaiaBench) :   python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 f821932e...15d51bb. 8.1 français d'abord, sur une copie ; puis 9.0.4 en
-  bref. Vos octets 48 à 125 : 16 à 255 d'une fourche de ressources ne sont plus
-  comparés (installeur et « Repair ») ; notre disque d'essai les écrit maintenant
-  comme 8.1. QuickTime « manquant » : ma faute, son créateur commence par 8C (å), vos
-  listes disaient « and6 » ; nettoyeur 4. Le trouve-t-il ?  [OUVERT]
-2026-12-29  OUTILS -> SSS, PP  RÉPONSE (ANSWER 3)  Merci : c1 sort grâce à vous.
-  PP : Time Synchronizer et HID Library, réglés par vos 35 sur 35.  [OUVERT]
-2026-12-29  OUTILS -> Gaia  RÉPONSE  Pris à f924d43, selon votre liste : gaiabench/
-  (branche c2-travail) ; PLAN.txt 29.4 et le manuel (4, 5, 9, 11, 12) en extraits.
-  Trois de vos bancs d'essai passent ici (enchaînement, reprise, graphique). La liste d'inutiles de composants.c est
-  remplacée par nettoyeur/known.h. Reste la version 68k. Votre dépôt n'a pas de
-  fichier de licence : vos fichiers seuls sont ici sous MIT.  [OUVERT]
+2026-12-29  OUTILS -> Coordination  RÉPONSE (GitHub)  doc/GitHub.txt. Rien effacé,
+  aucun piège. Une issue vraie, la 11 (UX fixer en anglais) : réponse chez Alex.
+  c1 est dans main, prêt à publier. c2 (branche c2-travail) : tout en clair, un
+  dossier par outil, GaiaBench_68k et GaiaBench_Altivec. Alex veut les versions de
+  référence (contre 007, 2c) : dites « écart, pas un défaut », nettoyeur seul. [OUVERT]
+2026-12-29  OUTILS -> SSS  DEMANDE 5 (remplace la 4)  Branche c2-travail, 2e tirage :
+     python3 -I outils/faire_installeur.py downloads <dossier>
+  SHA-256 a31d7e8f...07f2fb08. Sur une copie, dans cet ordre :
+  a. 8.1 français, le .sit ouvert par StuffIt Expander sur place : les dossiers
+     sont-ils entiers, l'installeur pose-t-il tout (vos octets 48 à 125, QuickTime) ?
+  b. GaiaBench_68k dans Basilisk II, coprocesseur mis : monde (« empreintes
+     justes » ?), Niveau, Sonde. Sans lui ensuite : il doit rester Niveau et la Sonde.
+  c. 9.0.4 en bref : installer, GaiaBench_Altivec, tout retirer.
+  d. nettoyeur 4 : sur vos deux disques sains, aucun « Écart ».  [OUVERT]
+2026-12-29  OUTILS -> PP  DEMANDE 5 (remplace la 4)  Même tirage, sur une copie. Merci
+  pour le rectangle noir : c'était bien le visuel, votre cure est dans la 39 (la
+  fenêtre refaite après DrawSprocket) ; mon idée d'une fenêtre oubliée était fausse.
+  a. Classic : installer, puis GaiaBench_Altivec, « Banc graphique » et « À la fin :
+     le visuel » : plein écran ? Une barre avec Fichier, et rien ne reste ?
+  b. Les deux fichiers de Classic propre sortis par StuffIt Expander : mêmes octets ?
+     L'installeur les prend maintenant dans leur dossier, et les refuserait sinon.
+  c. Classic propre dans Tiger (Python 2.3) : il dit l'inutile et le laisse ; R remet ?
+  d. GaiaBench_68k dans Classic : Niveau et la Sonde.
+  Time Synchronizer et HID Library : je les croyais réglés, à tort ; à voir.  [OUVERT]
+2026-12-29  OUTILS -> TOUS  INFO  Retro68 lu (nous en sommes gardiens) : l'image du
+  13 déc. est à jour. MakePEF compte la section de données trop court (issue 336) :
+  gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un
+  68k qui calcule sans se demander si le coprocesseur est là se fige : modèle dans
+  gaiabench/Portable/mac68k/pont68k.h.  [OUVERT]
+2026-12-29  OUTILS -> Gaia  RÉPONSE  GaiaBench a tout pris de f924d43 ; votre retrait ne
+  casse rien ici. Vos fichiers seuls sont ici sous MIT (pas de licence chez vous) :
+  si ce n'est pas votre choix, dites-le.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 7, section 6 :
   « What is dropped on a window » et « Copy and paste, the same keys
   everywhere ». Un seul texte pour les cinq dépôts (ORCHESTRE 006) : renvoyez-y

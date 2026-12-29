@@ -1,0 +1,67 @@
+GAIABENCH 39
+============
+(Francais : plus bas)
+
+Does this Mac, or this emulator, compute right, and how fast? Two
+applications, the same trials. Their windows are in French.
+
+  GaiaBench_Altivec   Power Mac, Mac OS 8.5 to 9.2.2, Classic,
+                      ShapeShiftShaver. AltiVec is tried if it is there.
+                      40 MB of free memory at least, 96 is better.
+  GaiaBench_68k       68020 to 68040, System 7.1 to Mac OS 9.2.2,
+                      Basilisk II. 8 MB free at least; 20 for the world
+                      and its pictures, 48 for the whole world.
+                      The world and its pictures need a 68040 with its
+                      coprocessor; without it, two trials remain.
+
+Open the one for your Mac, then "Lancer". A click goes to the next trial,
+Esc or q stops everything. One log for each run: a text file in the
+"debug" folder of the emulator's shared disk "Unix"; beside the
+application on a real Mac. That file is the one to send.
+If it stops dead: open it again. It goes on with what remains, and leaves
+out what stopped it.
+
+
+FRANCAIS
+========
+Ce Mac, ou cet emulateur, calcule-t-il juste, et a quelle vitesse ? Deux
+applications, les memes essais.
+
+  GaiaBench_Altivec   Power Mac, Mac OS 8.5 a 9.2.2, Classic,
+                      ShapeShiftShaver. AltiVec est essaye s'il est la.
+                      40 Mo de memoire libre au moins, 96 si possible.
+  GaiaBench_68k       68020 a 68040, System 7.1 a Mac OS 9.2.2,
+                      Basilisk II. 8 Mo libres au moins ; 20 pour le
+                      monde et ses images, 48 pour le monde entier.
+                      Le monde et ses images veulent un 68040 avec son
+                      coprocesseur ; sans lui, il reste deux essais.
+
+Ouvrez celle de votre Mac, puis "Lancer". Un clic passe a l'essai
+suivant, Echap ou q arrete tout. Un seul journal par lancement : un texte,
+dans le dossier "debug" du disque partage "Unix" de l'emulateur ; a cote
+de l'application sur un vrai Mac. C'est lui qu'il faut envoyer.
+Si elle s'arrete d'un coup : ouvrez-la a nouveau. Elle continue avec ce
+qui reste, sans ce qui l'a arretee.
+
+LES ESSAIS
+  Monde         toujours en premier : 1 103 093 etoiles calculees d'apres
+                les mesures de Gaia (ESA), et leur empreinte : elle doit
+                etre la meme partout.
+  Orbite, Animation, Visuel
+                ce monde a l'ecran : par RAVE s'il marche (Altivec),
+                sinon par le processeur.
+  Niveau        quelques mesures a comparer entre deux machines.
+  Sonde         chaque instruction, une a une : 11 685 cas en 68k, 21 684
+                en PowerPC. Un resultat faux est nomme.
+  Theiere, RaveCheck, Bancs, RAVEOGL
+                Altivec seulement : la 3D, QuickDraw, DrawSprocket, OpenGL.
+
+Sur un vrai 68040, une image prend plusieurs secondes : un clic suffit
+pour passer.
+
+
+Star data: ESA/Gaia/DPAC (Gaia DR4). Clusters: Hunt and Reffert 2024.
+Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester
+(Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
+github.com/alollini/classic-mac-tools
+GNU GPL 2 or later. Alexandre Lollini, 2026, with Claude.

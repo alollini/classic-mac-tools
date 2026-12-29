@@ -2,9 +2,11 @@ CLASSIC MAC TOOLS c2
 ====================
 (Francais : plus bas)
 
-Open Installer. It knows this Mac's system, and puts each tool where it
-belongs. Untick what you do not want; what is grey does not suit this
-Mac, and it says why.
+Each folder here holds one tool, ready to open, with its Read Me. Use
+them from where they are, or let Installer do it: it knows this Mac's
+system, and puts each tool where it belongs. Untick what you do not want;
+what is grey does not suit this Mac, and it says why.
+Installer takes the tools from these folders: keep them beside it.
 
   UX fixer        windows move with their contents; show the desktop
   Plume           Claude on Mac OS 9: chat, translation, web, pictures
@@ -12,6 +14,7 @@ Mac, and it says why.
   Iconizer        icons for pictures; WebP turned into JPG and PNG
   System Folder   what the System Folder lacks; repairs, tidies
     Cleaner
+  GaiaBench       is this Mac, or its emulator, right and fast?
   Alex grey       a scheme for Kaleidoscope 2
   Classic propre  first aid for Classic (in French)
 
@@ -22,9 +25,9 @@ NOTHING IS LOST
   UX fixer takes the place of Power Windows, which is turned off.
 
 CLASSIC DOES NOT START ANY MORE?
-  The installer cannot run then. In Mac OS X Tiger, double-click "Classic
-  propre.term", beside it: it finds what stops Classic and sets it aside.
-  Keep "Classic propre.command" in the same folder: it is the program.
+  The installer cannot run then. In Mac OS X Tiger, open the folder
+  "Classic propre", and in it "Classic propre.term": it finds what stops
+  Classic and sets it aside.
 
 SOMETHING SEEMS WRONG?
   File > Save Report, and send us that text.
@@ -32,9 +35,12 @@ SOMETHING SEEMS WRONG?
 
 FRANCAIS
 ========
-Ouvrez Installer. Il reconnait le systeme de ce Mac et met chaque outil a
-sa place. Decochez ce dont vous ne voulez pas ; ce qui est grise ne va pas
-sur ce Mac, et la raison est ecrite a cote.
+Chaque dossier d'ici contient un outil, pret a ouvrir, et son Lisez-moi.
+Servez-vous-en d'ou il est, ou laissez faire Installer : il reconnait le
+systeme de ce Mac et met chaque outil a sa place. Decochez ce dont vous ne
+voulez pas ; ce qui est grise ne va pas sur ce Mac, et la raison est ecrite
+a cote.
+Installer prend les outils dans ces dossiers : gardez-les avec lui.
 
   UX fixer        fenetres deplacees avec leur contenu ; voir le bureau
   Plume           Claude sur Mac OS 9 : chat, traduction, web, images
@@ -42,6 +48,7 @@ sur ce Mac, et la raison est ecrite a cote.
   Iconizer        icones des images ; WebP convertis en JPG et PNG
   System Folder   ce qui manque au Dossier Systeme ; repare, range
     Cleaner
+  GaiaBench       ce Mac, ou son emulateur, calcule-t-il juste ? Vite ?
   Alex grey       theme pour Kaleidoscope 2
   Classic propre  secours pour Classic
 
@@ -52,15 +59,14 @@ RIEN N'EST PERDU
   UX fixer prend la place de Power Windows, qui est desactive.
 
 CLASSIC NE DEMARRE PLUS ?
-  L'installeur ne peut plus rien, alors. Dans Mac OS X Tiger, ouvrez d'un
-  double-clic "Classic propre.term", a cote de lui : il trouve ce qui
-  arrete Classic et le met de cote. Gardez "Classic propre.command" dans
-  le meme dossier : c'est le programme.
+  L'installeur ne peut plus rien, alors. Dans Mac OS X Tiger, ouvrez le
+  dossier "Classic propre", puis "Classic propre.term" : il trouve ce qui
+  arrete Classic et le met de cote.
 
 QUELQUE CHOSE VOUS SEMBLE FAUX ?
   Fichier > Enregistrer le compte rendu, et envoyez-nous ce texte.
 
 
 github.com/alollini/classic-mac-tools
-The installer, System Folder Cleaner and Classic propre: GNU GPL 2 or later.
-The other tools: MIT. Alexandre Lollini, 2026, with Claude.
+The installer, System Folder Cleaner, GaiaBench and Classic propre: GNU
+GPL 2 or later. The other tools: MIT. Alexandre Lollini, 2026, with Claude.

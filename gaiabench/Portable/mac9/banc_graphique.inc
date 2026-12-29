@@ -1028,14 +1028,14 @@ int banc_graph_lancer(WindowPtr fenetre) {
     }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
-    if (!pf_interrompu()) { gfx_sous_garde(lancer_dsp); gfx_restes("apres DrawSprocket"); }
+    if (!pf_interrompu()) { gfx_sous_garde(lancer_dsp); gfx_fen = mac9_fenetre_neuve(); gfx_restes("apres DrawSprocket"); }
     gfx_vers_ecran();
     if (!pf_interrompu()) { gfx_sous_garde(lancer_gl); gfx_restes("apres OpenGL"); }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
     gfx_liberer(&gfx_tex);
     if (gfx_poly) { HUnlock((Handle)gfx_poly); KillPoly(gfx_poly); gfx_poly = 0; }
-    SetGWorld(ancien, ancienD);
+    SetGWorld((CGrafPtr)gfx_fen, ancienD);                     /* (39 : pas « ancien » : la fenêtre a été refaite) */
     j_ligne("(RAVE : mesure par l'essai THEIERE ; QuickDraw 3D, Glide : pas mesures)");
     garde_oter();
     resume();

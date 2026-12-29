@@ -28,7 +28,7 @@ resource 'SIZE' (-1) {
 resource 'vers' (1) {
 	0x39, 0x00, development, 0x00, 1,
 	"39",
-	"GaiaBench 39 - Espace Lollini, 2026"
+	"GaiaBench_Altivec 39 - Espace Lollini, 2026"
 };
 
 /* r32 : plus de catalogue : les mesures dont monde.c tire le monde (Portable/Monde.bin) */

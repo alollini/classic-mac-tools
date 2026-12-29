@@ -1,6 +1,6 @@
 /* essai_installeur.c - l'installeur entier, sur des disques en mémoire (GPL 2 ou suivante)
  *
- * Le vrai source, compilé en 68k et lancé par QEMU, avec le vrai paquet : Mac OS 9 avec
+ * Le vrai source, compilé en 68k et lancé par QEMU, avec la vraie liste et les vrais dossiers à côté de lui : Mac OS 9 avec
  * d'anciennes versions et Power Windows, Mac OS 8.1 en 68k, Classic avec Tiger sur un
  * autre disque ; et les deux disques du labo de ShapeShiftShaver (28 déc.) : un 9.0.4 sans
  * dossier Applications, un 8.1 français qui ne connaît pas 'apps', n'a pas ce dossier non
@@ -36,8 +36,14 @@ static void faux(const char *quoi, const char *nom) { fautes++; printf("    FAUT
 static Node *mettre(int vol, long dir, const char *nom, const char *tc, const char *texte) { Node *x = put_node(vol, dir, nom, 0); int k; memcpy(&x->type, tc, 4); memcpy(&x->creator, tc + 4, 4);
 	x->cr = 1000 + x->id; for (k = 0; k < 2; k++) { x->n[k] = strlen(texte) * (k + 1); x->f[k] = malloc(x->n[k] + 1); memcpy(x->f[k], texte, strlen(texte)); if (k) memcpy(x->f[k] + strlen(texte), texte, strlen(texte)); } return x; }
 
-static unsigned char *octets; static long combien;
-static void libre(void) { int i, k; for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) if (N[i].f[k] && N[i].f[k] != octets) free(N[i].f[k]), N[i].f[k] = 0; }
+static unsigned char *octets, *clair; static long combien, long_clair;	/* la liste ; les dossiers en clair, posés à côté de l'installeur */
+static const char *sans_dossier = "", *sans_fichier = ""; static unsigned char *victime; static int seul;
+static Node *dans(int vol, long dir, const char *nom, Boolean creer);
+static int au_paquet(const unsigned char *f) { return f == octets || (f >= clair && f < clair + long_clair); }
+static void poser_dossiers(long bureau) { unsigned char *p = clair; if (seul) return; while (p < clair + long_clair) { char d[40], n[40]; Node *x; int k; long l[2]; memcpy(d, p + 1, p[0]); d[p[0]] = 0; memcpy(n, p + 33, p[32]); n[p[32]] = 0;
+	memcpy(l, p + 74, 8); if (strcmp(d, sans_dossier)) { Node *y = dans(1, bureau, d, 1); if (strcmp(n, sans_fichier)) { x = put_node(1, y->id, n, 0); memcpy(&x->type, p + 64, 4); memcpy(&x->creator, p + 68, 4); x->cr = 5000 + x->id;
+		for (k = 0; k < 2; k++) { x->n[k] = l[k]; x->f[k] = l[k] ? p + 82 + (k ? l[0] : 0) : 0; } } } p += 82 + l[0] + l[1]; } }
+static void libre(void) { int i, k; for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) { if (N[i].f[k] && !au_paquet(N[i].f[k])) free(N[i].f[k]); N[i].f[k] = 0; } }
 /* Un Mac : 9 (PowerPC), 8 (68k, 8.1), 0 (Classic) */
 static void mac(int lequel) {
 	Node *s; long outils; const char *c;
@@ -60,8 +66,8 @@ static void mac(int lequel) {
 		mettre(1, dans(1, s->id, "Preferences", 0)->id, "Plume Preferences", "prefPlum", "sa cle API"); }
 	if (!lequel) { long b; int v = tiger_sur = 2; disques = 2; put_node(2, 1, "Tiger", 1)->id = 3; b = 2; put_node(2, 1, "x", 1); child(2, 1, pn("Tiger"))->id = 2;
 		dans(2, dans(2, dans(2, 2, "System", 1)->id, "Library", 1)->id, "CoreServices", 1); b = dans(2, 2, "Applications", 1)->id; mettre(2, b, "Classic propre.term", "TEXTtrmx", "une vieille copie"); (void)v; }
-	paquet_ici = put_node(1, dans(1, 2, "Desktop Folder", 1)->id, "Installer", 0); paquet_ici->type = 'APPL'; paquet_ici->creator = 'CMTi'; paquet_ici->f[0] = octets; paquet_ici->n[0] = combien; }
-static void ouvrir_installeur(void) { francais_ = 0; machine(); faire_table(); etape = AVANT; if (!ouvrir_paquet()) { faux("le paquet ne s'ouvre pas", ""); return; } { char *t = note_lire(); note_faite = t != 0; if (t) DisposePtr(t); } regarder(true); }
+	paquet_ici = put_node(1, dans(1, 2, "Desktop Folder", 1)->id, "Installer", 0); paquet_ici->type = 'APPL'; paquet_ici->creator = 'CMTi'; paquet_ici->f[0] = octets; paquet_ici->n[0] = combien; poser_dossiers(paquet_ici->parent); }
+static void ouvrir_installeur(void) { francais_ = 0; machine(); faire_table(); etape = AVANT; if (!lire_liste()) { faux("la liste ne se lit pas", ""); return; } { char *t = note_lire(); note_faite = t != 0; if (t) DisposePtr(t); } regarder(true); }
 
 static Node avant[NODES]; static unsigned char *av[NODES][2];
 static void retenir(void) { int i, k; for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) { free(av[i][k]); av[i][k] = 0; } memcpy(avant, N, sizeof N); for (i = 0; i < NODES; i++) for (k = 0; k < 2; k++) if (N[i].used && N[i].n[k] && N[i].f[k] != octets) memcpy(av[i][k] = malloc(N[i].n[k]), N[i].f[k], N[i].n[k]); }
@@ -94,7 +100,7 @@ int main(int argc, char **argv)
 {
 	int k, n; char *t;
 	setbuf(stdout, 0);
-	octets = (unsigned char *)lire(argv[1], &combien);
+	octets = (unsigned char *)lire(argv[1], &combien); clair = (unsigned char *)lire(argv[2], &long_clair);
 
 	printf("%s\n", cas = "1. Mac OS 9.0.4 dans ShapeShiftShaver, d'anciennes versions, Power Windows, Kaleidoscope");
 	mac(9); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
@@ -115,13 +121,13 @@ int main(int argc, char **argv)
 	etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "4. Mac OS 8.1 français du labo, 68k, Basilisk II : ni 'apps' ni dossier Applications, « Kaléidoscope » sans aucun thème");
-	mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1); if (poses() != 4) faux("le nettoyeur, Alex grey et leurs guides, eux seuls", ""); if (etape != FAIT) faux("rien à redémarrer", "");
+	mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1); if (poses() != 6) faux("le nettoyeur, GaiaBench_68k, Alex grey et leurs guides, eux seuls", ""); if (etape != FAIT) faux("rien à redémarrer", "");
 	if (!ici_existe(APPLIS, "Classic Mac Tools") || !ici_existe(THEMES, "Alex grey") || !ici_existe(PANNEAUX, "Power Windows")) faux("pas à sa place", ""); arbre(1, 2, 0);
 	etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
 	printf("%s\n", cas = "5. Le même, avec un thème dans un dossier au nom français"); themes_fr = 1; mac(8); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(1, 1);
 	{ Node *d = child(1, blessed[1], pn("Th\217mes Kal\216idoscope")); if (!d || !child(1, d->id, pn("Alex grey")) || child(1, blessed[1], pn("Kaleidoscope Schemes"))) faux("Alex grey n'est pas avec les autres thèmes", ""); }
 	etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1); themes_fr = 0;
-	printf("%s\n", cas = "5b. Un 8.1 qui a un dossier Applications, sans connaître 'apps'"); nu = 0; mac(8); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (poses() != 2) faux("rien n'est posé", ""); rien_perdu(1);
+	printf("%s\n", cas = "5b. Un 8.1 qui a un dossier Applications, sans connaître 'apps'"); nu = 0; mac(8); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (poses() != 4) faux("rien n'est posé", ""); rien_perdu(1);
 	{ Node *d = child(1, 2, pn("Applications")); if (!d || !child(1, d->id, pn("Classic Mac Tools"))) faux("pas dans le dossier Applications qui était là", ""); } etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "6. Classic, Tiger sur un autre disque"); mac(0); retenir(); ouvrir_installeur(); dire("au lancement"); installer(); printf("    -> %s\n", etat); rien_perdu(0); les_notres(1, 1);
@@ -135,8 +141,15 @@ int main(int argc, char **argv)
 
 	printf("%s\n", cas = "7. Disque plein"); mac(9); libres = 100; retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); rien_perdu(1); if (poses()) faux("quelque chose est posé", "");
 
-	octets = (unsigned char *)lire(argv[2], &combien);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
-	printf("%s\n", cas = "8. Paquet abîmé"); octets[combien - 5] ^= 1; mac(0); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "damaged")) faux("la raison n'est pas dite", ""); les_notres(1, 1); octets[combien - 5] ^= 1; etape = AVANT; retirer(); rien_perdu(1);
+	libre(); octets = (unsigned char *)lire(argv[3], &combien); clair = (unsigned char *)lire(argv[4], &long_clair);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
+	printf("%s\n", cas = "8. Un outil abîmé dans son dossier"); mac(0); { Node *d = child(1, paquet_ici->parent, pn("Plume d26")), *x = child(1, d->id, pn("Plume d26")); victime = &x->f[1][5000]; *victime ^= 1; } retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole")) faux("la raison n'est pas dite", ""); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); *victime ^= 1;
+	printf("%s\n", cas = "8b. Un dossier manque, puis un fichier dans son dossier, puis l'installeur est seul"); sans_dossier = "Plume d26"; mac(9); retenir(); ouvrir_installeur(); dire("sans le dossier de Plume");
+	if (!refus[partie('plum')] || !strstr(refus[partie('plum')], "beside this installer") || refus[partie('plwb')]) faux("la raison du gris", ""); installer(); printf("    -> %s\n", etat); if (etape != REDEMARRER || !ici_existe(OUTILS, "PlumeWeb b5")) faux("les autres ne sont pas posés", "");
+	rien_perdu(0); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1); sans_dossier = "";
+	sans_fichier = "PlumeWeb b5"; mac(9); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole") || !strstr(etat, "PlumeWeb b5 is not installed")) faux("la raison n'est pas dite", "");
+	rien_perdu(0); les_notres(1, 1); ouvrir_installeur(); retirer(); rien_perdu(1); les_notres(0, 1); sans_fichier = "";
+	seul = 1; mac(9); retenir(); ouvrir_installeur(); dire("seul"); for (k = 0; k < tete.nparties; k++) if (!refus[k] || coche[k]) faux("proposé alors qu'il n'est pas là", ""); seul = 0;
+
 
 	for (k = 18; k >= 0; k -= 9) {
 		nu = k == 18; if (nu) k = 9;				/* d'abord le 9.0.4 du labo, où tous les dossiers sont à créer */

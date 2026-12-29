@@ -8,7 +8,12 @@
 #include "commun_mac9.h"
 #include "../noyau.h"
 #include "../plateforme.h"
+#ifndef __m68k__
 #include "instructions.h"
+#else
+typedef struct Instr Instr;            /* GaiaBench_68k : ni banc d'instructions PowerPC, ni Mixed Mode, ni RAVE */
+#define instr_preparer(t) (void)(t)
+#endif
 
 #define PASSAGE 0.2                    /* secondes */
 #define CB_L 512                       /* CopyBits : image de 512 x 384, 32 bits */
@@ -30,6 +35,7 @@ typedef struct {
     unsigned long g4;                  /* empreinte du vrai G4 (Bancs/, 16 déc.) ; « indep » : calculée (IEEE exact) */
     unsigned long etat;                /* le FPSCR du G4 contenu dans cette empreinte (0 : pas de FPSCR dedans) */
 } Mesure;
+#ifndef __m68k__
 static const Mesure PROC[] = {
     {"entier.add.chaine",       "int.add",            8e-6, "Mi/s", 0x6dc077c1UL, 0},
     {"entier.add.indep",        "int.add.indep",      8e-6, "Mi/s", 0xce94f5f4UL, 0},
@@ -55,6 +61,12 @@ static const Mesure PROC[] = {
 };
 #define NPROC ((int)(sizeof PROC / sizeof PROC[0]))
 #define NAUTRES 9                      /* copie x 2, 68k x 2, CopyBits x 2, texte, RAVE x 2 */
+#define DERNIERE (NPROC + NAUTRES - 1)  /* (les deux de RAVE ne s'annoncent qu'une fois) */
+#else
+#define NPROC 0
+#define NAUTRES 6                      /* copie x 2, 68k, CopyBits x 2, texte */
+#define DERNIERE 6
+#endif
 
 static int egaux(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
@@ -149,6 +161,7 @@ static void juger(Texte *t, const char *nom, unsigned long vu, unsigned long att
     t_ligne(t, " : le resultat n'est pas celui du vrai G4, la vitesse ne vaut rien");
     ecrire(t);
 }
+#ifndef __m68k__
 static void juger_instr(Texte *t, const Mesure *m, const Instr *x) {
     unsigned long vu, lu;
     instr_preparer(x);
@@ -168,11 +181,15 @@ static void juger_instr(Texte *t, const Mesure *m, const Instr *x) {
     }
     juger(t, m->nom, vu, m->g4);
 }
+#endif
 
 /* L'essai. Rend le nombre de mesures faites ; « verdict » (100 caractères au moins) : une ligne du résumé. */
 int niveau_essai(WindowPtr fen, char *verdict) {
+    int i, j, ok68, okqd;
+#ifndef __m68k__
     const Instr *liste;
-    int ni = instr_liste(&liste), i, j, ok68, okqd;
+    int ni = instr_liste(&liste);
+#endif
     double debut = pf_secondes(), debut2 = pf_secondes2(), d, d2;
     Texte t;
     faites = justes = fausses = etats = numero = 0;
@@ -188,6 +205,7 @@ int niveau_essai(WindowPtr fen, char *verdict) {
     mac9_entete(&t);
     ecrire(&t);
     /* ---- processeur */
+#ifndef __m68k__
     instr_altivec = altivec;
     instr_sauver();
     for (i = 0; i < NPROC && annoncer(PROC[i].nom); i++) {
@@ -202,6 +220,7 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         ligne(&t, PROC[i].nom, v, PROC[i].unite);
     }
     instr_finir();
+#endif
     /* ---- copie de mémoire */
     ca = (unsigned char *)NewPtr(GRAND); cb = (unsigned char *)NewPtr(GRAND);
     if (ca && cb) for (i = 0; i < GRAND / 4; i++) { ((unsigned long *)ca)[i] = (unsigned long)i * 2654435761UL; ((unsigned long *)cb)[i] = 0; }
@@ -216,10 +235,12 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         if (ok68) juger(&t, "68k.crc32", sonde_crc_68k(3), sonde_crc_ppc(3));
         ligne(&t, "68k.crc32", ok68 ? tours_par_s(sonde_crc_68k, 0) * 4096.0e-6 : 0.0, "Mo/s");
     }
+#ifndef __m68k__
     if (annoncer("68k.mixed_mode")) {
         if (ok68) juger(&t, "68k.mixed_mode", sonde_mixed_mode(1000), 1000UL);
         ligne(&t, "68k.mixed_mode", ok68 ? tours_par_s(sonde_mixed_mode, 0) * 1.0e-3 : 0.0, "kappels/s");
     }
+#endif
     /* ---- QuickDraw */
     ga = image_neuve(); gb = image_neuve();
     if (ga) {                                                 /* un dégradé, pour voir ce qu'on copie */
@@ -246,6 +267,7 @@ int niveau_essai(WindowPtr fen, char *verdict) {
     t_ajout(&t, "# horloges : "); t_reel(&t, d, 2); t_ajout(&t, " s par Microseconds, "); t_reel(&t, d2, 2); t_ligne(&t, " s par TickCount");
     ecrire(&t);
     /* ---- RAVE : une seconde par moteur */
+#ifndef __m68k__
     if (annoncer("rave.moteur")) {
         static Rave r;
         char mots[100];
@@ -255,7 +277,8 @@ int niveau_essai(WindowPtr fen, char *verdict) {
         ligne(&t, "rave.moteur", r.autre, "images/s");
         ligne(&t, "rave.logiciel_apple", r.logiciel, "images/s");
     }
-    t_ligne(&t, numero < NPROC + NAUTRES - 1 ? "# fin NIVEAU (ARRETE par l'utilisateur : mesures manquantes)" : "# fin NIVEAU");
+#endif
+    t_ligne(&t, numero < DERNIERE ? "# fin NIVEAU (ARRETE par l'utilisateur : mesures manquantes)" : "# fin NIVEAU");
     ecrire(&t);
     {                                                         /* l'image s'efface */
         GrafPtr avant;

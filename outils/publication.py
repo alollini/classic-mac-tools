@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # publication.py - prépare la publication GitHub (« release ») : DEUX fichiers,
-#   classic-mac-tools.sit   l'installeur, avec tous les outils de Mac OS 8 et 9, et
-#                           Classic propre à côté de lui (outils/faire_installeur.py) ;
+#   classic-mac-tools.sit   un dossier en clair : l'installeur, et un sous-dossier par outil de Mac OS 8,
+#                           9 et Classic, avec son Lisez-moi (outils/faire_installeur.py) ;
 #   Convertir-WebP-vN.zip   pour macOS et Linux, à part.
 # Fabrique aussi notes.md (texte de la publication) et etiquette.txt (nom de la version).
 # Les outils sont ceux de downloads/, octet pour octet : Plume, PlumeWeb et Iconizer se
@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location('faire_installeur', os.path.join(i
 inst = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inst)
 
-chemin, numero, parties, fichiers = inst.faire(src, out)
+chemin, numero, parties, clair = inst.faire(src, out)
 sortie = os.path.join(out, 'classic-mac-tools.sit')
 os.replace(chemin, sortie)
 webp = inst.trouver(src, r'Convertir-WebP-v\d+\.zip')
@@ -38,7 +38,7 @@ titre = 'Classic Mac Tools %s' % numero
 noms = dict(parties)
 notes = '''**%s**
 
-For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**, then open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
+For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**: one folder for each tool, ready to open, with its Read Me. Use them from there, or open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
 
 | | |
 |---|---|
@@ -47,15 +47,18 @@ For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic
 | %s | a light web browser for today's sites, no JavaScript; a trial (PowerPC, 8.5 or later) |
 | %s | droplet: icons for pictures, WebP to JPG or PNG, Mac OS 9 names (PowerPC, Mac OS 9) |
 | %s | what the System Folder lacks or has damaged; repairs, sets needless drivers aside (68k and PowerPC, 8.1 or later) |
+| %s | is this Mac, or this emulator, right and fast? `GaiaBench_Altivec` (PowerPC, 8.5 or later) and `GaiaBench_68k` (68020 to 68040; its pictures need a 68040 with its coprocessor); windows in French |
 | %s | a scheme for Kaleidoscope 2: quiet grey Platinum |
-| %s | first aid for Classic, also beside the installer: open `Classic propre.term` in Tiger when Classic no longer starts (in French) |
+| %s | first aid for Classic: open `Classic propre.term` in Tiger when Classic no longer starts (in French) |
 
 For modern macOS and Linux, apart: `%s`, WebP and AVIF to JPG or PNG.
 
-The installer, System Folder Cleaner and Classic propre are under the GNU GPL 2 or later, the other tools under the MIT licence.
+The installer, System Folder Cleaner, GaiaBench and Classic propre are under the GNU GPL 2 or later, the other tools under the MIT licence.
+
+Star data in GaiaBench: ESA/Gaia/DPAC (Gaia DR4); clusters: Hunt and Reffert 2024. Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
 
 SHA-256 of `classic-mac-tools.sit`: `%s`
-''' % (titre, *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'grey', 'clpr')), webp, empreinte)
+''' % (titre, *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
 with open(os.path.join(out, 'notes.md'), 'w', encoding='utf-8') as f: f.write(notes)
 with open(os.path.join(out, 'etiquette.txt'), 'w', encoding='utf-8') as f: f.write('%s\n%s\n' % (numero, titre))
 print('%s\n%s\n%9d  classic-mac-tools.sit  SHA-256 %s%s\n%9d  %s' % (numero, titre, os.path.getsize(sortie), empreinte,

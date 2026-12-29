@@ -1,0 +1,27 @@
+CLASSIC PROPRE
+==============
+(Francais : plus bas)
+
+First aid for Classic, when it no longer starts. It runs in Mac OS X
+Tiger, not in Classic, and speaks French.
+
+  In Mac OS X, double-click "Classic propre.term". It looks at the System
+  Folder of Classic, says what stops it, and offers to set it aside.
+  Keep "Classic propre.command" in the same folder: it is the program.
+  Nothing is deleted.
+
+
+FRANCAIS
+========
+Le secours de Classic, quand il ne demarre plus. Il tourne dans Mac OS X
+Tiger, pas dans Classic.
+
+  Dans Mac OS X, ouvrez d'un double-clic "Classic propre.term". Il regarde
+  le Dossier Systeme de Classic, dit ce qui l'arrete, et propose de le
+  mettre de cote. Gardez "Classic propre.command" dans le meme dossier :
+  c'est le programme.
+  Rien n'est efface.
+
+
+github.com/alollini/classic-mac-tools
+GNU GPL 2 or later. Alexandre Lollini, 2026, with Claude.

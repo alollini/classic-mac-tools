@@ -1,7 +1,7 @@
 # Construire et publier : sur GitHub, onglet Actions > « Build and release »
 # > Run workflow. Case « publish » décochée : essais et paquet seulement
 # (téléchargeable 1 jour dans le résumé) ; cochée : publication de deux fichiers,
-# classic-mac-tools.sit (l'installeur) et Convertir-WebP-vN.zip, si l'installeur
+# classic-mac-tools.sit (l'installeur et les outils, en clair) et Convertir-WebP-vN.zip, si l'installeur
 # a tourné dans un vrai Mac OS (installeur/ESSAIS.txt).
 # Build and release: Actions tab > "Build and release" > Run workflow.
 # "publish" unchecked: tests and package only; checked: GitHub release (two files).
@@ -97,7 +97,12 @@ jobs:
           bash classic-propre/tests/essai.sh 2>&1 | tail -5
           ! grep -q "FAUTE" essais-installeur.txt
 
-      - name: Package (classic-mac-tools.sit, the installer with the tools of downloads/; Convertir WebP apart)
+      - name: Tests - GaiaBench (the G4's pictures on a 68040, the graphics bench, restart after a crash, the whole 68k program)
+        run: |
+          set -o pipefail
+          bash gaiabench/Outils/essais.sh
+
+      - name: Package (classic-mac-tools.sit, the installer and the tools of downloads/, each in its folder; Convertir WebP apart)
         run: |
           python3 -I outils/publication.py downloads publication ${{ inputs.publish && '--publier' || '' }}
           lsar -t publication/classic-mac-tools.sit

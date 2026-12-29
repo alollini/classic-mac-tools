@@ -2,10 +2,10 @@
 #   mkdir construction && cd construction
 #   cmake .. -DCMAKE_TOOLCHAIN_FILE=<Retro68-build>/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
 #            -DRETRO68_ROOT=<Retro68-build>/toolchain -DCMAKE_BUILD_TYPE=Release
-#   make        -> GaiaBench.bin (MacBinary), .dsk, .APPL ; ici : bash gaiabench/construire.sh
+#   make        -> GaiaBench_Altivec.bin (MacBinary), .dsk, .APPL ; ici : bash gaiabench/construire.sh
 #   la sonde contient aussi du code 68k (m68k-apple-macos-gcc, à côté du compilateur PowerPC dans la chaîne)
 cmake_minimum_required(VERSION 3.10)
-project(GaiaBench C)
+project(GaiaBench_Altivec C)
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../Monde.bin ${CMAKE_CURRENT_BINARY_DIR}/Monde.dat COPYONLY)     # r32
 
@@ -35,7 +35,7 @@ set_source_files_properties(sss/probe_core.c ${CMAKE_CURRENT_BINARY_DIR}/cases_d
     COMPILE_OPTIONS "-O2;-ffp-contract=off;-I${CMAKE_CURRENT_SOURCE_DIR}/sss")
 set_source_files_properties(essai_ravecheck.c PROPERTIES COMPILE_OPTIONS "-Wno-multichar;-Wno-unused-function")
 
-add_application(GaiaBench
+add_application(GaiaBench_Altivec
     main_sonde_mac9.c
     commun_mac9.c
     essais_altivec.c
@@ -59,10 +59,10 @@ add_application(GaiaBench
     ../sonde.c
     sonde.r
     CREATOR "GVsn")
-add_dependencies(GaiaBench code68k)
-target_link_libraries(GaiaBench MenusLib ThreadsLib)
-target_compile_options(GaiaBench PRIVATE -O2 -ffunction-sections -Wno-multichar)
-set_target_properties(GaiaBench PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
+add_dependencies(GaiaBench_Altivec code68k)
+target_link_libraries(GaiaBench_Altivec MenusLib ThreadsLib)
+target_compile_options(GaiaBench_Altivec PRIVATE -O2 -ffunction-sections -Wno-multichar)
+set_target_properties(GaiaBench_Altivec PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
 # 0.18 : pas de vectorisation automatique non plus : elle rangeait des constantes vectorielles dans le code, que Mac OS 9
 # charge à 12 modulo 16 (lvx les lisait décalées)
 set_source_files_properties(essais_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec;-fno-tree-vectorize")

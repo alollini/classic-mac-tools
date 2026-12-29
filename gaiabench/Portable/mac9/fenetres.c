@@ -1,9 +1,10 @@
 /* GaiaBench 39 — notre barre des menus, et ce qui reste à l'écran.
-   Alex, 29 déc. 2026 (Mac Pro 2013, PP p10, Classic) : après le clic qui finit le visuel de la r38, un rectangle noir et une barre des menus
-   vide. Mesuré sur sa capture : le rectangle fait 640 x 480, collé au coin de l'écran ; seul DrawSprocket travaille là et à cette taille (la
-   fenêtre d'OpenGL est au centre). La barre est grise, sans un mot : la nôtre, car la r38 n'avait aucun menu. Ce qui n'est pas prouvé : la
-   fenêtre est-elle encore dans la liste du programme (une bibliothèque l'a oubliée), ou seulement dans Mac OS X (Classic ou PP) ?
-   On le dit donc au journal, après DrawSprocket, après OpenGL et à la fin ; et à la fin, on cache ce qui reste. */
+   Alex, 29 déc. 2026 (Mac Pro 2013, PP p10, Classic) : après la r38, un rectangle noir de 640 x 480 au coin de l'écran, et une barre des menus
+   sans un mot. La cause, trouvée le jour même au labo de PP : le visuel tournait encore, sans se voir. DrawSprocket met l'écran en 640 x 480 ;
+   Classic coupe alors notre fenêtre à cette taille, et la laisse ainsi quand l'écran revient. La cure est la leur : refaire la fenêtre après
+   chaque changement d'écran (mac9_fenetre_neuve, main_sonde_mac9.c). La barre était la nôtre : la r38 n'avait aucun menu.
+   Gardé quand même : dire au journal les fenêtres qui ne sont pas à nous, après DrawSprocket, après OpenGL et à la fin, et cacher à la fin
+   celles qui resteraient. */
 #include <Quickdraw.h>
 #include <Windows.h>
 #include <Menus.h>

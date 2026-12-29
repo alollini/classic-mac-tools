@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# faire_installeur.py - « Classic Mac Tools cN.sit » : l'installeur avec, dans sa fourche de données, tous les
-# outils de downloads/ ; à côté de lui, Classic propre (le secours, deux fichiers) et un Lisez-moi.
+# faire_installeur.py - « Classic Mac Tools cN.sit » : tout en clair (Alex, 29 déc. 2026). Un dossier : l'installeur, son
+# Lisez-moi, et un sous-dossier par outil, avec le sien : on peut s'en servir sans l'installeur. Ni archive dans l'archive,
+# ni .bin, rien de comprimé : StuffIt Expander rend des fichiers prêts à ouvrir. (GitHub, lui, n'y perd rien.)
 #
 #   python3 -I outils/faire_installeur.py downloads <dossier de sortie>
 #
-# downloads/ : « Installer cN.bin » (installeur/, Retro68), « System Folder Cleaner N.sit » (nettoyeur/),
-# Plume, PlumeWeb, Iconizer, UX fixer et Alex grey, en .sit. Les octets des outils sont ceux des archives
-# essayées. Le résultat ne dépend que de ces fichiers (aucune heure du jour) : le même partout, à l'octet
-# près ; ce que les labos ont essayé est ce qui se publie.
-# Pourquoi rien n'est comprimé : 2,4 Mo seulement, et rien à décomprimer dans un 68k. (GitHub, lui, n'y perd rien.)
+# L'installeur n'a en lui que la liste : noms, places, types, dates, un CRC-32 par fourche. Une seule copie de chaque outil.
+# Entrées : installeur/Installer cN.bin (Retro68) et, dans downloads/, les .sit des outils ; leurs octets sont ceux des
+# archives essayées. Le résultat ne dépend que de ces fichiers (aucune heure du jour) : le même partout, à l'octet près ;
+# ce que les labos ont essayé est ce qui se publie.
 import importlib.util, os, re, struct, sys, zlib
 
 ici = os.path.dirname(os.path.abspath(__file__))
@@ -22,8 +22,8 @@ sit = module('paquet_sit', os.path.join(ici, 'paquet_sit.py'))
 # Classic propre : toujours deux fichiers ensemble. Un .sit, comme tout ce qu'écrit Classic, ôte le droit d'exécution :
 # Tiger refuse alors le .command. Le .term, lui, n'a besoin d'aucun droit : il demande au Finder où il est et lance
 # le .command posé à côté de lui (Ptolemy-Ports, essayé dans Tiger le 28 déc.).
-# Posés par l'installeur : ni type ni créateur, Tiger les reconnaît à leur extension (essayé par PP).
-# Dans le .sit : type '????', créateur 'trmx' (le Terminal). Sans eux, StuffIt Expander 5.5 leur donne TEXT et
+# Posés par l'installeur dans Applications : ni type ni créateur, Tiger les reconnaît à leur extension (essayé par PP).
+# Dans le .sit, donc dans leur dossier : type '????', créateur 'trmx' (le Terminal). Sans eux, StuffIt Expander 5.5 leur donne TEXT et
 # 'ttxt' (vu par SSS, 28 déc.), et Tiger, qui regarde le créateur avant l'extension, ouvrirait TextEdit [80 %].
 # Pas TEXT : Expander n'a alors aucune raison de toucher à leurs fins de ligne.
 PROPRE = os.path.join(ici, '..', 'classic-propre')
@@ -34,6 +34,7 @@ def secours():
     return t
 
 PANNEAUX, OUTILS, GUIDES, THEMES, TIGER = range(5)      # les mêmes numéros que dans installeur/installeur.c
+POUR_68K, POUR_PPC = 0x100, 0x200                       # avec le lieu : seulement sur ce processeur
 DATE = 3881260800                                       # 28 déc. 2026, 0 h, en secondes depuis 1904 : la date du .sit et de ce qui n'en a pas
 
 def lire_sit(chemin):
@@ -70,6 +71,7 @@ PARTIES = [
     ('plwb', r'PlumeWeb b\d+\.sit', [(r'PlumeWeb b\d+', OUTILS, None), (r'PlumeWeb - .*', GUIDES, None)]),
     ('icnz', r'Iconizer d\d+\.sit', [(r'Iconizer d\d+', OUTILS, None), (r'Iconizer d\d+ - Lisez-moi\.txt', GUIDES, 'Iconizer - Lisez-moi.txt')]),
     ('clea', r'System Folder Cleaner \d+\.sit', [(r'System Folder Cleaner', OUTILS, None), (r'Read Me', GUIDES, 'System Folder Cleaner - Read Me')]),
+    ('gaia', r'GaiaBench \d+\.sit', [(r'GaiaBench_68k', OUTILS | POUR_68K, None), (r'GaiaBench_Altivec', OUTILS | POUR_PPC, None), (r'GaiaBench - .*', GUIDES, None)]),
     ('grey', r'Alex grey\.sit', [(r'Alex grey', THEMES, None), (r'Read Me', GUIDES, 'Alex grey - Read Me')]),
 ]
 
@@ -77,48 +79,52 @@ def crc(octets, ressources): # une fourche de ressources sans ses octets 16 à 2
     return zlib.crc32(octets[:16] + octets[256:] if ressources else octets)
 
 def paquet(dossier, numero):
-    """La fourche de données de l'installeur : en-tête, parties, fichiers, puis les fourches bout à bout (installeur.c, « le paquet »)."""
-    parties, fichiers, corps = [], [], b''
-    def mettre(code, lieu, nom, f):
-        nonlocal corps
+    """La fourche de données de l'installeur : en-tête, parties, fichiers (installeur.c, « la liste ») ; et les dossiers en clair : [(nom, [(type, créateur, drapeaux, nom, ressources, données, créé, modifié)])]."""
+    parties, fichiers, clair = [], [], []
+    def mettre(code, lieu, nom, source, f):
         typ, cre, drap, r, d, cree, modifie = f
-        fichiers.append((code, lieu, drap, typ, cre, len(d), len(r), crc(d, 0), crc(r, 1), len(corps), cree, modifie, nom))
-        corps += d + r
+        fichiers.append((code, lieu, drap, typ, cre, len(d), len(r), crc(d, 0), crc(r, 1), cree, modifie, nom, source))
     for code, motif, regles in PARTIES:
         archive = trouver(dossier, motif)
         parties.append((code, archive[:-4]))
-        reste = lire_sit(os.path.join(dossier, archive))
+        tout = lire_sit(os.path.join(dossier, archive))
+        clair.append((archive[:-4], [(t, c, dr, n, r, d, a, b) for n, (t, c, dr, r, d, a, b) in tout.items()]))
+        reste = dict(tout)
         for m, lieu, nom in regles:
             pris = [n for n in reste if re.fullmatch(m, n)]
             assert pris, (archive, m)
-            for n in pris: mettre(code, lieu, nom or n, reste.pop(n))
+            for n in pris: mettre(code, lieu, nom or n, n, reste.pop(n))
         assert not reste, 'oubliés dans %s : %s' % (archive, list(reste))
+        assert any('Lisez-moi' in n or 'Read Me' in n or 'LISEZMOI' in n for n in tout), 'pas de Lisez-moi dans ' + archive
     parties.append(('clpr', 'Classic propre'))
-    for nom, octets in secours(): mettre('clpr', TIGER, nom, (bytes(4), bytes(4), 0, b'', octets, DATE, DATE))
-    debut = 40 + 36 * len(parties) + 76 * len(fichiers)
-    t = struct.pack('>4shh', b'CMT1', len(parties), len(fichiers)) + pascal(numero, 32)
+    clair.append(('Classic propre', [(b'????', b'trmx', 0, n, b'', o, DATE, DATE) for n, o in secours()]
+        + [(b'TEXT', b'ttxt', 0, 'Classic propre - Lisez-moi', b'', sit.texte_ascii(os.path.join(PROPRE, 'Lisez-moi.txt')), DATE, DATE)]))
+    for nom, octets in secours(): mettre('clpr', TIGER, nom, nom, (bytes(4), bytes(4), 0, b'', octets, DATE, DATE))
+    t = struct.pack('>4shh', b'CMT2', len(parties), len(fichiers)) + pascal(numero, 32)
     for code, nom in parties: t += code.encode() + pascal(nom, 32)
     for f in fichiers:
-        t += struct.pack('>4shH4s4sIIIIIII', f[0].encode(), f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], debut + f[9], f[10], f[11]) + pascal(f[12], 32)
-    assert len(t) == debut, (len(t), debut)
-    return t + corps, parties, fichiers
+        t += struct.pack('>4shH4s4sIIIIII', f[0].encode(), *f[1:11]) + pascal(f[11], 32) + pascal(f[12], 32)
+    assert len(t) == 40 + 36 * len(parties) + 104 * len(fichiers), len(t)
+    return t, parties, fichiers, clair
 
 def faire(dossier, sortie):
-    app = trouver(dossier, r'Installer c\d+\.bin')
+    chez = os.path.join(ici, '..', 'installeur')
+    app = trouver(chez, r'Installer c\d+\.bin')
     numero = re.search(r'c\d+', app).group(0)
-    donnees, parties, fichiers = paquet(dossier, numero)
-    vide, r = sit.lire_macbinary(os.path.join(dossier, app))
+    liste, parties, fichiers, clair = paquet(dossier, numero)
+    vide, r = sit.lire_macbinary(os.path.join(chez, app))
     assert not vide, 'l\'installeur ne doit pas avoir de fourche de données à lui'
     nom = 'Classic Mac Tools ' + numero
-    lisez = sit.texte_ascii(os.path.join(ici, '..', 'installeur', 'Lisez-moi.txt'))
     chemin = os.path.join(sortie, nom + '.sit')
-    sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', r, donnees)]
-        + [(b'????', b'trmx', 0, n, b'', o) for n, o in secours()] + [(b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', lisez)], DATE)
-    return chemin, numero, parties, fichiers
+    sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', r, liste),
+        (b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', sit.texte_ascii(os.path.join(chez, 'Lisez-moi.txt')))] + clair, DATE)
+    return chemin, numero, parties, clair
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[2], exist_ok=True)
-    chemin, numero, parties, fichiers = faire(sys.argv[1], sys.argv[2])
-    for f in fichiers: print('%s  %-16s %-33s %8d %8d' % (f[0], ('Control Panels', 'Classic Mac Tools', 'Guides', 'Schemes', 'Tiger')[f[1]], f[12], f[5], f[6]))
+    chemin, numero, parties, clair = faire(sys.argv[1], sys.argv[2])
+    for d, contenu in clair:
+        print(d)
+        for f in contenu: print('    %-33s %8d %8d' % (f[3], len(f[5]), len(f[4])))
     import hashlib
     print('%s : %d octets\nSHA-256 %s' % (chemin, os.path.getsize(chemin), hashlib.sha256(open(chemin, 'rb').read()).hexdigest()))

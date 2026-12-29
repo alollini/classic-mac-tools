@@ -10,13 +10,20 @@
    aller-retour PowerPC -> 68k), QuickDraw (lignes, formes, texte, régions, CopyBits étiré, CopyBits tramé vers 8 bits,
    image PICT), chacun avec son empreinte. Empreintes propres : fres et frsqrte, AltiVec (estimations, entiers,
    dénormaux), CRC-32 du 68k = celui du PowerPC.
-   Outils/essai_enchainement.py joue tout le programme sans Mac, dans un PowerPC simulé : à passer après toute retouche. */
+   Outils/essai_enchainement.py joue tout le programme sans Mac, dans un PowerPC simulé : à passer après toute retouche.
+   39 (Alex, 29 déc.) : le même source fait GaiaBench_Altivec (PowerPC) et GaiaBench_68k (__m68k__ : ni RAVE, ni DrawSprocket, ni AltiVec, ni
+   Mixed Mode ; la Sonde 68k à la place de celle de SSS). Sans le coprocesseur d'un 68040, le 68k garde ses essais en entiers. */
 #include "commun_mac9.h"
 
+#ifndef __m68k__
 /* absents des en-têtes libres de Retro68 : MenusLib (Mac OS 8.5 et plus), cache du code 68k */
 extern pascal void HideMenuBar(void);
 extern pascal void ShowMenuBar(void);
 extern pascal OSErr FlushCodeCacheRange(void *adresse, unsigned long n);
+#else
+#define HideMenuBar()                 /* 68k : la barre reste ; notre fenêtre commence dessous (main) */
+#define ShowMenuBar()
+#endif
 
 /* 0.15 : banc_sss.c (banc d'instructions et de robustesse demandé par le fil ShapeShiftShaver) */
 int banc_sss_lancer(int complet, int altivec_present);
@@ -39,6 +46,12 @@ unsigned long av_empreinte_denormaux(void);
 #define QUATRE 3                      /* kFourByteCode */
 #define INFO_CRC (kCStackBased | (QUATRE << 4) | (QUATRE << 6) | (QUATRE << 8) | (QUATRE << 10) | (QUATRE << 12))
 #define INFO_INC (kCStackBased | (QUATRE << 4) | (QUATRE << 6))
+
+#ifdef __m68k__
+#define RAVE_ABSENT "Une image peut prendre plusieurs secondes sur un vrai 68040."
+#else
+#define RAVE_ABSENT "Sans RAVE : moins d'étoiles, un ciel moins lisse dans les virages, pas de nébulosités."
+#endif
 
 static WindowPtr fen = 0;
 static Rect ecran, zone;              /* tout l'écran principal ; l'image, au centre */
@@ -334,20 +347,24 @@ static void t_hex(Texte *t, unsigned long v) {
 static unsigned long melanger(unsigned long e, unsigned long v) { return (e ^ v) * 16777619u; }
 
 /* ------------------------------------------------------------------ 68k par le Mixed Mode */
+#ifndef __m68k__
 static UniversalProcPtr upp68[2] = {0, 0};
+#endif
 static unsigned long tableCRC[256];
 static unsigned char *donnees = 0;                             /* 4 Ko */
 
 static int preparer_68k(void) {
     static int fait = 0, bon = 0;
     unsigned long i, j, c;
-    int k;
+    int k = 0;
+    (void)k;
     if (fait) return bon;
     fait = 1;
     for (i = 0; i < 256; i++) { c = i; for (j = 0; j < 8; j++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1; tableCRC[i] = c; }
     donnees = (unsigned char *)pf_alloc(4096);
     if (!donnees) return 0;
     for (i = 0; i < 4096; i++) donnees[i] = (unsigned char)((i * 131) ^ (i >> 5));
+#ifndef __m68k__
     for (k = 0; k < 2; k++) {                                  /* 'GV68' 128 : CRC-32 ; 129 : x + 1 */
         Handle h = Get1Resource('GV68', (short)(128 + k));
         if (!h) return 0;
@@ -356,14 +373,24 @@ static int preparer_68k(void) {
         upp68[k] = NewRoutineDescriptor((ProcPtr)*h, k == 0 ? INFO_CRC : INFO_INC, kM68kISA);
         if (!upp68[k]) return 0;
     }
+#endif
     bon = 1;
     return 1;
 }
+#ifdef __m68k__                       /* le même CRC-32, bit à bit : pour vérifier crc68k.c, qui se sert d'une table */
+unsigned long crc68k(const unsigned char *p, long n, const unsigned long *table, unsigned long crc);
+static unsigned long crc_ppc(const unsigned char *p, long n, unsigned long crc) {
+    int k;
+    for (crc = ~crc; n-- > 0; ) for (crc ^= *p++, k = 0; k < 8; k++) crc = (crc & 1) ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
+    return ~crc;
+}
+#else
 static unsigned long crc_ppc(const unsigned char *p, long n, unsigned long crc) {
     crc = ~crc;
     while (n-- > 0) crc = tableCRC[(crc ^ *p++) & 0xFF] ^ (crc >> 8);
     return ~crc;
 }
+#endif
 static unsigned long e_crc_ppc(long n) {
     unsigned long c = 0;
     long i;
@@ -373,6 +400,11 @@ static unsigned long e_crc_ppc(long n) {
 static unsigned long e_crc_68k(long n) {
     unsigned long c = 0;
     long i;
+#ifdef __m68k__
+    for (i = 0; i < n; i++) c = crc68k(donnees, 4096L, tableCRC, c);
+    return c;
+}
+#else
     for (i = 0; i < n; i++) c = (unsigned long)CallUniversalProc(upp68[0], INFO_CRC, donnees, 4096L, tableCRC, c);
     return c;
 }
@@ -381,6 +413,7 @@ static unsigned long e_appels(long n) {
     for (i = 0; i < n; i++) x = CallUniversalProc(upp68[1], INFO_INC, x);
     return (unsigned long)x;
 }
+#endif
 
 /* ------------------------------------------------------------------ QuickDraw (dans des GWorld, hors de l'écran) */
 static GWorldPtr gqs = 0, gq = 0, gqg = 0, gq8 = 0;            /* source 256² ; dessin 256² ; étiré 384² ; 8 bits 256² */
@@ -558,9 +591,13 @@ int pf_essais(const Essai **l) {
         ajouter(&n, "AltiVec : flou 3 x 3 (8 bits)", "M pixels/s", 126.0 * 128.0 * 1.0e-6, av_flou);
     }
     if (ok_68k && preparer_68k()) {
+#ifdef __m68k__
+        ajouter(&n, "68k : CRC-32", "Mo/s", 4096.0e-6, e_crc_68k);
+#else
         ajouter(&n, "PowerPC : CRC-32 (pour comparer)", "Mo/s", 4096.0e-6, e_crc_ppc);
         ajouter(&n, "68k (emulateur) : CRC-32", "Mo/s", 4096.0e-6, e_crc_68k);
         ajouter(&n, "Mixed Mode : aller-retour PPC -> 68k", "k appels/s", 1.0e-3, e_appels);
+#endif
     }
     if (sonde_etape("preparation QuickDraw (GWorld, image PICT)") && qd_preparer()) {
         ajouter(&n, "QuickDraw : lignes en couleurs", "k lignes/s", 64.0e-3, qd_lignes);
@@ -580,10 +617,13 @@ int sonde_68k_pret(void) { return preparer_68k(); }
 int sonde_qd_pret(void) { return qd_preparer(); }
 unsigned long sonde_crc_68k(long n) { return e_crc_68k(n); }
 unsigned long sonde_crc_ppc(long n) { return e_crc_ppc(n); }
+#ifndef __m68k__
 unsigned long sonde_mixed_mode(long n) { return e_appels(n); }
+#endif
 unsigned long sonde_qd_texte(long n) { return qd_texte(n); }
 double sonde_qd_texte_car(void) { return 2.0 * (double)CHAINE[0]; }
 
+#ifndef __m68k__
 /* fres et frsqrte : estimations du processeur (absentes du 601) ; leur précision varie d'un modèle à l'autre */
 unsigned long emp_fres(void) {               /* 0.18 : aussi appelée par le banc */
     unsigned long e = 2166136261u;
@@ -599,6 +639,7 @@ unsigned long emp_fres(void) {               /* 0.18 : aussi appelée par le ban
     }
     return e;
 }
+#endif
 
 static void ligne_emp(Texte *t, const char *nom, unsigned long v, const char *note) {
     int n = 0;
@@ -614,6 +655,7 @@ static void ligne_emp(Texte *t, const char *nom, unsigned long v, const char *no
 void pf_empreintes(void *tt) {        /* chaque partie annoncée sur le disque : si elle plante, sautée la fois suivante */
     Texte *t = (Texte *)tt;
     const char *saute = "sautee (plantage au passage precedent)";
+#ifndef __m68k__
     if (typeProcesseur != 0x101) {
         if (sonde_etape("empreintes : fres, frsqrte"))
             ligne_emp(t, "PowerPC fres, frsqrte (estimations)", emp_fres(), "propres au modele de processeur");
@@ -628,6 +670,14 @@ void pf_empreintes(void *tt) {        /* chaque partie annoncée sur le disque :
                       av_empreinte_denormaux(), "a comparer a NJ egal");
         } else { ok_altivec = 0; t_ajout(t, "  AltiVec : "); t_ligne(t, saute); }
     } else t_ligne(t, "  AltiVec : absent");
+#endif
+#ifdef __m68k__
+    if (!sonde_etape("empreintes : CRC-32")) { ok_68k = 0; t_ajout(t, "  68k : "); t_ligne(t, saute); }
+    else if (preparer_68k()) {
+        unsigned long a = e_crc_68k(1), b = e_crc_ppc(1);
+        ligne_emp(t, "68k : CRC-32 de 4 Ko", a, a == b ? "juste" : "FAUX : ce processeur se trompe !");
+    } else t_ligne(t, "  68k : memoire insuffisante");
+#else
     if (!sonde_etape("empreintes : 68k par le Mixed Mode")) { ok_68k = 0; t_ajout(t, "  68k : "); t_ligne(t, saute); }
     else if (preparer_68k()) {
         unsigned long a = e_crc_68k(1), b = e_crc_ppc(1);
@@ -635,6 +685,7 @@ void pf_empreintes(void *tt) {        /* chaque partie annoncée sur le disque :
         t_ajout(t, "  PowerPC : CRC-32 du meme bloc          "); t_hex(t, b);
         t_ligne(t, a == b ? "  identiques" : "  DIFFERENTS : erreur de l'emulateur 68k ou du Mixed Mode !");
     } else t_ligne(t, "  68k : code introuvable (ressource 'GV68')");
+#endif
 }
 
 /* ------------------------------------------------------------------ programme */
@@ -669,9 +720,13 @@ static int catalogue = 0;             /* 0 : TEST.dataset lisible ; sinon le cod
    lancement et à chaque étape de la fin ; un mot non nul (écrit là par erreur : par la sonde ou par l'émulateur)
    est noté, puis remis à zéro pour finir proprement. */
 static int journal_ferme = 0;         /* r27 : pendant le visuel final, rien n'est écrit */
+#ifdef __m68k__                       /* 68k : autre bibliothèque de départ, rien à relever */
+static void (*__DTOR_LIST__[2])(void), (*__CTOR_LIST__[2])(void), (*__stdio_exit_handler)(void);
+#else
 extern void (*__DTOR_LIST__[2])(void);
 extern void (*__CTOR_LIST__[2])(void);
 extern void (*__stdio_exit_handler)(void);
+#endif
 static unsigned long fin_lancement[5];
 static void fin_relever(unsigned long v[5]) {
     v[0] = (unsigned long)__DTOR_LIST__[0]; v[1] = (unsigned long)__DTOR_LIST__[1];
@@ -741,29 +796,65 @@ int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck
 long sonde_sss_essai(char *verdict);                          /* essai_sonde_sss.c : la Sonde 1.4 du fil SSS */
 int banc_sss_rates(void);
 double banc_sss_mhz(void);
+#ifdef __m68k__
+#define BANC_ETAT SONDE68_ETAT
+#else
 #define BANC_ETAT "GaiaVoyage banc etat.txt"                  /* banc_sss.c : l'étape en cours, et celles qu'il saute */
+#endif
 enum { E_MONDE, E_ORBITE, E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"MONDE", "ORBITE", "NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "RAVEOGL", "VISUEL"};
+static const char *e_titre[NESSAIS] = {"MONDE", "ORBITE", "NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE",
+#ifdef __m68k__
+    "SONDE 68K",
+#else
+    "SONDE SSS",
+#endif
+    "RAVEOGL", "VISUEL"};
 static const char *e_case[NESSAIS] = {
     "Création du monde",                                     /* r36 : toujours, en premier ; pas de case */
+#ifdef __m68k__
+    "Orbite des Pléiades",
+    "Niveau : 6 mesures pour comparer deux machines",
+#else
     "Orbite des Pléiades, par RAVE s'il marche",
     "Niveau : 30 mesures pour comparer deux machines",
+#endif
     "Théière : les moteurs RAVE, images par seconde",
     "RaveCheck : 20 scènes par chaque moteur RAVE",
+#ifdef __m68k__
+    "Animation et ses essais",
+#else
     "Animation, et 22 essais pendant l'animation",
+#endif
     "Banc complet : processeur, système, robustesse",
     "Banc graphique : QuickDraw, DrawSprocket, OpenGL",
+#ifdef __m68k__
+    "Sonde 68k : 11 685 cas d'instructions",
+#else
     "Sonde de SSS : 21 684 cas d'instructions",
+#endif
     "RAVEOGL : le moteur RAVE de Classic",
-    "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
+#ifdef __m68k__
+    "À la fin : le visuel, jusqu'au clic"
+#else
+    "À la fin : le visuel Gaia en plein écran, jusqu'au clic"
+#endif
+};
+#ifdef __m68k__
+static const char *e_duree[NESSAIS] = {"", "10 s", "10 s", "", "", "3 min ou plus", "", "", "2 min", "", ""};
+static int e_coche[NESSAIS] = {1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1};
+#else
 static const char *e_duree[NESSAIS] = {"15 s", "10 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
 static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+#endif
 static const char *e_manque[NESSAIS];                         /* r36 : sans quoi l'essai ne passera pas : décoché d'office ; 0 : rien ne manque */
 static Texte manquants, inutiles, inutiles_noms;              /* r36 : le bilan du Dossier Système (composants.c) */
 enum { A_FAIRE, FAIT, PLANTE };
 static int e_statut[NESSAIS];
+#ifdef __m68k__
+static int e_present[NESSAIS] = {1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1};
+#else
 static int e_present[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1};  /* RAVEOGL : seulement dans Classic */
-#define GAIA_ETAT "Gaia etat.txt"
+#endif
 
 static void heure(Texte *t) {
     unsigned long sec;
@@ -870,7 +961,11 @@ static int etat_relire(void) {
     if (faute >= 0) e_statut[faute] = PLANTE;
     if (e_statut[E_MONDE] == FAIT) e_statut[E_MONDE] = A_FAIRE;      /* r36 : il n'était qu'en mémoire */
     e_coche[E_MONDE] = e_statut[E_MONDE] != PLANTE;
+#ifdef __m68k__
+    if (faute == E_SONDE) {
+#else
     if (faute == E_BANC || faute == E_GRAPH) {                /* ces deux-là savent sauter l'étape fautive : on les refait */
+#endif
         unsigned char *bb = 0;
         long nn = pf_lire(BANC_ETAT, &bb);
         if (nn > 0 && bb && champ(bb, nn, "en cours", banc_plante, sizeof banc_plante) && banc_plante[0]) { e_statut[faute] = A_FAIRE; e_coche[faute] = 1; }
@@ -956,7 +1051,7 @@ static int cases(int reprise) {
     int i, n = 0, haut, reponse = -1, y0;
     for (i = 1; i < NESSAIS; i++) n += e_present[i];          /* 0 : le monde, sans case */
     SetRect(&r, 0, 0, 470, 100);
-    w = NewCWindow(0, &r, "\pGaiaBench " GV_VERSION, false, noGrowDocProc, (WindowPtr)-1L, true, 0);      /* montrée une fois mesurée */
+    w = NewCWindow(0, &r, "\p" GB_NOM, false, noGrowDocProc, (WindowPtr)-1L, true, 0);      /* montrée une fois mesurée */
     if (!w) return 1;                                         /* pas de fenêtre : tout, comme coché */
     SetPort((GrafPtr)w);
     y0 = bilan(0) + CASES;
@@ -999,7 +1094,7 @@ static int cases(int reprise) {
             bilan(1);
             TextFont(0); TextSize(12); TextFace(0);
             MoveTo(16, (short)(y0 - 34));
-            pascal_mac("Toujours d'abord : créer le monde (15 s). Puis, au choix :", p); DrawString(p);
+            pascal_mac(e_manque[E_MONDE] ? "Pas de coprocesseur de 68040 : ni monde, ni images. Au choix :" : "Toujours d'abord : créer le monde (15 s). Puis, au choix :", p); DrawString(p);
             MoveTo(16, (short)(y0 - 16)); TextFont(3); TextSize(9); pascal_mac("Un clic : essai suivant ; Échap ou q : tout arrêter. Journal : Unix, dossier debug.", p); DrawString(p); TextFont(0); TextSize(12);
             if (reprise) {
                 Texte m;
@@ -1054,7 +1149,7 @@ static int cases(int reprise) {
 
 /* r30 : les essais de RAVE, sous garde (essayer.c) */
 typedef struct { int e; char verdict[100]; } Travail;
-static void faire(void *p) {
+static void faire(void *p) {                                  /* (68k : NIVEAU seulement) */
     Travail *x = (Travail *)p;
     Texte t;
     t_init(&t, 6000);
@@ -1102,7 +1197,7 @@ static void journal_commencer(long *pos, int reprise) {
     int e, premier, n = 0;
     mac9_journal_nommer(0);
     t_init(&t, 3000);
-    t_ajout(&t, "GaiaBench " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, " ; programme construit le " __DATE__ " a " __TIME__);
+    t_ajout(&t, GB_NOM " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, " ; programme construit le " __DATE__ " a " __TIME__);
     if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
     else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
     else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
@@ -1166,6 +1261,30 @@ static void journal_reprendre(long *pos) {
     pf_free(t.b);
 }
 
+/* Notre fenêtre, sur tout l'écran (68k : sous la barre des menus). À refaire après chaque changement d'écran : DrawSprocket met 640 x 480, Classic
+   coupe la fenêtre à cette taille et la laisse ainsi (trouvé par PP, 29 déc. 2026 : le visuel tournait sans se voir). L'ancienne est rendue. */
+WindowPtr mac9_fenetre_neuve(void) {
+    GDHandle gd = GetMainDevice();
+    WindowPtr w;
+    if (gd) { ecran = (**gd).gdRect; profondeur = (**(**gd).gdPMap).pixelSize; }
+    else SetRect(&ecran, 0, 0, 640, 480);
+#ifdef __m68k__
+    ecran.top += GetMBarHeight();
+#endif
+    SW = ecran.right - ecran.left; SH = ecran.bottom - ecran.top;
+    w = NewCWindow(0, &ecran, "\pGaiaBench", true, plainDBox, (WindowPtr)-1L, false, 0);
+    if (w) { if (fen) DisposeWindow(fen); fen = w; SetPort((GrafPtr)fen); }
+    return fen;
+}
+#ifdef __m68k__
+/* le coprocesseur d'un 68040 (ou un émulateur qui l'imite) : pont68k.h. Un 68030 et son 68882 n'ont pas toutes ses instructions. */
+static int coprocesseur(void) {
+    long p = 0, f = 0;
+    return Gestalt(0x70726F63 /* 'proc' */, &p) == noErr && p >= 5 && Gestalt(0x66707520 /* 'fpu ' */, &f) == noErr && f == 3;
+}
+void mac68_coprocesseur(void);        /* pont68k.c : arrondi au plus proche, aucune exception */
+#endif
+
 int main(void) {
     GDHandle gd;
     int w, h, e, reprise, neuf, automatique, total, rang = 0, monde_pret = 0;
@@ -1188,6 +1307,15 @@ int main(void) {
         e_present[E_RAVEOGL] = mac9_classic(mosx, sizeof mosx) != 0;
         if (!e_present[E_RAVEOGL]) e_coche[E_RAVEOGL] = 0;
     }
+#ifdef __m68k__
+    {
+        long p = 0;
+        if (Gestalt(0x70726F63 /* 'proc' */, &p) != noErr || p < 3) { SysBeep(10); return 1; }      /* 68000, 68010 : non */
+        mac9_prefixe = "68k";             /* avant l'état : il fait partie du nom de la machine */
+        if (coprocesseur()) mac68_coprocesseur();
+        else e_manque[E_MONDE] = e_manque[E_ORBITE] = e_manque[E_ANIM] = e_manque[E_VISUEL] = "pas de coprocesseur de 68040";
+    }
+#endif
     reprise = etat_relire();
     {                                     /* r36 (Alex) : ce qui manque au Dossier Système : les essais qui ne passeraient pas sont décochés d'office */
         int m;
@@ -1216,9 +1344,7 @@ int main(void) {
     if (!reprise) mac9_effacer("GaiaVoyage etat.txt");        /* r31 : s'il est là, il est à une autre machine */
     for (e = 0; e < NESSAIS; e++) if (e_coche[e]) e_statut[e] = A_FAIRE;       /* coché : à faire, même s'il avait planté */
     masquer(1);
-    fen = NewCWindow(0, &ecran, "\pGaiaBench", true, plainDBox, (WindowPtr)-1L, false, 0);
-    if (!fen) { masquer(0); return 1; }
-    SetPort((GrafPtr)fen);
+    if (!mac9_fenetre_neuve()) { masquer(0); return 1; }
     tout_redessiner();
     /* ---- le monde, puis les essais, du plus court au plus long ; le visuel à la fin */
     for (e = total = 0; e < NESSAIS; e++) total += e_coche[e];
@@ -1257,7 +1383,7 @@ int main(void) {
             t_ajout(&t, e == E_ORBITE ? "Orbite des Pléiades" : e == E_ANIM ? "Animation et ses essais" : "Le visuel, jusqu'au clic");
             t_ajout(&t, " ; dessin : "); t_ajout(&t, par);
             pf_message(t.b);
-            if (!rave) texte2("Sans RAVE : moins d'étoiles, un ciel moins lisse dans les virages, pas de nébulosités.");
+            if (!rave) texte2(RAVE_ABSENT);
             pf_free(t.b);
             t0 = pf_secondes();
             while (pf_secondes() - t0 < 2.5 && !pf_interrompu()) { LONGINT x; Delay(3, &x); }
@@ -1311,8 +1437,12 @@ int main(void) {
             }
         } else if (e == E_SONDE) {
             char verdict[100];
+#ifdef __m68k__
+            sonde68_essai(verdict);
+#else
             pf_message("Sonde de SSS : 21 684 cas d'instructions, une dizaine de secondes…");
             sonde_sss_essai(verdict);
+#endif
             t_ajout(&v, verdict);
         } else if (e == E_BANC) {
             banc_sss_lancer(1, altivec);

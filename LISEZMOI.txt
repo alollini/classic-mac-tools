@@ -32,10 +32,15 @@ fois (commun/).
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
-  Installeur c2    68k, Mac OS 8.1 à 9.2.2, Classic : met chaque outil à sa
-                   place, retire tout                            installeur/
+  Installeur c2    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
+                   dossiers à côté de lui, met chacun à sa place, retire
+                   tout                                          installeur/
   System Folder Cleaner 4   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
+                   et ce qui diffère d'un disque sain (8.1, 9.0.4, 9.2.2)
+  GaiaBench 39     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
+                   GaiaBench_68k (68020 à 68040) : la machine, ou son
+                   émulateur, calcule-t-elle juste ? Vite ?      gaiabench/
   Classic propre   Tiger : secours quand Classic ne démarre plus
                                                             classic-propre/
 
@@ -45,18 +50,21 @@ installeur/      installeur.c (tout), installeur.r, icone.py ; Lisez-moi.txt
                  tests/ : essai.sh (disques en mémoire, 68k sous QEMU, chaque
                  geste du disque refusé à son tour), executor.py (la vraie
                  fenêtre, dans Executor)
-nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), whole.h (un
+nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), reference.h
+                 (les versions des disques sains de nos labos), whole.h (un
                  fichier est-il entier ?), ORIGINE.txt, COPYING, tests/
 classic-propre/  classic-propre.command, « Classic propre.term » (il le lance
-                 sans droit d'exécution : un .sit ne le casse pas), ORIGINE.txt,
-                 tests/
-gaiabench/       GaiaBench 39 (en chantier) : Portable/ (le programme, mac9/ pour
-                 Mac OS 9), Outils/ (essais, comparer deux journaux), Bancs/
-                 (mesures), construire.sh, ORIGINE.txt ; essai/ : pour les labos
+                 sans droit d'exécution : un .sit ne le casse pas), Lisez-moi,
+                 ORIGINE.txt, tests/
+gaiabench/       GaiaBench 39 : Portable/ (le programme ; mac9/ : PowerPC et ce
+                 qui est commun ; mac68k/ : le 68k), Outils/ (essais, comparer
+                 deux journaux), Bancs/ (mesures), construire.sh (les deux),
+                 Lisez-moi.txt, ORIGINE.txt
 REPRISE.txt      état, règles, publication : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;
-                 Installeur.txt (l'installeur unique, ce qui déménage ici)
+                 Installeur.txt (l'installeur unique, ce qui déménage ici) ;
+                 GitHub.txt (les règles de ce dépôt sur GitHub)
 commun/          coeur partagé, C99 sans Toolbox
   cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
                    PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
@@ -177,7 +185,7 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  vrai, sous ShapeShiftShaver ; archive)
 outils/banc/     bancs communs : pilote.py (une application du Mac dans
                  Executor, sans écran)
-outils/          faire_installeur.py (le paquet de l'installeur et son .sit),
+outils/          faire_installeur.py (la liste de l'installeur et le .sit, en clair),
                  publication.py, paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
@@ -229,7 +237,9 @@ COMPILER (depuis atelier/)
                   cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
                     -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
                   mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
-              puis : cp build/Installer.bin "downloads/Installer c2.bin"
+              puis : cp build/Installer.bin "installeur/Installer c2.bin"
+  GaiaBench (les deux) : bash gaiabench/construire.sh build/gaiabench   (même
+              image de Docker)
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
@@ -242,6 +252,10 @@ EMPAQUETER
       "System Folder Cleaner 4" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
+  python3 -I outils/paquet_sit.py "downloads/GaiaBench 39.sit" "GaiaBench 39" \
+      "app:build/gaiabench/GaiaBench_68k.bin:GaiaBench_68k:GVsn" \
+      "app:build/gaiabench/GaiaBench_Altivec.bin:GaiaBench_Altivec:GVsn" \
+      "ascii:gaiabench/Lisez-moi.txt:GaiaBench - Lisez-moi"
   python3 -I outils/paquet_sit.py "dist/Plume d26.sit" "Plume d26" \
       "app:build/plume/Plume.bin:Plume d26:Plum" \
       "ascii:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
@@ -266,6 +280,8 @@ ESSAIS (Linux)
                                              QEMU, disques en mémoire)
   bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
   EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
+  bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
+                                             tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
                                              contextuel et la place de la

@@ -45,20 +45,21 @@ int monde_essai(char *verdict) {
     Ciel c;
     const char *source;
     double te = 1e9, tc = 1e9;
-    int i, e = 1, bon = 1;
+    int i, e = 1, bon = 1, lent = 0;
     t_init(&t, 3000);
     t_ajout(&t, "Aucun catalogue : "); t_entier(&t, n); t_ligne(&t, " octets de mesures (Gaia DR4, amas de Hunt et Reffert 2024, photos de 17 nebuleuses), le reste est calcule, toujours pareil");
-    if (n > 0) for (i = 0; i < 5; i++) {                       /* le petit monde : 69 381 étoiles, carte 256 x 128 */
+    if (n > 0) for (i = 0; i < 5 && !lent; i++) {                       /* le petit monde : 69 381 étoiles, carte 256 x 128 */
         depart = i * 3; part = 3;
         e = monde_creer(&c, m, n, 1, avance, &b);
         if (e) break;
         if (b.t_etoiles < te) te = b.t_etoiles;
         if (b.t_carte < tc) tc = b.t_carte;
-        if (i == 4 || b.e_etoiles != monde_attendu(1, 0) || b.e_carte != monde_attendu(1, 1)) {
+        lent = te + tc > 8.0;                                  /* 39 : un vrai 68040 : le monde entier prend onze fois plus : on s'en passe */
+        if (i == 4 || lent || b.e_etoiles != monde_attendu(1, 0) || b.e_carte != monde_attendu(1, 1)) {
             bon &= juste(&t, "petit monde, etoiles", b.e_etoiles, monde_attendu(1, 0));
             bon &= juste(&t, "petit monde, carte  ", b.e_carte, monde_attendu(1, 1));
         }
-        if (i == 4) {
+        if (i == 4 || lent) {
             niveau(&t, "monde.etoiles", te > 0 ? (double)c.ne / te * 1.0e-3 : 0.0, "ketoiles/s");
             niveau(&t, "monde.carte", tc > 0 ? (double)c.cw * (double)c.ch / tc * 1.0e-6 : 0.0, "Mpixels/s");
         }
@@ -69,7 +70,7 @@ int monde_essai(char *verdict) {
         depart = 15; part = 85;
         sonde_ciel_rendre();
         b.vraies = 0;
-        e = sonde_ciel(&c, &source, 0, avance, &b);
+        e = sonde_ciel(&c, &source, lent, avance, &b);
     }
     if (!e) {
         int entier = c.cw == 1024;
@@ -82,7 +83,7 @@ int monde_essai(char *verdict) {
         bon &= juste(&t, "monde entier, etoiles", b.e_etoiles, monde_attendu(!entier, 0));
         bon &= juste(&t, "monde entier, carte  ", b.e_carte, monde_attendu(!entier, 1));
         bon &= juste(&t, "nebuleuses           ", b.e_nebules, monde_attendu(!entier, 2));
-        if (!entier) t_ligne(&t, "Memoire insuffisante pour le monde entier : le petit sert aux essais suivants.");
+        if (!entier) t_ligne(&t, lent ? "Machine trop lente pour le monde entier : le petit sert aux essais suivants." : "Memoire insuffisante pour le monde entier : le petit sert aux essais suivants.");
         n = t.n;
         t_reel(&t, b.t_etoiles + b.t_carte, 1); t_ajout(&t, " s pour "); t_entier(&t, (long)c.ne); t_ajout(&t, " etoiles");
         t_ajout(&t, bon ? " ; empreintes justes" : " ; EMPREINTE FAUSSE"); if (!entier) t_ajout(&t, " ; petit monde");

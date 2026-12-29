@@ -27,6 +27,7 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
     int sss = mac9_sssi(mots, 201), classic = mac9_classic(mots, 24), k, i, j, rend = 0, absents = 0;
     int ici = sss ? (mots[0] == 'B' ? BASILISK : SSS) : classic ? CLASSIC : 0, combien = 0, la[NGL] = {0, 0, 0, 0, 0};
     long e_gl = 0;
+    (void)e_gl; (void)absents;
     for (k = 0; k < 2; k++) {
         short vol;
         LONGINT dir;
@@ -48,6 +49,7 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
             ajouter(noms, nom);
         }
     }
+#ifndef __m68k__                                              /* GaiaBench_68k n'a besoin d'aucune de ces bibliothèques */
     if (!mac9_rave("QADeviceGetFirstEngine")) { rend |= 1; ajouter(manque, "QuickDraw 3D RAVE (ni théière, ni RaveCheck, ni nébulosités)"); }
     if (!mac9_opengl(&e_gl)) {
         rend |= 2;
@@ -62,6 +64,7 @@ int mac9_composants(Texte *manque, Texte *inutile, Texte *noms) {
         pascal_mac("DrawSprocketLib", p);
         if (GetSharedLibrary(p, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) != noErr) { rend |= 4; ajouter(manque, "DrawSprocketLib (le banc graphique saute DrawSprocket)"); }
     }
+#endif
     if (combien) { t_entier(inutile, combien); t_ajout(inutile, combien > 1 ? " fichiers ; System Folder Cleaner les met de côté" : " fichier ; System Folder Cleaner le met de côté"); }
     else t_ajout(inutile, ici ? "aucun" : "pas jugé : la liste ne vaut que pour SSS, Basilisk II et Classic");
     if (!manque->n) t_ajout(manque, "aucun");

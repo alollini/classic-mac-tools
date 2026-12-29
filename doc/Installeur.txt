@@ -2,7 +2,8 @@ L'INSTALLEUR, ET CE QUI DÉMÉNAGE ICI                            28 déc. 2026
 =========================================================================
 Demande d'Alex (28 déc. 2026) : trop d'outils disparates. classic-mac-tools
 devient UN .sit qui contient UN installeur ; il reconnaît le système et met
-chaque partie à sa place. Ici : ce qui est voulu, et pourquoi. L'état : voir
+chaque partie à sa place. Le 29 déc. : tout y est en clair, un sous-dossier par
+outil avec son Lisez-moi, aucune archive ni .bin dedans (2c). Ici : ce qui est voulu, et pourquoi. L'état : voir
 REPRISE.txt, 2a.
 
 1. CE QUI VA OÙ
@@ -12,7 +13,7 @@ REPRISE.txt, 2a.
   UX fixer                        -            oui      oui         A
   Plume, PlumeWeb, Iconizer       -            oui      oui         B
   System Folder Cleaner           oui          oui      oui         B
-  GaiaBench                       68k          PowerPC  PowerPC     B
+  GaiaBench                       _68k         _Altivec _Altivec    B
   Alex grey (si Kaleidoscope 2)   oui          oui      oui         C
   Classic propre                  -            -        oui         D
   -----------------------------------------------------------------------
@@ -44,15 +45,14 @@ REPRISE.txt, 2a.
     (script Python) : Tiger refuse de l'ouvrir (vu par PP, 28 déc.). La cure est
     un fichier .term : voir 2b.
   - Secours : l'installeur tourne dans Classic. Si Classic ne démarre plus, il
-    ne peut rien poser. Classic propre est donc AUSSI dans le .sit, à côté de
-    lui : c'est la seule exception. Tiger est sur le disque qui contient
+    ne peut rien poser. Classic propre s'ouvre donc aussi d'où il est, dans son
+    dossier du .sit (comme tous, depuis c2). Tiger est sur le disque qui contient
     System:Library:CoreServices (cleaner.c sait déjà le chercher).
   - Un numéro pour l'ensemble : c1, c2... ; chaque outil garde le sien.
 
 2b. COMMENT C'EST FAIT (c1, 28 déc.), ET POURQUOI
-  - Les outils sont dans la fourche de données de l'installeur, tels quels, avec
-    un CRC-32 par fourche : un seul fichier, rien à garder ensemble, et une
-    archive abîmée se voit avant de rien changer. Pas de compression : 2,4 Mo.
+  - (c1 seulement ; c2 : voir 2c) Les outils sont dans la fourche de données de
+    l'installeur, tels quels, avec un CRC-32 par fourche.
   - Pour chaque fichier : écrit sous un nom provisoire, relu, l'ancien mis dans
     « Old versions », puis le nouveau prend son nom. Chaque geste est noté avant
     d'être fait (Préférences, « Classic Mac Tools », un texte) : une panne de
@@ -125,6 +125,26 @@ REPRISE.txt, 2a.
     dossier d'archives) n'est ni cherchée ni déplacée. Seule celle qui est à la
     place du nouveau va dans « Old versions ».
 
+2c. TOUT EN CLAIR (c2, 29 déc.)
+  Alex : « tout dans un .sit, pas de double compression, une fois le .sit
+  décompressé, tout est dans des sous dossiers en clair avec son readme (pas de
+  .bin non plus) ».
+  - Le .sit donne un dossier : Installer, un Lisez-moi, et huit dossiers d'outils,
+    prêts à ouvrir. On peut se servir de tout sans l'installeur.
+  - L'installeur n'a plus en lui que la liste : noms, places, types, dates, un
+    CRC-32 par fourche. Il prend les outils dans les dossiers à côté de lui. Une
+    seule copie de chaque outil : plutôt que deux (4 Mo de trop, et le risque
+    qu'elles diffèrent). Ce qu'on y perd : il faut garder les dossiers avec lui.
+    Un dossier absent : sa ligne est grisée, avec la raison. Un fichier absent ou
+    changé : refusé à la relecture, rien n'est perdu, et il dit de rouvrir le .sit.
+  - GaiaBench : l'installeur pose celui du processeur (_68k aussi pour un PowerPC
+    avant Mac OS 8.5). L'autre reste dans le dossier.
+  - downloads/ garde un .sit par outil : c'est la réserve, pas ce qui se publie.
+    L'installeur compilé est dans installeur/.
+  - À voir au labo : les octets de Classic propre après StuffIt Expander. S'il
+    changeait leurs fins de ligne, l'installeur refuserait ces deux fichiers-là
+    (type '????', donc rien à convertir [90 %]).
+
 3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
@@ -160,6 +180,19 @@ REPRISE.txt, 2a.
       « ånd6 » (8C 6E 64 36) ; les listes du labo ôtent les accents et disaient
       « and6 ». Classic propre avait le bon ;
     - 8.1 : « Repair » depuis un autre disque (octets réservés, plus haut).
+    - les versions (Alex, 29 déc.) : « bien alignées sur les dernières et/ou celles
+      validées comme bonnes "référence", et si il y a des écarts, pouvoir
+      récupérer chaque item manquant ». nettoyeur/reference.h : 111 pièces
+      d'Apple, leur version sur trois disques sains : le 8.1 français et le 9.0.4
+      de SSS, le Classic 9.2.2 de PP. Plus vieux que la référence, ou absent : dit
+      sous « Écart avec le disque sain de nos labos (pas un défaut) ». Plus vieux
+      est coché, absent ne l'est pas (c'est peut-être un choix) ; « Réparer » les
+      prend dans les dossiers mis de côté ou sur un autre disque du même Mac OS,
+      et garde l'ancien sous le nom « ... old ». Plus récent n'est jamais dit.
+      OpenGL : ses cinq fichiers ensemble, ou aucun. Un autre Mac OS que ces
+      trois : pas de référence, et il le dit. ORCHESTRE 007 demandait de taire
+      les versions de référence ; Alex les veut : c'est donc dit comme un écart,
+      jamais comme une faute, et dans le nettoyeur seul.
   known.h est LA liste de l'inutile (ORCHESTRE 007, 2b). Classic propre en a une
   copie que fait outils/liste_classic.py (à relancer après tout changement :
   GitHub refuse une copie en retard) ; GaiaBench l'inclut.
@@ -191,22 +224,30 @@ REPRISE.txt, 2a.
   12 ; PLAN.txt, § 29.4.
   FAIT le 29 déc. (branche c2-travail, gaiabench/) :
   - copie telle quelle, un commit à part ; puis la cible GaiaBanc ôtée ;
-  - la sortie. Alex a vu (r38, Classic, PP p10), après le visuel, un rectangle
-    noir et une barre des menus vide. Mesuré sur sa capture : 640 x 480, au
-    coin de l'écran ; c'est la place et la taille du contexte de DrawSprocket,
-    la fenêtre d'OpenGL étant au centre [85 %]. La barre était la nôtre : la
-    r38 n'avait aucun menu [90 %]. La r38 rendait pourtant RAVE (contexte et
-    textures) et DrawSprocket (Release, Shutdown). Donc, avant de quitter :
-    DrawSprocket et OpenGL lâchés même après un plantage, notre fenêtre fermée,
-    puis la barre rendue, avec nos menus (Pomme, Fichier) ; toute fenêtre
-    laissée par une bibliothèque est dite au journal et cachée ; quelques
-    tours d'événements ; la fin s'écrit aussi après le visuel. Pas prouvé dans
-    un vrai Classic : PP (FILS.txt, DEMANDE 4) ;
+  - le rectangle noir et la barre vide vus par Alex (r38, Classic, PP p10). Ma
+    première explication, une fenêtre de DrawSprocket oubliée, était fausse. PP
+    l'a revu au labo : c'était le visuel lui-même, qui tournait sans se voir.
+    DrawSprocket met l'écran en 640 x 480 ; Classic coupe notre fenêtre à cette
+    taille et la laisse ainsi. La cure est la leur : refaire la fenêtre après
+    chaque changement d'écran (mac9_fenetre_neuve). La barre vide : la r38
+    n'avait pas de menus, elle en a. Gardé : tout lâcher, fermer la fenêtre et
+    rendre la barre avant de quitter ; dire au journal une fenêtre oubliée ;
   - l'inutile : nettoyeur/known.h, la liste unique ;
-  - essais : gaiabench/Outils/essai_enchainement.py (10 min), essai_reprise.py,
-    essai_banc_graphique.c. Construire : bash gaiabench/construire.sh <dossier>.
-  RESTE : la version 68k (plus bas), la Sonde 68k dans la PowerPC, l'animation
-  qui s'arrête seule, son Lisez-moi, sa place dans l'installeur.
+  - essais : gaiabench/Outils/essais.sh (1 min), essai_enchainement.py (10 min ;
+    « 68k » : 6 min), essai_executor.py. Construire : bash gaiabench/construire.sh <dossier>.
+  - GaiaBench_68k, des mêmes sources (__m68k__ ; Portable/mac68k/). Elle a le
+    monde, l'orbite, l'animation, Niveau (6 mesures), la Sonde 68k et le visuel.
+    Deux façons de compiler dans un seul programme (pont68k.h) : les calculs pour
+    le 68040 et son coprocesseur, le reste sans, pour tout 68020. Ainsi elle
+    s'ouvre partout (Classic, SSS, 68LC040) ; sans coprocesseur, il reste Niveau
+    et la Sonde, et elle dit pourquoi. mac68k/verifier.py refuse la compilation si
+    les deux se mélangent. Un vrai 68040 est lent : si le petit monde prend plus
+    de 8 s, elle s'en contente ;
+  - essayé ici : le programme entier sur un 68040 simulé (monde entier, empreintes
+    du G4, toute l'animation) et sans coprocesseur ; la vraie application dans
+    Executor (Niveau, 11 685 cas, un plantage puis la reprise). JAMAIS dans un vrai
+    Mac OS. Pas essayé : le coprocesseur de Basilisk II, un vrai 68040.
+  RESTE : la Sonde 68k dans la version PowerPC, l'animation qui s'arrête seule.
   Pièges dits par Gaia : cmake s'arrête sans GaiaPetit.bin (Portable/mac9/
   CMakeLists.txt : ôter les lignes 11, 12, 15 à 24, 29 et 31) ; sss/ravecheck.c
   est en GPL 2 ou suivante, donc le programme qui l'inclut aussi ; Monde.bin ne se
@@ -214,7 +255,7 @@ REPRISE.txt, 2a.
   rend le calcul juste, deux fois plus lent. Mémoire : 18,6 Mo, plus 7 pendant le
   calcul ; petit monde : 2,4 Mo.
   - Deux fabrications des mêmes sources, pas de « fat binary » (Alex n'en veut
-    pas) : l'installeur pose la bonne, sous le même nom.
+    pas). Leurs noms sont d'Alex (29 déc.).
   - 68k : monde calculé, animation par le processeur, lignes NIVEAU possibles
     (mémoire, CRC, texte, CopyBits), Sonde 68k. Sans objet : AltiVec, Mixed Mode,
     RAVE, OpenGL, DrawSprocket.
@@ -229,8 +270,7 @@ REPRISE.txt, 2a.
       m68k-linux-gnu-gcc -static -O2 -m68040 -ffp-contract=off -w -IPortable \
          $S -o im68
       qemu-m68k -cpu m68040 im68 Portable/Monde.bin 1    (1 petit ; 0 entier)
-    (image68.c : dans nettoyeur_corrige.zip, joint au prompt de départ ; il entre
-    dans le dépôt avec GaiaBench.)
+    (image68.c : maintenant gaiabench/Outils/essai_image.c.)
     Trois images de 640 x 480, empreintes du G4 et du 68040 :
       petit monde    aaa6bb18  92d7c7a4  f3d4fc30
       monde entier   c6237135  bd459b0f  452396d9

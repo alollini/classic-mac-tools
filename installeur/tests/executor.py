@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# executor.py : l'installeur entier, avec son vrai paquet et sa vraie fenêtre, dans Executor (émulateur libre, sans
+# executor.py : l'installeur entier, avec les vrais dossiers à côté de lui et sa vraie fenêtre, dans Executor (émulateur libre, sans
 # ROM ; outils/banc/pilote.py). Executor n'est pas Mac OS : il montre la fenêtre et fait vivre les vrais appels du
 # 68k ; il ne remplace ni 8.1, ni 9.0.4, ni Classic (labos de SSS et de PP).
 #
@@ -28,13 +28,19 @@ def macbinaire(nom, donnees, r):
 app, photos = sys.argv[1], sys.argv[2]; os.makedirs(photos, exist_ok=True)
 t = tempfile.mkdtemp(); os.environ['HOME'] = t; S = t + '/.executor/System Folder'
 pilote = module('pilote', 'outils/banc/pilote.py')
-donnees, parties, fichiers = faire.paquet(os.path.join(racine, 'downloads'), 'c2')
-open(t + '/Installer.bin', 'wb').write(macbinaire(b'Installer', donnees, faire.sit.lire_macbinary(app)[1]))
-fautes, debut = 0, 40 + 36 * len(parties) + 76 * len(fichiers)     # debut : où commencent les fourches dans le paquet
+liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c2')
+os.makedirs(t + '/c2'); open(t + '/c2/Installer.bin', 'wb').write(macbinaire(b'Installer', liste, faire.sit.lire_macbinary(app)[1]))
+tout = {}                                                          # (dossier, nom) -> (données, ressources) ; sur le disque : le fichier, et ses ressources dans « %nom » (AppleDouble)
+for d, contenu in clair:
+    os.makedirs(t + '/c2/' + d)
+    for typ, cre, drap, n, r, dn, a, b in contenu:
+        tout[d, n] = dn, r; open('%s/c2/%s/%s' % (t, d, n), 'wb').write(dn)
+        open('%s/c2/%s/%%%s' % (t, d, n), 'wb').write(struct.pack('>II16xH', 0x51607, 0x20000, 2) + struct.pack('>IIIIII', 9, 50, 32, 2, 82, len(r)) + typ + cre + struct.pack('>H22x', drap) + r)
+fautes = 0
 def verifier(vrai, quoi):
     global fautes
     if not vrai: fautes += 1; print('  FAUTE :', quoi)
-def lancer(): m = pilote.Mac(t + '/Installer.bin', '800x600', extra=('--system', '9.0.4')); time.sleep(3); return m
+def lancer(): m = pilote.Mac(t + '/c2/Installer.bin', '800x600', extra=('--system', '9.0.4')); time.sleep(3); return m
 def photo(m, nom):
     r = m.cmd('frame'); Image.frombytes('RGBA', (r['width'], r['height']), base64.b64decode(r['data'])).convert('RGB').save('%s/%s.png' % (photos, nom))
 def vus(d): return sorted(n for n in os.listdir(d) if n[0] not in '%.') if os.path.isdir(d) else []
@@ -49,16 +55,17 @@ try:
     print('Tableaux de bord :', vus(S + '/Control Panels')); print('Désactivés :', vus(S + '/Control Panels (Disabled)')); print('Thèmes :', vus(S + '/Kaleidoscope Schemes'))
     print('Classic Mac Tools :', vus(A)); print('Guides :', vus(A + '/Guides'))
     attendus = {0: S + '/Control Panels', 1: A, 2: A + '/Guides', 3: S + '/Kaleidoscope Schemes'}
+    noms = dict(parties)
     for f in fichiers:
-        if f[1] == 4: continue
-        c = attendus[f[1]] + '/' + f[12]; a = debut + f[9]; d = donnees[a:a + f[5]]
-        verifier(os.path.exists(c), 'absent : ' + f[12]); verifier(not os.path.exists(c) or open(c, 'rb').read() == d, 'données différentes : ' + f[12])
-        r = donnees[a + f[5]:a + f[5] + f[6]]; double = attendus[f[1]] + '/%' + f[12]
-        verifier(not r or (os.path.exists(double) and r in open(double, 'rb').read()), 'ressources différentes : ' + f[12])
+        if f[1] == 4 or f[1] & faire.POUR_68K: continue             # Tiger ; et GaiaBench_68k : cet Installer se croit sur PowerPC
+        c = attendus[f[1] & 255] + '/' + f[11]; d, r = tout[noms[f[0]], f[12]]
+        verifier(os.path.exists(c), 'absent : ' + f[11]); verifier(not os.path.exists(c) or open(c, 'rb').read() == d, 'données différentes : ' + f[11])
+        double = attendus[f[1] & 255] + '/%' + f[11]
+        verifier(not r or (os.path.exists(double) and r in open(double, 'rb').read()), 'ressources différentes : ' + f[11])
     verifier(vus(S + '/Control Panels') == ['UX fixer'], 'Power Windows encore en service')
     note = S + '/Preferences/Classic Mac Tools'
     print(open(note, encoding='mac_roman', newline='').read().replace('\r', '\n') if os.path.exists(note) else 'pas de note')
-    m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=456); time.sleep(5); photo(m, '4-retire'); m.fin()
+    m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=488); time.sleep(5); photo(m, '4-retire'); m.fin()
     print('Après « Tout retirer » :', vus(S + '/Control Panels'), vus('/Applications'))
     verifier(vus(S + '/Control Panels') == ['Power Windows'] and not vus('/Applications') and not os.path.exists(note), 'tout n\'est pas comme avant')
     verifier(not os.path.isdir(S + '/Control Panels (Disabled)') and not os.path.isdir(S + '/Kaleidoscope Schemes/Old versions'), 'un dossier vide est resté')

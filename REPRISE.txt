@@ -3,7 +3,8 @@ REPRISE DU TRAVAIL - classic-mac-tools                      29 déc. 2026
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Ensuite : doc/Installeur.txt (le chantier en
 cours), LISEZMOI.txt (sources, compiler, essayer), ux-fixer/doc/ (choix
-techniques), doc/UX guidelines.txt (la norme d'interface).
+techniques), doc/UX guidelines.txt (la norme d'interface), doc/GitHub.txt
+(les règles sur GitHub).
 Un seul fil tient ce dépôt depuis le 28 déc. 2026 ; il remplace « Plume +
 Iconizer » et « UX frustration ». Au début de CHAQUE tour, lire les boîtes
 aux lettres des trois autres fils :
@@ -44,7 +45,8 @@ n'entre dans main sans l'accord d'Alex.
   - Une seule liste de l'utile et de l'inutile : nettoyeur/known.h. GaiaBench et
     Classic propre la lisent ou la recopient telle quelle.
   - Une « version de référence » n'est pas un défaut : un outil ne la dit que
-    sous une version connue pour casser quelque chose.
+    sous une version connue pour casser quelque chose. (Alex, le même jour, les
+    veut dans le nettoyeur : dites « écart, pas un défaut ».)
   - Classic propre dit ce qu'il ne fait pas : mettre l'inutile de côté, c'est le
     nettoyeur.
   - GaiaBench 39 : avant de quitter, rendre la barre des menus, lâcher RAVE et
@@ -64,14 +66,18 @@ n'entre dans main sans l'accord d'Alex.
   Convertir WebP v3   stable                                 (convertir-webp/)
   Installeur c1   2e tirage : bon sous 9.0.4 (SSS) et dans Classic (PP), à
                   publier par Alex ; pas pour 8.1 (c2)        (installeur/)
+  Installeur c2   tout en clair, un dossier par outil ; branche c2-travail, aux
+                  labos (ESSAIS.txt, « attend »)
   Nettoyeur 3     bon sous 9.0.4 et dans Classic ; sous 8.1 il dit à tort
                   que QuickTime manque (corrigé : 4, dans c2) (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
   Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
                                                              (classic-propre/)
-  GaiaBench 39    chez Gaia sous le nom « Gaia r38 » ; vient ici.
-  En ligne chez les autres : SSS r86, PP p9, GaiaVoyage r38.
+  GaiaBench 39    GaiaBench_Altivec et GaiaBench_68k, dans c2 ; à essayer partout.
+                  Gaia a retiré son programme Mac OS 9 (28 déc.)  (gaiabench/)
+  En ligne chez les autres : SSS r87 (r88 attend Alex), PP p10, GaiaVoyage
+  r39 (r40 attend Alex).
 
 2a. LE CHANTIER : UN .sit, UN INSTALLEUR (demande d'Alex, 28 déc.)
   Ce qui est voulu, les origines, les pièges : doc/Installeur.txt.
@@ -100,11 +106,12 @@ n'entre dans main sans l'accord d'Alex.
                 la publication se refuse d'elle-même.
                 Les comptes rendus bruts des labos listent les disques
                 d'Alex : jamais dans ce dépôt public.
-  Tour 3        c2, branche c2-travail (29 déc.) : 8.1 corrigé, nettoyeur 4,
-                Classic propre sur la liste du nettoyeur, GaiaBench 39 pris
-                chez Gaia et sa sortie corrigée. Reste : l'avis des labos
-                (FILS.txt, DEMANDE 4), la version 68k, son entrée dans
-                l'installeur.
+  Tour 3        c2, branche c2-travail (29 déc.) : 8.1 corrigé ; nettoyeur 4,
+                avec les versions de référence ; Classic propre sur la liste du
+                nettoyeur ; GaiaBench 39, pour PowerPC et pour 68k ; le .sit tout
+                en clair. Tout est essayé ici, rien dans un vrai Mac OS.
+                Reste : l'avis des labos (FILS.txt, DEMANDE 5), Alex, puis
+                « bon » dans ESSAIS.txt, main, et « Run workflow ».
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,
                 NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
@@ -259,8 +266,8 @@ n'entre dans main sans l'accord d'Alex.
     Un seul passage suffit, « publish » coché : les essais tournent avant,
     et rien n'est publié s'ils échouent. Décoché : essais + paquet gardé
     1 jour. Coché : une release avec deux fichiers, classic-mac-tools.sit
-    (l'installeur, qui contient les outils de downloads/, octets identiques
-    à ceux essayés sur les Mac) et Convertir-WebP-vN.zip.
+    (l'installeur et les outils de downloads/, chacun dans son dossier, octets
+    identiques à ceux essayés sur les Mac) et Convertir-WebP-vN.zip.
   - La publication est refusée tant que cet installeur, reconnu à son
     SHA-256, n'est pas noté « bon » dans installeur/ESSAIS.txt. Toucher à un
     fichier de downloads/, au Lisez-moi ou à Classic propre change ce
@@ -268,7 +275,8 @@ n'entre dans main sans l'accord d'Alex.
   - Une nouvelle version = remplacer le fichier concerné dans downloads/
     (un seul fichier par outil : Plume dNN.sit, PlumeWeb bN.sit, Iconizer
     dN.sit, Convertir-WebP-vN.zip, Alex grey.sit, UX fixer dN.sit, System
-    Folder Cleaner N.sit, Installer cN.bin), monter le numéro de l'installeur
+    Folder Cleaner N.sit, GaiaBench N.sit ; l'installeur : installeur/
+    Installer cN.bin), monter le numéro de l'installeur
     (nom du .bin, installeur.r, Lisez-moi.txt), adapter README.md et
     LISEZMOI.txt, faire essayer, lancer le workflow.
   - Plume, PlumeWeb et Iconizer ne se recompilent pas : ils demandent les
@@ -277,7 +285,7 @@ n'entre dans main sans l'accord d'Alex.
     « COMPILER »). UX fixer n'utilise que les Multiversal Interfaces.
   - Pour économiser les minutes : ne lancer le workflow qu'à une version
     à publier ; ne pas ajouter d'autres workflows ; ne pas committer de
-    binaires hors de downloads/ ; ne pas garder d'anciennes archives.
+    binaires hors de downloads/ (sauf l'installeur) ; ne pas garder d'anciennes archives.
 
 6. ATELIER ET LABO (si tout est à refaire)
   - Rien n'est livré sans avoir tourné dans un vrai Mac OS. Le labo de SSS a

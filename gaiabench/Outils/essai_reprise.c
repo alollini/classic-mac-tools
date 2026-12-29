@@ -130,6 +130,9 @@ enum { mDownMask = 2, keyDownMask = 8, autoKeyMask = 32 }; static void FlushEven
 static char titre_essai[80]; static long debut_tics; static int dessine;
 static int lire_auto(void) { return 0; }
 #define NewCWindow(a, b, t, v, p, d, g, c) (fenetre_cases = NewCWindow(a, b, t, v, p, d, g, c))
+#define GB_NOM "GaiaBench_Altivec " GV_VERSION                 /* commun_mac9.h */
+#define GAIA_ETAT "Gaia etat.txt"
+#define RAVE_ABSENT "Sans RAVE"
 #define main gaia
 #include "extrait.inc"
 #undef main

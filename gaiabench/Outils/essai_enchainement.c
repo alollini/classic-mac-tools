@@ -1,6 +1,6 @@
 /* Voir essai_enchainement.py : TOUT le programme Gaia de Mac OS 9 (fenêtre du lancement, monde, orbite, animation, visuel) en code PowerPC
    sous Linux (qemu-ppc). Fausse boîte à outils ; l'écran et les GWorld sont de vrais blocs suivis d'une page interdite : un octet
-   écrit de trop arrête tout, comme sur le Mac. Né du plantage de la r33 à la r35 (l'orbite laissait ses images à l'animation). */
+   écrit de trop arrête tout, comme sur le Mac. Compilé pour le 68k (qemu-m68k), c'est GaiaBench_68k qu'il joue. Né du plantage de la r33 à la r35 (l'orbite laissait ses images à l'animation). */
 #include "Mac.h"
 #include "noyau.h"
 #include "plateforme.h"
@@ -26,12 +26,14 @@ static void *garder(unsigned long n) {
 }
 static void lacher(void *q) { if (q) { Garde g = ((Garde *)q)[-1]; munmap(g.debut, g.total); } }
 static unsigned long plafond = ~0UL;                            /* « m » : au-delà, pas de mémoire : le petit monde (scénarios rapides) */
-void *pf_alloc(unsigned long n) { return n > plafond ? 0 : garder(n); }
-void pf_free(void *p) { lacher(p); }
+static unsigned long libre = ~0UL;                              /* « l » : la mémoire du programme, en tout (images comprises) */
+void *pf_alloc(unsigned long n) { void *p; if (n > plafond || n + 8192 > libre || !(p = garder(n))) return 0; libre -= ((Garde *)p)[-1].total; return p; }
+void pf_free(void *p) { if (p) libre += ((Garde *)p)[-1].total; lacher(p); }
 
 /* ---- horloge, événements : « ESSAI:secondes:c » (clic) ou « :q » (touche q), dans l'ordre */
-static double t_base;
-double pf_secondes(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9 - t_base; }
+static double t_base, lenteur = 1.0;                            /* « z 10 » : une machine dix fois plus lente, vue par le programme */
+double pf_secondes(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (t.tv_sec + t.tv_nsec * 1e-9 - t_base) * lenteur; }
+void l_us(long *s, long *u) { double t = pf_secondes(); *s = (long)t; *u = (long)((t - (double)*s) * 1e6); }
 long TickCount(void) { return (long)(pf_secondes() * 60.15); }
 static char essai_en_cours[40] = "(fenetre)"; static double essai_debut;
 static const char *script[20]; static int nscript, iscript;
@@ -52,8 +54,8 @@ static GWorldPtr port_neuf(int w, int h, int prof) {
     return p;
 }
 static int ngw = 0;
-OSErr NewGWorld(GWorldPtr *g, short prof, const Rect *r, void *a, void *b, long f) { *g = port_neuf(r->right - r->left, r->bottom - r->top, prof); if (*g) ngw++; return *g ? 0 : -108; }
-void DisposeGWorld(GWorldPtr g) { lacher(g->pmp->baseAddr); free(g->pmp); free(g); ngw--; }
+OSErr NewGWorld(GWorldPtr *g, short prof, const Rect *r, void *a, void *b, long f) { unsigned long n = (unsigned long)(r->right - r->left) * (r->bottom - r->top) * (prof / 8) + 8192; *g = 0; if (n > libre) return -108; libre -= n; *g = port_neuf(r->right - r->left, r->bottom - r->top, prof); if (*g) ngw++; return *g ? 0 : -108; }
+void DisposeGWorld(GWorldPtr g) { libre += (unsigned long)(g->portRect.right) * g->portRect.bottom * (g->pmp->pixelSize / 8) + 8192; lacher(g->pmp->baseAddr); free(g->pmp); free(g); ngw--; }
 PixMapHandle GetGWorldPixMap(GWorldPtr g) { return &g->pmp; }
 char *GetPixBaseAddr(PixMapHandle h) { return (**h).baseAddr; }
 int LockPixels(PixMapHandle h) { return 1; }
@@ -226,8 +228,11 @@ char *mac9_rave(const char *n) {
     return !strcmp(moteur_rave, "aucun") ? 0 : (char *)(!strcmp(n, "QADeviceGetFirstEngine") ? (void *)r_premier : !strcmp(n, "QADeviceGetNextEngine") ? (void *)r_suivant : !strcmp(n, "QAEngineGestalt") ? (void *)r_gestalt : !strcmp(n, "QADrawContextNew") ? (void *)r_ctx
         : !strcmp(n, "QADrawContextDelete") ? (void *)r_ctxfin : !strcmp(n, "QATextureNew") ? (void *)r_tex : !strcmp(n, "QATextureDelete") ? (void *)r_texfin : (void *)0);
 }
+#ifndef __m68k__
 int mac9_opengl(long *e) { int absent = !strcmp(moteur_rave, "ogl"); if (e) *e = absent ? -2804 : 0; return !absent; }
-int mac9_raveogl = 0; int mac9_est_raveogl(const char *n) { return !strncmp(n, "RAVEOGL", 7); }
+int mac9_raveogl = 0;
+#endif
+int mac9_est_raveogl(const char *n) { return !strncmp(n, "RAVEOGL", 7); }
 
 /* ---- le Dossier Système (composants.c, le vrai) : ce que chaque machine a dans Extensions (dossier 1) et Tableaux de bord (2) ; « d » : sans DrawSprocketLib ; « g » : OpenGL là, mais il manque un fichier */
 static const char *sans = "";
@@ -246,6 +251,10 @@ OSErr PBGetCatInfoSync(CInfoPBRec *c) {
 }
 OSErr GetSharedLibrary(const unsigned char *n, OSType a, int f, ConnectionID *c, Ptr *p, unsigned char *e) { return strchr(sans, 'd') ? -2804 : 0; }
 
+#ifdef __m68k__      /* « f 0 » : sans coprocesseur (Classic, SSS) */
+static int fpu = 1; OSErr Gestalt(OSType s, long *v) { *v = s == 'proc' ? 5 : s == 'fpu ' ? 3 * fpu : 0; return *v ? 0 : -5551; } void SysBeep(short n) { } short GetMBarHeight(void) { return 20; } const char *mac9_prefixe = "";
+static void faute(int s) { const char m[] = "ARRET BRUTAL (faute de memoire)\n"; write(1, m, sizeof m - 1); _exit(99); }
+#else
 /* ---- essayer.c : les vraies fautes, par signaux ; hors garde : arrêt brutal */
 static sigjmp_buf retour[4]; static int garde;
 static void faute(int s) { if (garde) siglongjmp(retour[garde - 1], s); { const char m[] = "ARRET BRUTAL (faute de memoire, hors garde)\n"; write(1, m, sizeof m - 1); } _exit(99); }
@@ -254,6 +263,7 @@ int mac9_essayer(void (*f)(void *), void *a, char *mots, Texte *t) {
     if ((s = sigsetjmp(retour[ici], 1))) { garde = ici; strcpy(mots, "exception 1 (instruction illegale), PC ffc10000"); if (t) t_ligne(t, "  (registres)"); return 1; }
     garde = ici + 1; f(a); garde = ici; return 0;
 }
+#endif
 /* ---- les autres essais : faux, mais ils parlent à l'écran et écoutent, comme les vrais ; deux secondes chacun */
 static int faux_essai(const char *nom, char *v) {
     double t0 = pf_secondes(); long n0 = n_textes; char m[80]; int i = 0;
@@ -262,13 +272,25 @@ static int faux_essai(const char *nom, char *v) {
     if (n_textes == n0) printf("FAUX : rien a l'ecran pendant %s\n", nom);
     if (v) sprintf(v, "%d mesures", i); return i;
 }
-int niveau_essai(WindowPtr f, char *v) { return faux_essai("niveau", v); } int rave_essai(WindowPtr f, Texte *t, char *v) { if (mac9_raveogl) r_ctx(0, 0, 0, 0, 0, 0); return faux_essai("theiere", v); }
+int niveau_essai(WindowPtr f, char *v) { return faux_essai("niveau", v); }
+#ifdef __m68k__      /* RAVE, DrawSprocket, bancs PowerPC : mac68k/remplacants68k.c, le vrai */
+long sonde68_essai(char *v) { long n; pf_ecrire("Sonde68k etat.txt", "en cours : bcd\n", 15); n = faux_essai("sonde", v); mac9_effacer("Sonde68k etat.txt"); return n; } static int laches = 1;
+#else
+int rave_essai(WindowPtr f, Texte *t, char *v) { if (mac9_raveogl) r_ctx(0, 0, 0, 0, 0, 0); return faux_essai("theiere", v); }
 int ravecheck_essai(WindowPtr f, char *v) { return faux_essai("ravecheck", v); } long sonde_sss_essai(char *v) { return faux_essai("sonde", v); }
 int banc_sss_lancer(int c, int a) { faux_essai("banc", 0); return 0; } static int laches;
-int banc_graph_lancer(WindowPtr f) { Rect r; faux_essai("graphique", 0); SetRect(&r, 0, 0, 640, 480); NewCWindow(0, &r, 0, 1, 2, 0, 0, 7); return 0; }      /* 39 : comme DrawSprocket dans Classic : une fenêtre oubliée */
+WindowPtr mac9_fenetre_neuve(void);
+int banc_graph_lancer(WindowPtr f) {                                /* 39 : comme DrawSprocket dans Classic : une fenêtre oubliée, la nôtre coupée à 640 x 480 ; le vrai banc la refait */
+    Rect r; WindowPtr n; faux_essai("graphique", 0); SetRect(&r, 0, 0, 640, 480); NewCWindow(0, &r, 0, 1, 2, 0, 0, 7); f->portRect = r;
+    n = mac9_fenetre_neuve(); if (n == f || n != (WindowPtr)port || n->portRect.right != SW0 || n->portRect.bottom != SH0) printf("FAUX : la fenetre n'est pas refaite (%d x %d)\n", n->portRect.right, n->portRect.bottom);
+    return 0;
+}
 void banc_graph_lacher(void *p) { laches++; }
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
+#endif
+#ifndef __m68k__
 void (*__DTOR_LIST__[2])(void); void (*__CTOR_LIST__[2])(void); void (*__stdio_exit_handler)(void);
+#endif
 void photo(const char *nom) { FILE *f = fopen(nom, "wb"); int i; fprintf(f, "P6 %d %d 255\n", SW0, SH0); for (i = 0; i < SW0 * SH0; i++) { unsigned int v = ((unsigned int *)ecranPort.portBits.baseAddr)[i]; fputc(v >> 16, f); fputc(v >> 8, f); fputc(v, f); } fclose(f); }
 static void noter_fenetre(const char *t) { if (fenetre && port == (struct Port *)fenetre && ntf < 40) strcpy(textes_fenetre[ntf++], t); }
 int gaia(void);
@@ -277,7 +299,11 @@ int main(int c, char **v) {
     clock_gettime(CLOCK_MONOTONIC, &t); t_base = t.tv_sec - 1;
     memset(&s, 0, sizeof s); s.sa_handler = faute; s.sa_flags = SA_NODEFER; sigaction(SIGSEGV, &s, 0); sigaction(SIGILL, &s, 0); sigaction(SIGBUS, &s, 0); setvbuf(stdout, 0, _IOLBF, 0);
     monde_bin = v[1];
-    for (i = 2; i + 1 < c; i += 2) { char o = v[i][0]; if (o == 'r') moteur_rave = v[i + 1]; if (o == 's') script[nscript++] = v[i + 1]; if (o == 'c') cocher[ncocher++] = v[i + 1]; if (o == 'e') sscanf(v[i + 1], "%hdx%hd", &SW0, &SH0); if (o == 'v') bavard = 1; if (o == 'x') sans = v[i + 1]; if (o == 'm') plafond = strtoul(v[i + 1], 0, 10); }
+    for (i = 2; i + 1 < c; i += 2) { char o = v[i][0]; if (o == 'r') moteur_rave = v[i + 1]; if (o == 's') script[nscript++] = v[i + 1]; if (o == 'c') cocher[ncocher++] = v[i + 1]; if (o == 'e') sscanf(v[i + 1], "%hdx%hd", &SW0, &SH0); if (o == 'v') bavard = 1; if (o == 'x') sans = v[i + 1]; if (o == 'l') libre = strtoul(v[i + 1], 0, 10); if (o == 'z') lenteur = atof(v[i + 1]);
+#ifdef __m68k__
+        if (o == 'f') fpu = atoi(v[i + 1]);
+#endif
+        if (o == 'm') plafond = strtoul(v[i + 1], 0, 10); }
     SetRect(&gd0.gdRect, 0, 0, SW0, SH0); pmEcran.pixelSize = 32; gd0.gdPMap = &ppmEcran; qd.screenBits.bounds = gd0.gdRect;
     { GWorldPtr g = port_neuf(SW0, SH0, 32); ecranPort = *g; }
     r = gaia();

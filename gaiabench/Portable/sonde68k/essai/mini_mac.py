@@ -7,6 +7,8 @@ salit la pile sous A7.
      pip install machine68k
      python3 Portable/sonde68k/essai/mini_mac.py Sonde68k.bin [état laissé par le lancement d'avant]
    Le journal va dans mini_mac.txt. Pour les cas eux-mêmes : essai/linux68k.c (qemu-m68k) et essai/nu68k.c.
+   29 déc. 2026 : la Sonde 68k est devenue un essai de GaiaBench_68k, dont ce petit Mac n'a pas les fenêtres en couleurs ; pour la
+   vraie application : Outils/essai_executor.py. Gardé pour l'application Sonde 68k 5 et comme modèle.
    Leçon de la sonde 1 : la version d'avant tournait sur Unicorn, dont le 68020 a un coprocesseur ; elle n'a pas vu que gcc
    calculait avec, et la sonde ne se lançait sur aucun Mac. Un essai ne doit rien offrir de plus que la vraie machine."""
 import struct,sys,time

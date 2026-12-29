@@ -26,6 +26,16 @@
 #include "../noyau.h"
 #include "../plateforme.h"
 
+/* deux fabrications du même programme : GaiaBench_Altivec (PowerPC) et GaiaBench_68k (68040 ; mac68k/pont68k.h) */
+#ifdef __m68k__
+#define GB_NOM "GaiaBench_68k " GV_VERSION
+#define GAIA_ETAT "Gaia etat 68k.txt"
+#define SONDE68_ETAT "Sonde68k etat.txt"             /* l'étape de la Sonde 68k, et les groupes qu'elle saute */
+long sonde68_essai(char *verdict);                   /* mac68k/essai_sonde68k.c */
+#else
+#define GB_NOM "GaiaBench_Altivec " GV_VERSION
+#define GAIA_ETAT "Gaia etat.txt"
+#endif
 extern short volApp;                /* le dossier de l'application : le journal et l'état vont à côté */
 extern long dirApp;
 extern short volSortie;             /* r27 : où vont le journal et les états : dossier « debug » du volume « Unix »
@@ -71,6 +81,7 @@ void mac9_menus(void);
 int mac9_menu(Point ou);
 int mac9_fenetres(Texte *t, const char *quand, WindowPtr nous, int cacher);
 void mac9_calme(void);
+WindowPtr mac9_fenetre_neuve(void);                  /* 39 : main_sonde_mac9.c : à refaire après chaque changement d'écran (Classic la coupe) */
 int rave_prevoir(char *par);                         /* r36 : visuel_rave.c : qui va dessiner, en clair (120 caractères) ; 1 : RAVE */
 int rave_dessiner(int (*f)(void), char *par);        /* r36 : f par RAVE si un moteur marche, sinon par le processeur */
 void gaia_etape(const char *quoi);                   /* r30 : ce qui commence, dans « Gaia etat.txt » : après un arrêt brutal, on sait où */

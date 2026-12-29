@@ -28,6 +28,9 @@ void mac9_demarrer(void) {
     TEInit();
     InitDialogs(0);
     InitCursor();
+#ifdef __m68k__
+    SetApplLimit((Ptr)LMGetApplLimit() - 160000L);            /* la pile : 16 Ko pour une seule fonction de sonde.c ; un 68k en a 32 en tout */
+#endif
     MaxApplZone();
     {                                                         /* où est l'application : le journal ira à côté */
         ProcessSerialNumber psn;
@@ -70,7 +73,11 @@ void mac9_demarrer(void) {
     if (Gestalt(SEL_CPUT, &v) == noErr) typeProcesseur = v;
 }
 
+#ifdef __m68k__
+const char *pf_nom(void) { return "Mac OS (68k)"; }
+#else
 const char *pf_nom(void) { return "Mac OS 9 (PowerPC)"; }
+#endif
 
 /* ------------------------------------------------------------------ UTF-8 -> MacRoman */
 static unsigned char macroman(unsigned long c) {
@@ -518,6 +525,8 @@ void mac9_infos(Texte *t) {
     if (Gestalt(SEL_CPUT, &v) == noErr) {
         const char *n = "PowerPC";
         switch (v) {
+            case 1: n = "68010"; break;                  case 2: n = "68020"; break;
+            case 3: n = "68030"; break;                  case 4: n = "68040"; break;
             case 0x101: n = "PowerPC 601"; break;        case 0x103: n = "PowerPC 603"; break;
             case 0x104: n = "PowerPC 604"; break;        case 0x106: n = "PowerPC 603e"; break;
             case 0x107: n = "PowerPC 603ev"; break;      case 0x108: n = "PowerPC 750 (G3)"; break;
@@ -533,6 +542,7 @@ void mac9_infos(Texte *t) {
     }
     if (Gestalt(SEL_PCLK, &v) == noErr) { t_ajout(t, "Fréquence : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
     if (Gestalt(0x62636C6B /* 'bclk' */, &v) == noErr) { t_ajout(t, "Bus : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
+#ifndef __m68k__
     {                                                         /* 0.22 : nombre de processeurs (Power Mac biprocesseur) */
         Str255 err;
         Ptr adresse = 0, principal;
@@ -545,6 +555,7 @@ void mac9_infos(Texte *t) {
         }
     }
     t_ajout(t, "AltiVec : "); t_ligne(t, altivec ? "oui" : "non");
+#endif
     if (Gestalt(SEL_RAM, &v) == noErr) { t_ajout(t, "Mémoire : "); t_entier(t, v / 1048576L); t_ligne(t, " Mo"); }
     t_ajout(t, "Mémoire libre pour l'application : "); t_entier(t, (long)(FreeMem() / 1048576L)); t_ligne(t, " Mo");
     gd = GetMainDevice();

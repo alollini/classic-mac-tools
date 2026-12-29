@@ -2,8 +2,8 @@
 
 But : outils ouverts pour Mac OS 8.1 à 9.2.2 (Basilisk II, ShapeShiftShaver,
 Classic, vrais Mac) : UX fixer, Plume, PlumeWeb, Iconizer, Alex grey, System
-Folder Cleaner, Classic propre, bientôt GaiaBench. Un seul .sit, un seul
-installeur (doc/Installeur.txt). À part : Convertir WebP (macOS,
+Folder Cleaner, Classic propre, GaiaBench. Un seul .sit, en clair : un
+installeur et un dossier par outil (doc/Installeur.txt). À part : Convertir WebP (macOS,
 Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 
 ## Chaque tour
@@ -11,6 +11,7 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
    Fusion-2005, docs/threads.txt ; espacelollini-gaia-voyage-dev, FILS.txt.
    Le fil « Coordination 3D » décide de l'ordre (ORCHESTRE 006 et 007 :
    REPRISE.txt, 1b et 1c) ; Alex porte ses messages.
+   Puis GitHub : doc/GitHub.txt (pièges, compilations, issues, Retro68).
 2. Travailler sur une branche et la pousser. Rien n'entre dans main sans
    l'accord d'Alex : il fusionne, ou dit « oui » et le fil le fait (le 28 déc.,
    GitHub refusait au fil d'ouvrir une pull request : 403). Finir par
@@ -50,7 +51,8 @@ puis annoncée dans FILS.txt.
   vraie correction, et le leur dire.
 - Ce qui vient d'un autre dépôt : noter le dépôt et le commit d'origine. Il
   n'efface sa copie qu'une fois la nôtre publiée et essayée par Alex.
-- Licences : MIT ici ; nettoyeur et Classic propre restent en GPL 2 ou suivante.
+- Licences : MIT ici ; installeur, nettoyeur, GaiaBench et Classic propre en GPL 2 ou
+  suivante.
 
 Compiler, essayer : LISEZMOI.txt. Avant de livrer une application PowerPC :
 outils/verifier_app.py. À tenir à jour : REPRISE.txt, LISEZMOI.txt, README.md.
