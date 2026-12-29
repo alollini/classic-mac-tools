@@ -2,8 +2,8 @@
 # inventaire.py : ce qu'il y a dans un Dossier Système, et ce que vaut chaque pièce face à la liste unique (ORCHESTRE 008, section 4).
 # La liste : nettoyeur/reference.h (versions, preuves) et nettoyeur/known.h (l'inutile), lues ici telles quelles : on ne la recopie nulle part.
 # Le même tableau partout, quelle que soit la source ; tout est en lecture seule :
-#   image de disque HFS ou HFS+ (.dsk, .img, .iso, avec ou sans partitions), .zip qui en contient une, .sparsebundle,
-#   dossier de Linux (fourches en AppleDouble), et, si « unar » est là, tout ce qu'il ouvre (.sit, .bin, .smi...).
+#   image de disque HFS ou HFS+ (.dsk, .img, .iso, avec ou sans partitions), .zip qui en contient une, .sparsebundle, .smi.bin,
+#   dossier de Linux (fourches en AppleDouble), et, si « unar » est là, tout ce qu'il ouvre (.sit, .hqx...).
 #
 #   python3 -I outils/inventaire.py SOURCE...                       un tableau par Dossier Système trouvé
 #   python3 -I outils/inventaire.py --listes CIBLE SOURCE...        les trois listes : manque, plus vieux, plus récent ; et où prendre
@@ -16,7 +16,7 @@
 # les langues, le plus souvent) ; R, ses ressources une par une (type, numéro, nom, attributs, octets), pas la fourche brute : le Mac y
 # laisse des traces de mémoire à chaque ouverture, deux copies saines n'y sont pas égales à l'octet.
 # (C) 2026 Alexandre Lollini (alollini) et contributeurs. GPL 2 ou suivante, comme la liste.
-import hashlib, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata, zipfile
+import hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata, zipfile
 ICI = os.path.dirname(os.path.abspath(__file__))
 u16 = lambda b, o: struct.unpack_from('>H', b, o)[0]
 u32 = lambda b, o: struct.unpack_from('>I', b, o)[0]
@@ -29,8 +29,9 @@ def chaines(s):
     if not m: return None
     return b''.join(re.sub(rb'\\([0-7]{1,3})', lambda x: bytes([int(x.group(1), 8)]), x.encode('ascii')) for x in m)
 NU = []
+def nu(nom): return ''.join(NU[c] for c in nom)                  # plain() de known.h : petites lettres sans accent ; ™ et autres : rien
 def liste():
-    d = os.path.join(ICI, '..', 'nettoyeur'); t = open(os.path.join(d, 'reference.h'), encoding='ascii').read()
+    d = os.path.join(ICI, '..', 'nettoyeur'); t = open(os.path.join(d, 'reference.h'), encoding='utf-8').read()
     refs = []
     for m in re.finditer(r'^\t\{ ([A-Z_0-9 |]+), ("(?:[^"\\]|\\.)*"|0), ((?:"(?:[^"\\]|\\.)*"\s*)+|0), ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*"|0), \{ (\w+), (\w+), (\w+) \} \}', t, re.M):
         refs.append(dict(mots=set(m[1].split(' | ')) - {'0'}, tc=chaines(m[2]), noms=chaines(m[3]), nom=chaines(m[4]), francais=chaines(m[5]), v=[int(m[k], 16) for k in (6, 7, 8)]))
@@ -44,12 +45,11 @@ def liste():
     k = re.sub(r'/\*.*?\*/', '', k, flags=re.S)
     inutile = [(set(m[1].split(' | ')), pourquoi[m[2]], chaines(m[3]), chaines(m[4])) for m in re.finditer(r'\{ ([A-Z| ]+), ([A-Z]+), ("[^"]*"|0), ((?:"[^"]*"\s*)+|0) \}', k)]
     preuves = {}
-    for m in re.finditer(r'^PROOF (\S+)  (.+?)  ([\d.]+\S*) (\S+)  D (\d+) (\w+|-)  R (\d+) (\w+|-)  (\S+)$', t, re.M):
-        preuves.setdefault((m[1], m[2]), []).append(dict(version=m[3], langue=m[4], d=(int(m[5]), m[6]), r=(int(m[7]), m[8]), source=m[9]))
+    for m in re.finditer(r'^PROOF (\S+)  (.+?)  (\S+) (\S+)  D (\d+) (\w+|-)  R (\d+) (\w+|-)  (\S+)$', t, re.M):
+        preuves.setdefault((m[1], nu(m[2].encode('mac_roman'))), []).append(dict(nom=m[2], version=m[3], langue=m[4], d=(int(m[5]), m[6]), r=(int(m[7]), m[8]), source=m[9]))
     if len(refs) < 100 or len(inutile) < 30: sys.exit('reference.h ou known.h : je ne sais plus les lire (%d, %d)' % (len(refs), len(inutile)))
     return refs, inutile, preuves
 
-def nu(nom): return ''.join(NU[c] for c in nom)                  # plain() de known.h : petites lettres sans accent ; ™ et autres : rien
 def commence(nom, ceux, entier):
     n = nu(nom); return any(n == x if entier else n.startswith(x) for x in ceux.decode('ascii').split('|'))
 SYSTEMES = {'8.1': (0, 'BASILISK', {'ONLY_PPC', 'ONLY_CLASSIC'}), '9.0.4': (1, 'SSS', {'ONLY_68K', 'ONLY_CLASSIC'}), '9.2.2': (2, 'CLASSIC', {'ONLY_68K'})}  # colonne ; où il tourne ; ce qui n'y a pas de sens
@@ -103,6 +103,16 @@ class Piece:
         h = hashlib.sha256()
         for t, i, n, a, d in sorted(s.ressources()): h.update(struct.pack('>4shBB', t, i, a, len(n)) + n + struct.pack('>I', len(d)) + d)
         return (s.long[0], hashlib.sha256(s.data()).hexdigest()[:16] if s.long[0] else '-'), (s.long[1], h.hexdigest()[:16] if s.long[1] else '-')
+
+class DansTome(Piece):
+    """une pièce serrée dans l'archive d'un installeur d'Apple (« Tome ») : nom, version et tailles se lisent, pas les octets ; l'installeur la sort"""
+    def version(s): return s.v
+    def empreintes(s): return tuple((n, '(tome)' if n else '-') for n in s.long)
+def tome(p):
+    x = p.data()
+    for e in range(32, 32 + 128 * u32(x, 28), 128) if x[:4] == b'kc\0\1' and len(x) > 32 + 128 * u32(x, 28) else ():
+        n = x[e + 11:e + 11 + min(x[e + 10], 31)]; q = DansTome(p.chemin + [n], x[e + 42:e + 50], 0, (u32(x, e + 64), u32(x, e + 80)), lambda g: b'')
+        q.v = u16(x, e + 58), bcd(u16(x, e + 58)), '-'; yield q
 
 class Volume:
     """HFS, ou HFS+ (aussi dans son enveloppe HFS) : le catalogue entier, puis les fourches à la demande"""
@@ -168,9 +178,37 @@ def dossier(racine):
             yield Piece([unicodedata.normalize('NFC', x).encode('mac_roman', 'replace') for x in os.path.relpath(p, racine).split(os.sep)], fi[:8], u16(fi, 8),
                         (os.path.getsize(p), len(rs)), lambda g, f=fourches: f()[1] if g else open(f()[0], 'rb').read())
 
+def macbinaire(d):
+    """la pièce d'un MacBinary, ou None"""
+    h = d.lire(0, 128)
+    if len(h) < 128 or h[0] or h[74] or not 0 < h[1] < 64 or h[122] not in (0, 129, 130): return None
+    l = u32(h, 83), u32(h, 87)
+    return Piece([h[2:2 + h[1]]], h[65:73], h[73] << 8 | h[101], l, lambda g: d.lire(128 + (l[0] + 127) // 128 * 128 if g else 128, l[g])) if 128 + sum(l) <= d.taille else None
+def ndif(p):
+    """l'image de disque d'Apple Disk Copy 6 (« .smi », « .img ») : la ressource « bcem » dit ses blocs, vides, bruts, ou serrés par ADC"""
+    b = next((d for t, _, _, _, d in p.ressources() if t == b'bcem'), None)
+    if not b: return None
+    x, r = p.data(), bytearray(512 * u32(b, 68))
+    for k in range(u32(b, 124)):
+        a, o, l = struct.unpack_from('>3I', b, 128 + 12 * k); a, genre = 512 * (a >> 8), a & 255
+        if genre == 2: r[a:a + l] = x[o:o + l]
+        elif genre == 0x83:
+            e, c, i = x[o:o + l], bytearray(), 0
+            while i < l:
+                n = e[i]
+                if n & 0x80: c += e[i + 1:i + 2 + (n & 127)]; i += 2 + (n & 127); continue
+                if n & 0x40: n, loin, i = (n & 63) + 4, u16(e, i + 1) + 1, i + 3
+                else: n, loin, i = (n >> 2) + 3, ((n & 3) << 8 | e[i + 1]) + 1, i + 2
+                for _ in range(n): c.append(c[-loin])
+            r[a:a + len(c)] = c
+        elif genre not in (0, 0xFF): raise Illisible('image serrée autrement (%02x)' % genre)
+    return Fichier(io.BytesIO(r))
+
 MENAGE = []                                                      # les dossiers de passage, défaits à la fin
 def ouvrir(chemin):
-    """toutes les pièces d'une source"""
+    """toutes les pièces d'une source, et celles des installeurs d'Apple qui s'y trouvent"""
+    r = list(lire_source(chemin)); return r + [q for p in r if p.tc == b'idcpkakc' for q in tome(p)]
+def lire_source(chemin):
     if os.path.isdir(chemin):
         if os.path.exists(chemin + '/Info.plist') and os.path.isdir(chemin + '/bands'): d = Bandes(chemin)
         else: return list(dossier(chemin))
@@ -179,7 +217,8 @@ def ouvrir(chemin):
         f = tempfile.TemporaryFile()                             # (l'image, sortie à côté : on y va et vient)
         with z.open(m) as e: shutil.copyfileobj(e, f, 1 << 20)
         d = Fichier(f)
-    else: d = Fichier(open(chemin, 'rb'))
+    else:
+        d = Fichier(open(chemin, 'rb')); p = macbinaire(d); d = (p and ndif(p)) or d
     debuts = [0]
     if d.lire(512, 2) == b'PM':
         debuts = [512 * u32(p, 8) for p in (d.lire(512 * (i + 1), 512) for i in range(min(u32(d.lire(512, 8), 4), 64))) if p[48:58] == b'Apple_HFS\0']
@@ -223,6 +262,9 @@ PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'menu pomme'
 def lire_zone(p, racine):
     """(sous-dossier, zone) d'une pièce dans son Dossier Système"""
     c = p.chemin[len(racine):-1]; return ':'.join(x.decode('mac_roman') for x in c), zone(c[0]) if len(c) == 1 else None
+def apple(p):
+    try: return any(t == b'vers' and b'Apple Comp' in d for t, _, _, _, d in p.ressources())
+    except Illisible: return False
 def fiche(p, f, colonne):
     """tout ce qui se lit d'une pièce : sans jamais s'arrêter sur un fichier abîmé"""
     try: v, d, faute = p.version(), p.empreintes(), ''
@@ -231,13 +273,14 @@ def fiche(p, f, colonne):
 def bcd(v): return '%x.%x' % (v >> 8, v >> 4 & 15) + ('.%x' % (v & 15) if v & 15 else '')
 def affiche(b): return ''.join(c if c.isprintable() else '.' for c in b.decode('mac_roman'))
 def nom_de(k, langue='FR'): return affiche(REFS[k]['nom'])
-def preuve(k, systeme, e):
+def lieu_de(k): return ('Control Panels:' if 'PANEL' in REFS[k]['mots'] else 'Extensions:') + nom_de(k)
+def preuve(lieu, systeme, e):
     """« prouvée » : à l'octet une pièce de la liste ; « code » : son code seul (autre langue, ou réglages gardés dedans)"""
-    l = PREUVES.get((systeme, nom_de(k)), [])
+    l = PREUVES.get((systeme, nu(lieu.encode('mac_roman', 'replace'))), [])
     return 'prouvée' if any(x['d'] == e[0] and x['r'][1] == e[1][1] for x in l) else 'code' if e[0][0] and any(x['d'] == e[0] for x in l) else 'autre' if l else ''
 
 def tableau(titre, racine, systeme, pieces, tout):
-    colonne, ou, sans = SYSTEMES.get(systeme, (None, None, set())); vus, lignes, compte, perso = set(), [], {}, 0
+    colonne, ou, sans = SYSTEMES.get(systeme, (None, None, set())); vus, autres, lignes, compte, perso = set(), {nu(lieu_de(k).encode('mac_roman')) for k in range(len(REFS))}, [], {}, 0
     for p in pieces:
         lieu, f = lire_zone(p, racine)
         if p.drapeaux & 0x4000 and p.nom.startswith(b'Icon'): continue
@@ -246,10 +289,13 @@ def tableau(titre, racine, systeme, pieces, tout):
         if f in (0, 1) and colonne is not None: vus |= {j for j, r in enumerate(REFS) if ('PANEL' in r['mots']) == bool(f) and (j == k or nu(p.nom) in (nu(r['nom']), nu(r['francais'] or r['nom'])))}
         if x['faute']: etat, note = 'ABIME', x['faute']
         elif i: etat, note = 'inutile', i
-        elif k is None: etat = '' if f is None else 'hors liste'
+        elif k is None:
+            chemin = (lieu + ':' if lieu else '') + affiche(p.nom); la = nu(chemin.encode('mac_roman', 'replace')); autres.add(la); l = PREUVES.get((systeme, la), [])
+            sur = preuve(chemin, systeme, x['e']); etat = 'bon' if sur in ('prouvée', 'code') else 'différent' if l else '' if f is None else 'hors liste'
+            note = sur if etat == 'bon' else 'liste ' + ', '.join(sorted({y['version'] for y in l})) if l else 'Apple' if etat and apple(p) else ''
         else:
             v = REFS[k]['v'][colonne]; etat = 'bon' if x['v'][0] == v else 'plus vieux' if x['v'][0] < v else 'plus récent'
-            note = ('référence ' + bcd(v) if etat != 'bon' else '') + ('  ' if etat != 'bon' else '') + preuve(k, systeme, x['e'])
+            note = ('référence ' + bcd(v) if etat != 'bon' else '') + ('  ' if etat != 'bon' else '') + preuve(lieu_de(k), systeme, x['e'])
         compte[etat] = compte.get(etat, 0) + 1
         lignes.append((lieu, nu(p.nom), '%-11s %-32s %-9s %-3s %-9s %9d %-16s %9d %-16s %s' % (etat, affiche(p.nom), x['v'][1], x['v'][2], affiche(p.tc), *x['e'][0], *x['e'][1], note)))
     print('\n%s\n%s, Mac OS %s, %d fichiers%s' % ('=' * 150, titre, systeme, len(lignes), ' (%d dans les zones personnelles, passés : --tout)' % perso if perso else ''))
@@ -261,6 +307,8 @@ def tableau(titre, racine, systeme, pieces, tout):
     if colonne is not None:
         m = absentes(vus, colonne, ou, sans); compte['absent'] = len(m); print('\n[absent, face à la référence]')
         for k in m: print('%-11s %-32s %s' % ('absent', nom_de(k), bcd(REFS[k]['v'][colonne])))
+        reste = [l[0] for (q, n), l in PREUVES.items() if q == systeme and n not in autres]
+        if reste: print('\n[absent, autres pièces d\'Apple de la liste, à ce nom et à cette place]\n' + '\n'.join('%-11s %-32s %s' % ('absent', x['nom'], x['version']) for x in reste))
     print('\nEn bref : ' + ', '.join('%s %d' % (k or 'sans avis', n) for k, n in sorted(compte.items())))
 def absentes(vus, colonne, ou, sans):
     return [k for k, r in enumerate(REFS) if r['v'][colonne] and k not in vus and not r['mots'] & sans and not any(inutile(n, r['tc'] if r['tc'] and len(r['tc']) == 8 else b' ' * 8, ou) for n in (r['nom'], r['francais'] or r['nom']))]
@@ -322,19 +370,30 @@ def listes(chemin, voulu, sources):
         if x['v'][0] and any(q[0][0] > mini for q in meilleures(k, cle(x['p']), res)): n += 1; print('   %s : %s ici' % (affiche(x['p'].nom), x['v'][1])); ou_prendre(k, cle(x['p']), mini, True)
     if not n: print('   rien')
 
+SANS_PREUVE = ('modem scripts', 'voix', 'voices', 'printer descriptions', "descriptions d'imprimantes")
 def preuves(chemin, voulu, sources):
-    """une ligne par pièce de la liste, à la version de la référence : prise dans la cible, sinon dans les autres sources"""
-    racine, systeme, pieces = cible(chemin, voulu); colonne = SYSTEMES[systeme][0]; ici = {}
+    """une ligne par pièce : celles de la liste, à la version de la référence, où qu'elles soient ; puis les autres pièces d'Apple de la cible"""
+    racine, systeme, pieces = cible(chemin, voulu); colonne, ou, _ = SYSTEMES[systeme]; ici, autres, source = {}, [], os.path.basename(chemin.rstrip('/'))
+    def ligne(lieu, v, e, d): print('PROOF %s  %s  %s %s  D %d %s  R %d %s  %s' % (systeme, lieu, v[1], v[2], *e[0], *e[1], d))
+    for s in [chemin] + sources:
+        if os.path.isfile(s):
+            h = hashlib.sha256()
+            with open(s, 'rb') as f:
+                for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
+            print('SOURCE %s  %s' % (h.hexdigest(), os.path.basename(s)))
     for p in pieces:
-        _, f = lire_zone(p, racine)
-        if f is None: continue
+        lieu, f = lire_zone(p, racine)
+        if lieu and commence(lieu.split(':')[0].encode('mac_roman'), '|'.join(PERSONNEL).encode(), False): continue
         x = fiche(p, f, colonne)
-        if x['ref'] is not None and not x['faute']: ici.setdefault(x['ref'], []).append((x['v'], os.path.basename(chemin.rstrip('/')), '', x['e']))
+        if x['faute']: continue
+        if x['ref'] is not None: ici.setdefault(x['ref'], []).append((x['v'], source, '', x['e']))
+        elif apple(p) and nu(lieu.split(':')[-1].encode('mac_roman')) not in SANS_PREUVE and not inutile(p.nom, p.tc, ou) and zone(p.chemin[len(racine)]) not in (2, 3): autres.append(((lieu + ':' if lieu else '') + affiche(p.nom), x))
     res = reserve(sources, set())
     for k, r in enumerate(REFS):
         v = r['v'][colonne]; faites = set()
-        for q, source, _, e in ici.get(k, []) + meilleures(k, None, res):
-            if v and q[0] == v and e not in faites: faites.add(e); print('PROOF %s  %s  %s %s  D %d %s  R %d %s  %s' % (systeme, nom_de(k), q[1], q[2], *e[0], *e[1], source.replace(' ', '_')))
+        for q, d, _, e in ici.get(k, []) + meilleures(k, None, res):
+            if v and q[0] == v and e not in faites and e[0][1] != '(tome)' != e[1][1]: faites.add(e); ligne(lieu_de(k), q, e, d)
+    for lieu, x in sorted(autres, key=lambda y: y[0]): ligne(lieu, x['v'], x['e'], source)
 
 def macbinary(p):
     d, r = p.data(), p.lire(1); h = bytearray(128); h[1:2 + len(p.nom)] = bytes([len(p.nom)]) + p.nom; h[65:73] = p.tc; h[73], h[101] = p.drapeaux >> 8, p.drapeaux & 255
