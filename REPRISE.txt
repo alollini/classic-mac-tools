@@ -1,4 +1,4 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      28 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      29 déc. 2026
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Ensuite : doc/Installeur.txt (le chantier en
@@ -36,8 +36,24 @@ n'entre dans main sans l'accord d'Alex.
   - Exposé : dans Tiger et Classic, celui de Tiger seul ; celui d'UX fixer
     ne vit que sous Mac OS 9 seul. C'est déjà le cas (d12, lu dans le code).
   - Alex : UN essai au plus par tour, en une ligne (quoi, quelle machine, ce
-    qu'il doit voir). Son essai de l'installeur ne vient qu'en troisième,
-    quand c1 marchera aussi sous 8.1 ; avant : f1 (Fusion), p10 (PP).
+    qu'il doit voir).
+
+1c. ORCHESTRE 007 (Coordination, 29 déc.) : CE QUI NOUS REVIENT
+  - c1 sort maintenant pour 9.0.4 et Classic, où deux labos l'ont dit bon ; 8.1
+    « pas encore », dit dans les notes, corrigé dans c2.
+  - Une seule liste de l'utile et de l'inutile : nettoyeur/known.h. GaiaBench et
+    Classic propre la lisent ou la recopient telle quelle.
+  - Une « version de référence » n'est pas un défaut : un outil ne la dit que
+    sous une version connue pour casser quelque chose.
+  - Classic propre dit ce qu'il ne fait pas : mettre l'inutile de côté, c'est le
+    nettoyeur.
+  - GaiaBench 39 : avant de quitter, rendre la barre des menus, lâcher RAVE et
+    DrawSprocket ; avec PP (rectangle noir vu par Alex, r38, PP p10).
+  - Ce qui est écrit entre au dépôt le jour même, sur une branche si ce n'est
+    pas fini.
+  - LA BRANCHE c2-travail porte la suite. Ne pas la fusionner avant que c1 soit
+    publié : la publication se fabrique depuis main, l'empreinte changerait et
+    serait refusée.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d26       d23 testé, « très bon » ; d25, d26 à essayer  (plume/)
@@ -46,10 +62,10 @@ n'entre dans main sans l'accord d'Alex.
   UX fixer d12    d10 validé ; d12 à essayer                 (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Installeur c1   2e tirage. Le 1er, au labo de SSS : bon sous 9.0.4, refusé
-                  sous 8.1 français ; corrigé, à réessayer   (installeur/)
-  Nettoyeur 3     bon au labo de SSS (9.0.4, 8.1) ; depuis : liste de 8.1
-                  allongée, HID Library cochée, à réessayer  (nettoyeur/)
+  Installeur c1   2e tirage : bon sous 9.0.4 (SSS) et dans Classic (PP), à
+                  publier par Alex ; pas pour 8.1 (c2)        (installeur/)
+  Nettoyeur 3     bon sous 9.0.4 et dans Classic ; sous 8.1 il dit à tort
+                  que QuickTime manque (corrigé : 4, dans c2) (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
   Classic propre  venu de PP, avec son .term, essayé par PP dans Tiger
@@ -75,12 +91,20 @@ n'entre dans main sans l'accord d'Alex.
                 fait revenir de Tiger LaserWriter 8 et PrintingLib ; un compte
                 ordinaire ne peut pas écrire dans Applications de Tiger : dit,
                 avec quoi faire ; quatre remarques sur le nettoyeur, corrigées.
-                À réessayer : SSS (9.0.4, 8.1), PP (Classic, Tiger) : FILS.txt.
+          LABOS 2e tirage (28 déc. au soir) : SSS, 9.0.4 bon, plus aucun dossier
+                vide ; 8.1 français : le nettoyeur est refusé à la relecture, car
+                8.1 écrit de lui-même le nom, le type et le créateur du fichier
+                dans les octets 48 à 125, réservés, de la fourche de ressources.
+                PP : bon dans Classic et dans Tiger, comptes admin et ordinaire.
                 Leur « bon » se note dans installeur/ESSAIS.txt ; sans lui,
                 la publication se refuse d'elle-même.
                 Les comptes rendus bruts des labos listent les disques
                 d'Alex : jamais dans ce dépôt public.
-  Tour 3        GaiaBench 39, en deux versions (68k, PowerPC) : c2.
+  Tour 3        c2, branche c2-travail (29 déc.) : 8.1 corrigé, nettoyeur 4,
+                Classic propre sur la liste du nettoyeur, GaiaBench 39 pris
+                chez Gaia et sa sortie corrigée. Reste : l'avis des labos
+                (FILS.txt, DEMANDE 4), la version 68k, son entrée dans
+                l'installeur.
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,
                 NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
