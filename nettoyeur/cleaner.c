@@ -84,12 +84,13 @@ static const struct { short lib, not_in; const char *name, *why[2]; } needs[] = 
 
 /* The same for Mac OS 8, whose 68k extensions have no libraries: by type and creator, the same in every
    language (read on a healthy French 8.1, ShapeShiftShaver's lab, 28 Dec 2026). Short on purpose: only
-   what is sure. m68k: for a 68k Mac only */
+   what is sure. m68k: for a 68k Mac only. (QuickTime's creator begins with an a with a ring, 8C: a listing without
+   accents said "and6", and version 3 missed a QuickTime that was there) */
 static const struct { const char *type_creator, *name; short m68k; const char *why[2]; } needs8[] = {
 	{ "RDEVafpt", "AppleShare", 0, { "no disks of other computers", "pas de disques d'autres ordinateurs" } },
 	{ "PRERvgrd", "LaserWriter 8", 0, { "no PostScript printer", "pas d'imprimante PostScript" } },
 	{ "shlbvgrd", "PrintingLib", 0, { "LaserWriter 8 does not print without it", "LaserWriter 8 n'imprime pas sans elle" } },
-	{ "INITand6", "QuickTime", 0, { "no films; many CD-ROMs ask for it", "pas de films ; beaucoup de CD-ROM le demandent" } },
+	{ "INIT\214nd6", "QuickTime", 0, { "no films; many CD-ROMs ask for it", "pas de films ; beaucoup de CD-ROM le demandent" } },
 	{ "INITcfm8", "CFM-68K Runtime Enabler", 1, { "programs made for CFM-68K do not open", "les programmes faits pour CFM-68K ne s'ouvrent pas" } } };
 enum { NEEDS8 = sizeof(needs8) / sizeof(needs8[0]) };
 
@@ -212,6 +213,9 @@ static OSErr copy(const Spec *from, const Place *to)
 				k = k2 = left < size ? left : size;
 				err = FSRead(a, &k, buf);
 				if (!err) err = pass ? FSRead(b, &k2, buf + size) : FSWrite(b, &k2, buf);
+				/* a resource fork's bytes 16 to 255 are reserved: Mac OS 8.1 writes the file's name, type and
+				   creator there by itself (ShapeShiftShaver's lab, 28 Dec 2026) */
+				if (!err && pass && fork && left == c.hFileInfo.ioFlRLgLen && k >= 256) memset(buf + 16, 0, 240), memset(buf + size + 16, 0, 240);
 				if (!err && pass && memcmp(buf, buf + size, k)) err = ioErr;
 				left -= k;
 			}

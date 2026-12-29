@@ -109,14 +109,18 @@ int main(void)
 
 	printf("10. Basilisk II, Mac OS 8.1: AppleShare turned off, LaserWriter 8 there\n");
 	{ static const Real eight[] = { { "LaserWriter 8", "PRERvgrd", 0, 0x0851 }, { "AppleShare", "RDEVafpt", 0, 0x0374 }, { "PrintingLib", "shlbvgrd", 0, 0x0851 },
-		{ "QuickTime", "INITand6", 0, 0x0250 }, { "CFM-68K Runtime Enabler", "INITcfm8", 0, 0x0400 }, { "General Controls", "cdevgctl", 0, 0x0754, 1 }, { 0 } };
+		{ "QuickTime\252", "INIT\214nd6", 0, 0x0250 }, { "CFM-68K Runtime Enabler", "INITcfm8", 0, 0x0400 }, { "General Controls", "cdevgctl", 0, 0x0754, 1 }, { 0 } };
 	reset(); sssi = "Basilisk II r86 ; x"; sysv = 0x0810; sysa = 1; system_folder(1, eight, 0, 0);
 	begin(); list("at the start", 3); bad += count(DAMAGED) + count(MISSING);
 	x = child(1, sf(1, 'extn'), pn("AppleShare")); x->parent = sf(1, 'extD');
 	reset_look(); list("AppleShare off", 3); bad += count(MISSING) != 1;
 	repair(); look(); list("after Repair", 3); bad += count(MISSING) || !child(1, sf(1, 'extn'), pn("AppleShare"));
-	x = child(1, sf(1, 'extn'), pn("CFM-68K Runtime Enabler")); x->used = 0; x = child(1, sf(1, 'extn'), pn("QuickTime")); x->used = 0;
+	x = child(1, sf(1, 'extn'), pn("CFM-68K Runtime Enabler")); x->used = 0; x = child(1, sf(1, 'extn'), pn("QuickTime\252")); x->used = 0;
 	reset_look(); list("QuickTime and the CFM-68K enabler gone", 3); bad += count(MISSING) != 2;
+	/* 8.1 writes in a resource fork's reserved bytes: a copy from another disk must hold all the same */
+	system_folder(2, eight, 0, 0); mac81 = 1; begin(); repair(); printf("    -> %s\n", status); look(); mac81 = 0;
+	bad += count(MISSING) || !(x = child(1, sf(1, 'extn'), pn("QuickTime\252"))) || memcmp(x->f[1] + 49, "QuickTime", 9);
+	if (x) x->used = 0; if ((x = child(1, sf(1, 'extn'), pn("CFM-68K Runtime Enabler")))) x->used = 0; blessed[2] = 0;
 	sysa = 2; begin(); bad += count(MISSING) != 1; sysa = 1; }		/* a PowerPC with Mac OS 8: the enabler is not asked for */
 	printf("11. Classic: a file in use says it moves and stays; it is told, in Classic's words\n");
 	reset(); classic_mode = 1; sssi = 0; sysv = 0x0922; sysa = 2; system_folder(1, nine22, 0, 0x0124);

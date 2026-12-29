@@ -44,7 +44,7 @@ static void mac(int lequel) {
 	libre(); memset(N, 0, sizeof N); memset(O, 0, sizeof O); next_id = 100; fault = 0; region = 0; disques = 1; tiger_sur = 0; nom_apps = "Applications"; nom_ctrl = "Control Panels"; apps_connu = 1; libres = 20000; note_faite = 0; etape = AVANT; etat[0] = 0;
 	put_node(1, 1, "Macintosh HD", 1)->id = 2; s = put_node(1, 2, "System Folder", 1); blessed[1] = s->id;
 	sysv = lequel == 9 ? 0x0904 : lequel == 8 ? 0x0810 : 0x0922; sysa = lequel == 8 ? 1 : 2; classic_mode = !lequel; sssi = lequel == 9 ? "ShapeShiftShaver r86 ; x" : lequel == 8 ? "Basilisk II r86 ; x" : 0;
-	if (lequel == 8) region = 1, nom_ctrl = "Tableaux de bord", apps_connu = 0;	/* Mac OS 8.1 ne connaît pas 'apps' */
+	mac81 = lequel == 8; if (lequel == 8) region = 1, nom_ctrl = "Tableaux de bord", apps_connu = 0;	/* Mac OS 8.1 ne connaît pas 'apps' */
 	if (!lequel) nom_apps = "Applications (Mac OS 9)";
 	mettre(1, dans(1, s->id, nom_ctrl, 1)->id, "Memory", "cdevmemo", "memoire"); mettre(1, dans(1, s->id, "Extensions", 1)->id, "CarbonLib", "INITcbon", "carbone");
 	dans(1, s->id, "Preferences", 1); if (!nu) dans(1, 2, nom_apps, 1);
@@ -76,7 +76,7 @@ static void les_notres(int en_place, int final) { int i, j; long corbeille = chi
 	for (i = 0; i < NODES; i++) { Node *x = &N[i]; u32 crc[2]; int k, vu = 0; if (!x->used || x->dir) continue; for (j = 0; j < NODES && !(avant[j].used && avant[j].id == x->id && avant[j].vol == x->vol); j++) ; if (j < NODES) continue;
 		memcpy(s, x->name + 1, 63); s[x->name[0]] = 0; if (!strcmp(s, "Classic Mac Tools") && x->type == 'TEXT') { if (!en_place && final) faux("la note reste", ""); continue; }
 		if (x->type == 'CMTt') { if (final) faux("un provisoire reste", ""); continue; }
-		for (k = 0; k < 2; k++) { u32 c = 0xFFFFFFFF; long n; for (n = 0; n < x->n[k]; n++) c = table[(c ^ x->f[k][n]) & 255] ^ c >> 8; crc[k] = ~c; }
+		for (k = 0; k < 2; k++) { u32 c = 0xFFFFFFFF; long n; for (n = 0; n < x->n[k]; n++) if (!k || n < 16 || n > 255) c = table[(c ^ x->f[k][n]) & 255] ^ c >> 8; crc[k] = ~c; }
 		for (j = 0; j < tete.nfichiers; j++) vu |= fichiers[j].n[0] == x->n[0] && fichiers[j].n[1] == x->n[1] && fichiers[j].crc[0] == crc[0] && fichiers[j].crc[1] == crc[1] && fichiers[j].type == x->type && fichiers[j].createur == x->creator;
 		if (!vu) faux("pas entier :", s); if (!en_place && final && x->parent != corbeille && x->parent != corbeille2) faux("pas retiré :", s); }
 	for (i = 0; i < NODES && !en_place && final; i++) { Node *x = &N[i]; if (!x->used || !x->dir) continue;		/* pas même un dossier vide (labo de SSS : il en restait deux) */

@@ -73,13 +73,16 @@ PARTIES = [
     ('grey', r'Alex grey\.sit', [(r'Alex grey', THEMES, None), (r'Read Me', GUIDES, 'Alex grey - Read Me')]),
 ]
 
+def crc(octets, ressources): # une fourche de ressources sans ses octets 16 à 255, où Mac OS 8.1 écrit (installeur.c, parcourir)
+    return zlib.crc32(octets[:16] + octets[256:] if ressources else octets)
+
 def paquet(dossier, numero):
     """La fourche de données de l'installeur : en-tête, parties, fichiers, puis les fourches bout à bout (installeur.c, « le paquet »)."""
     parties, fichiers, corps = [], [], b''
     def mettre(code, lieu, nom, f):
         nonlocal corps
         typ, cre, drap, r, d, cree, modifie = f
-        fichiers.append((code, lieu, drap, typ, cre, len(d), len(r), zlib.crc32(d), zlib.crc32(r), len(corps), cree, modifie, nom))
+        fichiers.append((code, lieu, drap, typ, cre, len(d), len(r), crc(d, 0), crc(r, 1), len(corps), cree, modifie, nom))
         corps += d + r
     for code, motif, regles in PARTIES:
         archive = trouver(dossier, motif)

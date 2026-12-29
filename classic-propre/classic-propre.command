@@ -1,49 +1,80 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-2.0-or-later
-# In French, for Alex (27 Dec 2026); docs/manual.txt, section 8, "Classic's components". The folder OpenGL that it looks for beside it holds
-# OpenGLMemory and OpenGLUtility 1.2.4 of the user's own Mac OS 9: never in this repository.
-# Classic propre, pour Tiger dans Ptolemy-Ports. Dans le dossier système (System Folder) de Classic :
-#   1. garde ce qui sert, met le reste de côté (dossiers "(Disabled)", comme Extensions Manager ; rien n'est effacé) ;
+# Né dans Ptolemy-Ports (commit abfe250) ; domicile : classic-mac-tools, classic-propre/. Le dossier OpenGL qu'il cherche à côté de
+# lui a OpenGLMemory et OpenGLUtility 1.2.4 de votre propre Mac OS 9 : jamais dans un dépôt.
+# Classic propre, pour Tiger : les premiers secours de Classic. Dans son dossier système (System Folder) :
+#   1. met de côté ce qui est abîmé (dossiers "(Disabled)", comme Extensions Manager ; rien n'est effacé) ;
 #   2. ajoute ce qui manque à l'impression et à la 3D : la mise à jour de Classic (Update) écrit les fichiers d'Apple ;
 #   3. démarre Classic ; si un composant l'arrête, le trouve et le met de côté.
+# Il ne range pas : l'inutile est dit et reste à sa place ; le mettre de côté, c'est System Folder Cleaner (même liste).
 # Relancé, il propose de tout remettre comme avant.
-import MacOS, os, re, struct, sys, time
+import MacOS, os, re, struct, sys, time, unicodedata
 
 LAUNCHER = '/System/Library/CoreServices/Classic Startup.app'
 TIGER = LAUNCHER + '/Contents/Resources/UniversalForks/' # ses fichiers pour Mac OS 9, sans leurs textes
 E, C, S = 'Extensions', 'Control Panels', 'Startup Items'
 OFF = ' (Disabled)'
 
-BASE = { # mis ou demandé par Classic lui-même ; en face, la version de référence
-    'Apple Guide': '2.5.4', 'AppleScript': '1.8.3', 'CarbonLib': '1.6.1', 'Classic RAVE': '1.8.1',
-    'InputSprocket Classic': '1.9', 'Network Setup Extension': '1.3.3', 'Open Transport': '2.8.3',
-    'Open Transport ASLM Modules': '2.8.3', 'Shared Library Manager PPC': '2.0.2', 'Shared Library Manager': '',
-    'Text Encoding Converter': '1.6', 'Internet Config Extension': '2.0.7', 'Appearance': '1.1.4',
-    'General Controls': '8.0.3', 'Internet': '1.0.4', 'Keyboard': '8.6.2'}
-USEFUL = { # menus contextuels, images, sons, films
-    'Contextual Menu Extension': '1.0.2', 'QuickTime™': '6.0.3', 'QuickTime™ PowerPlug': '6.0.3',
-    'QuickTime™ Musical Instruments': '6.0.2', 'QuickTime™ Settings': '6.0.2',
+BASE = ( # mis ou demandé par Classic lui-même
+    'Apple Guide', 'AppleScript', 'CarbonLib', 'Classic RAVE', 'InputSprocket Classic', 'Network Setup Extension', 'Open Transport',
+    'Open Transport ASLM Modules', 'Shared Library Manager PPC', 'Shared Library Manager', 'Text Encoding Converter',
+    'Internet Config Extension', 'Appearance', 'General Controls', 'Internet', 'Keyboard')
+USEFUL = ( # menus contextuels, images, sons, films
+    'Contextual Menu Extension', 'QuickTime™', 'QuickTime™ PowerPlug', 'QuickTime™ Musical Instruments', 'QuickTime™ Settings',
     # 3D et jeux
-    'QuickDraw™ 3D RAVE': '1.8.1', 'OpenGLLibrary': '1.2.5', 'OpenGLMemory': '1.2.4', 'OpenGLUtility': '1.2.4',
-    'DrawSprocketLib': '1.7.8', 'InputSprocket Extension': '1.7.3',
-    # impression
-    'LaserWriter 8': '8.7.3', 'PrintingLib': '8.7.3', 'Acrobat™ PDFWriter': '4.0',
-    # tableaux de bord
-    'File Exchange': '3.0.5', 'Extensions Manager': '4.0.8', 'Sound': '8.5.8', 'Text': '8.0', 'Numbers': '7.1',
-    'Date & Time': '8.3.3'}
+    'QuickDraw™ 3D RAVE', 'OpenGLLibrary', 'OpenGLMemory', 'OpenGLUtility', 'DrawSprocketLib', 'InputSprocket Extension',
+    # impression, tableaux de bord
+    'LaserWriter 8', 'PrintingLib', 'Acrobat™ PDFWriter', 'File Exchange', 'Extensions Manager', 'Sound', 'Text', 'Numbers', 'Date & Time')
 ALSO = (r'QuickDraw™ 3D|QuickTime|SoundSprocket|NetSprocket|ColorSync|Color Picker|Default Calibrator|SOMobjects|MRJ|'
         r'Print|Desktop Print|Global Guide')
-USELESS = ( # et pourquoi
-    (r'ATI |NVIDIA|OpenGLRendererATI|3dfx|Voodoo|Apple QD3D', "pilote d'une vraie carte graphique : Tiger a le sien"),
-    (r'OpenGL(Engine|Renderer)$', "OpenGL de Mac OS 9 seul : dans Classic, c'est celui de Tiger qui travaille"),
-    (r'Apple Audio|Sound Manager|Apple (CD|DVD|Enet|Ether|Built|10|Modem|Monitor|IR)|DVD |AirPort|FireWire|USB |HID |Serial|'
-     r'Iomega|Infrared|IrDA|IrLAN|Trackpad|Mouse$|Monitors|Energy Saver|Video Startup|Modem|STF ', "matériel : Tiger s'en charge"),
-    (r'AppleShare|File Sharing|AppleTalk|TCP.IP|Remote Access|OpenTpt|DialAssist|NBP|NSL|SLP|LDAP|Web Sharing|URL Access|'
-     r'Multi-User|Multiple Users|Security |Keychain', "réseau, utilisateurs : Tiger s'en charge"),
-    (r'Joliet|Foreign File|Audio CD|High Sierra|ISO 9660|Photo CD|UDF |Startup Disk|Memory$|Time Synchronizer|Password|'
-     r'Software Update|Control Strip|Location Manager|Configuration|File Synch|Speech|Voice|MacinTalk|Warranty|Find|FBC |'
-     r'Drive Setup|Mac OS 9.2.2 Read', "disques, heure, recherche : Tiger s'en charge"))
+# Une version ne se dit que si elle casse quelque chose : plus vieux que Mac OS 9.0, laissé par un ancien jeu (cleaner.c, least)
+OLD = {'QuickDraw™ 3D RAVE': '1.6', 'DrawSprocketLib': '1.7', 'InputSprocket Extension': '1.7'}
+# >>> nettoyeur/known.h, recopié par outils/liste_classic.py : ne rien changer ici
+# la lettre simple de chaque lettre MacRoman, de 80 à FF (point : elle ne compte pas)
+SIMPLE = 'aacenouaaaaaaceeeeiiiinooooouuuu..............eo.......................... aaooo--""\'\'..yy...........aeaeeiiiioo.ouuu...........'
+KNOWN = ( # au choix ; nom entier ; type et créateur ; débuts de noms ; pourquoi
+    (0, 0, '    NVDA', '', 'pilote une carte graphique'),
+    (0, 0, 'shlbtnsl', '', 'pilote une carte graphique'),
+    (0, 0, '    ATIM', '', 'pilote une carte graphique'),
+    (0, 0, '', 'ati |accelerateur 3d|accelerateur graphique|accelerateur video|'
+        'gestionnaire de ressources ati|gestionnaire mpp ati|mise a jour gestionnaires ati|'
+        'openglrendererati|nvidia|3dfx|voodoo|apple qd3d hw|graphics accelerator', 'pilote une carte graphique'),
+    (0, 0, '    usbd', '', 'USB et FireWire : il n\'y en a pas ici'),
+    (0, 0, '    dvfw', '', 'USB et FireWire : il n\'y en a pas ici'),
+    (0, 0, '    fw  ', '', 'USB et FireWire : il n\'y en a pas ici'),
+    (0, 0, '', 'usb |usbapple|modulemoniteurappleusb|localiseur de logiciels usb|serialshimlib|'
+        'hid library|enetshimlib|firewire|activateur firewire|gestion firewire|'
+        'quicktime firewire', 'USB et FireWire : il n\'y en a pas ici'),
+    (0, 0, '', 'apple enet|airport|apple airport', 'pilote la prise réseau d\'un vrai Mac'),
+    (0, 0, '', 'tokentalk|token ring|mactcp token|a/rose', 'pilote la prise réseau d\'un vrai Mac'),
+    (0, 0, '    ircp', '', 'modem, infrarouge : il n\'y en a pas ici'),
+    (0, 1, '', 'modem|remote access|infrared|infrarouge', 'modem, infrarouge : il n\'y en a pas ici'),
+    (0, 0, '', 'modem interne|internal v.90|internal 56k|imac modem|pc card modem|'
+        'powerbook g3 modem|dialassist|remote only|remote seul|opentpt modem|opentpt remote|'
+        'irda|irlan|irtalk|apple ir |stfinit|stf |global village|geoport|express modem|'
+        'apple telecom', 'modem, infrarouge : il n\'y en a pas ici'),
+    (0, 0, 'INITpsap', '', 'pilote un vrai lecteur de CD ou de DVD'),
+    (0, 0, '', 'apple cd/dvd|gestionnaire cd/dvd|dvd |iomega|gestionnaire iomega', 'pilote un vrai lecteur de CD ou de DVD'),
+    (0, 0, 'INITaaud', '', 'pilote la puce de son d\'un vrai Mac'),
+    (0, 0, '    wnkl', '', 'met un vrai Mac en veille'),
+    (0, 0, '', 'energy saver|economies d\'energie', 'met un vrai Mac en veille'),
+    (0, 0, '', 'trackpad|powerbook|pc card|password security|autoremounter|button disabler', 'pour les PowerBook'),
+    (0, 0, 'appetims', '', 'règle l\'horloge : celle de l\'ordinateur sert'),
+    (0, 0, '', 'time synchronizer|synchronisation d\'horloge', 'règle l\'horloge : celle de l\'ordinateur sert'),
+    (0, 0, 'INITpbc2', '', 'partage une vieille imprimante branchée au Mac'),
+    (0, 0, '', 'printer share|partage d\'imprimantes', 'partage une vieille imprimante branchée au Mac'),
+    (0, 0, '', 'software update|mise a jour de logiciels|horaire mise a jour|moteur mise a jour', 'interroge Apple, qui ne répond plus'),
+    (1, 0, '', 'fbc index|find by content|indexation automatique|recherche par contenu', 'indexe les disques pour Sherlock : à vous de voir'),
+    (1, 0, '', 'speech|macintalk|speakable', 'voix : à vous de voir'),
+    (1, 0, '', 'location manager|reglages de mobilite|extension reglages de mobilite', 'changements de lieu : à vous de voir'),
+    (1, 0, '', 'multi-user|multiple users|utilisateurs multiples|demarrage multi', 'plusieurs utilisateurs : à vous de voir'),
+    (0, 1, '', 'openglengine|openglrenderer', 'OpenGL : ici, c\'est celui de Tiger'),
+    (0, 0, '', 'appleshare|file sharing|extension partage de fichiers|biblio. partage|'
+        'partage de fichiers|appletalk|tcp|memory|memoire|startup disk|demarrage|monitors|'
+        'moniteurs|sound manager|gestionnaire audio|mouse|souris', 'Tiger s\'en charge'),
+)
+# <<<
 APPLE = { # un fichier vide, de version 0.1, que la mise à jour de Classic remplace par celui de Tiger, neuf
     'LaserWriter 8': (E, 'PRER', 'vgrd'), 'PrintingLib': (E, 'shlb', 'vgrd'), 'OpenGLLibrary': (E, 'shlb', 'opgl'),
     'QuickDraw™ 3D RAVE': (E, 'shlb', 'QD3D'), 'QuickTime™': (E, 'INIT', '\x8cnd6'),
@@ -92,6 +123,24 @@ def version(path): # le texte court de la ressource 'vers' 1
                 v = r[data + (struct.unpack('>L', r[at + 4:at + 8])[0] & 0xffffff) + 4:]
                 return v[7:7 + ord(v[6])].decode('mac_roman').encode('utf-8')
     return ''
+
+
+def older(v, least): # '1.7.7' est plus vieux que '1.7' ? Une version illisible ne l'est pas
+    a, b = [[int(x) for x in re.findall(r'\d+', y)[:3]] for y in (re.match(r'[\d.]*', v).group(), least)]
+    return a and a < b
+
+
+def useless(path, name): # known.h : (au choix, pourquoi), ou rien. Un nom de Tiger est décomposé, et son « : » est un « / »
+    n = unicodedata.normalize('NFC', name.decode('utf-8')).encode('mac_roman', 'replace').replace(':', '/').lower()
+    n = ''.join([c < '\x80' and c or SIMPLE[ord(c) - 128].replace('.', '') for c in n])
+    try:
+        creator, kind = MacOS.GetCreatorAndType(path)
+    except MacOS.Error: # un dossier
+        creator = kind = ''
+    for choice, whole, tc, names, why in KNOWN:
+        if tc and (tc[4:] == creator and tc[:4] in ('    ', kind)) or \
+                names and [x for x in names.split('|') if whole and n == x or not whole and n.startswith(x)]:
+            return choice, why
 
 
 def placeholder(path, kind, creator):
@@ -240,7 +289,7 @@ else:
 stop()
 
 say('CLASSIC PROPRE, ' + time.strftime('%d/%m/%Y %H:%M'))
-useful, others = [], []
+useful, others, idle = [], [], []
 for where in E, C, S:
     say('\n' + where)
     for name in os.path.isdir(system + where + OFF) and os.listdir(system + where + OFF) or []:
@@ -252,20 +301,18 @@ for where in E, C, S:
         path = os.path.join(system, where, name)
         if name[0] == '.' or name.startswith('Icon'):
             continue
-        v, why = version(path), [y for x, y in USELESS if re.match(x, name)]
-        good = BASE.get(name) or USEFUL.get(name)
+        v, known = version(path), useless(path, name)
+        mine = name in BASE or name in USEFUL
         if broken(path, name):
             aside(where, name)
             row('ABÎMÉ', name, v, "une copie lui a fait perdre ses ressources : mis de côté")
-        elif name in BASE or name in USEFUL or re.match(ALSO, name):
-            row('gardé', name, v, good and v and v != good and 'version de référence : ' + good or '')
+        elif mine or not known and re.match(ALSO, name):
+            row('gardé', name, v, older(v, OLD.get(name, '0')) and 'trop ancien, laissé par un vieux jeu : il faut %s au moins' % OLD[name] or '')
             name in BASE or useful.append((where, name))
-        elif why:
-            aside(where, name)
-            row('mis de côté', name, v, why[0])
         elif where != S:
             others.append((where, name))
-            row('à essayer', name, v)
+            row(known and (known[0] and 'au choix' or 'inutile') or 'à essayer', name, v, known and known[1] or '')
+            known and (known[0] or idle.append(name))
 say('\nAjoutés')
 for name, (where, kind, creator) in APPLE.items():
     path = os.path.join(system, where, name)
@@ -273,14 +320,14 @@ for name, (where, kind, creator) in APPLE.items():
         placeholder(path, kind, creator)
         note(os.path.join(system, where + OFF, name), path)
         useful.append((where, name))
-        row('ajouté', name, USEFUL.get(name) or BASE[name], 'neuf, par la mise à jour de Classic')
+        row('ajouté', name, '', 'neuf, par la mise à jour de Classic')
 for name in 'OpenGLMemory', 'OpenGLUtility':
     path, ours = os.path.join(system, E, name), os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), 'OpenGL', name)
     if not os.path.exists(path) and os.path.exists(ours):
         os.system('ditto --rsrc "%s" "%s"' % (ours, path))
         note(os.path.join(system, E + OFF, name), path)
         useful.append((E, name))
-        row('ajouté', name, USEFUL[name], 'de votre MacOS_9.2.2.sit')
+        row('ajouté', name, '', 'de votre MacOS_9.2.2.sit')
 
 say('\nEssais')
 for x in others:
@@ -301,6 +348,10 @@ else:
             back(*x)
         up[:] = [1]
 up[0] or start('sans ce qui arrête Classic')
+say('\nCe que ce programme ne fait pas : mettre l\'inutile de côté. Il l\'essaie, et le laisse s\'il n\'arrête pas Classic.')
+if idle:
+    say('  Inutiles ici : %s.' % ', '.join(idle))
+    say('  Pour les mettre de côté : System Folder Cleaner, dans Classic (même liste).')
 say('\nTout remettre comme avant : lancez encore ce programme, puis R.')
 for v in os.listdir('/Volumes'):
     if os.path.isdir('/Volumes/%s/debug' % v):

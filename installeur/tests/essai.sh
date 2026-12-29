@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/../.."; t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 python3 -I - "$t" <<'P'
-import importlib.util, struct, sys, zlib
+import importlib.util, struct, sys
 spec = importlib.util.spec_from_file_location('f', 'outils/faire_installeur.py'); f = importlib.util.module_from_spec(spec); spec.loader.exec_module(f)
 d, parties, fichiers = f.paquet('downloads', 'c0')
 open(sys.argv[1] + '/grand', 'wb').write(d)
@@ -13,7 +13,7 @@ for i in range(len(fichiers)):
     o = tete + 76 * i
     n0, n1, _, _, a = struct.unpack_from('>IIIII', reste, o + 16)
     x, y = d[a:a + n0][:40000], d[a + n0:a + n0 + n1][:40000]
-    struct.pack_into('>IIIII', reste, o + 16, len(x), len(y), zlib.crc32(x), zlib.crc32(y), tete + 76 * len(fichiers) + len(corps))
+    struct.pack_into('>IIIII', reste, o + 16, len(x), len(y), f.crc(x, 0), f.crc(y, 1), tete + 76 * len(fichiers) + len(corps))
     corps += x + y
 import re                                                                # "\\p..." : le gcc de Linux ne connaît pas les chaînes Pascal
 c = re.sub(r'"\\p([^"]*)"', lambda m: '"\\%03o" "%s"' % (len(m.group(1)), m.group(1)), open('installeur/installeur.c', encoding='utf-8').read())

@@ -286,16 +286,20 @@ static void faire_table(void)
     }
 }
 
-/* Le CRC-32 d'une fourche ouverte ; si vers n'est pas 0, elle y est recopiée */
-static OSErr parcourir(short rn, long reste, short vers, u32 *crc)
+/* Le CRC-32 d'une fourche ouverte ; si vers n'est pas 0, elle y est recopiée. Fourche de ressources : sans ses octets
+   16 à 255, réservés ; Mac OS 8.1 y écrit de lui-même le nom, le type et le créateur du fichier (vu par le labo de
+   ShapeShiftShaver : tout était refusé à la relecture). faire_installeur.py compte de même */
+static OSErr parcourir(short rn, short fourche, long reste, short vers, u32 *crc)
 {
     u32 c = 0xFFFFFFFF;
     OSErr e = noErr;
+    Boolean tete = fourche;
     while (reste > 0 && !e) {
         long k = reste < TAMPON ? reste : TAMPON, k2 = k, i;
         const unsigned char *p = (const unsigned char *)tampon;
         e = FSRead(rn, &k, tampon);
-        for (i = 0; i < k && !e; i++) c = table[(c ^ p[i]) & 255] ^ c >> 8;
+        for (i = 0; i < k && !e; i++) if (!tete || i < 16 || i > 255) c = table[(c ^ p[i]) & 255] ^ c >> 8;
+        tete = false;
         if (!e && vers) e = FSWrite(vers, &k2, tampon);
         reste -= k;
     }
@@ -319,7 +323,7 @@ static OSErr comparer(const Lieu *l, const unsigned char *nom, const Fichier *f)
         u32 crc;
         if (!f->n[k]) continue;
         if ((e = ouvrir(l, nom, k, fsRdPerm, &rn)) != noErr) break;
-        e = parcourir(rn, f->n[k], 0, &crc);
+        e = parcourir(rn, k, f->n[k], 0, &crc);
         FSClose(rn);
         if (!e && crc != f->crc[k]) e = RELU;
     }
@@ -429,7 +433,7 @@ static OSErr ecrire(const Lieu *l, const Fichier *f)
         u32 crc;
         if (f->n[k]) {
             if ((e = ouvrir(l, provisoire, k, fsRdWrPerm, &rn)) != noErr) break;
-            if ((e = SetFPos(paquet, 1, a)) == noErr) e = parcourir(paquet, f->n[k], rn, &crc);
+            if ((e = SetFPos(paquet, 1, a)) == noErr) e = parcourir(paquet, k, f->n[k], rn, &crc);
             if (FSClose(rn) && !e) e = ioErr;
             if (!e && crc != f->crc[k]) e = ABIME;
         }

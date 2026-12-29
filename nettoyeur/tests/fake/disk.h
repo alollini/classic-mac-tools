@@ -29,6 +29,7 @@ OSErr PBGetCatInfoSync(CInfoPBRec *p) { HFileInfo *h = &p->hFileInfo; Node *x = 
 	h->ioFlCrDat = x->cr; h->ioFlMdDat = x->md; return 0; }
 OSErr PBSetCatInfoSync(CInfoPBRec *p) { HFileInfo *h = &p->hFileInfo; Node *x = child(h->ioVRefNum, h->ioDirID, h->ioNamePtr); FAULT; if (!x) return fnfErr;
 	x->type = h->ioFlFndrInfo.fdType; x->creator = h->ioFlFndrInfo.fdCreator; x->flags = h->ioFlFndrInfo.fdFlags; x->cr = h->ioFlCrDat; x->md = h->ioFlMdDat; return 0; }
+static int mac81;	/* Mac OS 8.1 writes in the reserved bytes of a resource fork (seen by ShapeShiftShaver's lab, 28 Dec 2026) */
 static const char *stuck;	/* a file that says it moves and stays (in use, in Classic) */
 static long no_write_dir; static short no_write_vol;	/* a folder that another account owns */
 OSErr PBCatMoveSync(CMovePBRec *p) { Node *x = child(p->ioVRefNum, p->ioDirID, p->ioNamePtr); FAULT; if (!x) return fnfErr;
@@ -40,7 +41,9 @@ OSErr HOpenRF(short v, long d, ConstStr255Param n, char p, short *r) { return op
 OSErr FSClose(short r) { O[r].n = 0; return 0; }
 OSErr SetFPos(short r, short m, long at) { if (at > O[r].n->n[O[r].fork]) return eofErr; O[r].at = at; return 0; }
 OSErr FSRead(short r, long *n, void *to) { long left = O[r].n->n[O[r].fork] - O[r].at, k = *n < left ? *n : left; memcpy(to, O[r].n->f[O[r].fork] + O[r].at, k); O[r].at += k; if (k < *n) { *n = k; return eofErr; } return 0; }
-OSErr FSWrite(short r, long *n, const void *b) { Node *x = O[r].n; int k = O[r].fork; FAULT; if (O[r].at + *n > x->n[k]) { x->f[k] = realloc(x->f[k], O[r].at + *n); x->n[k] = O[r].at + *n; } memcpy(x->f[k] + O[r].at, b, *n); O[r].at += *n; return 0; }
+OSErr FSWrite(short r, long *n, const void *b) { Node *x = O[r].n; int k = O[r].fork; FAULT; if (O[r].at + *n > x->n[k]) { x->f[k] = realloc(x->f[k], O[r].at + *n); x->n[k] = O[r].at + *n; } memcpy(x->f[k] + O[r].at, b, *n); O[r].at += *n;
+	if (mac81 && k && x->n[1] >= 256) { memset(x->f[1] + 48, 0, 78); memcpy(x->f[1] + 48, x->name, x->name[0] + 1); memcpy(x->f[1] + 80, &x->type, 4); memcpy(x->f[1] + 84, &x->creator, 4); }
+	return 0; }
 OSErr FlushVol(const void *a, short v) { return 0; }
 OSErr HCreate(short v, long d, ConstStr255Param n, OSType c, OSType t) { Node *x; char s[64]; FAULT; if (no_write_dir == d && no_write_vol == v) return -5000; if (child(v, d, n)) return dupFNErr; memcpy(s, n + 1, n[0]); s[n[0]] = 0; x = put_node(v, d, s, 0); x->type = t; x->creator = c; return 0; }
 OSErr HDelete(short v, long d, ConstStr255Param n) { Node *x = child(v, d, n); int i; FAULT; if (!x) return fnfErr;
