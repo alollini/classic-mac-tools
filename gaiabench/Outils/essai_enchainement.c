@@ -283,7 +283,8 @@ int banc_sss_lancer(int c, int a) { faux_essai("banc", 0); return 0; } static in
 WindowPtr mac9_fenetre_neuve(void);
 int banc_graph_lancer(WindowPtr f) {                                /* 39 : comme DrawSprocket dans Classic : une fenêtre oubliée, la nôtre coupée à 640 x 480 ; le vrai banc la refait */
     Rect r; WindowPtr n; faux_essai("graphique", 0); SetRect(&r, 0, 0, 640, 480); NewCWindow(0, &r, 0, 1, 2, 0, 0, 7); f->portRect = r;
-    n = mac9_fenetre_neuve(); if (n == f || n != (WindowPtr)port || n->portRect.right != SW0 || n->portRect.bottom != SH0) printf("FAUX : la fenetre n'est pas refaite (%d x %d)\n", n->portRect.right, n->portRect.bottom);
+    ShowMenuBar();                                    /* Classic : DrawSprocket rend la barre des menus et le Dock (PP) ; 41 les cache de nouveau */
+    n = mac9_fenetre_neuve(); if (barre) puts("FAUX : la barre des menus est revenue sur l'image"); if (n == f || n != (WindowPtr)port || n->portRect.right != SW0 || n->portRect.bottom != SH0) printf("FAUX : la fenetre n'est pas refaite (%d x %d)\n", n->portRect.right, n->portRect.bottom);
     return 0;
 }
 void banc_graph_lacher(void *p) { laches++; }

@@ -116,7 +116,7 @@ static void banc(const char *nom) {                           /* comme banc_sss.
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }
-void banc_graph_lacher(void *p) { } static WindowPtr fen; static void mac9_menus(void) { } static int mac9_menu(Point p) { return 0; } static int mac9_fenetres(Texte *t, const char *q, WindowPtr w, int c) { return 0; } static void mac9_calme(void) { } static void DrawMenuBar(void) { }
+void banc_graph_lacher(void *p) { } static WindowPtr fen; static void mac9_menus(void) { } static int mac9_menu(Point p) { return 0; } static int mac9_fenetres(Texte *t, const char *q, WindowPtr w, int c) { return 0; } static void mac9_calme(void) { } static void DrawMenuBar(void) { } static int cache; static void HideMenuBar(void) { }
 int banc_graph_lancer(WindowPtr f) { banc("gfx.gl.ouverture"); return 0; }
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
 int sonde_passes_max, sonde_visuel; double sonde_ips, sonde_orbite, sonde_tenue, sonde_etoiles; long sonde_reduites; float sonde_gaz = 1; char sonde_bilan[200];

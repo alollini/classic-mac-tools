@@ -8,6 +8,9 @@
 # le Finder n'en montrerait qu'une pour les deux ; celle-ci suit le fichier, sans refaire le bureau.
 #   python3 -I outils/icones_plateforme.py --apercus <image.png>
 #   python3 -I outils/icones_plateforme.py --app M68K|PPC <entrée.bin> <sortie.bin>          (MacBinary)
+#   python3 -I outils/icones_plateforme.py --dossier M68K|PPC|UNIX|neutre <icone.rsrc> <icone.png>   (pour un dossier, hors du Mac) :
+#     la fourche de ressources du fichier « Icon » + retour (type icon, créateur MACS, invisible 0x4000), à poser dans le dossier, qui
+#     prend le drapeau 0x0400 ; et la même en image, 32 points, fond transparent. (Fusion-2005, 30 déc. : « Applications Linux ».)
 import os, struct, sys
 ici = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ici)
 import numpy as np
@@ -85,6 +88,9 @@ if __name__ == '__main__':
         res = [r for r in porte68k.lire(sit.lire_macbinary(a[2])[1]) if r[1] != NUMERO]
         open(a[3], 'wb').write(porte68k.macbinary(a[2], porte68k.ecrire(res + famille(application, a[1])))); sys.exit()
     from PIL import Image
+    if a[0] == '--dossier':
+        nom = None if a[1] == 'neutre' else a[1]; d = dossier(32, nom); open(a[2], 'wb').write(fichier_icone(nom, 0)[4])
+        Image.fromarray(np.dstack([d.rgb, d.plein * 255.0]).astype(np.uint8), 'RGBA').save(a[3]); sys.exit()
     im = Image.new('RGB', (6 * 280, 3 * 280), (0x99, 0x99, 0xCC))
     for c, (f, n) in enumerate(((dossier, 'M68K'), (dossier, 'PPC'), (dossier, 'UNIX'), (dossier, None), (application, 'M68K'), (application, 'PPC'))):
         r = {t: x for t, _, _, _, x in famille(f, n)}

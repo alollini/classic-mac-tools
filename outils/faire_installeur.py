@@ -111,6 +111,12 @@ def paquet(dossier, numero):
 # en 68k : il marche partout. Neutre : GaiaBench (une application pour chacun, avec son icône) et Alex grey (un thème, pas un programme).
 PLATEFORMES = {'uxfx': 'PPC', 'plum': 'PPC', 'plwb': 'PPC', 'icnz': 'PPC', 'clea': 'M68K', 'gaia': None, 'grey': None, 'clpr': 'UNIX'}
 
+def avec_icones(r):
+    """L'installeur, et les deux icônes qu'il peut donner à son dossier d'Applications : 'CMTf' 1, M68K ; 2, PPC (installeur.c, habiller)"""
+    sys.path.insert(0, ici)
+    import icones_plateforme as ip, porte68k
+    return porte68k.ecrire(porte68k.lire(r) + [(b'CMTf', k, None, 0, ip.fichier_icone(p, DATE)[4]) for k, p in ((1, 'M68K'), (2, 'PPC'))])
+
 def faire(dossier, sortie):
     chez = os.path.join(ici, '..', 'installeur')
     app = trouver(chez, r'Installer c\d+\.bin')
@@ -124,7 +130,7 @@ def faire(dossier, sortie):
     vetus = [(d, contenu + [ip.fichier_icone(PLATEFORMES[noms[d]], DATE)], ip.PERSO) for d, contenu in clair]
     nom = 'Classic Mac Tools ' + numero
     chemin = os.path.join(sortie, nom + '.sit')
-    sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', r, liste),
+    sit.archive(chemin, nom, [(b'APPL', b'CMTi', sit.HAS_BUNDLE, 'Installer', avec_icones(r), liste),
         (b'TEXT', b'ttxt', 0, 'Read Me - Lisez-moi', b'', sit.texte_ascii(os.path.join(chez, 'Lisez-moi.txt')))] + vetus, DATE)
     return chemin, numero, parties, clair
 

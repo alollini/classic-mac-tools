@@ -1,7 +1,7 @@
 SOURCES DE CLASSIC MAC TOOLS
 (29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
 Convertir WebP v3, Alex grey, UX fixer d13, System Folder Cleaner 6,
-GaiaBench 40, Classic propre)
+GaiaBench 41, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
 fois (commun/).
@@ -38,7 +38,7 @@ fois (commun/).
   System Folder Cleaner 6   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
                    et ce qui diffère d'un disque sain (8.1, 9.0.4, 9.2.2)
-  GaiaBench 40     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
+  GaiaBench 41     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
                    GaiaBench_68k (68020 à 68040) : la machine, ou son
                    émulateur, calcule-t-elle juste ? Vite ?      gaiabench/
   Classic propre   Tiger : secours quand Classic ne démarre plus
@@ -56,7 +56,7 @@ nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), reference.
 classic-propre/  classic-propre.command, « Classic propre.term » (il le lance
                  sans droit d'exécution : un .sit ne le casse pas), Lisez-moi,
                  ORIGINE.txt, tests/
-gaiabench/       GaiaBench 40 : Portable/ (le programme ; mac9/ : PowerPC et ce
+gaiabench/       GaiaBench 41 : Portable/ (le programme ; mac9/ : PowerPC et ce
                  qui est commun ; mac68k/ : le 68k), Outils/ (essais, comparer
                  deux journaux), Bancs/ (mesures), construire.sh (les deux),
                  Lisez-moi.txt, ORIGINE.txt
@@ -257,7 +257,7 @@ EMPAQUETER
       "System Folder Cleaner 6" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
-  python3 -I outils/paquet_sit.py "downloads/GaiaBench 40.sit" "GaiaBench 40" \
+  python3 -I outils/paquet_sit.py "downloads/GaiaBench 41.sit" "GaiaBench 41" \
       "app:build/gaiabench/GaiaBench_68k.bin:GaiaBench_68k:GVsn" \
       "app:build/gaiabench/GaiaBench_Altivec.bin:GaiaBench_Altivec:GVsn" \
       "ascii:gaiabench/Read Me.txt:GaiaBench - Read Me"
@@ -298,6 +298,7 @@ ESSAIS (Linux)
   EXECUTOR=... python3 outils/essai_porte68k.py ...       (les PowerPC sur un 68k)
   python3 -I outils/essai_icones.py "dist/Classic Mac Tools c4.sit"   (M68K, PPC, UNIX)
   python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
+  python3 -I outils/icones_plateforme.py --dossier UNIX x.rsrc x.png  (une seule)
   bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
                                              tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)

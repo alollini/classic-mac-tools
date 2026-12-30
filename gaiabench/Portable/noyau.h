@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "40"             /* 40 : tout en anglais ; images justes sur 68k. 39 : la suite de « Gaia r38 » (../ORIGINE.txt) */
+#define GV_VERSION "41"             /* 41 : rien par-dessus l'image après DrawSprocket (PP). 40 : tout en anglais ; images justes sur 68k. 39 : la suite de « Gaia r38 » (../ORIGINE.txt) */
 
 /* ---- données */
 typedef struct {

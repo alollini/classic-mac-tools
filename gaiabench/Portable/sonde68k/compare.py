@@ -113,6 +113,10 @@ def main(argv):
                 # Mac OS X in Classic and, 16 Dec, Mac OS 9.2.2 started natively alike)
                 if k == "xer-reserved" and m["op"] not in ("mfxer", "mtxer", "mcrxr"):
                     noise[(m["g"], m["op"])].append(i); kinds["G4 run noise"] += 1; continue
+                # ADDX.W D7,D7 giving 0 after EOR.B D2,D2: Z stays set (Motorola). Apple's emulator clears it: its fault,
+                # proved by ShapeShiftShaver (29 Dec 2026, its manual, "case 10755")
+                if i == 10755 and m["g"] == "suites" and k == "flags:cr" and {x.partition("=")[2] for r in (rc[i], oc[i]) for x in r if x.startswith("cr=")} == {"00", "04"}:
+                    soft[(m["g"], m["op"])].append(i); kinds["Apple's own fault"] += 1; continue
                 na, nb = normalize(m, rc[i]), normalize(m, oc[i])
                 if na == nb:                                       # differs only where undefined
                     soft[(m["g"], m["op"])].append(i); kinds["undefined-bits"] += 1; continue

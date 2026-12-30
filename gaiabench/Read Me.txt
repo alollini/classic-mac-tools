@@ -1,4 +1,4 @@
-GAIABENCH 40
+GAIABENCH 41
 ============
 
 Does this Mac, or this emulator, compute right, and how fast? Two
@@ -40,6 +40,10 @@ in the background, its window may come to the front by itself.
 
 On a real 68040, one picture takes several seconds: a click is enough to
 go on.
+
+NEW IN 41
+  After the DrawSprocket test, the menu bar and Mac OS X's Dock no longer
+  lie over the picture (Classic; found by Ptolemy-Ports).
 
 NEW IN 40
   The pictures of GaiaBench_68k were black: a mistake of ours, not of

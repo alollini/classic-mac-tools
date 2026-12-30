@@ -609,6 +609,65 @@ static Boolean assez_de_place(void)
 
 static void dessiner_etat(void);
 
+/* Le dossier « Classic Mac Tools » d'Applications porte l'icône de ce qu'on y pose sur ce Mac : M68K ou PPC (Alex, 30 déc. ;
+   c4). La ressource 'CMTf' 1 ou 2 est la fourche entière du fichier « Icon » + retour, mise là par faire_installeur.py. Une
+   icône que quelqu'un a choisie reste. Un échec ne se dit pas : ce n'est qu'une image */
+static const unsigned char icone_nom[] = "\pIcon\r";
+static void drapeau_du_dossier(const Lieu *l, Boolean mis)
+{
+    CInfoPBRec c;
+    Str63 n;
+    if (!info(l, -1, n, &c)) return;
+    if (mis) c.dirInfo.ioDrUsrWds.frFlags |= 0x0400;    /* il a son icône */
+    else c.dirInfo.ioDrUsrWds.frFlags &= ~0x0400;
+    c.dirInfo.ioDrDirID = c.dirInfo.ioDrParID;          /* pour l'écrire : son nom, dans son parent */
+    PBSetCatInfoSync(&c);
+    FlushVol(0, l->vol);
+}
+static void habiller(void)
+{
+    Lieu l;
+    CInfoPBRec c;
+    Str63 n;
+    Handle h;
+    short rn;
+    long k;
+    OSErr e;
+    BlockMoveData(icone_nom, n, icone_nom[0] + 1);
+    if (!lieu(OUTILS, false, &l) || info(&l, 0, n, &c) || !(h = GetResource('CMTf', ppc ? 2 : 1))) return;
+    if (noter("icon", OUTILS, 0, 0, 0, 0) || HCreate(l.vol, l.dir, icone_nom, 'MACS', 'icon')) return;
+    k = GetHandleSize(h);
+    HLock(h);
+    if ((e = HOpenRF(l.vol, l.dir, icone_nom, fsRdWrPerm, &rn)) == noErr) {
+        e = FSWrite(rn, &k, *h);
+        if (FSClose(rn) && !e) e = ioErr;
+    }
+    HUnlock(h);
+    if (e || !info(&l, 0, n, &c)) { HDelete(l.vol, l.dir, icone_nom); return; }
+    c.hFileInfo.ioFlFndrInfo.fdFlags |= 0x4000;         /* invisible */
+    c.hFileInfo.ioDirID = l.dir;
+    PBSetCatInfoSync(&c);
+    drapeau_du_dossier(&l, true);
+}
+/* La nôtre, encore ? Relue ; sans ses octets 16 à 255, où Mac OS 8.1 écrit. Celle d'un autre reste, et le dossier avec */
+static OSErr deshabiller(const Lieu *l)
+{
+    short k, rn;
+    long n = TAMPON;
+    OSErr e = HOpenRF(l->vol, l->dir, icone_nom, fsRdPerm, &rn);
+    if (e) return e == fnfErr ? noErr : e;
+    e = FSRead(rn, &n, tampon);
+    FSClose(rn);
+    if (e && e != eofErr) return e;
+    for (k = 1; k <= 2; k++) {
+        Handle h = GetResource('CMTf', k);
+        if (!h || GetHandleSize(h) != n || memcmp(*h, tampon, 16) || memcmp(*h + 256, tampon + 256, n - 256)) continue;
+        if ((e = HDelete(l->vol, l->dir, icone_nom)) == noErr) drapeau_du_dossier(l, false);
+        return e;
+    }
+    return noErr;
+}
+
 static void installer(void)
 {
     enum { P = sizeof(etat) };
@@ -644,6 +703,7 @@ static void installer(void)
         }
         poses += change;
     }
+    if (poses) habiller();
     etat[0] = 0;
     if (!poses) plus(etat, DIT("All of it was there already.", "Tout y était déjà."), P);
     else {
@@ -703,6 +763,7 @@ static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note 
         themes_vus = 0;
         return e == fBsyErr ? noErr : e;
     }
+    if (!strcmp(m[0], "icon")) return deshabiller(&l);
     if (n < 3 || strlen(m[2]) > 31) return noErr;
     c2p(m[2], nom);
     if (!strcmp(m[0], "new")) {
@@ -778,6 +839,20 @@ static const char *pourquoi_pas(OSType code)
     return 0;
 }
 
+/* Un tableau de bord qu'on ouvre change de taille : Mac OS et lui y écrivent (labo de SSS : l'installeur le recochait, et le
+   rangeait parmi les anciens). Sa date de création dit encore que c'est cette version : chaque tirage a la sienne */
+static Boolean ouvert_depuis(const Lieu *l, const Fichier *f)
+{
+    CInfoPBRec c;
+    Str63 n;
+    int d;
+    BlockMoveData(f->nom, n, f->nom[0] + 1);
+    if (f->lieu != PANNEAUX || !info(l, 0, n, &c) || (c.hFileInfo.ioFlAttrib & 0x10) || c.hFileInfo.ioFlFndrInfo.fdType != f->type
+        || c.hFileInfo.ioFlFndrInfo.fdCreator != f->createur || c.hFileInfo.ioFlRLgLen < f->n[1] / 2) return false;
+    d = (int)((u32)c.hFileInfo.ioFlCrDat - f->cree);
+    return (d < 0 ? -d : d) <= 26 * 3600L && d % 900 == 0;   /* (HFS+ la compte en heure universelle : voir a_nous) */
+}
+
 static void regarder(Boolean cocher)
 {
     short p, i;
@@ -789,7 +864,7 @@ static void regarder(Boolean cocher)
             Lieu l;
             if (fichiers[i].partie != parties[p].code || fichiers[i].lieu == GUIDES) continue;
             vus++;
-            la += lieu(fichiers[i].lieu, false, &l) && pareil(&l, &fichiers[i], false);
+            la += lieu(fichiers[i].lieu, false, &l) && (pareil(&l, &fichiers[i], false) || ouvert_depuis(&l, &fichiers[i]));
         }
         ici[p] = vus && la == vus && !(parties[p].code == 'uxfx' && power_windows_actif());     /* là, mais Power Windows aussi : encore à faire (c3) */
         if (cocher || refus[p] || ici[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];       /* ce qui est installé n'est plus coché */
@@ -815,7 +890,7 @@ static void ligne(short p, char *t, short place)
         Str63 vieux;
         Lieu l;
         if (f->partie != parties[p].code || f->lieu == GUIDES) continue;
-        if (f->partie == 'uxfx' && lieu(f->lieu, false, &l) && pareil(&l, f, false)) {        /* là, mais voir regarder() */
+        if (f->partie == 'uxfx' && lieu(f->lieu, false, &l) && (pareil(&l, f, false) || ouvert_depuis(&l, f))) {        /* là, mais voir regarder() */
             plus(t, DIT("Installed. Power Windows, still on, will be turned off.", "Installé. Power Windows, encore actif, sera désactivé."), place);
             return;
         }
@@ -1215,6 +1290,7 @@ int main(void)
     while (!fini) {
         EventRecord e;
         if (!WaitNextEvent(everyEvent, &e, 60, 0)) continue;
+        SetPort(fen);                                   /* une retouche du système peut en laisser un autre (labo de SSS) */
         switch (e.what) {
         case mouseDown: clic(&e); break;
         case keyDown: {

@@ -203,8 +203,18 @@ REPRISE.txt, 2a.
     même version dont le code (la fourche de données) n'est pas le sien est dite,
     cochée. Une pièce qui porte un reste de nVIR est dite abîmée.
   - Pourquoi un nom plutôt qu'un réglage : rien à retenir, rien à garder.
-  - Essayé ici : disques en mémoire (disque verrouillé, un octet changé, nVIR) et
-    Executor. Pas encore dans un vrai Mac OS.
+  - L'icône du dossier « Classic Mac Tools » (Alex, 30 déc.) : M68K ou PPC, selon le
+    Mac où l'on installe. C'est un fichier invisible, « Icon » suivi d'un retour, dans
+    le dossier, et un drapeau (0x0400) sur le dossier. Les deux dessins sont dans
+    l'installeur, ressources 'CMTf' 1 et 2, faites par outils/icones_plateforme.py,
+    comme celles du .sit : un seul dessin. Une icône que quelqu'un a mise reste ;
+    « Tout retirer » n'ôte que la nôtre, relue avant.
+  - UX fixer, une fois ouvert, change de taille : il n'est plus recoché pour autant.
+    Sa date de création le reconnaît (SSS, ANSWER 6).
+  - SetPort(fen) à chaque événement, ici et dans le nettoyeur : une retouche du
+    système peut laisser un autre port, et l'on dessinerait ailleurs (SSS).
+  - Essayé ici : disques en mémoire (disque verrouillé, un octet changé, nVIR, chaque
+    geste refusé, l'icône d'un autre) et Executor. Pas encore dans un vrai Mac OS.
 
 3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),

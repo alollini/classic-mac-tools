@@ -80,7 +80,7 @@ s.lancer(p='animation'); os.remove(s.d + '/J1.txt')
 s.lancer().coches(*SSS[5:]).fichiers('J1.txt').resume('J1.txt', LEVEL='done the last time', ANIMATION='CRASHED the last time', FULL_BENCH='done in')
 s = Suite("état laissé par une autre version")
 s.lancer(p='gfx.gl.ouverture')
-e = s.d + '/Gaia state.txt'; b = open(e, 'rb').read(); assert b.count(b'GaiaBench 40') >= 1; open(e, 'wb').write(re.sub(rb'GaiaBench \d+', b'Gaia r38', b, count=1))      # une autre version
+e = s.d + '/Gaia state.txt'; b = open(e, 'rb').read(); assert b.count(b'GaiaBench 41') >= 1; open(e, 'wb').write(re.sub(rb'GaiaBench \d+', b'Gaia r38', b, count=1))      # une autre version
 s.lancer().coches(*SSS).fichiers('J1.txt', 'J2.txt').resume('J2.txt', GRAPHICS_BENCH='done in')
 s.dire('SAUTE par le banc' not in s.sortie and 'SUDDEN STOP the last time' in s.journal, 'rien à sauter')
 s = Suite("état laissé par un autre émulateur, dans le même dossier partagé")

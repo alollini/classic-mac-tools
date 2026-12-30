@@ -29,7 +29,7 @@ app, photos = sys.argv[1], sys.argv[2]; os.makedirs(photos, exist_ok=True)
 t = tempfile.mkdtemp(); os.environ['HOME'] = t; S = t + '/.executor/System Folder'
 pilote = module('pilote', 'outils/banc/pilote.py')
 liste, parties, fichiers, clair = faire.paquet(os.path.join(racine, 'downloads'), 'c4')
-os.makedirs(t + '/c2'); open(t + '/c2/Installer.bin', 'wb').write(macbinaire(b'Installer', liste, faire.sit.lire_macbinary(app)[1]))
+os.makedirs(t + '/c2'); open(t + '/c2/Installer.bin', 'wb').write(macbinaire(b'Installer', liste, faire.avec_icones(faire.sit.lire_macbinary(app)[1])))
 tout = {}                                                          # (dossier, nom) -> (données, ressources) ; sur le disque : le fichier, et ses ressources dans « %nom » (AppleDouble)
 for d, contenu in clair:
     os.makedirs(t + '/c2/' + d)
@@ -70,6 +70,11 @@ try:
         double = attendus[f[1] & 255] + '/%' + f[11]
         verifier(not r or (os.path.exists(double) and r in open(double, 'rb').read()), 'ressources différentes : ' + f[11])
     verifier(vus(S + '/Control Panels') == ['UX fixer'], 'Power Windows encore en service')
+    # l'icône du dossier (c4) : PPC ici ; invisible, de type « icon », et le dossier dit qu'il en a une
+    faire.avec_icones(faire.sit.lire_macbinary(app)[1]); import icones_plateforme as ip
+    ppc = ip.fichier_icone('PPC', faire.DATE)[4]; b = open(A + '/%Icon\r', 'rb').read() if os.path.exists(A + '/%Icon\r') else b''
+    verifier(ppc[:16] + ppc[256:] in b[:0] + b''.join([b[i:i + 16] + b[i + 256:] for i in [b.find(ppc[:16])] if i >= 0]) and b'iconMACS' in b and struct.pack('>H', 0x4000) == b[b.find(b'iconMACS') + 8:][:2], 'l\'icône du dossier')
+    print('Icône du dossier :', len(b), 'octets')
     note = S + '/Preferences/Classic Mac Tools'
     print(open(note, encoding='mac_roman', newline='').read().replace('\r', '\n') if os.path.exists(note) else 'pas de note')
     m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=488); time.sleep(5); photo(m, '4-retire'); m.fin()

@@ -62,7 +62,7 @@ if __name__ == '__main__':
         FIN = '68K PROBE:4:c'
         if oui('tout'):
             o, j, d = lancer('68040 : tout, un clic dans l\'animation', r='sss', m=PETIT, s=['ANIMATION:9:c', FINALE])
-            exiger(j.startswith('GaiaBench_68k 40 - log') and 'fingerprints right; small world' in r(j, 'WORLD') and '68k processor' in r(j, 'ORBIT') and 'done in' in r(j, 'LEVEL') and 'SKIPPED by a click' in r(j, 'ANIMATION')
+            exiger(j.startswith('GaiaBench_68k 41 - log') and 'fingerprints right; small world' in r(j, 'WORLD') and '68k processor' in r(j, 'ORBIT') and 'done in' in r(j, 'LEVEL') and 'SKIPPED by a click' in r(j, 'ANIMATION')
                    and 'done in' in r(j, '68K PROBE') and 'started at' in r(j, 'VISUAL') and 'TEAPOT' not in j and 'RAVECHECK' not in j, 'resume', j[:3500])
             exiger('  [x] Orbit' in o and 'fenetre 470' in o and 'GWorld restants' in o and 'step 4 of 4' in j and '68k: CRC-32 of 4 KB' in j and re.search('CRC-32 of 4 KB .* right', j), 'journal', o[-900:], j[-1500:])
         if oui('sans coprocesseur'):

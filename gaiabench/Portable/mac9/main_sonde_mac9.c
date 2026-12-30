@@ -1272,6 +1272,7 @@ WindowPtr mac9_fenetre_neuve(void) {
     ecran.top += GetMBarHeight();
 #endif
     SW = ecran.right - ecran.left; SH = ecran.bottom - ecran.top;
+    if (cache) HideMenuBar();             /* 41 : après DrawSprocket, la barre des menus et le Dock de Tiger revenaient sur l'image (trouvé par PP, 29 déc.) */
     w = NewCWindow(0, &ecran, "\pGaiaBench", true, plainDBox, (WindowPtr)-1L, false, 0);
     if (w) { if (fen) DisposeWindow(fen); fen = w; SetPort((GrafPtr)fen); }
     return fen;

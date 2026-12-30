@@ -20,7 +20,7 @@ def ecrire(nom, coupe):                                                  # « pe
     open(sys.argv[1] + '/' + nom + '.liste', 'wb').write(l); open(sys.argv[1] + '/' + nom, 'wb').write(corps)
 ecrire('grand', None); ecrire('petit', 40000)
 import re                                                                # "\\p..." : le gcc de Linux ne connaît pas les chaînes Pascal
-c = re.sub(r'"\\p([^"]*)"', lambda m: '"\\%03o" "%s"' % (len(m.group(1)), m.group(1)), open('installeur/installeur.c', encoding='utf-8').read())
+c = re.sub(r'"\\p([^"]*)"', lambda m: '"\\%03o" "%s"' % (len(re.sub(r'\\.', '.', m.group(1))), m.group(1)), open('installeur/installeur.c', encoding='utf-8').read())
 open(sys.argv[1] + '/installeur.c', 'w', encoding='utf-8').write(c)
 P
 m68k-linux-gnu-gcc -static -std=gnu11 -O1 -w -fexec-charset=UTF-8 -I"$t" -Inettoyeur/tests/fake installeur/tests/essai_installeur.c -o "$t/essai" -Wl,--unresolved-symbols=ignore-all

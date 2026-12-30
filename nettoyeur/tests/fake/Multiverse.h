@@ -24,7 +24,8 @@ typedef struct { short year, month, day, hour, minute, second, dayOfWeek; } Date
 typedef struct { OSType fdType, fdCreator; unsigned short fdFlags; Point fdLocation; short fdFldr; } FInfo;
 typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioFDirIndex; unsigned char ioFlAttrib; FInfo ioFlFndrInfo; long ioDirID;
 	long ioFlLgLen, ioFlRLgLen; unsigned long ioFlCrDat, ioFlMdDat; long ioFlParID; } HFileInfo;
-typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioFDirIndex; unsigned char ioFlAttrib; FInfo x; long ioDrDirID;
+typedef struct { Rect frRect; unsigned short frFlags; Point frLocation; short frView; } DInfo;	/* the flags stand where a file's do */
+typedef struct { StringPtr ioNamePtr; short ioVRefNum, ioFDirIndex; unsigned char ioFlAttrib; DInfo ioDrUsrWds; long ioDrDirID;
 	long a, b; unsigned long c, d; long ioDrParID; } DirInfo;
 typedef union { HFileInfo hFileInfo; DirInfo dirInfo; } CInfoPBRec;
 typedef struct { StringPtr ioNamePtr; short ioVRefNum; long ioDirID, ioNewDirID; } CMovePBRec;

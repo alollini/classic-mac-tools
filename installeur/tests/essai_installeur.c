@@ -10,6 +10,10 @@
  * Lancer : bash installeur/tests/essai.sh ; la dernière ligne compte les fautes.
  */
 #include <Multiverse.h>
+/* les deux icônes de son dossier (habiller) : 3 000 octets, 1 pour un 68k, 2 pour un PowerPC */
+static unsigned char icones_[2][3000]; static unsigned char *icones_p[2];
+Handle GetResource(OSType t, short k) { int i; if (t != 'CMTf' || k < 1 || k > 2) return 0; k--; for (i = 0; i < 3000; i++) icones_[k][i] = i * (k + 3); icones_p[k] = icones_[k]; return (Handle)&icones_p[k]; }
+long GetHandleSize(Handle h) { return 3000; } void HLock(Handle h) {} void HUnlock(Handle h) {}
 /* la fenêtre et le Finder, quand il travaille seul (8c) */
 static OSType suivant; OSErr AECreateDesc(OSType a, const void *b, long c, AEDesc *d) { return 0; } OSErr AECreateAppleEvent(OSType a, OSType id, const AEDesc *d, short r, long t, AppleEvent *e) { suivant = id; return 0; }
 OSErr AESend(const AppleEvent *a, AppleEvent *b, long c, short d, long e, void *f, void *g) { return 0; } OSErr AEDisposeDesc(AppleEvent *a) { return 0; }
@@ -84,10 +88,14 @@ static void rien_perdu(int a_sa_place) { int i, k; char s[64]; for (i = 0; i < N
 	if (x->type != avant[i].type || x->creator != avant[i].creator || x->cr != avant[i].cr) faux("infos changées :", s);
 	if (a_sa_place && (x->parent != avant[i].parent || memcmp(x->name, avant[i].name, x->name[0] + 1))) faux("pas remis :", s); } }
 /* Tout ce qui n'était pas là : entier, et à nous. final : le provisoire ne doit pas rester non plus */
+static int icone_vue;
 static void les_notres(int en_place, int final) { int i, j; long corbeille = child(1, 2, pn("Trash")) ? child(1, 2, pn("Trash"))->id : -1, corbeille2 = disques > 1 && child(2, 2, pn("Trash")) ? child(2, 2, pn("Trash"))->id : -1; char s[64];
 	for (i = 0; i < NODES; i++) { Node *x = &N[i]; u32 crc[2]; int k, vu = 0; if (!x->used || x->dir) continue; for (j = 0; j < NODES && !(avant[j].used && avant[j].id == x->id && avant[j].vol == x->vol); j++) ; if (j < NODES) continue;
 		memcpy(s, x->name + 1, 63); s[x->name[0]] = 0; if (!strcmp(s, "Classic Mac Tools") && x->type == 'TEXT') { if (!en_place && final) faux("la note reste", ""); continue; }
 		if (x->type == 'CMTt') { if (final) faux("un provisoire reste", ""); continue; }
+		if (!strcmp(s, "Icon\r")) { Node *d = byid(x->vol, x->parent); const unsigned char *b = (unsigned char *)*GetResource('CMTf', ppc ? 2 : 1);	/* l'icône du dossier */
+			if (!final) continue; if (!en_place) { faux("l'icône du dossier reste", ""); continue; }
+			if (x->type != 'icon' || x->creator != 'MACS' || !(x->flags & 0x4000) || x->n[0] || x->n[1] != 3000 || memcmp(x->f[1], b, 16) || memcmp(x->f[1] + 256, b + 256, 2744) || !(d->flags & 0x0400) || d != child(d->vol, d->parent, pn("Classic Mac Tools"))) faux("l'icône du dossier : pas la bonne", ""); icone_vue = 1; continue; }
 		for (k = 0; k < 2; k++) { u32 c = 0xFFFFFFFF; long n; for (n = 0; n < x->n[k]; n++) if (!k || n < 16 || n > 255) c = table[(c ^ x->f[k][n]) & 255] ^ c >> 8; crc[k] = ~c; }
 		for (j = 0; j < tete.nfichiers; j++) vu |= fichiers[j].n[0] == x->n[0] && fichiers[j].n[1] == x->n[1] && fichiers[j].crc[0] == crc[0] && fichiers[j].crc[1] == crc[1] && fichiers[j].type == x->type && fichiers[j].createur == x->creator;
 		if (!vu) faux("pas entier :", s); if (!en_place && final && x->parent != corbeille && x->parent != corbeille2) faux("pas retiré :", s); }
@@ -123,10 +131,16 @@ int main(int argc, char **argv)
 		installer(); printf("    -> %s\n", etat); if (ici_existe(PANNEAUX, "Power Windows") || off->parent != la || etape != REDEMARRER) faux("Power Windows encore là", ""); }
 	printf("%s\n", cas = "3. Tout retirer, après le changement d'heure"); for (k = 0; k < NODES; k++) N[k].cr -= 3600; for (k = 0; k < NODES; k++) avant[k].cr -= 3600; etape = AVANT; retirer(); printf("    -> %s\n", etat); rien_perdu(1); les_notres(0, 1);
 
+	printf("%s\n", cas = "3e. L'icône du dossier : PPC ici, M68K sur un 68k ; celle de quelqu'un d'autre reste ; UX fixer, ouvert depuis, n'est pas recoché");
+	for (k = 0; k < 2; k++) { mac(k ? 8 : 9); retenir(); ouvrir_installeur(); icone_vue = 0; installer(); les_notres(1, 1); if (!icone_vue) faux("pas d'icône", k ? "68k" : "PPC"); etape = AVANT; retirer(); les_notres(0, 1); }
+	mac(9); ouvrir_installeur(); installer(); { Lieu o; Node *d, *x, *p; lieu(OUTILS, false, &o); d = byid(1, o.dir); x = child(1, o.dir, pn("Icon\r")); x->f[1][700] ^= 1; etape = AVANT; retirer(); if (!x->used || !(d->flags & 0x0400)) faux("l'icône d'un autre est partie", "");
+		x->f[1][700] ^= 1; for (n = 100; n < 125; n++) x->f[1][n] = 9; ouvrir_installeur(); installer(); if (!x->used) faux("relancé : l'icône", "");
+		p = child(1, dans(1, blessed[1], nom_ctrl, 0)->id, pn("UX fixer")); p->f[1] = realloc(p->f[1], p->n[1] + 90); p->n[1] += 90; p->cr += 3600; ouvrir_installeur(); for (k = 0; k < tete.nparties; k++) if (coche[k]) faux("recoché", ""); dire("UX fixer ouvert depuis"); p->cr += 7; ouvrir_installeur(); if (!coche[partie('uxfx')]) faux("une autre version doit être cochée", ""); }
+
 	printf("%s\n", cas = "3b. Tout retirer, sur un disque qui ne garde pas les dates de création"); mac(9); retenir(); ouvrir_installeur(); installer(); for (k = 0; k < NODES; k++) avant[k].cr = N[k].cr = 7; etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1);
 
 	printf("%s\n", cas = "3d. Les guides d'avant, sous leur nom français : rangés avec les anciennes versions, les autres restent"); nu = 1; mac(9); ouvrir_installeur(); installer();
-	{ Lieu g; Node *a, *b; lieu(GUIDES, false, &g); a = child(1, g.dir, pn("UX fixer - Read Me")); a->used = 0; mettre(1, g.dir, "UX fixer - Lisez-moi.txt", "TEXTttxt", "vieux"); mettre(1, g.dir, "Mes notes - Lisez-moi.txt", "TEXTttxt", "a moi"); child(1, dans(1, blessed[1], nom_ctrl, 0)->id, pn("UX fixer"))->n[1] -= 4;
+	{ Lieu g; Node *a, *b; lieu(GUIDES, false, &g); a = child(1, g.dir, pn("UX fixer - Read Me")); a->used = 0; mettre(1, g.dir, "UX fixer - Lisez-moi.txt", "TEXTttxt", "vieux"); mettre(1, g.dir, "Mes notes - Lisez-moi.txt", "TEXTttxt", "a moi"); a = child(1, dans(1, blessed[1], nom_ctrl, 0)->id, pn("UX fixer")); a->n[1] -= 4; a->cr -= 4 * 86400;	/* une autre version : sa taille et sa date */
 		ouvrir_installeur(); installer(); printf("    -> %s\n", etat);
 		if (!ici_existe(GUIDES, "UX fixer - Read Me") || ici_existe(GUIDES, "UX fixer - Lisez-moi.txt") || !ici_existe(ANCIENNES, "UX fixer - Lisez-moi.txt") || !ici_existe(GUIDES, "Mes notes - Lisez-moi.txt") || !ici_existe(GUIDES, "Plume - Lisez-moi.txt") || !ici_existe(GUIDES, "Plume - Read Me.txt")) faux("guides", ""); } nu = 0;
 

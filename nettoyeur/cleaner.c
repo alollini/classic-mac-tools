@@ -1326,6 +1326,7 @@ int main(void)
 		EventRecord e;
 		WindowPtr w;
 		if (!WaitNextEvent(everyEvent, &e, 60, 0)) continue;
+		SetPort(win);										/* a patch of the system may leave another (ShapeShiftShaver's lab) */
 		switch (e.what) {
 		case mouseDown:
 			switch (FindWindow(e.where, &w)) {

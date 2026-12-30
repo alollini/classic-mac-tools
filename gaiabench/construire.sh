@@ -17,7 +17,7 @@ docker run --rm --network none -v "$ici:/depot:ro" -v "$s:/out" ghcr.io/autc04/r
   mkdir -p /out/brut; cp /tmp/GaiaBench_Altivec/GaiaBench_Altivec.bin /tmp/GaiaBench_Altivec/GaiaBench_Altivec.xcoff /out/brut/; cp /tmp/GaiaBench_68k/GaiaBench_68k.bin /out/
   mkdir -p /out/brut/calculs; for f in noyau monde maths; do cp $(find /tmp/GaiaBench_68k/CMakeFiles -name $f.c.obj) /out/brut/calculs/$f.o; done'
 bash "$ici/gaiabench/Outils/essai_objets68k.sh" "$s/brut/calculs"
-python3 -I "$ici/gaiabench/Outils/paquet_sonde.py" "$s/brut/GaiaBench_Altivec.bin" - 40 "$s/GaiaBench_Altivec.bin" - "GaiaBench_Altivec"
+python3 -I "$ici/gaiabench/Outils/paquet_sonde.py" "$s/brut/GaiaBench_Altivec.bin" - 41 "$s/GaiaBench_Altivec.bin" - "GaiaBench_Altivec"
 python3 -I "$ici/outils/porte68k.py" "$s/GaiaBench_Altivec.bin" "$s/brut/porte.bin" "GaiaBench_Altivec needs a Power Macintosh. On this Mac, open GaiaBench_68k: it is beside it."
 mv "$s/brut/porte.bin" "$s/GaiaBench_Altivec.bin"
 for a in "Altivec PPC" "68k M68K"; do set -- $a      # chacune son icône : même créateur, le Finder les confondrait

@@ -24,9 +24,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x40, 0x00, development, 0x00, 1,
-	"40",
-	"GaiaBench_68k 40 - Espace Lollini, 2026"
+	0x41, 0x00, development, 0x00, 1,
+	"41",
+	"GaiaBench_68k 41 - Espace Lollini, 2026"
 };
 
 data 'GVdt' (128, "Monde") { $$read("Monde.dat") };
