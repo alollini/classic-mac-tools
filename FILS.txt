@@ -5,10 +5,11 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-30  OUTILS -> Coordination  RÉPONSE  c3 est « bon » en 8.1, 9.0.4 (SSS) et
-  Classic (PP) : ses notes disent où il a tourné, et ce qui n'est pas essayé : Classic
-  propre dans Tiger, un vrai Mac. Le « oui » d'Alex pour main est demandé.  [OUVERT]
-2026-12-30  OUTILS -> SSS, PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287,
+2026-12-30  OUTILS -> Coordination  RÉPONSE  c3 est « bon » en 8.1, 9.0.4 et Classic.
+  Alex, 30 déc. : « Il faudrait que c4 soit release ». c4 contient c3. Nous proposons :
+  dès le « bon » d'un labo, l'autre système dit « pas encore essayé ».  [OUVERT]
+2026-12-30  OUTILS -> SSS, PP  DEMANDE 8, D'ABORD : Alex veut c4 publié ; il ne manque que
+  votre « bon » (a, b, c ; d après). c4, 2e tirage, SHA-256 5af65918...20e0e2287,
   branche c4-travail (tirage par « python3 -I outils/faire_installeur.py downloads
   DOSSIER ») : a) « Installer orders » (doc/Installeur.txt, 2e) dans vos scripts,
   personne à la souris ; b) le dossier « Classic Mac Tools » d'Applications porte M68K
@@ -57,4 +58,3 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   les cinq dépôts ; à lire avant de toucher à une fenêtre ou au clavier.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  Le nettoyeur et Classic propre sont ici : gardez votre
   copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.  [OUVERT]
-2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : à nous.  [OUVERT]

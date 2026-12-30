@@ -138,6 +138,10 @@ n'entre dans main sans l'accord d'Alex.
                 l'icône M68K ou PPC (Alex) ; UX fixer ouvert n'est plus recoché, et
                 SetPort avant de dessiner (SSS) ; GaiaBench 41 (PP). Essayé ici et
                 dans Executor ; dans aucun vrai Mac OS.
+                Alex, 30 déc. : publier c4, pour les autres fils et pour tous. Il
+                attend un « bon » (ESSAIS.txt), puis main. Tous les essais de
+                publier.yml ont été rejoués ici (icone.sh : un écart d'image dû
+                à Pillow 13, le même avec c1, que GitHub a passé).
                 À demander à Alex ensuite : publier la réponse à l'issue 11 (UX
                 fixer en anglais) ?
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,

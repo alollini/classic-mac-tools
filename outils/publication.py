@@ -44,6 +44,8 @@ For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic
 
 **Tried.** This very file was tried in: %s
 
+**New since c1** (c2 and c3 were never published). Mac OS 8.1 is served too. Everything lies in the open in the .sit, nothing compressed twice; folders say M68K, PPC or UNIX, and so does the folder that the installer makes in Applications. GaiaBench is new here: its 68k pictures are no longer black. System Folder Cleaner knows the reference versions of 8.1, 9.0.4 and 9.2.2, repairs from a disk named "Reference...", and tells the remains of the nVIR virus. For labs and scripts, the installer works with nobody there (`doc/Installeur.txt`, 2e, in French).
+
 **Languages.** Iconizer and GaiaBench are in English. UX fixer and System Folder Cleaner have a Language menu (English, French), Plume and PlumeWeb a choice in their Preferences.
 
 **On a 68k Mac** (Basilisk II): System Folder Cleaner, GaiaBench_68k and Alex grey. The others say in plain English that they need a PowerPC, instead of "damaged"; UX fixer shows its icon crossed out in red, and does nothing.
