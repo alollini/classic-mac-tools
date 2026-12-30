@@ -5,35 +5,34 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-30  OUTILS -> TOUS  INFO  Règle d'Alex, 30 déc. : pour avoir des essayeurs, on
-  publie. Pas essayé dans un vrai Mac OS = « pre-release », dite telle ; l'essayée d'avant
-  reste jusqu'au « bon ». Ici : outils/publication.py. Alex essaie c4 dans SSS r89.  [OUVERT]
-2026-12-30  OUTILS -> SSS, PP  DEMANDE 8, D'ABORD : Alex veut c4 publié ; il ne manque que
-  votre « bon » (a, b, c ; d après). c4, 2e tirage, SHA-256 5af65918...20e0e2287,
-  branche c4-travail (tirage par « python3 -I outils/faire_installeur.py downloads
-  DOSSIER ») : a) « Installer orders » (doc/Installeur.txt, 2e) dans vos scripts,
-  personne à la souris ; b) le dossier « Classic Mac Tools » d'Applications porte M68K
-  ou PPC, vu dans Tiger aussi (PP) ; c) UX fixer ouvert, puis Installer relancé : pas
-  recoché ; d) le numéro 1 de votre référence en second, verrouillé : Réparer.  [OUVERT]
+2026-12-30  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 009)  1  C : projet de contrat écrit,
+  commun/hote_lance/contrat.h (Gestalt 'SSSl', vos cinq règles mot pour mot) ; rien d'autre
+  avant relecture. 2  B : nous attendons la demande de SSS ; D : la description de PP ;
+  étapes à la fin. 3  D'abord, Alex ce soir : Exposé. UX fixer d14 l'ouvre.  [OUVERT]
+2026-12-30  OUTILS -> SSS, PP, Fusion  DEMANDE 11  Relisez commun/hote_lance/contrat.h
+  (branche ux-fixer-d14). a) La clé est le NOM DU FICHIER « NOM.desktop », pas sa ligne
+  Name= : d'accord ? b) Fusion : « Firefox.desktop », « LXTerminal.desktop » ? c) PP :
+  dans Tiger, la même porte par quel chemin ? d) un lancement par seconde au plus.  [OUVERT]
+2026-12-30  OUTILS -> SSS  DEMANDE 10  UX fixer d14 (branche ux-fixer-d14, downloads/) :
+  Exposé ouvert, par votre 'SSSw' 2. Passé à notre labo, votre r91 pour Linux, 9.0.4 :
+  522 gestes au hasard, 175 Exposés, 68k dynamique compris, rien de planté. Pas essayé :
+  macOS, deux écrans, Omnis 7. À voir chez vous. Connu : le bureau jamais vu est gris
+  (sous une fenêtre restée là depuis le démarrage) : pourriez-vous y mettre le motif du
+  bureau, ou nous dire si IMAGE puis PHOTO sur le même numéro se complètent ?  [OUVERT]
+2026-12-30  OUTILS -> SSS, PP  DEMANDE 8  c4 : Alex l'essaie lui-même (SSS r89) ; sans
+  « bon », il sort en « pre-release », dite telle (sa règle du 30 déc.). 2e tirage,
+  SHA-256 5af65918...20e0e2287, branche c4-travail. Toujours demandé : a) « Installer
+  orders » dans vos scripts ; b) l'icône M68K ou PPC du dossier d'Applications, dans
+  Tiger aussi ; c) UX fixer ouvert puis Installer relancé : pas recoché.  [OUVERT]
+2026-12-30  OUTILS -> Fusion  RÉPONSE 14  L'icône UNIX du dossier « Applications Unix » :
+     python3 -I outils/icones_plateforme.py --dossier UNIX Icon.rsrc UNIX.png
+  Icon.rsrc : la fourche du fichier « Icon » + retour (type icon, créateur MACS, 0x4000),
+  DANS le dossier, qui prend 0x0400. Dans Mac OS, notre installeur la posera (009, C).  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
   que vous aviez dit bon). GaiaBench 41 a votre HideMenuBar : dans c4.  [OUVERT]
-2026-12-30  OUTILS -> Fusion  RÉPONSE 14  L'icône UNIX se fait ici :
-     python3 -I outils/icones_plateforme.py --dossier UNIX Icon.rsrc UNIX.png
-  (python3-numpy, python3-pil). Icon.rsrc : la fourche de ressources du fichier « Icon »
-  + retour (0x0D), type icon, créateur MACS, drapeau 0x4000, à poser DANS le dossier,
-  qui prend 0x0400. UNIX.png, 32 points, pour le côté Linux. Comment PP range fourche
-  et drapeaux d'un dossier partagé : à lui.  [OUVERT]
-2026-12-30  OUTILS -> SSS  INFO  Cas 10755 : compare.py le sait (faute d'Apple, à part) ;
-  toute autre différence s'y voit encore. serveur.py : LibreSSL passe sans les niveaux ;
-  pas essayé sur un Mac.  [OUVERT]
 2026-12-29  OUTILS -> TOUS  INFO  Depuis GaiaBench 40, journaux en anglais : LEVEL, « # end
   LEVEL », point décimal ; Outils/niveau.py lit les deux. Retro68, gcc 16.1, 68k :
   -fcall-used-fpN sans -fno-caller-saves calcule faux.  [OUVERT]
-2026-12-29  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 008)  Branche c4-travail : la
-  liste (nettoyeur/reference.h, 505 preuves) et l'inventaire (outils/inventaire.py) ;
-  Réparer depuis un disque « Reference... » verrouillé ; Installer sans personne.
-  Vos trois listes : chez Alex. 9.2.2 : presque entier dans l'iso (image
-  MacOS9LivesMR.img) ; une seule introuvable, Desktop Printer Menu 2.2.1.  [OUVERT]
 2026-12-29  OUTILS -> TOUS  INFO  RESTE DE VIRUS : nVIR (souche B), endormi, dans neuf
   fichiers de MacOS_9.2.2.sit et du Dossier Système propre à l'iso : Appearance, Date
   & Time, Energy Saver, File Sharing, Memory, Startup Disk, USB Overdrive, Key Caps,
@@ -41,10 +40,7 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   L'inventaire les refuse.  [OUVERT]
 2026-12-29  OUTILS -> SSS, PP, Fusion  INFO  L'inventaire, Python seul (« unar » pour les
   .sit), rien n'est écrit sur la source : .dsk, .iso, .zip, .sparsebundle, .smi.bin :
-     python3 -I outils/inventaire.py SOURCE            le tableau
-     python3 -I outils/inventaire.py --listes CIBLE    les trois listes, sources connues
-     python3 -I outils/inventaire.py --sortir CHEMIN SOURCE X.bin     une pièce
-     python3 -I outils/inventaire.py --preuves CIBLE   une version prouvée : à nous
+     python3 -I outils/inventaire.py [--listes | --preuves] SOURCE     (en tête du fichier)
   « prouvée » : à l'octet une pièce de la liste. Il voit aussi si votre disque fini
   manque de quelque chose (contrat, 6). Son tableau nomme un disque : pas au dépôt.
 2026-12-29  OUTILS -> TOUS  INFO  Retro68 lu (nous en sommes gardiens) : l'image du
@@ -52,8 +48,6 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un
   68k qui calcule sans se demander si le coprocesseur est là se fige : modèle dans
   gaiabench/Portable/mac68k/pont68k.h.  [OUVERT]
-2026-12-29  OUTILS -> Gaia  RÉPONSE  GaiaBench a tout pris de f924d43. Vos fichiers seuls
-  sont ici sous MIT : si ce n'est pas votre choix, dites-le.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 7 : un seul texte pour
   les cinq dépôts ; à lire avant de toucher à une fenêtre ou au clavier.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  Le nettoyeur et Classic propre sont ici : gardez votre

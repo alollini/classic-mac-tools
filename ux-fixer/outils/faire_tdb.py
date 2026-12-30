@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd13'
+VERSION = 'd14'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -84,7 +84,7 @@ TEXTES = [
     '^0 times. Last: ^1 programs hidden, ^2 Finder windows moved away. ',
     'In Classic, the corners of the screen belong to Mac OS X.',
     '^0 times. Last: ^1 windows, ^2 of them seen whole. ',
-    'Being prepared, for a later version.',
+    'Needs ShapeShiftShaver r80 or later.',
     ' (error ^0)',
     'Stopped: ',
     'a dialog is waiting for an answer',
@@ -130,7 +130,7 @@ TEXTES_FR = [
     '^0 fois. La dernière : ^1 programmes masqués, ^2 fenêtres du Finder écartées. ',
     'Dans Classic, les coins de l’écran sont ceux de Mac OS X.',
     '^0 fois. La dernière : ^1 fenêtres, dont ^2 vues entières. ',
-    'En préparation, pour une prochaine version.',
+    'Demande ShapeShiftShaver r80 ou plus récent.',
     ' (erreur ^0)',
     'Arrêt : ',
     'un dialogue attend une réponse',

@@ -74,11 +74,30 @@ n'entre dans main sans l'accord d'Alex.
   - Une pièce plus récente entre dans la liste quand un labo l'a prouvée : changer
     sa version dans le tableau, refaire ses PROOF.
 
+1e. ORCHESTRE 009 (Coordination, 30 déc., soir) : CE QUI NOUS REVIENT
+  Ordre : 1 ce qui est en cours (références, c3/c4) ; 2 B ; 3 A ; 4 C ; 5 D.
+  - B. Batterie et secteur dans Mac OS 9 : à SSS. S'il lui faut une pièce
+    dans Mac OS (un module de barre des réglages), elle est à nous, posée
+    par l'installeur : attendre sa demande.
+  - C. « Applications Unix » (ce nom partout), une seule porte, hote_lance :
+    à nous le contrat, le côté hôte commun, le lanceur 68k et PowerPC, les
+    icônes, l'installation. FAIT : le projet de contrat seulement
+    (commun/hote_lance/contrat.h, LISEZMOI.txt), à relire par SSS, PP et
+    Fusion. Les cinq règles de sûreté y sont, mot pour mot : ne pas les
+    assouplir. La liste (des .desktop) est à Fusion.
+  - D. GaiaBench, juge sur du vrai travail : à nous. Étapes nouvelles À LA
+    FIN, chacune avec son empreinte ; les anciennes ne changent pas. PP
+    donne ce que fait Photoshop 7 (son manuel, section 4) : attendre.
+  - E. La preuve d'une référence : chaque passage trouvé est expliqué dans
+    la fiche du disque ; seules nos mentions de droit d'auteur sont admises.
+  Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
+  fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
+
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
   PlumeWeb b6     b3 vu par Alex ; b4 à b6 à essayer         (plumeweb/)
   Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
-  UX fixer d13    d10 validé ; d13 à essayer                 (ux-fixer/)
+  UX fixer d14    d10 validé ; d14 : Exposé, à essayer par Alex (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
   Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
@@ -147,7 +166,7 @@ n'entre dans main sans l'accord d'Alex.
   Ensuite       commun/hote_web/hw_mac.m : 4 échecs sur 117 sous macOS (SSS,
                 27 déc.) : ce qui est arrivé avant une coupure (-15,
                 NSURLErrorDomain -1005) ou un silence (-14) est perdu, on lit
-                0 octet ; Exposé (UX fixer d14) ; l'onglet Web de Plume sur
+                0 octet ; l'onglet Web de Plume sur
                 commun/web/ ; les images décodées par l'hôte.
   Perdu         les deux anciens fils ont été supprimés avant leur dernier
                 envoi. Le dépôt est complet au commit 48c3b3d ; manquent les
@@ -253,8 +272,17 @@ n'entre dans main sans l'accord d'Alex.
     livré sans avoir tourné au labo (9j, ux-fixer/tests/labo.py : il faut
     la ROM et un disque d'Alex, à lui demander). Essayé au labo avec la r80
     publiée. L'avis d'Alex sur ses Mac est à noter ici.
-  - Ensuite, d13 : Exposé. SSS r80 a l'interface 2 ; ce qui reste à
-    refaire de notre côté est dans les choix techniques, 9h.
+  - d13 (29 déc., dans c3) : anglais et français, message clair sur 68k,
+    s'abstient si Power Windows est là.
+  - d14 (30 déc., branche ux-fixer-d14) : EXPOSÉ OUVERT, coin haut-droit,
+    dans ShapeShiftShaver r80 et plus. Refait au labo d'après le vrai Mac
+    OS 9.0.4 (choix techniques, 9h) : appel général par Apple event,
+    programmes masqués, case de taille, Esc brève. Le labo est refait de
+    zéro en une heure : SSS compilé pour Linux (tools/lab du dépôt SSS),
+    « Mac OS ROM for SSS.zip » et Minimal250.dsk.zip du dossier d'Alex
+    (lecture seule ; jamais dans le dépôt), UX fixer posé par le Finder
+    avec une fourche allongée de zéros, Power Windows écarté sur la copie.
+    tests/labo.py expose GRAINE MINUTES : le banc. Pas essayé : sur un Mac.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

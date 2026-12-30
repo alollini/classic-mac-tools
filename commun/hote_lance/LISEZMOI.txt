@@ -1,0 +1,30 @@
+HOTE_LANCE - lancer un programme de l'hôte depuis Mac OS (Gestalt 'SSSl')
+=========================================================================
+PROJET, 30 déc. 2026 (ORCHESTRE 009, C). Seul contrat.h existe : il est à
+relire par SSS, PP et Fusion. Sur le modèle de hote_web : une seule porte,
+une correction se fait ici d'abord.
+
+QUI FAIT QUOI (ORCHESTRE 009)
+  classic-mac-tools  le contrat ; le côté hôte commun (hl_commun.c, un
+                     fichier par système) ; le lanceur pour Mac OS, 68k et
+                     PowerPC ; le dossier « Applications Unix » et son
+                     icône UNIX (outils/icones_plateforme.py) ; leur
+                     installation dans 8.1, 9.0.4 et Classic (l'installeur)
+  SSS, PP            copient le côté hôte tel quel (SSS : aussi pour
+                     Basilisk II) ; PP : le côté Tiger, « 10.4.13 alollini »
+  Fusion             la liste : /EMULATION/Applications Unix, des fichiers
+                     .desktop (Firefox, LXTerminal d'origine)
+
+LE LANCEUR, tel qu'il est prévu
+  Une petite application, la même pour tous : elle donne SON PROPRE NOM à
+  l'hôte (HL_LANCE) et quitte. L'installeur en pose une copie par nom de
+  la liste (HL_NOMBRE, HL_NOM) dans « Applications Unix ». Refus : une
+  alerte qui dit pourquoi. Plutôt qu'un fichier de réglages par programme :
+  rien à lire, rien que le Mac puisse fausser ; le nom EST la demande.
+
+QUESTIONS POSÉES AUX AUTRES FILS (FILS.txt)
+  - SSS, PP : le nom du fichier .desktop comme clé (règle 2), plutôt que sa
+    ligne Name= (traduite, avec accents) : d'accord ?
+  - Fusion : vos fichiers s'appelleront « Firefox.desktop » et
+    « LXTerminal.desktop » : d'accord ?
+  - PP : dans Tiger, la même porte par quel chemin (pas de Gestalt là) ?

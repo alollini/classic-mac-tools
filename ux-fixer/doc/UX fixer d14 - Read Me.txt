@@ -1,13 +1,33 @@
-UX FIXER d13
+UX FIXER d14
 A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 (Français : plus bas)
 
   1. Windows move with their contents, instead of the gray outline.
   2. Show the desktop: the pointer in the bottom right corner.
-  3. Exposé, all windows: the top right corner. Being prepared, grayed.
+  3. Exposé, all windows: the pointer in the top right corner. In
+     ShapeShiftShaver r80 or later only; elsewhere its box is grayed.
 Trial version ("d" is for development).
 
+
+NEW IN d14
+  - Exposé works, in ShapeShiftShaver. See below.
+
+EXPOSE, ALL WINDOWS
+  Push the pointer into the TOP RIGHT corner and leave it there for a
+  quarter of a second: every window of every program is shown, smaller,
+  none over another; the older ones on the left, the latest on the right.
+  Click one: it comes to the front, with its program. To leave without
+  choosing: Esc, a click beside the windows, or the same corner.
+  Mac OS 9 does not keep what is covered: ShapeShiftShaver keeps the
+  picture of each window as it was last seen. A window never seen whole
+  shows gray where it was covered, and its name.
+  Not shown: programs hidden by the Application menu, and the programs of
+  the list "Leave these applications alone". Not opened while a dialog
+  waits for an answer. On a real Mac, in SheepShaver, Basilisk II and
+  Classic there is no such host: the box is grayed, and says why.
+  Tried in the lab only (ShapeShiftShaver for Linux, Mac OS 9.0.4, with
+  the Finder, SimpleText and QuarkXPress); not yet on a Mac.
 
 NEW IN d13
   - English and French: the menu "Language", at the bottom right. It
@@ -91,8 +111,14 @@ FRANÇAIS
      moindre doute, ou si la touche Commande est enfoncée.
   2. Voir le bureau : la souris un quart de seconde dans le coin
      BAS-DROIT. Pour revenir : le même coin, ou la touche Esc.
-  3. Exposé, en haut à droite : en préparation, sa case est grisée.
+  3. Exposé, toutes les fenêtres : la souris un quart de seconde dans le
+     coin HAUT-DROIT. Chaque fenêtre de chaque programme est montrée, en
+     plus petit, sans recouvrement. Un clic : elle passe devant. Pour
+     sortir sans choisir : Esc, un clic à côté, ou le même coin. Dans
+     ShapeShiftShaver r80 ou plus récent seulement ; ailleurs, sa case
+     est grisée. Essayé au labo seulement (Linux, Mac OS 9.0.4).
 
+  Nouveau dans d14 : Exposé marche, dans ShapeShiftShaver.
   Nouveau dans d13 : anglais et français ; message clair et icône barrée
   de rouge sur un 68k ; ne se charge pas si Power Windows est actif, et le
   dit (l'installeur coupe Power Windows).

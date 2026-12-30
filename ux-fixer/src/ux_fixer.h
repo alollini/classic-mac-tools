@@ -146,10 +146,10 @@ enum {
     H_IMAGE           /* a = numéro, b = pixels en mémoire, c = octets par ligne, d = cadre */
 };
 typedef struct { long id; Rect r; } HoteFiche;   /* image à montrer, et où (12 octets) */
-/* Exposé demande l'interface 2 (ShapeShiftShaver r80). Fermé en d12, même si
- * l'hôte répond 2 : il reste à refaire d'après le vrai Mac OS (choix
- * techniques, 9h). Seul le Mac simulé des essais l'ouvre : il répond 1002. */
-#define HOTE_EXPOSE 1000
+/* Exposé demande l'interface 2 (ShapeShiftShaver r80). Fermé de d12 à d13
+ * (1000 : seul le Mac simulé des essais, qui répond 1002, l'ouvrait) ; ouvert
+ * en d14, refait d'après le vrai Mac OS au labo (choix techniques, 9h). */
+#define HOTE_EXPOSE 2
 enum { H_REFUS_ECRAN = 1, H_REFUS_COUVERTE, H_REFUS_FORME, H_REFUS_HOTE };
 
 /* glisse.c : géométrie, sans appel au Mac */

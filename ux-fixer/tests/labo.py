@@ -6,6 +6,7 @@
 #   labo.py gestes GRAINE MINUTES [dr]   gestes au hasard ; s'arrête si l'INIT se bloque
 #   labo.py sorties [dr]                 façons de quitter le bureau dégagé, puis aller-retour
 #   labo.py allers [dr]                  40 allers-retours, Éteindre, disque vérifié
+#   labo.py expose GRAINE MINUTES [dr]   d14 : Exposé (coin haut-droit) au hasard, trois programmes ouverts
 #
 # Rien de privé ici. La ROM et le disque restent chez Alex : dans le dossier
 # $LABO (/tmp/lab), jamais dans un dépôt :
@@ -128,6 +129,33 @@ def gestes(l, graine, minutes):
         vu = k
     print('%d gestes, dont %d fois le coin ; bureau dégagé %d fois ; menus refermés : %d ; arrêts signalés : %s' % (n, journal.count(0), l.lire('fiche', BUREAUX), menus, arrets)); return 0
 
+def scene(l):                                        # d14 : le Finder et 4 fenêtres, SimpleText, XPress avec un document et ses palettes
+    d = lambda x, y, t: (l.clic(x, y, 2), time.sleep(t)); k = lambda n, t: (l.touche(n), time.sleep(t))
+    k('Return', 1.5); d(145, 100, 3); d(210, 270, 3.5); l.ecrire('bonjour'); time.sleep(.5); l.clic(700, 600); time.sleep(1.5)
+    d(243, 216, 3); d(466, 232, 10); k('super+n', 2); k('Return', 3)
+
+def expose(l, graine, minutes):                      # d14 : Exposé au hasard, au milieu d'autres gestes ; s'arrête s'il ne se referme pas
+    A = random.Random(graine); journal, n, menus, t0 = [], 0, 0, time.time()
+    pt = lambda: (A.randrange(5, 1015), A.randrange(25, 760)); haut = lambda: (l.aller(L - 1, 0), time.sleep(A.choice([.35, .6, 1, 1.6])))
+    def e_clic(): haut(); l.clic(*pt())
+    def e_esc(): haut(); l.touche('Escape')
+    def e_coin(): haut(); l.aller(*pt()); time.sleep(.2); haut()
+    def e_rien(): haut()                             # le geste suivant arrive pendant qu'il est ouvert
+    def e_bas(): haut(); l.coin(A.choice([.2, .6]))  # l'autre coin pendant qu'il est ouvert
+    def e_touches(): haut(); l.ecrire('ab'); l.touche('Return'); l.clic(*pt())
+    jeu = [(e_clic, 14), (e_esc, 6), (e_coin, 6), (e_rien, 6), (e_bas, 3), (e_touches, 3), (lambda: l.clic(*pt()), 6), (lambda: l.touche('super+Tab'), 6),
+           (lambda: l.tirer((A.choice([100, 300, 600, 900]), A.choice([30, 35, 53, 57, 300])), pt()), 5), (lambda: l.menu(985, 900, A.choice([27, 45, 61, 61, 82, 100, 119])), 8),
+           (lambda: (l.coin(A.choice([.3, .8, 1.5])), l.aller(*pt())), 4), (lambda: l.touche('Escape'), 2), (lambda: l.clic(*pt(), 2), 2)]
+    sac = [(i, g) for i, (g, p) in enumerate(jeu) for _ in range(p)]
+    ouvert = lambda: l.vivant() and (l.lire('exposeAttend', 0, 1) or l.etat() not in ('RIEN', 'LIBRE'))
+    while time.time() - t0 < minutes * 60:
+        i, g = A.choice(sac); journal.append(i); n += 1; g(); time.sleep(A.choice([0, .1, .3])); t = time.time()
+        if journal[-1] == 3 and A.random() < .7: continue
+        while ouvert() and time.time() - t < 6: time.sleep(.05)
+        if ouvert(): l.vue('bloque'); l.clic(700, 420); time.sleep(3); menus += 1            # Exposé resté ouvert sans souris : un clic le ferme, c'est normal
+        if l.plantages() or not l.vivant() or ouvert(): print('ARRÊT après', n, 'gestes', l.plantages(), l.vivant() and (l.etat(), l.lire('exposeAttend', 0, 1)), journal[-15:]); return 1
+    print('%d gestes ; Exposé ouvert %d fois, la dernière %d fenêtres dont %d entières ; refermés par un clic : %d' % (n, l.lire('fiche', 388), l.lire('fiche', 392), l.lire('fiche', 396), menus)); return 0
+
 def sorties(l):
     mauvais = []; tab = lambda: l.touche('super+Tab')
     def tour(t):                                     # après quoi un aller-retour rend le même écran
@@ -157,8 +185,9 @@ def allers(l):
 
 if __name__ == '__main__':
     quoi = sys.argv[1] if len(sys.argv) > 1 else ''
-    if quoi not in ('gestes', 'sorties', 'allers'): sys.exit('gestes GRAINE MINUTES [dr] | sorties [dr] | allers [dr]')
+    if quoi not in ('gestes', 'sorties', 'allers', 'expose'): sys.exit('gestes GRAINE MINUTES [dr] | sorties [dr] | allers [dr] | expose GRAINE MINUTES [dr]')
     l = Labo('dr' in sys.argv)
-    if quoi != 'allers': l.programmes()
-    r = gestes(l, int(sys.argv[2]), float(sys.argv[3])) if quoi == 'gestes' else sorties(l) if quoi == 'sorties' else allers(l)
+    if quoi == 'expose': scene(l)
+    elif quoi != 'allers': l.programmes()
+    r = gestes(l, int(sys.argv[2]), float(sys.argv[3])) if quoi == 'gestes' else expose(l, int(sys.argv[2]), float(sys.argv[3])) if quoi == 'expose' else sorties(l) if quoi == 'sorties' else allers(l)
     l.arreter(); sys.exit(bool(r))

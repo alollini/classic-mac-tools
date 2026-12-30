@@ -11,7 +11,8 @@
 # appelé que pour le programme de devant, et ne voit pas les osEvt ; la fenêtre
 # du bureau n'a pas de structure, elle est sous toutes les couches ; DEBUT et
 # COPIE perdent les registres du programme 68k. « partout » rend l'ancien
-# modèle, faux, dont vivent encore les essais d'Exposé (fermé, à refaire).
+# modèle, faux ; plus rien n'en vit depuis d14 (Exposé : l'appel général se fait
+# par Apple event, reçu derrière aussi).
 import struct
 import numpy as np
 from unicorn import Uc, UcError, UC_ARCH_PPC, UC_MODE_PPC32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
@@ -519,6 +520,11 @@ class Imports:
         return s.ticks
     def i_StackSpace(s): return 40000
     def i_Button(s): return int(s.bouton)
+    def i_GetOSEvent(s, masque, a):                  # d14 : les touches en attente, pendant Exposé
+        for i, e in enumerate(s.file):
+            if masque >> e[0] & 1:
+                s.file.pop(i); s.uc.mem_write(a, struct.pack('>HII', e[0], e[1], s.ticks) + bytes(6)); return 1
+        s.ecrit(a, '>H', 0); return 0
     def i_StillDown(s): return int(s.bouton)
     def i_GetKeys(s, a):
         b = bytearray(16)
@@ -674,9 +680,11 @@ class Imports:
         q = s.par_psn(ev['cible'])
         if not s.courant.ae: return -903             # noPortErr : programme d'avant le Système 7
         if q is None: return -600
-        if q.typ != 'FNDR': raise Faute('Apple event : pas au Finder')
-        if ev['classe'] == 0x55586678:               # 'UXfx' : notre repère
+        if ev['classe'] == 0x55586678:               # 'UXfx' : notre repère (au Finder), ou l'appel général (d14 : à chacun)
+            if not q.ae: return -903                 # celui-là n'entend pas
+            if q.typ != 'FNDR' and ev['id'] != 0x72656365: raise Faute('Apple event : ce repère-là est pour le Finder')
             q.evts.append((hautNiveau, ev['classe'], struct.pack('>I', ev['id']), 0)); return 0
+        if q.typ != 'FNDR': raise Faute('Apple event : pas au Finder')
         if q is not s.courant: raise Faute('Apple event : pas du Finder à lui-même')
         t, o = ev['----']; assert t == 'obj ' and o['want'] == ('type', b'prop') and o['form'] == ('enum', b'prop') and o['seld'] == ('type', b'pvis'), o
         t, c = o['from']; assert t == 'obj ' and c['want'] == ('type', b'prcs') and c['form'] == ('enum', b'name') and c['seld'][0] == 'TEXT' and c['from'] == ('null', None), c

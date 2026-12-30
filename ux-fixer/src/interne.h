@@ -66,6 +66,7 @@ typedef struct {
     Boolean finder, fond;                /* le Finder ; sans fenêtres (programme de fond) */
     Boolean exclu, modale;               /* exclu par l'utilisateur ; un dialogue attend */
     Boolean cache, muet;                 /* masqué ; n'a pas répondu au dernier appel */
+    Boolean abonne, essaye;              /* d14 : il entend l'appel général (Inscrire) ; ou on a essayé, une fois */
     ProcessSerialNumber psn;
     unsigned long quand;                 /* horloge : dernière fois devant */
     long tour;                           /* dernier appel auquel il a répondu */
@@ -81,6 +82,7 @@ typedef struct {
     Boolean doc;                         /* vraie fenêtre ; faux : palette */
     Boolean photo, entiere;              /* l'hôte a son image ; et complète */
     Boolean la;                          /* vue au dernier recensement */
+    Boolean masquee;                     /* d14 : dans la liste de son programme, mais pas montrée (programme masqué) */
     Str31 nom;
 } Fenetre;
 extern Programme progs[NB_PROGS];
@@ -88,8 +90,10 @@ extern Fenetre fens[NB_FENS];
 extern long tour;
 extern Boolean appelPhotos;              /* les réponses à l'appel comprennent les images */
 short   Recenser(const ProcessSerialNumber *moi);   /* le programme en cours ; rend sa ligne ou -1 */
-void    Photographier(short p);          /* ses fenêtres, juste après */
+void    Photographier(short p, Boolean neuves);     /* ses fenêtres, juste après ; neuves : celles sans image entière seulement */
 void    Appeler(Boolean photos);         /* demande à tous les programmes de se recenser */
+Boolean FenetresPreparer(void);          /* au démarrage, zone système */
+void    Inscrire(short p);               /* d14 : dans le programme p, qu'il entende l'appel général */
 void    Purger(void);                    /* oublie les programmes qui ont quitté */
 Boolean Complet(Boolean fini);           /* tous ont répondu ; fini : ne plus attendre les autres */
 void    Examiner(Boolean bureau);        /* quels programmes sont masqués */

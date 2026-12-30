@@ -192,6 +192,7 @@ static short Choisir(void)
 {
     Point p;
     short vise = -1, sous, clic = -2, calme = 0;
+    EventRecord touche;
     unsigned long depuis = TickCount();
 
     coins.depuis = depuis;
@@ -217,6 +218,8 @@ static short Choisir(void)
             clic = -2;                           /* relâché ailleurs : sans effet */
         }
         if (ToucheTenue(0x35) || coins.demande != COIN_AUCUN || TickCount() - depuis > OUBLI) return -1;
+        while (GetOSEvent(keyDownMask | autoKeyMask, &touche))    /* d14 : une Esc plus brève qu'un tick (vu au labo de SSS) */
+            if ((touche.message & charCodeMask) == 0x1B) return -1;
         Tick();
     }
 }
@@ -333,7 +336,7 @@ void ExposeDemande(const ProcessSerialNumber *moi)
     if (p < 0) return;
     if (progs[p].modale) { fiche.exposeArret = X_MODALE; return; }
     if (progs[p].exclu) { fiche.exposeArret = X_EXCLU; return; }
-    Photographier(p);
+    Photographier(p, false);
     Appeler(true);
     progs[p].tour = tour;
     etat = E_APPEL;

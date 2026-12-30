@@ -359,22 +359,40 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    SelectWindow ; s'il a des palettes devant, SendBehind derrière elles
    (avec PaintOne et CalcVis, comme le demande Inside Macintosh) et les
    événements d'activation par CurActivate / CurDeactive.
-   d12 : verrouillé (HOTE_EXPOSE dans ux_fixer.h ; seul l'hôte des essais
-   ouvre le verrou), même si un ShapeShiftShaver annonce la version 2.
-   Avant de l'ouvrir, au labo, avec r80 :
-   - refaire l'appel général (Appeler, fenetres.c) : les programmes de
-     derrière n'entendent pas, le filtre n'y est pas appelé (9f). Voie
-     probable : notre repère (9g), envoyé à chacun ; et l'image des fenêtres
-     d'un programme à prendre avant qu'il cède la place, sans osEvt ;
-   - la fenêtre « bureau » du Finder a une région de structure vide : son
-     image se prend par son cadre (FenetreBureau, fenetres.c) ;
-   - ce que le fil SSS a vu en l'ouvrant avec r80 : la case de taille
-     grise (contRgn n'est pas un rectangle : soustraire la région, pas son
-     cadre) ; XPress absent après « Masquer » puis « Tout afficher »
-     (l'appel général, ci-dessus) ; une touche Esc plus courte qu'un tick
-     manquée (lire aussi GetOSEvent) ;
-   - les mêmes gestes au hasard que pour voir le bureau (9j).
-   Confiance : 85 % pour la logique, 65 % pour l'ensemble avant cela.
+   d12 et d13 : verrouillé (HOTE_EXPOSE dans ux_fixer.h).
+   d14 (30 déc. 2026) : ouvert, après le labo (9j ; ShapeShiftShaver r91
+   compilé pour Linux, Mac OS 9.0.4, le Finder, SimpleText, XPress et ses
+   palettes). Ce qui a été refait :
+   - l'appel général (fenetres.c). Le filtre ne passe que chez le
+     programme de devant (9f) : chacun des autres reçoit un Apple event à
+     nous, 'UXfx' 'rece', qu'il confie à Recense, inscrite dans SA table la
+     première fois qu'il est passé devant (Inscrire). Il se recense chez
+     lui, dans sa boucle, même derrière. Plutôt que de lire ses fenêtres
+     d'ici : hors de chez lui leur adresse n'est qu'un nom. Qui n'entend
+     pas (programme d'avant le Système 7, table pleine) n'est pas attendu :
+     il garde ce qu'on a vu de lui devant ;
+   - derrière, on ne photographie que les fenêtres sans image entière. Ce
+     qui s'y voit est dessiné « inactif » : posé sur l'image prise devant,
+     cela donnait une fenêtre moitié active, moitié inactive (vu au labo) ;
+   - un programme masqué (menu Application) : ses fenêtres ne sont plus
+     montrées, mais ne sont pas fermées. Leur ligne et leur image restent
+     (masquee) : après « Tout afficher », elles reviennent entières. Avant,
+     des trous gris. C'était le « XPress absent » vu par le fil SSS ;
+   - la case de taille grise : on retire la région du contenu (contRgn),
+     pas son cadre ; la case de taille n'en fait pas partie ;
+   - Esc plus brève qu'un tick : les touches en attente sont lues aussi
+     (GetOSEvent), pas seulement le clavier à l'instant ;
+   - le bureau du Finder : rien à refaire, FenetreBureau le prenait déjà.
+   Passé au labo : choisir une fenêtre de chaque programme ; masquer, tout
+   afficher ; tests/labo.py expose : 227 gestes au hasard dont 80 Exposé,
+   aucun plantage, tout refermé ; la même chose avec le processeur 68k
+   dynamique (voir REPRISE.txt pour les chiffres du dernier passage).
+   Connu, laissé : là où le bureau n'a jamais été vu (sous une fenêtre qui
+   n'a pas bougé depuis le démarrage), l'hôte montre du gris ; une fenêtre
+   de derrière garde son image de la dernière fois devant (un compteur qui
+   tourne derrière n'y avance pas) ; pas essayé sur un Mac (macOS), ni avec
+   deux écrans.
+   Confiance : 85 % dans ShapeShiftShaver sur les Mac d'Alex.
 
 9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
    Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
@@ -389,8 +407,9 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    registres du programme 68k perdus ; filtre appelé pour le seul
    programme de devant, sans osEvt ; bureau sans région de structure et
    sous toutes les couches. Il sert à ne pas revenir en arrière ; il ne
-   remplace pas le labo (9j). Les essais d'Exposé y vivent encore dans
-   l'ancien modèle (« partout »).
+   remplace pas le labo (9j). d14 : les essais d'Exposé y vivent dans le
+   vrai modèle ; le Mac simulé sait porter l'appel général aux programmes
+   de derrière, et rendre les touches en attente.
    Réglages de compilation : -Os au lieu de -O2 (un quart de code en moins).
 
 9j. LE PLANTAGE DE d11 (25 déc. 2026), ET LE LABO

@@ -88,7 +88,7 @@ class Monde(Mac):
         return res
 
 def scenario(titre, f, **k):
-    if k.get('hote') == 1002: k.setdefault('partout', True)       # Exposé : essayé dans l'ancien modèle (mac_simule.py)
+    # (d14 : Exposé vit dans le vrai modèle ; l'ancien, « partout », n'est plus demandé)
     try:
         m = Monde(**k); r = f(m)
     except Faute as e: r = 'FAUTE : %s' % e
@@ -476,7 +476,7 @@ OUVRE, CLIC, REPOS = 0, 1, 3
 def t_sans(m):
     d, g = panneau(m, [(OUVRE, 0)]); print('    Exposé : « %s »' % d['eexpose']); m.degager(); d, _ = panneau(m, [(REPOS, 0)]); print('    Bureau : « %s »' % d['ebureau'])
     return egal(('cases', [d[n] for n in ('plein', 'hote', 'bureau', 'expose', 'anime')], [1] * 5), ('Exposé grisé', (g['expose'], g['anime'], g['bureau']), (True, True, False)),
-                ('pourquoi', 'En préparation' in d['eexpose'], True), ('bureau', '3 programmes masqués, 2 fenêtres' in d['ebureau'], True))
+                ('pourquoi', 'ShapeShiftShaver r80' in d['eexpose'], True), ('bureau', '3 programmes masqués, 2 fenêtres' in d['ebureau'], True))
 scenario('sans ShapeShiftShaver : Exposé grisé, avec la raison ; compteurs du bureau', t_sans)
 def t_avec(m):
     panneau(m, [(OUVRE, 0)]); ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100); d, g = panneau(m, [(REPOS, 0)]); print('    Exposé : « %s »' % d['eexpose'])

@@ -37,7 +37,7 @@ PERMISES = set('''
     NumToString SetControlValue SetDialogItemText GetIndString
     FindFolder FSMakeFSSpec FSpCreate FSpOpenDF FSRead FSWrite FSClose SetEOF
     AECoerceDesc AECreateAppleEvent AECreateDesc AECreateList AEDisposeDesc AEPutParamDesc AEPutParamPtr AESend
-    GetNextProcess SetFrontProcess WakeUpProcess VInstall FlushEvents InitCursor
+    GetNextProcess SetFrontProcess WakeUpProcess VInstall FlushEvents GetOSEvent InitCursor
     CalcVis PaintOne SendBehind HiliteWindow HiliteControl GetWTitle RectRgn
     GetGWorld SetGWorld GetPixBaseAddr RGBBackColor RGBForeColor EraseRect MoveTo DrawString StringWidth
     TextFace TextFont TextMode TextSize
