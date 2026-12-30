@@ -33,12 +33,16 @@ essais = open(os.path.join(ici, '..', 'installeur', 'ESSAIS.txt'), encoding='utf
 essaye = re.search(r'^bon %s\b' % empreinte, essais, re.M)
 if '--publier' in sys.argv[3:] and not essaye:
     sys.exit('PAS PUBLIÉ : classic-mac-tools.sit (%s, SHA-256 %s) n\'a pas encore tourné dans un vrai Mac OS (installeur/ESSAIS.txt).' % (numero, empreinte))
+dit = re.search(r'^note %s  (.+)$' % empreinte, essais, re.M)      # où ce tirage a tourné, et ce qui ne l'est pas (Coordination, 29 déc.)
+if '--publier' in sys.argv[3:] and not dit: sys.exit('PAS PUBLIÉ : installeur/ESSAIS.txt ne dit pas où ce tirage a tourné (ligne « note »).')
 
 titre = 'Classic Mac Tools %s' % numero
 noms = dict(parties)
 notes = '''**%s**
 
 For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**: one folder for each tool, ready to open, with its Read Me. Use them from there, or open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
+
+**Tried.** This very file was tried in: %s
 
 **Languages.** Iconizer and GaiaBench are in English. UX fixer and System Folder Cleaner have a Language menu (English, French), Plume and PlumeWeb a choice in their Preferences.
 
@@ -62,7 +66,7 @@ The installer, System Folder Cleaner, GaiaBench and Classic propre are under the
 Star data in GaiaBench: ESA/Gaia/DPAC (Gaia DR4); clusters: Hunt and Reffert 2024. Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
 
 SHA-256 of `classic-mac-tools.sit`: `%s`
-''' % (titre, *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
+''' % (titre, dit.group(1) if dit else 'no Mac OS yet.', *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
 with open(os.path.join(out, 'notes.md'), 'w', encoding='utf-8') as f: f.write(notes)
 with open(os.path.join(out, 'etiquette.txt'), 'w', encoding='utf-8') as f: f.write('%s\n%s\n' % (numero, titre))
 print('%s\n%s\n%9d  classic-mac-tools.sit  SHA-256 %s%s\n%9d  %s' % (numero, titre, os.path.getsize(sortie), empreinte,
