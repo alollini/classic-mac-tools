@@ -24,7 +24,9 @@ Linux). Dépôt public. Un seul fil le tient depuis le 28 déc. 2026.
 ## Règles d'Alex
 - Il n'est pas développeur ; sa mémoire des procédures est saturée. Fichier à
   éditer = commande complète, chemin entier, sudo oui ou non. Peu d'émojis.
-- Rien n'est livré sans avoir tourné dans un vrai Mac OS (REPRISE.txt, 6).
+- Pas essayé dans un vrai Mac OS : publié en « pre-release », pour les essayeurs,
+  et dit en tête. La publication essayée d'avant reste ; elle ne s'efface, par
+  Alex, qu'une fois la nouvelle essayée (Alex, 30 déc. ; installeur/ESSAIS.txt).
   Un banc d'essai va dans le dépôt le jour où il est écrit.
 - Rien n'est supprimé sur GitHub sans son accord. Lui seul lance « Run
   workflow ». Pas d'autre workflow ; fichiers d'Actions gardés 1 jour.

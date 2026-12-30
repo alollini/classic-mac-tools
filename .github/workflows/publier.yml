@@ -2,7 +2,7 @@
 # > Run workflow. Case « publish » décochée : essais et paquet seulement
 # (téléchargeable 1 jour dans le résumé) ; cochée : publication de deux fichiers,
 # classic-mac-tools.sit (l'installeur et les outils, en clair) et Convertir-WebP-vN.zip, si l'installeur
-# a tourné dans un vrai Mac OS (installeur/ESSAIS.txt).
+# a tourné dans un vrai Mac OS (installeur/ESSAIS.txt) ; sinon, une « pre-release » pour les essayeurs, qui le dit.
 # Build and release: Actions tab > "Build and release" > Run workflow.
 # "publish" unchecked: tests and package only; checked: GitHub release (two files).
 name: Build and release
@@ -126,6 +126,7 @@ jobs:
           set -euo pipefail
           tag=$(sed -n 1p publication/etiquette.txt)
           titre=$(sed -n 2p publication/etiquette.txt)
+          pre=$(sed -n 3p publication/etiquette.txt)   # not tried in a real Mac OS yet: a pre-release, the last tried one stays "Latest"
           if [ -z "$SIGNING_KEY" ]; then echo "Secret SIGNING_KEY missing"; exit 1; fi
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/cle"
@@ -137,5 +138,5 @@ jobs:
           git tag -s "$tag" -m "$titre" "$GITHUB_SHA"
           git push origin "refs/tags/$tag"
           rm -f "$RUNNER_TEMP/cle" "$RUNNER_TEMP/cle.pub"
-          gh release create "$tag" --verify-tag --title "$titre" --notes-file publication/notes.md \
+          gh release create "$tag" --verify-tag ${pre:+--prerelease} --title "$titre" --notes-file publication/notes.md \
             publication/classic-mac-tools.sit publication/*.zip

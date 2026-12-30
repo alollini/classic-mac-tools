@@ -31,10 +31,10 @@ def sha(p):
 empreinte = sha(sortie)
 essais = open(os.path.join(ici, '..', 'installeur', 'ESSAIS.txt'), encoding='utf-8').read()
 essaye = re.search(r'^bon %s\b' % empreinte, essais, re.M)
-if '--publier' in sys.argv[3:] and not essaye:
-    sys.exit('PAS PUBLIÉ : classic-mac-tools.sit (%s, SHA-256 %s) n\'a pas encore tourné dans un vrai Mac OS (installeur/ESSAIS.txt).' % (numero, empreinte))
+# Règle d'Alex, 30 déc. : pour avoir des essayeurs, on publie ; sans « bon », c'est une « pre-release » de GitHub, qui le dit en
+# tête, et la dernière publication essayée reste « Latest ». Avec « bon », une publication ordinaire.
 dit = re.search(r'^note %s  (.+)$' % empreinte, essais, re.M)      # où ce tirage a tourné, et ce qui ne l'est pas (Coordination, 29 déc.)
-if '--publier' in sys.argv[3:] and not dit: sys.exit('PAS PUBLIÉ : installeur/ESSAIS.txt ne dit pas où ce tirage a tourné (ligne « note »).')
+if '--publier' in sys.argv[3:] and essaye and not dit: sys.exit('PAS PUBLIÉ : installeur/ESSAIS.txt ne dit pas où ce tirage a tourné (ligne « note »).')
 
 titre = 'Classic Mac Tools %s' % numero
 noms = dict(parties)
@@ -42,7 +42,7 @@ notes = '''**%s**
 
 For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic in Mac OS X Tiger: one file, `classic-mac-tools.sit`. Open it with StuffIt Expander **on the Mac**: one folder for each tool, ready to open, with its Read Me. Use them from there, or open **Installer**: it knows the system, puts each tool where it belongs, and says why a tool does not suit this Mac. Nothing is overwritten or deleted; "Remove All" puts everything back.
 
-**Tried.** This very file was tried in: %s
+%s
 
 **New since c1** (c2 and c3 were never published). Mac OS 8.1 is served too. Everything lies in the open in the .sit, nothing compressed twice; folders say M68K, PPC or UNIX, and so does the folder that the installer makes in Applications. GaiaBench is new here: its 68k pictures are no longer black. System Folder Cleaner knows the reference versions of 8.1, 9.0.4 and 9.2.2, repairs from a disk named "Reference...", and tells the remains of the nVIR virus. For labs and scripts, the installer works with nobody there (`doc/Installeur.txt`, 2e, in French).
 
@@ -68,8 +68,8 @@ The installer, System Folder Cleaner, GaiaBench and Classic propre are under the
 Star data in GaiaBench: ESA/Gaia/DPAC (Gaia DR4); clusters: Hunt and Reffert 2024. Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
 
 SHA-256 of `classic-mac-tools.sit`: `%s`
-''' % (titre, dit.group(1) if dit else 'no Mac OS yet.', *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
+''' % (titre, '**Tried.** This very file was tried in: ' + dit.group(1) if essaye and dit else '**For testers: not tried yet in a real Mac OS.** Try it on a copy of your disk first, and tell us in an issue what you saw. The last release that was tried stays beside this one.', *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
 with open(os.path.join(out, 'notes.md'), 'w', encoding='utf-8') as f: f.write(notes)
-with open(os.path.join(out, 'etiquette.txt'), 'w', encoding='utf-8') as f: f.write('%s\n%s\n' % (numero, titre))
+with open(os.path.join(out, 'etiquette.txt'), 'w', encoding='utf-8') as f: f.write('%s\n%s\n%s\n' % (numero, titre, '' if essaye else 'prerelease'))   # 3e ligne : lue par publier.yml
 print('%s\n%s\n%9d  classic-mac-tools.sit  SHA-256 %s%s\n%9d  %s' % (numero, titre, os.path.getsize(sortie), empreinte,
     '' if essaye else '  (pas encore essayé dans un vrai Mac OS)', os.path.getsize(os.path.join(out, webp)), webp))

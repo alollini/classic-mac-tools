@@ -1,13 +1,13 @@
 OÙ CHAQUE VERSION A TOURNÉ
-Règle d'Alex : rien n'est livré sans avoir tourné dans un vrai Mac OS. outils/publication.py refuse
-de publier une archive dont le SHA-256 n'est pas ici, sur une ligne qui commence par « bon ». Le numéro
+Règle d'Alex (30 déc.) : pour avoir des essayeurs, on publie. Une archive dont le SHA-256 n'est pas ici, sur une ligne qui
+commence par « bon », sort en « pre-release », dite « pas encore essayée » ; la précédente, essayée, reste jusqu'au « bon ». Le numéro
 change au moindre octet : ce qui a été essayé est exactement ce qui sort.
 
   bon <SHA-256>  c1  qui, quels systèmes, date
   attend ...     à essayer
   note <SHA-256>  en anglais, pour les notes de publication : où ce tirage a tourné, et ce qui n'est pas essayé
 Un « bon » vaut pour un tirage et pour les systèmes du labo qui l'a donné : SSS, 8.1 et 9.0.4 ; PP, Classic et Tiger
-(Coordination, 29 déc.). Sans « note », pas de publication.
+(Coordination, 29 déc.). Avec « bon », sans « note » : pas de publication.
   refait ...     essayé, des fautes trouvées, corrigées dans le tirage suivant
 Un numéro (c1) ne change qu'à la publication ; d'ici là, un tirage se reconnaît à son SHA-256.
 

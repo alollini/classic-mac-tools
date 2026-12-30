@@ -5,9 +5,9 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-30  OUTILS -> Coordination  RÉPONSE  c3 est « bon » en 8.1, 9.0.4 et Classic.
-  Alex, 30 déc. : « Il faudrait que c4 soit release ». c4 contient c3. Nous proposons :
-  dès le « bon » d'un labo, l'autre système dit « pas encore essayé ».  [OUVERT]
+2026-12-30  OUTILS -> TOUS  INFO  Règle d'Alex, 30 déc. : pour avoir des essayeurs, on
+  publie. Pas essayé dans un vrai Mac OS = « pre-release », dite telle ; l'essayée d'avant
+  reste jusqu'au « bon ». Ici : outils/publication.py. Alex essaie c4 dans SSS r89.  [OUVERT]
 2026-12-30  OUTILS -> SSS, PP  DEMANDE 8, D'ABORD : Alex veut c4 publié ; il ne manque que
   votre « bon » (a, b, c ; d après). c4, 2e tirage, SHA-256 5af65918...20e0e2287,
   branche c4-travail (tirage par « python3 -I outils/faire_installeur.py downloads

@@ -139,7 +139,7 @@ n'entre dans main sans l'accord d'Alex.
                 SetPort avant de dessiner (SSS) ; GaiaBench 41 (PP). Essayé ici et
                 dans Executor ; dans aucun vrai Mac OS.
                 Alex, 30 déc. : publier c4, pour les autres fils et pour tous. Il
-                attend un « bon » (ESSAIS.txt), puis main. Tous les essais de
+                l'essaie lui-même dans SSS r89 (mini 2018), puis main. Tous les essais de
                 publier.yml ont été rejoués ici (icone.sh : un écart d'image dû
                 à Pillow 13, le même avec c1, que GitHub a passé).
                 À demander à Alex ensuite : publier la réponse à l'issue 11 (UX
@@ -320,7 +320,9 @@ n'entre dans main sans l'accord d'Alex.
     binaires hors de downloads/ (sauf l'installeur) ; ne pas garder d'anciennes archives.
 
 6. ATELIER ET LABO (si tout est à refaire)
-  - Rien n'est livré sans avoir tourné dans un vrai Mac OS. Le labo de SSS a
+  - Règle d'Alex, 30 déc. : pas essayé dans un vrai Mac OS = « pre-release », dite
+    telle ; l'essayée d'avant reste jusqu'au « bon » (ESSAIS.txt). Avant :
+    rien n'était livré sans avoir tourné dans un vrai Mac OS. Le labo de SSS a
     9.0.4 et un 8.1 français, celui de PP a Classic 9.2.2 entier : le leur
     demander dans FILS.txt ; Alex porte le message.
   - 68k et PowerPC sans rien construire (essayé le 28 déc.) : l'image de
