@@ -300,8 +300,8 @@ n'entre dans main sans l'accord d'Alex.
     1 jour. Coché : une release avec deux fichiers, classic-mac-tools.sit
     (l'installeur et les outils de downloads/, chacun dans son dossier, octets
     identiques à ceux essayés sur les Mac) et Convertir-WebP-vN.zip.
-  - La publication est refusée tant que cet installeur, reconnu à son
-    SHA-256, n'est pas noté « bon » dans installeur/ESSAIS.txt. Toucher à un
+  - Tant que cet installeur, reconnu à son SHA-256, n'est pas noté « bon »
+    dans installeur/ESSAIS.txt, il ne sort qu'en « pre-release ». Toucher à un
     fichier de downloads/, au Lisez-moi ou à Classic propre change ce
     numéro : il faut le réessayer.
   - Une nouvelle version = remplacer le fichier concerné dans downloads/
