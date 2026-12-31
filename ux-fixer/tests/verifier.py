@@ -45,6 +45,7 @@ PERMISES = set('''
     FSpRename GetControlValue GetScriptManagerVariable PBGetCatInfoSync SetControlTitle
     AppendMenu DeleteMenu DisposeMenu GetScrap InsertMenu NewMenu PopUpMenuSelect
     TEFromScrap TEGetOffset TESetSelect TEToScrap ZeroScrap
+    EqualRect EraseRgn FillCRect GetBackColor GetForeColor GetWVariant InvalRgn LoadResource SectRect
 '''.split())
 
 def fourche_appledouble(chemin):

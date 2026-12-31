@@ -443,6 +443,35 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    jamais vu reste gris ; pendant la tournée (une seconde, une fois), la
    fenêtre pointée n'est pas encore encadrée.
 
+9h ter. EXPOSÉ, d16 (31 déc. 2026, soir) : après l'essai de d15 par Alex
+   (« plusieurs fenêtres Photoshop 5, elles ne se sont pas affichées au début
+   mais dans un deuxième temps partiellement ; l'animation est soit inexistante
+   soit trop rapide »). Film au labo, 40 images par seconde : gris pendant
+   0,6 s, puis une fenêtre toutes les 0,4 s ; mouvement de 0,17 s.
+   - LES IMAGES AVANT D'OUVRIR (images.c, repris de SSS, leur d14, puis changé).
+     Chaque programme redessine sa fenêtre couverte par un updateEvt ordinaire,
+     sa région visible élargie le temps d'une photo ; rien ne change de place,
+     personne ne passe devant. 7 fenêtres en 0,6 s, contre 3,3 s pour la tournée.
+     Ce qui change par rapport à SSS : a) l'écran caché est mis de côté fenêtre
+     par fenêtre (GWorld en mémoire temporaire), au lieu de H_COPIE : cela
+     marche aussi derrière Exposé ouvert, où l'hôte n'a plus la photo ; b) on
+     n'attend pas seulement updateRgn vide, mais que l'écran ne change plus
+     (Empreinte) : Photoshop valide tout de suite et dessine après, par
+     morceaux ; contenu d'une seule couleur : on attend 12 regards au lieu de 3 ;
+     c) les fenêtres des autres viennent toujours de notre appel général : on
+     ne lit d'ici que leurs poignées (EstLa), et rien si elles ont changé.
+     La tournée de d15 reste, pour qui ne répond pas : 2 ouvertures sur 63 au labo.
+   - RAFRAÎCHIR : une image de plus de 10 s est refaite derrière Exposé ouvert.
+     Une image prise trop tôt ne reste donc pas fausse.
+   - ASPECT : ce qui est couvert est redessiné comme il est, actif ou non ;
+     l'image moitié active moitié inactive (d15, « connu, laissé ») est refaite.
+   - ANIMATION : 24 ticks pour ouvrir, 15 pour revenir, à l'heure des ticks et
+     non au nombre d'images ; Majuscule : huit fois plus lent.
+   Le Mac simulé ne sait pas jouer images.c (il répond 1002, et le code le voit) :
+   il essaie tout le reste. Au labo : écran identique au point près après Esc à
+   0,35, 0,5, 0,7, 0,9 et 1,1 s ; 167 gestes au hasard, deux moteurs, sans arrêt.
+   Pas essayé : Photoshop 5, Omnis 7, macOS, deux écrans, un très grand écran.
+
 9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
    Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
    script joue Mac OS : programmes, couches, fenêtres, régions,

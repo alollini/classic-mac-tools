@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd15'
+VERSION = 'd16'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10

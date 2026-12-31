@@ -8,7 +8,7 @@ project(UXfixer C)
 # Code accéléré : pas d'application, juste un fragment dont le point d'entrée
 # est la fonction appelée par Mixed Mode (-e). -gc-sections retire le reste.
 set(COMMUN src/reglages.c src/glisse.c)
-add_executable(init src/init.c src/coins.c src/fenetres.c src/bureau.c src/expose.c src/places.c ${COMMUN})
+add_executable(init src/init.c src/coins.c src/fenetres.c src/bureau.c src/images.c src/expose.c src/places.c ${COMMUN})
 add_executable(panneau src/panneau.c ${COMMUN})
 foreach(f init panneau)
     set_target_properties(${f} PROPERTIES COMPILE_OPTIONS "-Os;-Wall;-Wno-multichar;-ffunction-sections")

@@ -317,7 +317,7 @@ def photos_justes(m):                                # chaque point connu est bi
             if int((connu & ~bon).sum()) > coins: f.append('%s : %d points faux' % (g.titre, int((connu & ~bon).sum())))
     return f
 
-def ouvrir(m, f=None, attente=40):                   # ouvre Exposé ; f est joué une fois les fenêtres en place
+def ouvrir(m, f=None, attente=54):                   # ouvre Exposé ; f est joué une fois les fenêtres en place
     m.coin(EXPOSE)
     if f: m.dans(attente, f)
 
@@ -331,7 +331,7 @@ def e_ouvre(m):
     def regarde():
         vu.update(m.montrees()); m.photo_prise = photos_justes(m)
         if vues: m.vue().save(os.path.join(vues, 'expose.png'))
-    ouvrir(m, regarde); m.dans(46, lambda: m.aller(5, 400)); m.dans(48, lambda: m.clic(5, 400)); m.calme(110)
+    ouvrir(m, regarde); m.dans(60, lambda: m.aller(5, 400)); m.dans(62, lambda: m.clic(5, 400)); m.calme(125)
     zs = list(vu.values())
     touche = any(a[1] < b[3] and b[1] < a[3] and a[0] < b[2] and b[0] < a[2] for i, a in enumerate(zs) for b in zs[:i])
     ech = lambda t: (vu[t][3] - vu[t][1]) / {g.titre: g.r[3] - g.r[1] for p in m.couches for g in p.fens}[t]

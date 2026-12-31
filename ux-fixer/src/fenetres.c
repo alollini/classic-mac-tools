@@ -169,10 +169,28 @@ static short LigneFenetre(short p, WindowRef w)                   /* créée au 
         fens[libre].prog = p;
         fens[libre].id = numero++;
         fens[libre].quand = 0;
-        fens[libre].photo = fens[libre].entiere = fens[libre].masquee = false;
+        fens[libre].photo = fens[libre].entiere = fens[libre].masquee = fens[libre].refaire = false;
         fens[libre].nom[0] = 0;
     }
     return libre;
+}
+
+/* Sa part de l'écran : le reste ne peut être ni vu, ni photographié */
+Rect Part(const Rect *r)
+{
+    Rect p;
+    if (!SectRect(r, &coins.ecran, &p)) p = *r;
+    return p;
+}
+
+/* Une fenêtre fermée depuis laisse sa place à autre chose : ses trois poignées
+ * n'y sont plus. (L'adresse, notée dans son programme, est en mémoire vive.) */
+Boolean EstLa(const Fenetre *f)
+{
+    WindowPeek x = (WindowPeek)f->w;
+    return x && x->strucRgn == f->struc && x->contRgn == f->cadre && (StringHandle)x->titleHandle == f->titre
+        && *f->struc && *f->cadre && ((GrafPtr)x)->visRgn && *((GrafPtr)x)->visRgn
+        && x->visible && EqualRect(&(**f->struc).rgnBBox, &f->r);
 }
 
 short Recenser(const ProcessSerialNumber *moi)
@@ -218,13 +236,18 @@ short Recenser(const ProcessSerialNumber *moi)
         i = LigneFenetre(p, (WindowRef)x);
         if (i < 0) break;
         f = &fens[i];
-        if (f->entiere && (b.right - b.left != f->r.right - f->r.left || b.bottom - b.top != f->r.bottom - f->r.top))
-            f->entiere = false;                                   /* autre taille : l'hôte repart de zéro */
+        if (f->entiere) {
+            Rect avant = Part(&f->r), neuf = Part(&b);
+            if (!MemeTaille(&avant, &neuf)) f->entiere = f->refaire = false;    /* autre taille : l'hôte repart de zéro */
+        }
         f->la = true;
         f->masquee = false;
         f->ordre = ordre++;
         f->doc = g == G_DOC;
         f->r = b;
+        f->struc = x->strucRgn;
+        f->cadre = x->contRgn;
+        f->titre = (StringHandle)x->titleHandle;
         f->cont = (**x->contRgn).rgnBBox;
         SetPort((GrafPtr)x);
         z.h = z.v = 0;
@@ -386,7 +409,7 @@ static Boolean bureauVu;                 /* le Finder a donné son bureau */
 void Photographier(short p, Boolean neuves)
 {
     short idx[NB_FENS], n = Pile(idx), i, k;
-    Rect rc[PH_MAX];
+    Rect rc[PH_MAX], part;
     Fenetre *f;
     RgnHandle libre = NewRgn(), pal = NewRgn(), r = NewRgn(), t = NewRgn(), v = NewRgn();
     if (libre && pal && r && t && v) {
@@ -413,18 +436,23 @@ void Photographier(short p, Boolean neuves)
                     SectRgn(r, t, r);
                 }
                 DiffRgn(r, ((WindowPeek)f->w)->updateRgn, r);     /* en coordonnées de l'écran */
+                if (f->entiere) DiffRgn(r, pal, r);               /* d16 : elle a déjà ce qu'il y a sous les palettes */
+                part = Part(&f->r);
                 k = RectsRegion((const short *)*r, rc, PH_MAX);
-                RectRgn(t, &f->r);
+                RectRgn(t, &part);
                 if (EqualRgn(r, t)) k = 0;                        /* tout le cadre donné */
                 else if (k == 0) k = -1;                          /* rien ne se voit */
-                if (k >= 0 && hote(H_PHOTO, f->id, (long)&f->r, k, (long)rc) >= 0) {
+                if (k >= 0 && hote(H_PHOTO, f->id, (long)&part, k, (long)rc) >= 0) {
+                    const Boolean allumee = ((WindowPeek)f->w)->hilited != 0;
                     f->photo = true;
                     SectRgn(t, GetGrayRgn(), v);
                     DiffRgn(v, r, v);
-                    if (Miettes(v)) f->entiere = true;
+                    if (Miettes(v)) { f->entiere = true; f->refaire = false; f->allumee = allumee; f->prise = TickCount(); }
+                    else if (f->entiere && f->allumee != allumee) f->refaire = true;       /* moitié active, moitié inactive */
                 }
             }
-            DiffRgn(libre, t, libre);                             /* t : le cadre de f */
+            RectRgn(t, &f->r);
+            DiffRgn(libre, t, libre);
         }
     }
     if (r && progs[p].finder) {                  /* (le bureau n'a qu'un aspect : toujours) */

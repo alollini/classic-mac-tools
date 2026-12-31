@@ -16,16 +16,22 @@
  *  4. Le programme choisi passe devant (SetFrontProcess), et c'est dans son
  *     contexte que la fenêtre est activée. L'image reste affichée jusqu'à ce
  *     qu'il ait dessiné, une seconde au plus.
- *  2 bis (d15, idée d'Alex). Mac OS ne garde pas ce qui est couvert : une
- *     fenêtre jamais vue entière avait du gris. Entre 2 et le choix, DERRIÈRE
- *     l'image que l'hôte tient, chacune de ces fenêtres passe devant une
- *     fois, son programme la dessine, l'hôte la photographie, elle retourne
- *     à sa place : « la tournée », plus bas. */
+ *  Les images entières. Mac OS ne garde pas ce qui est couvert : une fenêtre
+ *  jamais vue entière avait du gris.
+ *  1 bis (d16). Avant d'ouvrir, une demi-seconde au plus, l'écran figé par
+ *     l'hôte : chaque programme redessine ses fenêtres couvertes sans qu'elles
+ *     bougent (images.c). Exposé s'ouvre avec des fenêtres, plus avec du gris.
+ *  2 bis. S'il en reste, la même chose derrière Exposé ouvert.
+ *  2 ter (d15, idée d'Alex). Et s'il en reste encore, chacune passe devant une
+ *     fois, derrière l'image d'Exposé : « la tournée », plus bas. */
 #include "interne.h"
 
-enum { E_RIEN, E_APPEL, E_TOURNEE, E_CHOIX, E_DESSIN };
+enum { E_RIEN, E_APPEL, E_IMAGES, E_DESSOUS, E_TOURNEE, E_CHOIX, E_DESSIN };
 enum { ATTENTE = 8,          /* réponses à l'appel, en ticks */
-       PAS = 10,             /* étapes de l'animation, une par tick */
+       PAS = 24,             /* étapes de l'animation ; ouvrir : 0,4 s (d16 : 0,17 s, trop vite pour Alex)... */
+       RETOUR = 15,          /* ... revenir : un quart de seconde... */
+       LENT = 8,             /* ... et Majuscule enfoncée : huit fois plus lent, comme dans Mac OS X */
+       AVANT = 30,           /* ticks : les images entières, avant d'ouvrir */
        NOIR = 45,            /* le fond, assombri de 45 % */
        MARGE = 16,           /* autour des fenêtres */
        FICHES = 64,          /* au plus, pour l'hôte */
@@ -33,6 +39,7 @@ enum { ATTENTE = 8,          /* réponses à l'appel, en ticks */
 enum { I_BUREAU = 1, I_CADRE, I_NOM, I_NOMS = 0x40000000 };       /* images qui ne sont pas des fenêtres */
 
 Boolean exposeAttend;
+static Boolean imagesAvant;                      /* d16 : images.c ; faux dans le Mac simulé, qui ne sait pas le jouer (il répond 1002) */
 Boolean tourneeAutres = true;                    /* d15 : la tournée visite aussi les programmes de derrière (étape 2) */
 static short etat;
 static unsigned long limite;
@@ -44,6 +51,8 @@ static short nListe;
 static short liste[UX_FENETRES], rang[UX_FENETRES];
 static Rect vraie[UX_FENETRES], place[UX_FENETRES];
 static HoteFiche fiches[FICHES];
+static Boolean tClicVu, tEsc;                    /* ce que l'utilisateur a fait pendant qu'on travaillait dessous */
+static Point tClic;
 static Rect taille;                              /* du nom affiché */
 
 Boolean ExposePossible(void)
@@ -78,7 +87,7 @@ static short Lister(void)
     fiche.entieres = 0;
     for (i = 0; i < m; i++) {
         f = &fens[liste[i]];
-        vraie[i] = f->r;
+        vraie[i] = Part(&f->r);
         rang[i] = 0;                             /* 0 : la plus anciennement active */
         for (j = 0; j < m; j++)
             if (fens[liste[j]].quand < f->quand || (fens[liste[j]].quand == f->quand && j < i)) rang[i]++;
@@ -171,7 +180,7 @@ static Boolean Montrer(short k, short vise)
     }
     if (k == PAS) {
         for (i = 0; i < nListe; i++)
-            if (i != vise && tNoms[i].right) MettreNom(&n, I_NOMS + fens[liste[i]].id, &place[i], &tNoms[i]);
+            if (i != vise && tNoms[i].right && !fens[liste[i]].entiere) MettreNom(&n, I_NOMS + fens[liste[i]].id, &place[i], &tNoms[i]);
         if (vise >= 0 && taille.right) MettreNom(&n, I_NOM, &place[vise], &taille);
     }
     return hote(H_MONTRE, n, (long)fiches, (long)NOIR * k / PAS, 1) >= 0;
@@ -183,15 +192,34 @@ static void Tick(void)                           /* attend le tick suivant ; l'h
     while (TickCount() == t) hote(H_ATTEND, 0, 0, 0, 0);
 }
 
-static Boolean Animer(short de, short a)
+static Boolean Animer(short de, short a)         /* à l'heure des ticks : aussi long sur un ordinateur lent */
 {
-    short k, d = de < a ? 1 : -1;
+    const unsigned long t0 = TickCount();
+    long duree = de < a ? PAS : RETOUR, t;
     if (!fiche.r.anime) return Montrer(a, -1);
-    for (k = de; ; k += d) {
-        if (!Montrer(k, -1)) return false;
-        if (k == a) return true;
+    if (ToucheTenue(0x38)) duree *= LENT;
+    for (;;) {
+        t = (long)(TickCount() - t0);
+        if (t >= duree) return Montrer(a, -1);
+        if (!Montrer((short)(de + (a - de) * t / duree), -1)) return false;
         Tick();
     }
+}
+
+/* La fenêtre sous la souris, son nom prêt ; -1 : aucune */
+static short visee = -1;
+static short Viser(void)
+{
+    Point p;
+    short sous;
+    Souris(&p);
+    sous = SousPoint(place, nListe, p);
+    if (sous != visee) {
+        visee = sous;
+        taille.right = 0;
+        if (sous >= 0) Nom(I_NOM, fens[liste[sous]].nom);
+    }
+    return sous;
 }
 
 /* --- le choix ------------------------------------------------------------------- */
@@ -199,20 +227,16 @@ static Boolean Animer(short de, short a)
 /* Rend la fenêtre choisie, ou -1. Le bouton est relâché au retour. */
 static short Choisir(void)
 {
-    Point p;
-    short vise = -1, sous, clic = -2, calme = 0;
+    short vise = -2, sous, clic = -2, calme = 0;
     EventRecord touche;
     unsigned long depuis = TickCount();
 
     coins.depuis = depuis;
     coins.rapide = true;
     for (;;) {
-        Souris(&p);
-        sous = SousPoint(place, nListe, p);
+        sous = Viser();
         if (sous != vise) {
             vise = sous;
-            taille.right = 0;
-            if (vise >= 0) Nom(I_NOM, fens[liste[vise]].nom);
             if (!Montrer(PAS, vise)) return -1;
             depuis = TickCount();
             calme = 0;
@@ -304,12 +328,19 @@ static void Ouvrir(const ProcessSerialNumber *moi)
     Places(vraie, rang, nListe, &zone, place);
 
     hote(H_IMAGE, I_CADRE, (long)&bleu, 4, (long)&un);
+    visee = -1;
+    tClicVu = tEsc = false;
     for (i = 0; i < nListe; i++) tNoms[i].right = 0;
     Noms();
     InitCursor();                                /* la flèche */
     if (!Animer(0, PAS)) { fiche.exposeArret = X_HOTE; Finir(moi, -1); return; }
     fiche.exposes++;
-    if (TourneePartir(moi)) return;              /* d15 : la suite vient par ExposeEvenement, puis Finir */
+    if (imagesAvant && ImagesReste(true)) {      /* la suite vient par ExposeEvenement, puis Finir */
+        etat = E_DESSOUS;
+        coins.rapide = true;
+        return;
+    }
+    if (TourneePartir(moi)) return;              /* d15 : de même */
     Finir(moi, Choisir());
 }
 
@@ -333,6 +364,7 @@ static void Finir(const ProcessSerialNumber *moi, short choix)
     FlushEvents(mDownMask | mUpMask | keyDownMask | keyUpMask | autoKeyMask, 0);
     coins.demande = COIN_AUCUN;
     coins.rapide = false;
+    visee = -1;
     if (choix < 0) {
         hote(H_FIN, 0, 0, 0, 0);
         Fermer();
@@ -381,8 +413,6 @@ static ProcessSerialNumber tOrigine, tVers;
 static short tProgs[NB_PROGS], tN, tI, tPas, tK, tNDocs, tCalme, tLigne;
 static WindowRef tDocs[T_DOCS];
 static unsigned long tFin, tLimite, tQuand;
-static Boolean tClicVu, tEsc;
-static Point tClic;
 
 static short LigneDe(const ProcessSerialNumber *psn)
 {
@@ -439,7 +469,6 @@ static Boolean TourneePartir(const ProcessSerialNumber *moi)
     for (i = fond - 1; i >= 0; i--) tProgs[tN++] = ordre[i];
     if (tN == 0) return false;
     tOrigine = *moi;
-    tClicVu = tEsc = false;
     tFin = TickCount() + T_BUDGET;
     tI = 0;
     if (tProgs[0] == p0) tPas = T_ARRIVE;
@@ -480,14 +509,9 @@ static void TourneeSuite(const ProcessSerialNumber *moi)   /* au programme suiva
     tPas = tI < tN ? T_VOYAGE : T_RENTRE;
 }
 
-static void Tournee(EventRecord *e, const ProcessSerialNumber *moi)
+/* Ce que fait l'utilisateur pendant ce temps est pour Exposé, pas pour les fenêtres qu'il ne voit pas */
+static void Prendre(EventRecord *e)
 {
-    ProcessSerialNumber devant;
-    WindowPeek x;
-    Boolean presse, tard;
-    short p, i;
-
-    /* ce que fait l'utilisateur pendant ce temps est pour Exposé, pas pour les fenêtres qu'il ne voit pas */
     if (e->what == mouseDown) {
         if (!tClicVu) { tClicVu = true; tClic = e->where; }
         Avaler(e);
@@ -497,7 +521,17 @@ static void Tournee(EventRecord *e, const ProcessSerialNumber *moi)
     } else if (e->what == mouseUp || e->what == keyUp) Avaler(e);
     if (ToucheTenue(0x35) || coins.demande != COIN_AUCUN) tEsc = true;
     coins.depuis = TickCount();
-    if (!Montrer(PAS, -1)) tEsc = true;          /* (et signe de vie pour l'hôte, qui tient l'image) */
+    if (!Montrer(PAS, Viser())) tEsc = true;     /* (et signe de vie pour l'hôte, qui tient l'image) */
+}
+
+static void Tournee(EventRecord *e, const ProcessSerialNumber *moi)
+{
+    ProcessSerialNumber devant;
+    WindowPeek x;
+    Boolean presse, tard;
+    short p, i;
+
+    Prendre(e);
     presse = tClicVu || tEsc || (long)(TickCount() - tFin) >= 0;
     tard = (long)(TickCount() - tLimite) >= 0;
     GetFrontProcess(&devant);
@@ -581,6 +615,8 @@ void ExposeDemande(const ProcessSerialNumber *moi)
     if (p < 0) return;
     if (progs[p].modale) { fiche.exposeArret = X_MODALE; return; }
     if (progs[p].exclu) { fiche.exposeArret = X_EXCLU; return; }
+    imagesAvant = Hote() < 1000;
+    if (imagesAvant) ImagesPreparer();
     Photographier(p, false);
     Appeler(true);
     progs[p].tour = tour;
@@ -598,10 +634,35 @@ void ExposeEvenement(EventRecord *e, const ProcessSerialNumber *moi)
     switch (etat) {
     case E_APPEL:
         GetFrontProcess(&devant);
+        if (e->what == keyDown && (e->message & charCodeMask) == 0x1B) { Avaler(e); Fermer(); break; }        /* déjà regretté */
         if (MemePsn(moi, &devant) && e->what == nullEvent && Complet(trop)) {
             Examiner(true);
-            Ouvrir(moi);
+            /* l'hôte tient une photo de l'écran pendant que les fenêtres couvertes se redessinent */
+            if (imagesAvant && ImagesReste(false) && hote(H_DEBUT, 1, (long)&coins.ecran, 0, 0) >= 0 && ImagesDebut()) {
+                etat = E_IMAGES;
+                limite = TickCount() + AVANT;
+            } else Ouvrir(moi);
         } else if ((long)(TickCount() - limite) > 60) Fermer();
+        break;
+    case E_IMAGES:
+        GetFrontProcess(&devant);
+        if (e->what == mouseDown || e->what == keyDown || !MemePsn(moi, &devant)) {
+            ImagesFin();                         /* l'utilisateur fait autre chose : on le laisse */
+            if (e->what == keyDown && (e->message & charCodeMask) == 0x1B) Avaler(e);      /* Esc était pour nous */
+            hote(H_FIN, 0, 0, 0, 0);
+            Fermer();
+        } else {
+            hote(H_BOUGE, 0, 0, 0, 0);           /* signe de vie : la photo reste */
+            if (!ImagesSuite(e, trop)) Ouvrir(moi);
+        }
+        break;
+    case E_DESSOUS:                              /* la même chose, derrière Exposé ouvert */
+        GetFrontProcess(&devant);
+        if (!MemePsn(moi, &devant)) { ImagesFin(); Finir(moi, -1); break; }
+        Prendre(e);
+        if (tClicVu || tEsc) ImagesFin();        /* le choix n'attend pas */
+        else if (ImagesSuite(e, false)) break;
+        if (tClicVu || tEsc || !TourneePartir(moi)) TourneeFinir(moi);
         break;
     case E_TOURNEE:
         Tournee(e, moi);

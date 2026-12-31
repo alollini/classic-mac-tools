@@ -1,6 +1,6 @@
 SOURCES DE CLASSIC MAC TOOLS
 (29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
-Convertir WebP v3, Alex grey, UX fixer d15, System Folder Cleaner 6,
+Convertir WebP v3, Alex grey, UX fixer d16, System Folder Cleaner 6,
 GaiaBench 41, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
@@ -27,7 +27,7 @@ fois (commun/).
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d15     Mac OS 9 / Classic : tableau de bord ; déplacement des
+  UX fixer d16     Mac OS 9 / Classic : tableau de bord ; déplacement des
                    fenêtres avec leur contenu ; coin bas-droit de l'écran :
                    voir le bureau ; coin haut-droit : Exposé, toutes les
                    fenêtres (dans ShapeShiftShaver r80 et plus) ;

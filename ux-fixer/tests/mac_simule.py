@@ -601,6 +601,10 @@ class Imports:
     def i_RectRgn(s, a, r): s.region(a, rect_bandes(*s.lit(r, '>4h')))
     def i_InsetRect(s, r, h, v): t, l, b, d = s.lit(r, '>4h'); s.ecrit(r, '>4h', t + signe(v), l + signe(h), b - signe(v), d - signe(h))
     def i_PtInRect(s, pt, r): t, l, b, d = s.lit(r, '>4h'); return int(t <= signe(pt >> 16) < b and l <= signe(pt) < d)
+    def i_SectRect(s, a, b, c):
+        t, l, u, d = s.lit(a, '>4h'); v, m, w, e = s.lit(b, '>4h'); r = max(t, v), max(l, m), min(u, w), min(d, e); ok = r[0] < r[2] and r[1] < r[3]
+        s.ecrit(c, '>4h', *(r if ok else (0, 0, 0, 0))); return int(ok)
+    def i_EqualRect(s, a, b): return int(s.lit(a, '>4h') == s.lit(b, '>4h'))
     def i_EmptyRgn(s, a): return int(not s.bandes(a))
     def i_EqualRgn(s, a, b): return int(s.bandes(a) == s.bandes(b))
     # Fenêtres

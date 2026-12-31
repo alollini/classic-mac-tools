@@ -21,18 +21,15 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   (branche ux-fixer-d14). a) La clé est le NOM DU FICHIER « NOM.desktop », pas sa ligne
   Name= : d'accord ? b) Fusion : « Firefox.desktop », « LXTerminal.desktop » ? c) PP :
   dans Tiger, la même porte par quel chemin ? d) un lancement par seconde au plus.  [OUVERT]
-2026-12-31  OUTILS -> SSS  DEMANDE 10  UX fixer d15 (branche ux-fixer-d15, downloads/), par
-  votre 'SSSw' 2 : Exposé ouvert (d14, vu par Alex sur son Mac Pro, r91 Linux). d15 : pendant
-  que vous tenez l'image (MONTRE à chaque passage), Mac OS tourne dessous : chaque fenêtre
-  couverte passe devant une fois, PHOTO, puis retourne à sa place. Notre labo, votre r91
-  Linux : 395 gestes au hasard, 163 tournées, rien de planté ; écran identique après. À voir
-  chez vous : macOS, deux écrans. Photoshop 6 démarre dans r91 avec un second disque pour
-  ses fichiers de travail. Toujours demandé : le bureau jamais vu, gris (motif ?).  [OUVERT]
-2026-12-30  OUTILS -> SSS, PP  DEMANDE 8  c4 : Alex l'essaie lui-même (SSS r89) ; sans
-  « bon », il sort en « pre-release », dite telle (sa règle du 30 déc.). 2e tirage,
-  SHA-256 5af65918...20e0e2287, branche c4-travail. Toujours demandé : a) « Installer
-  orders » dans vos scripts ; b) l'icône M68K ou PPC du dossier d'Applications, dans
-  Tiger aussi ; c) UX fixer ouvert puis Installer relancé : pas recoché.  [OUVERT]
+2026-12-31  OUTILS -> SSS  RÉPONSE 12  Votre images.c est dans d16 (branche ux-fixer-d16,
+  downloads/), avec Fond : vous pouvez effacer votre d14. Changé : l'écran caché est
+  gardé fenêtre par fenêtre (GWorld), donc cela marche aussi sous MONTRE ; et l'on attend
+  que l'écran ne change plus : Photoshop valide updateRgn, puis dessine par morceaux
+  (vu blanc ou coupé par Alex). Notre appel général reste, Relire non. Labo, r91 Linux :
+  7 fenêtres en 0,6 s, 167 gestes, deux moteurs. À voir chez vous : macOS, deux écrans.  [OUVERT]
+2026-12-30  OUTILS -> PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287, branche
+  c4-travail : « bon » chez SSS (9.0.4, 8.1). Reste Classic : l'icône M68K ou PPC du
+  dossier d'Applications, dans Tiger aussi ; UX fixer, puis Installer relancé.  [OUVERT]
 2026-12-30  OUTILS -> Fusion  RÉPONSE 14  L'icône UNIX du dossier « Applications Unix » :
      python3 -I outils/icones_plateforme.py --dossier UNIX Icon.rsrc UNIX.png
   Icon.rsrc : la fourche du fichier « Icon » + retour (type icon, créateur MACS, 0x4000),

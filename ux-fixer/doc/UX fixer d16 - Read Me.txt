@@ -1,4 +1,4 @@
-UX FIXER d15
+UX FIXER d16
 A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 (Français : plus bas)
@@ -9,6 +9,22 @@ https://github.com/alollini/classic-mac-tools
      ShapeShiftShaver r80 or later only; elsewhere its box is grayed.
 Trial version ("d" is for development).
 
+
+NEW IN d16 (Exposé, after Alex's trial of d15)
+  - It opens with its windows drawn, no longer gray. The first time, for
+    half a second at most, each program draws its covered windows again
+    without any of them moving, behind a picture of the screen held by
+    ShapeShiftShaver (a method of the ShapeShiftShaver thread). What is
+    left is done behind the open Exposé. d15's way, below, is only the
+    last resort now.
+  - Photoshop draws its windows piece by piece, a moment later: Exposé
+    waits until nothing changes any more. They were blank, or cut.
+  - The movement takes 0.4 second instead of 0.17. With Shift held it is
+    eight times slower, as in Mac OS X.
+  - Covered windows are drawn afresh behind the open Exposé when their
+    picture is more than ten seconds old.
+  - The desktop never seen has its pattern, not gray. The window under
+    the pointer gets its blue frame at once.
 
 NEW IN d15 (Exposé; three wishes of Alex after his trial of d14)
   - Whole pictures. A window never seen whole was gray where it was covered.
@@ -36,16 +52,16 @@ EXPOSE, ALL WINDOWS
   Click one: it comes to the front, with its program. To leave without
   choosing: Esc, a click beside the windows, or the same corner.
   Mac OS 9 does not keep what is covered: ShapeShiftShaver keeps the
-  picture of each window as it was last seen. A window never seen whole
-  shows gray where it was covered, and its name.
+  picture of each window, and asks its program for what is covered (d16).
+  Should a program not answer, gray stays there, with the window's name.
   Not shown: the programs of the list "Programs left out" (and, with the
   box "Hidden programs" cleared, the programs hidden by the Application
   menu). Not opened while a dialog
   waits for an answer. On a real Mac, in SheepShaver, Basilisk II and
   Classic there is no such host: the box is grayed, and says why.
   Tried in the lab (ShapeShiftShaver r91 for Linux, Mac OS 9.0.4, with the
-  Finder, SimpleText, QuarkXPress and Photoshop 6), and d14 by Alex on his
-  Mac Pro under Linux; not yet under macOS.
+  Finder, SimpleText, QuarkXPress and Photoshop 6), and d14 and d15 by Alex
+  on his Mac Pro under Linux; not yet under macOS, nor d16 with Photoshop 5.
 
 NEW IN d13
   - English and French: the menu "Language", at the bottom right. It
@@ -136,6 +152,12 @@ FRANÇAIS
      ShapeShiftShaver r80 ou plus récent seulement ; ailleurs, sa case
      est grisée. Essayé au labo seulement (Linux, Mac OS 9.0.4).
 
+  Nouveau dans d16 : Exposé s'ouvre avec des fenêtres dessinées, plus
+  avec du gris (la première fois, une demi-seconde au plus : chaque
+  programme redessine ses fenêtres couvertes, sans qu'aucune bouge) ;
+  celles de Photoshop ne sont plus blanches ni coupées ; le mouvement
+  dure 0,4 s au lieu de 0,17 (Majuscule enfoncée : huit fois plus lent) ;
+  la fenêtre sous la souris est encadrée aussitôt.
   Nouveau dans d15 : Exposé a toute l'image des fenêtres couvertes (elles
   passent devant une fois, derrière l'image, puis retournent à leur place ;
   case « Images entières ») ; il montre aussi les programmes masqués (case

@@ -112,16 +112,16 @@ n'entre dans main sans l'accord d'Alex.
   PlumeWeb se compile désormais SANS AUCUN fichier d'Apple :
   plumeweb/construire.sh (commun/entetes_libres, commun/ot_libre.c).
   À LUI RAPPELER quand le moment s'y prête (il l'a demandé) : essayer UX fixer
-  d15 (Exposé, images entières) sur le Mac Pro ; et c4 dans SSS. Omnis 7,
-  selon lui : rien ne se passe quand une fenêtre passe devant, le premier
-  clic ne fait que l'activer. La tournée devrait donc lui convenir.
+  d16 (Exposé) sur le Mac Pro, avec Photoshop 5 ouvert ; et c4 dans SSS.
+  Omnis 7, selon lui : rien ne se passe quand une fenêtre passe devant, le
+  premier clic ne fait que l'activer.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
   PlumeWeb b8     b7 vu par Alex (« ça fonctionne ») ; b8 à essayer  (plumeweb/)
   Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
-  UX fixer d15    d10 validé ; d14 : Exposé, vu par Alex (« pas mal ») ; d15 à
-                  essayer : images entières, programmes masqués (ux-fixer/)
+  UX fixer d16    d15 vu par Alex (« ça semble pas mal, très rapide ») ; d16 à
+                  essayer : Photoshop entier, mouvement visible (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
   Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
@@ -315,6 +315,11 @@ n'entre dans main sans l'accord d'Alex.
     ses fichiers de travail (scratch.dsk, 400 Mo, hformat ; dans prefs).
     base2.dsk : base.dsk éteint avec « app » et un dossier ouverts l'un sur
     l'autre. Pas essayé : macOS, Photoshop 5.5, Omnis 7, deux écrans.
+  - d16 (31 déc., soir, branche ux-fixer-d16, posée sur plume-relais), après
+    l'essai de d15 par Alex : fenêtres de Photoshop grises puis coupées,
+    mouvement trop rapide pour être vu. images.c (méthode de SSS, reprise et
+    changée), animation de 0,4 s, rafraîchissement, motif du bureau : choix
+    techniques, 9h ter. La ligne de fens fait 104 octets (tests/labo.py, TAILLE).
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

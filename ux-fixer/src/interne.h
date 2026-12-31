@@ -3,6 +3,7 @@
  *   coins.c     coins de l'écran, aiguillage des événements
  *   fenetres.c  table des fenêtres de tous les programmes, leurs images
  *   bureau.c    voir le bureau
+ *   images.c    toute l'image de chaque fenêtre, même couverte (d16)
  *   expose.c    Exposé ; places.c en calcule les places */
 #ifndef UX_INTERNE_H
 #define UX_INTERNE_H
@@ -84,6 +85,10 @@ typedef struct {
     Boolean la;                          /* vue au dernier recensement */
     Boolean masquee;                     /* d14 : dans la liste de son programme, mais pas montrée (programme masqué) */
     Str31 nom;
+    RgnHandle struc, cadre;              /* d16 : ses poignées, notées dans son programme : tant qu'elle les a, c'est elle */
+    StringHandle titre;
+    unsigned long prise;                 /* d16 : quand l'image entière a été prise, en ticks */
+    Boolean allumee, refaire;            /* d16 : elle l'a été active ; elle mêle les deux aspects, à refaire */
 } Fenetre;
 extern Programme progs[NB_PROGS];
 extern Fenetre fens[NB_FENS];
@@ -103,6 +108,16 @@ short   LigneFinder(void);               /* ou -1 */
 Boolean EstDocument(WindowPeek x, Boolean finder);  /* vraie fenêtre, ni palette ni bureau */
 WindowPeek FenetreBureau(void);          /* dans le Finder : la fenêtre du bureau, ou NULL */
 long    Active(short p);                 /* numéro de sa fenêtre du dessus, ou 0 */
+
+Rect    Part(const Rect *r);             /* d16 : ce qui est sur l'écran */
+Boolean EstLa(const Fenetre *f);         /* d16 : cette fenêtre, même d'un autre programme, est encore la même, visible, à sa place */
+
+/* --- images.c (d16) : les images entières --- */
+void    ImagesPreparer(void);                /* le motif du bureau, pour ce qu'on n'en a jamais vu */
+Boolean ImagesDebut(void);               /* vrai : il en manque, on commence */
+Boolean ImagesReste(Boolean vieilles);   /* vieilles : aussi celles de plus de 10 s, pour les rafraîchir */
+Boolean ImagesSuite(const EventRecord *e, Boolean assez);      /* à chaque événement du programme de devant ; faux : fini */
+void    ImagesFin(void);                 /* tout de suite : l'écran redevient ce qu'il était */
 
 /* --- bureau.c --- */
 extern Boolean bureauOuvert;             /* le bureau est dégagé, ou en train de l'être */

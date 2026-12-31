@@ -140,7 +140,7 @@ void Passage(EventRecord *e)
     /* 2. Exposé possible : l'image des fenêtres du programme de devant, avant
      * qu'un clic, une commande au clavier ou un départ ne les couvre (deux
      * fois par seconde au plus pour la même fenêtre) */
-    if (ExposePossible() && MemePsn(&moi, &coins.devant)) {
+    if (ExposePossible() && !exposeAttend && MemePsn(&moi, &coins.devant)) {      /* (d16 : pas pendant : l'écran caché n'est pas l'écran) */
         Boolean part = bascule && !(e->message & 1), heure = quoi == nullEvent && coins.photo;
         if (part || heure || quoi == mouseDown || commande) {
             if (p < 0) p = Recenser(&moi);

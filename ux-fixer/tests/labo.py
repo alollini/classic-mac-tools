@@ -31,6 +31,7 @@ NM = os.environ.get('NM', 'powerpc-apple-macos-nm')
 os.environ['DISPLAY'] = ':78'
 L, H = 1024, 768
 ETATS = ['RIEN', 'PASSE', 'MASQUE', 'LIBRE', 'RETOUR', 'MONTRE', 'ORDRE']      # bureau.c
+TAILLE = 104                                         # d'une ligne de fens (interne.h, Fenetre)
 BUREAUX, ARRET = 404, 416                            # dans la Fiche (ux_fixer.h)
 MENU = dict(finder=82, omnis=100, xpress=119, resedit=137, simpletext=155, uxfixer=173)      # menu Application
 
@@ -140,11 +141,13 @@ def scene2(l):                                       # d15, base2.dsk : trois fe
     k('Return', 2); l.clic(270, 57); time.sleep(1); d(210, 294, 4); l.ecrire('bonjour'); time.sleep(.5); l.clic(700, 600); time.sleep(1.5)
     l.clic(270, 57); time.sleep(1); d(243, 216, 3); d(466, 232, 10); k('super+n', 2); k('Return', 3)
 
-def oublier(l):                                      # d15 : plus aucune image n'est dite entière : la prochaine fois, Exposé refait toute sa tournée
+def oublier(l, tout=False):                          # d15 : plus aucune image n'est dite entière ; d16, tout : l'hôte n'en a plus aucune (autres numéros)
     with open('/proc/%d/mem' % l.p.pid, 'r+b', 0) as f:
         for i in range(80):
-            f.seek(l.base + l.v['fens'] + 84 * i)
-            if f.read(4) != bytes(4): f.seek(l.base + l.v['fens'] + 84 * i + 46); f.write(b'\0')
+            a = l.base + l.v['fens'] + TAILLE * i; f.seek(a); d = f.read(12)
+            if d[:4] == bytes(4): continue
+            if tout: f.seek(a + 8); f.write(struct.pack('>I', struct.unpack('>I', d[8:])[0] + 1000)); f.seek(a + 45); f.write(bytes(2))
+            else: f.seek(a + 46); f.write(b'\0')
 
 def expose(l, graine, minutes):                      # d14 : Exposé au hasard, au milieu d'autres gestes ; s'arrête s'il ne se referme pas
     A = random.Random(graine); journal, n, menus, t0 = [], 0, 0, time.time()
@@ -155,7 +158,7 @@ def expose(l, graine, minutes):                      # d14 : Exposé au hasard, 
     def e_rien(): haut()                             # le geste suivant arrive pendant qu'il est ouvert
     def e_bas(): haut(); l.coin(A.choice([.2, .6]))  # l'autre coin pendant qu'il est ouvert
     def e_touches(): haut(); l.ecrire('ab'); l.touche('Return'); l.clic(*pt())
-    def e_tournee(): oublier(l); l.aller(L - 1, 0); time.sleep(A.choice([.25, .3, .4, .6, 1.2, 3])); A.choice([lambda: l.clic(*pt()), lambda: l.touche('Escape'), lambda: None, lambda: l.clic(*pt(), 2)])()
+    def e_tournee(): oublier(l, A.random() < .7); l.aller(L - 1, 0); time.sleep(A.choice([.25, .3, .4, .6, 1.2, 3])); A.choice([lambda: l.clic(*pt()), lambda: l.touche('Escape'), lambda: None, lambda: l.clic(*pt(), 2)])()
     jeu = [(e_tournee, 12), (e_clic, 14), (e_esc, 6), (e_coin, 6), (e_rien, 6), (e_bas, 3), (e_touches, 3), (lambda: l.clic(*pt()), 6), (lambda: l.touche('super+Tab'), 6),
            (lambda: l.tirer((A.choice([100, 300, 600, 900]), A.choice([30, 35, 53, 57, 300])), pt()), 5), (lambda: l.menu(985, 900, A.choice([27, 45, 61, 61, 82, 100, 119])), 8),
            (lambda: (l.coin(A.choice([.3, .8, 1.5])), l.aller(*pt())), 4), (lambda: l.touche('Escape'), 2), (lambda: l.clic(*pt(), 2), 2)]
