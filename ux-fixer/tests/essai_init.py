@@ -26,7 +26,8 @@ def verifier(ok, quoi):
 CHAMPS = dict(langue=(270, 'B'), plein=(8, 'B'), redessiner=(9, 'B'), rhote=(10, 'B'), expose=(11, 'B'), bureau=(12, 'B'), anime=(13, 'B'),
               pleins=(272, 'I'), hote=(372, 'I'), hotes=(376, 'I'), refus=(380, 'I'), exposes=(388, 'I'), fenetres=(392, 'I'),
               entieres=(396, 'I'), exposeArret=(400, 'I'), bureaux=(404, 'I'), masques=(408, 'I'), poussees=(412, 'I'),
-              bureauArret=(416, 'I'), erreurAE=(420, 'i'))
+              bureauArret=(416, 'I'), erreurAE=(420, 'i'), sans=(271, 'B'), tournees=(440, 'I'))
+SANS_MASQUES, SANS_ENTIERES = 1, 2                  # d15 : fiche.r.sans
 MODALE, VIDE, EXCLU, FINDER, DELAI, AE, HOTE = range(1, 8)
 BUREAU, EXPOSE, MILIEU = (LARGEUR - 1, HAUTEUR - 1), (LARGEUR - 1, 0), (600, 400)
 
@@ -89,8 +90,14 @@ class Monde(Mac):
 
 def scenario(titre, f, **k):
     # (d14 : Exposé vit dans le vrai modèle ; l'ancien, « partout », n'est plus demandé)
+    # d15 : la tournée (fenêtres qui passent devant pour leur image) a ses propres scénarios ; ailleurs elle est coupée,
+    # pour que ceux d'avant disent toujours la même chose
+    tournee = k.pop('tournee', False)
+    if os.environ.get('SEUL') and os.environ['SEUL'] not in titre: return      # pour chercher : un scénario à la fois
     try:
-        m = Monde(**k); r = f(m)
+        m = Monde(**k)
+        if not tournee and k.get('peuple', True): m.regler('sans', SANS_ENTIERES)
+        r = f(m)
     except Faute as e: r = 'FAUTE : %s' % e
     except Exception as e: r = 'INATTENDU : %r' % (e,)
     verifier(r is True or r is None, titre + ('' if r in (True, None) else ' -> %s' % (r,)))
@@ -410,7 +417,30 @@ scenario('fenêtre sans barre de titre (Omnis) devant : ni dialogue ni palette',
 def e_masque(m):
     m.p.cache = True; m.calculer(); vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35))); m.calme(100)
     return egal(('Ariane absente', 'Ariane.tif' in vu, False), ('les autres', len(vu), 5))
-scenario('programme masqué : absent d\'Exposé', e_masque, hote=1002)
+scenario('programme masqué, case « Programmes masqués » décochée : absent d\'Exposé, comme dans Tiger', lambda m: (m.regler('sans', SANS_MASQUES | SANS_ENTIERES), e_masque(m))[1], hote=1002)
+def e_masque_montre(m):                              # d15 : par défaut il est montré, avec sa dernière image ; un clic le fait revenir
+    m.bascule = m.p; m.basculer(); m.tourner(330); m.bascule = m.x; m.basculer(); m.tourner(8)       # Photoshop a été devant plus de 5 s : il a son image
+    m.p.cache = True; m.calculer(); m.tourner(4); vu = []
+    ouvrir(m, lambda: (vu.extend(m.montrees()), cliquer(m, 'Ariane.tif')())); m.calme(150)
+    return egal(('Ariane montrée', 'Ariane.tif' in vu, True), ('toutes', len(vu), 6), ('Photoshop devant, remontré', (m.couches[0].nom, m.p.cache), ('Adobe Photoshop™ 5.5', False)))
+scenario('programme masqué : montré quand même, et un clic le fait revenir', e_masque_montre, hote=1002)
+def e_tournee(m):                                    # d15 : derrière l'image, chaque fenêtre couverte passe devant, est prise, retourne à sa place
+    av = m.etat(); k = len(m.x.vus)
+    ouvrir(m, lambda: m.touche(27, 0x35), attente=260); m.calme(140); m.regler('sans', SANS_ENTIERES); m.aller(*MILIEU); m.calme(30); ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100)
+    act = [v[1] for v in m.x.vus[k:] if v[0] == 8]
+    return egal(('une tournée', m.lire('tournees'), 1), ('toutes entières', (m.lire('fenetres'), m.lire('entieres')), (6, 6)), ('tout comme avant', m.etat(), av),
+                ('images fausses', photos_justes(m), []), ('XPress : autant de fenêtres désactivées qu\'activées, la dernière activée est celle d\'avant', (len(act) % 2, act[-1:] if act else [m.cata.adr]), (0, [m.cata.adr])))
+scenario('la tournée : toutes les images entières, programmes et fenêtres dans le même ordre après', e_tournee, hote=1002, tournee=True)
+def e_tournee_clic(m):                               # un clic pendant la tournée : elle rentre d'abord, puis le clic vaut comme dans Exposé
+    av = m.etat(); m.coin(EXPOSE); m.dans(24, lambda: m.clic(5, 400)); m.calme(260)
+    return egal(('tout comme avant', m.etat(), av), ('refermé', m.gele, None), ('clic avalé', [v for v in m.x.vus if v[0] == mouseDown], []))
+scenario('... un clic à côté pendant la tournée : elle rentre, tout est comme avant, le clic n\'atteint aucune fenêtre', e_tournee_clic, hote=1002, tournee=True)
+def e_tournee_lance(m):                              # un programme jamais vu devant : on ne sait pas qui est sur qui, on ne visite personne
+    q = m.lancer('Derrière', 'DERR'); g = q.fenetre('Lancé derrière', (300, 100, 500, 400)); m.couches.remove(q); m.couches.append(q)
+    g.active = False; g.ecrire(); m.cata.active = True; m.cata.ecrire(); m.calculer(); m.tourner(4)
+    av = m.etat(); ouvrir(m, lambda: m.touche(27, 0x35), attente=200); m.calme(140)
+    return egal(('tout comme avant', m.etat(), av))
+scenario('... un programme lancé derrière, jamais vu devant : aucun programme n\'est visité', e_tournee_lance, hote=1002, tournee=True)
 
 def e_rapide(m):                                     # SimpleText ne répond pas : attendu une fois, pas deux
     t = []

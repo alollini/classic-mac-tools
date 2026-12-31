@@ -316,6 +316,11 @@ class Mac:
         for p in s.tous:
             if p.cache or not p.vivant or p not in s.couches and not p.faceless:
                 for f in p.fens: s.region(f.rgn['vis'], [])
+            # d15 : un programme masqué (menu Application). Ses fenêtres restent « visibles », mais Mac OS vide leur cadre
+            # et leur contenu (lu dans le vrai 9.0.4, au labo) ; remontré, il les retrouve
+            for f in p.fens:
+                if f.genre != 'bureau' or not p.cache:
+                    s.region(f.rgn['struc'], [] if p.cache else f.struc()); s.region(f.rgn['cont'], [] if p.cache else f.cont())
         for f in s.pile():
             h, v = f.origine(); vue = inter(libre, f.cont())
             s.region(f.rgn['vis'], decaler(vue, -h, -v))

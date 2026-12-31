@@ -24,7 +24,8 @@ static unsigned long horloge;
 static long numero = 16;                 /* images 1 à 15 : réservées (expose.c) */
 
 enum { G_RIEN, G_PALETTE, G_DIALOGUE, G_DOC };
-enum { TITRE_MIN = 16 };                 /* barre d'une palette : 12 ou 13 pixels ; d'une fenêtre : 19 et plus */
+enum { TITRE_MIN = 18 };                 /* barre d'une palette : 12 à 16 pixels (16 : la palette d'outils de Photoshop 6, vue au
+                                          * labo ; d14 la prenait pour une fenêtre, à 16) ; d'une fenêtre : 19 et plus */
 
 static void Oublier(short i)
 {
@@ -199,14 +200,16 @@ short Recenser(const ProcessSerialNumber *moi)
 
     GetPort(&garde);
     for (x = PremiereFenetre(); x; x = x->nextWindow) {
-        g = x->visible && x->strucRgn && x->contRgn ? Genre(x, pr->finder) : G_RIEN;
-        if (g == G_RIEN) {
-            /* d14 : pas montrée, mais pas fermée (son programme est masqué, menu Application) : si on la connaît, sa
-             * ligne et son image restent. Avant, « Tout afficher » la rendait avec des trous gris (vu au labo) */
+        if (x->visible && x->strucRgn && x->contRgn && EmptyRgn(x->strucRgn)) {
+            /* d14 : son programme est masqué (menu Application). Mac OS la dit visible et vide son cadre (lu au labo) ;
+             * une fenêtre que son programme cache lui-même, elle, n'est plus « visible » : celle-là est oubliée.
+             * Si on la connaît, sa ligne et son image restent : « Tout afficher » la rendait avec des trous gris */
             for (i = 0; i < NB_FENS; i++)
                 if (fens[i].w == (WindowRef)x && fens[i].prog == p) fens[i].la = fens[i].masquee = true;
             continue;
         }
+        g = x->visible && x->strucRgn && x->contRgn ? Genre(x, pr->finder) : G_RIEN;
+        if (g == G_RIEN) continue;
         b = (**x->strucRgn).rgnBBox;
         /* En tête, active, sans case de fermeture : ce dialogue attend une réponse */
         if (tete && x->hilited && !x->goAwayFlag && (x->windowKind == dialogKind || g == G_DIALOGUE))
@@ -334,11 +337,13 @@ static Boolean Dessus(const Fenetre *a, const Fenetre *b)
 }
 
 /* Les lignes de la table, de la fenêtre la plus haute à la plus basse */
-short Pile(short *idx)
+short Pile(short *idx) { return PileAvec(idx, false); }
+
+short PileAvec(short *idx, Boolean masquees)     /* d15 : avec celles des programmes masqués, pour Exposé */
 {
     short n = 0, i, j;
     for (i = 0; i < NB_FENS; i++) {
-        if (!fens[i].w || fens[i].masquee) continue;
+        if (!fens[i].w || (fens[i].masquee && !masquees)) continue;
         for (j = n++; j > 0 && Dessus(&fens[i], &fens[idx[j - 1]]); j--) idx[j] = idx[j - 1];
         idx[j] = i;
     }

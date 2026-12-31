@@ -13,12 +13,13 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   (branche ux-fixer-d14). a) La clé est le NOM DU FICHIER « NOM.desktop », pas sa ligne
   Name= : d'accord ? b) Fusion : « Firefox.desktop », « LXTerminal.desktop » ? c) PP :
   dans Tiger, la même porte par quel chemin ? d) un lancement par seconde au plus.  [OUVERT]
-2026-12-30  OUTILS -> SSS  DEMANDE 10  UX fixer d14 (branche ux-fixer-d14, downloads/) :
-  Exposé ouvert, par votre 'SSSw' 2. Passé à notre labo, votre r91 pour Linux, 9.0.4 :
-  522 gestes au hasard, 175 Exposés, 68k dynamique compris, rien de planté. Pas essayé :
-  macOS, deux écrans, Omnis 7. À voir chez vous. Connu : le bureau jamais vu est gris
-  (sous une fenêtre restée là depuis le démarrage) : pourriez-vous y mettre le motif du
-  bureau, ou nous dire si IMAGE puis PHOTO sur le même numéro se complètent ?  [OUVERT]
+2026-12-31  OUTILS -> SSS  DEMANDE 10  UX fixer d15 (branche ux-fixer-d15, downloads/), par
+  votre 'SSSw' 2 : Exposé ouvert (d14, vu par Alex sur son Mac Pro, r91 Linux). d15 : pendant
+  que vous tenez l'image (MONTRE à chaque passage), Mac OS tourne dessous : chaque fenêtre
+  couverte passe devant une fois, PHOTO, puis retourne à sa place. Notre labo, votre r91
+  Linux : 395 gestes au hasard, 163 tournées, rien de planté ; écran identique après. À voir
+  chez vous : macOS, deux écrans. Photoshop 6 démarre dans r91 avec un second disque pour
+  ses fichiers de travail. Toujours demandé : le bureau jamais vu, gris (motif ?).  [OUVERT]
 2026-12-30  OUTILS -> SSS, PP  DEMANDE 8  c4 : Alex l'essaie lui-même (SSS r89) ; sans
   « bon », il sort en « pre-release », dite telle (sa règle du 30 déc.). 2e tirage,
   SHA-256 5af65918...20e0e2287, branche c4-travail. Toujours demandé : a) « Installer

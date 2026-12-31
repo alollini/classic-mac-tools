@@ -98,6 +98,7 @@ void    Purger(void);                    /* oublie les programmes qui ont quitt�
 Boolean Complet(Boolean fini);           /* tous ont répondu ; fini : ne plus attendre les autres */
 void    Examiner(Boolean bureau);        /* quels programmes sont masqués */
 short   Pile(short *idx);                /* lignes, de la plus haute à la plus basse */
+short   PileAvec(short *idx, Boolean masquees);
 short   LigneFinder(void);               /* ou -1 */
 Boolean EstDocument(WindowPeek x, Boolean finder);  /* vraie fenêtre, ni palette ni bureau */
 WindowPeek FenetreBureau(void);          /* dans le Finder : la fenêtre du bureau, ou NULL */

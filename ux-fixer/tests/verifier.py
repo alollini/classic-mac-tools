@@ -198,10 +198,10 @@ verifier(ditl_lu(res[(b'DITL', tdb.ID)][1]) == attendus,
 n_ditl = struct.unpack('>h', res[(b'DITL', tdb.ID)][1][:2])[0] + 1
 n_str = struct.unpack('>H', res[(b'STR#', tdb.ID)][1][:2])[0]
 src = os.path.join(RACINE, 'ux-fixer', 'src')
-verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iLangue'),
+verifier(n_ditl == enum_compte(os.path.join(src, 'panneau.c'), 'iPlein', 'iEntieres'),
          'DITL : %d éléments, comme l\'enum de panneau.c' % n_ditl)
-verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_CASES') + 7,
-         'STR# : %d textes, comme l\'enum de ux_fixer.h (et 8 textes fixes)' % n_str)
+verifier(n_str == enum_compte(os.path.join(src, 'ux_fixer.h'), 'S_FICHIER', 'S_CASES') + 9,
+         'STR# : %d textes, comme l\'enum de ux_fixer.h (et 10 textes fixes)' % n_str)
 verifier(struct.unpack('>H', res[(b'STR#', tdb.ID + 1)][1][:2])[0] == n_str and all(sorted(re.findall(r'\^\d', a)) == sorted(re.findall(r'\^\d', b)) for a, b in zip(tdb.TEXTES, tdb.TEXTES_FR)),
          'STR# : autant de textes en français qu\'en anglais, avec les mêmes nombres dedans')
 c, m = res[(b'CNTL', tdb.ID)][1], res[(b'MENU', tdb.ID)][1]

@@ -394,6 +394,55 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    deux écrans.
    Confiance : 85 % dans ShapeShiftShaver sur les Mac d'Alex.
 
+9h bis. EXPOSÉ, d15 (31 déc. 2026) : après l'essai de d14 par Alex (Mac Pro,
+   Linux, SSS r91 : « c'est pas mal »), ses trois demandes.
+   - LA TOURNÉE (son idée ; expose.c). Mac OS ne garde pas ce qui est
+     couvert : deux fenêtres du Finder rouvertes l'une sur l'autre au
+     démarrage n'avaient jamais été vues entières. L'image d'Exposé est
+     tenue par l'hôte ; dessous, on rend la main à Mac OS, et à chaque
+     passage du filtre : une fenêtre sans image entière passe devant
+     (Activer), son programme la dessine (plus rien dans updateRgn, deux
+     passages de suite), photo, elle retourne où elle était (Reculer :
+     SendBehind, puis la fenêtre active d'avant le redevient). Une à la
+     fois : le programme ne voit qu'un échange entre deux fenêtres.
+     Puis les programmes de derrière, du plus profond au plus proche, et
+     l'on finit par celui du départ : c'est le seul ordre de visite qui
+     rend à la fin l'ordre du début. Pour la même raison, rentrer avant la
+     fin (clic, Esc, 3 s), c'est passer quand même par ceux qui restaient,
+     sans rien y faire (faute trouvée par le Mac simulé avant le labo).
+     L'ordre des programmes n'est connu que par « quand » (dernière fois
+     vu devant) : un seul jamais vu devant, et l'on ne visite personne. On
+     ne va pas plus profond qu'un programme exclu ou arrêté sur un dialogue.
+     Pendant la tournée, clics et touches sont avalés par le filtre : ils
+     sont pour Exposé, pas pour les fenêtres qu'on ne voit pas.
+     Plutôt que de garder Exposé « sans rendre la main » : alors aucun
+     programme ne peut dessiner. Plutôt que de le faire avant d'afficher :
+     tout le remue-ménage se verrait.
+     Case « Images entières » (fiche.r.sans, SANS_ENTIERES) : un programme
+     y voit comme un clic sur chacune de ses fenêtres ; celui qui agit quand
+     une fenêtre passe devant (Omnis 7 ?) doit pouvoir en être dispensé.
+   - PROGRAMMES MASQUÉS : montrés par défaut, avec leur dernière image ;
+     un clic les fait revenir (SetFrontProcess suffit, vu au labo). Case
+     « Programmes masqués » décochée (SANS_MASQUES) : comme Tiger. Lu dans
+     le vrai 9.0.4 : la fenêtre d'un programme masqué reste « visible »,
+     cadre et contenu vidés ; celle que son programme cache lui-même ne
+     l'est plus. D'où la règle de Recenser, et le Mac simulé corrigé.
+   - PALETTES : la palette d'outils de Photoshop 6 a 16 points de barre de
+     titre ; le seuil était 16 : elle passait pour une fenêtre. Seuil : 18
+     (fenêtres : 19 et plus). Photoshop 5.5 n'est pas sur le disque du
+     labo : à confirmer par Alex.
+   - Les deux réglages tiennent dans le haut de l'octet de la langue du
+     fichier de préférences : sa taille ne change pas, un fichier d'avant
+     donne le comportement par défaut, et d14 relit un fichier de d15.
+   Passé au labo (SSS r91 Linux, 9.0.4 ; Finder, SimpleText, XPress,
+   Photoshop 6 sur un second disque) : l'écran est le même au point près
+   après une tournée entière, après Esc à 0,4 s, après un clic à côté à
+   0,5 s ; tests/labo.py expose GRAINE MINUTES base2 (chiffres : REPRISE).
+   Connu, laissé : l'image d'une fenêtre de devant, inactive et en partie
+   couverte, mêle l'aspect actif et inactif (barre de titre) ; le bureau
+   jamais vu reste gris ; pendant la tournée (une seconde, une fois), la
+   fenêtre pointée n'est pas encore encadrée.
+
 9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
    Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
    script joue Mac OS : programmes, couches, fenêtres, régions,

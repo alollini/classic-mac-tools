@@ -49,7 +49,7 @@ enum {
     S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE,
     S_COUPER, S_COPIER, S_COLLER,  /* d12 : menu contextuel de la liste des programmes exclus */
     S_POWER,          /* d13 : pas chargé, à cause de Power Windows */
-    S_CASES           /* d13 : et les huit textes fixes du tableau de bord, dans l'ordre de CASES (panneau.c) */
+    S_CASES           /* d13 : et les textes fixes du tableau de bord (dix depuis d15), dans l'ordre de CASES (panneau.c) */
 };
 
 typedef struct {
@@ -61,7 +61,10 @@ typedef struct {
     Boolean anime;        /* d11 : animation d'Exposé */
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
     Boolean langue;       /* d13 : 0 pas choisie (celle du système), 1 anglais, 2 français ; à la fin : les places d'avant ne bougent pas */
+    unsigned char sans;   /* d15 : ce qu'Exposé ne fait PAS (SANS_*) ; 0, tout : les fichiers d'avant donnent le comportement par défaut */
 } Reglages;
+enum { SANS_MASQUES = 1,  /* ne montre pas les programmes masqués (comme Mac OS X Tiger) */
+       SANS_ENTIERES = 2 };/* ne fait pas passer devant, une fois, les fenêtres dont il n'a pas toute l'image */
 enum { SYSTEME = 0, ANGLAIS, FRANCAIS };
 
 /* Pourquoi un déplacement est rendu au contour (compteurs, d4) */
@@ -110,6 +113,7 @@ typedef struct {
     WindowRef panneau;    /* d12 : le tableau de bord ouvert, sa zone de texte (locale), */
     Rect     zone;        /*       et le dernier Contrôle-clic reçu là (global ; 0 : aucun) */
     Point    clic;
+    long     tournees;    /* d15 : fois où Exposé a fait passer des fenêtres devant pour avoir toute leur image */
 } Fiche;
 
 /* d11 : pourquoi Exposé ou « voir le bureau » n'a pas (tout) fait */

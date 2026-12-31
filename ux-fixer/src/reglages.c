@@ -20,6 +20,7 @@ void ReglagesParDefaut(Reglages *r)
     r->hote = true;           /* sans effet hors de ShapeShiftShaver */
     r->expose = r->bureau = r->anime = true;
     r->langue = SYSTEME;
+    r->sans = 0;
     GetIndString(r->exclues, UX_ID, S_EXCLUES);
 }
 
@@ -59,7 +60,8 @@ Boolean LireReglages(Reglages *r)
         r->expose = b[AVANT] != 0;
         r->bureau = b[AVANT + 1] != 0;
         r->anime = b[AVANT + 2] != 0;
-        r->langue = b[AVANT + 3] <= FRANCAIS ? b[AVANT + 3] : SYSTEME;
+        r->langue = (b[AVANT + 3] & 0x0F) <= FRANCAIS ? b[AVANT + 3] & 0x0F : SYSTEME;
+        r->sans = (b[AVANT + 3] >> 4) & (SANS_MASQUES | SANS_ENTIERES);     /* d15 : dans le haut du même octet, la taille du fichier ne change pas */
     }
     return true;
 }
@@ -72,7 +74,7 @@ OSErr EcrireReglages(const Reglages *r)
     b[4] = r->hote ? 0 : 1;
     b[6] = r->plein; b[7] = r->redessiner;
     for (i = 0; i <= r->exclues[0]; i++) b[8 + i] = r->exclues[i];
-    b[AVANT] = r->expose; b[AVANT + 1] = r->bureau; b[AVANT + 2] = r->anime; b[AVANT + 3] = r->langue;
+    b[AVANT] = r->expose; b[AVANT + 1] = r->bureau; b[AVANT + 2] = r->anime; b[AVANT + 3] = r->langue | (r->sans << 4);
     if ((e = Fichier(&f)) != noErr) return e;
     e = FSpCreate(&f, UX_SIGNATURE, 'pref', smSystemScript);
     if (e && e != dupFNErr) return e;

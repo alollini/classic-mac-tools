@@ -97,7 +97,8 @@ n'entre dans main sans l'accord d'Alex.
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
   PlumeWeb b6     b3 vu par Alex ; b4 à b6 à essayer         (plumeweb/)
   Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
-  UX fixer d14    d10 validé ; d14 : Exposé, à essayer par Alex (ux-fixer/)
+  UX fixer d15    d10 validé ; d14 : Exposé, vu par Alex (« pas mal ») ; d15 à
+                  essayer : images entières, programmes masqués (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
   Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
@@ -283,6 +284,14 @@ n'entre dans main sans l'accord d'Alex.
     (lecture seule ; jamais dans le dépôt), UX fixer posé par le Finder
     avec une fourche allongée de zéros, Power Windows écarté sur la copie.
     tests/labo.py expose GRAINE MINUTES : le banc. Pas essayé : sur un Mac.
+  - d15 (31 déc., branche ux-fixer-d15), après l'essai de d14 par Alex sur
+    son Mac Pro (Linux, r91) : la tournée (toute l'image des fenêtres
+    couvertes ; son idée), les programmes masqués montrés, deux cases, la
+    palette d'outils de Photoshop (choix techniques, 9h bis). Au labo :
+    Photoshop 6 démarre dans SSS r91 si on lui donne un second disque pour
+    ses fichiers de travail (scratch.dsk, 400 Mo, hformat ; dans prefs).
+    base2.dsk : base.dsk éteint avec « app » et un dossier ouverts l'un sur
+    l'autre. Pas essayé : macOS, Photoshop 5.5, Omnis 7, deux écrans.
   - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
     si repris, deux fichiers séparés (pas de fat binary).
   - Pour plus de fluidité encore : c'est du côté de SSS (affichage par

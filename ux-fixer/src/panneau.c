@@ -8,9 +8,9 @@ enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
        mUndo, mCut, mCopy, mPaste, mClear, mCursor };
 /* Éléments du DITL, dans l'ordre */
 enum { iPlein = 1, iRedessiner, iHote, iHoteEtat, iBureau, iBureauEtat, iExpose, iAnime, iExposeEtat,
-       iTitreExclues, iExclues, iEtat, iAide, iVersion, iLangue };
+       iTitreExclues, iExclues, iEtat, iAide, iVersion, iLangue, iMasques, iEntieres };  /* d15 : les deux derniers, à la fin : les numéros d'avant ne bougent pas */
 /* d13 : les éléments au texte fixe, dans l'ordre de S_CASES (STR#) */
-static const short CASES[] = { iPlein, iRedessiner, iHote, iBureau, iExpose, iAnime, iTitreExclues, iAide };
+static const short CASES[] = { iPlein, iRedessiner, iHote, iBureau, iExpose, iAnime, iTitreExclues, iAide, iMasques, iEntieres };
 enum { NB_CASES = sizeof(CASES) / sizeof(CASES[0]) };
 
 static Reglages r;
@@ -160,6 +160,8 @@ static void EtatCoins(DialogPtr d, short n)
     HiliteControl((ControlHandle)Element(d, n, iBureau), classic ? 255 : 0);
     HiliteControl((ControlHandle)Element(d, n, iExpose), classic || version < HOTE_EXPOSE ? 255 : 0);
     HiliteControl((ControlHandle)Element(d, n, iAnime), classic || version < HOTE_EXPOSE ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iMasques), classic || version < HOTE_EXPOSE ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iEntieres), classic || version < HOTE_EXPOSE ? 255 : 0);
 
     s[0] = 0;
     if (classic) AjouterIndex(s, S_COINS_CLASSIC);
@@ -247,6 +249,8 @@ static void Cases(DialogPtr d, short n)
     SetControlValue((ControlHandle)Element(d, n, iBureau), r.bureau);
     SetControlValue((ControlHandle)Element(d, n, iExpose), r.expose);
     SetControlValue((ControlHandle)Element(d, n, iAnime), r.anime);
+    SetControlValue((ControlHandle)Element(d, n, iMasques), !(r.sans & SANS_MASQUES));
+    SetControlValue((ControlHandle)Element(d, n, iEntieres), !(r.sans & SANS_ENTIERES));
 }
 
 /* d13 : tout le tableau de bord dans la langue choisie ; sans choix, celle du
@@ -306,6 +310,8 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         else if (item - n == iBureau) r.bureau = !r.bureau;
         else if (item - n == iExpose) r.expose = !r.expose;
         else if (item - n == iAnime) r.anime = !r.anime;
+        else if (item - n == iMasques) r.sans ^= SANS_MASQUES;
+        else if (item - n == iEntieres) r.sans ^= SANS_ENTIERES;
         else if (item - n == iLangue) {                /* le choix est gardé, même s'il est celui du système */
             i = GetControlValue((ControlHandle)Element(d, n, iLangue));
             if (i != ANGLAIS && i != FRANCAIS) break;

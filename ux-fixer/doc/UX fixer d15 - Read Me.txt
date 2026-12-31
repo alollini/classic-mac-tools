@@ -1,4 +1,4 @@
-UX FIXER d14
+UX FIXER d15
 A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 (Français : plus bas)
@@ -9,6 +9,22 @@ https://github.com/alollini/classic-mac-tools
      ShapeShiftShaver r80 or later only; elsewhere its box is grayed.
 Trial version ("d" is for development).
 
+
+NEW IN d15 (Exposé; three wishes of Alex after his trial of d14)
+  - Whole pictures. A window never seen whole was gray where it was covered.
+    Now, behind the picture that the host holds, each such window comes to
+    the front once, its program draws it, the host takes its picture, and
+    it goes back where it was; then the programs behind, each in turn. At
+    the end every program and every window is where it was, and the window
+    that was active is active again. Once per window: the picture is kept.
+    Box "Whole pictures" (on): off, nothing is brought forward.
+    A program sees this as if you had clicked each of its windows once, and
+    come back. If a program of yours does something when a window comes to
+    the front, put its name in "Programs left out", or clear the box.
+  - Hidden programs (Application menu) are shown too, with their last
+    picture; a click brings the program back. Box "Hidden programs" (on):
+    off, they stay out, as in Mac OS X Tiger.
+  - Photoshop's tool palette is no longer taken for a window.
 
 NEW IN d14
   - Exposé works, in ShapeShiftShaver. See below.
@@ -22,12 +38,14 @@ EXPOSE, ALL WINDOWS
   Mac OS 9 does not keep what is covered: ShapeShiftShaver keeps the
   picture of each window as it was last seen. A window never seen whole
   shows gray where it was covered, and its name.
-  Not shown: programs hidden by the Application menu, and the programs of
-  the list "Leave these applications alone". Not opened while a dialog
+  Not shown: the programs of the list "Programs left out" (and, with the
+  box "Hidden programs" cleared, the programs hidden by the Application
+  menu). Not opened while a dialog
   waits for an answer. On a real Mac, in SheepShaver, Basilisk II and
   Classic there is no such host: the box is grayed, and says why.
-  Tried in the lab only (ShapeShiftShaver for Linux, Mac OS 9.0.4, with
-  the Finder, SimpleText and QuarkXPress); not yet on a Mac.
+  Tried in the lab (ShapeShiftShaver r91 for Linux, Mac OS 9.0.4, with the
+  Finder, SimpleText, QuarkXPress and Photoshop 6), and d14 by Alex on his
+  Mac Pro under Linux; not yet under macOS.
 
 NEW IN d13
   - English and French: the menu "Language", at the bottom right. It
@@ -118,6 +136,11 @@ FRANÇAIS
      ShapeShiftShaver r80 ou plus récent seulement ; ailleurs, sa case
      est grisée. Essayé au labo seulement (Linux, Mac OS 9.0.4).
 
+  Nouveau dans d15 : Exposé a toute l'image des fenêtres couvertes (elles
+  passent devant une fois, derrière l'image, puis retournent à leur place ;
+  case « Images entières ») ; il montre aussi les programmes masqués (case
+  « Programmes masqués » ; décochée : comme Tiger) ; la palette d'outils
+  de Photoshop n'est plus prise pour une fenêtre.
   Nouveau dans d14 : Exposé marche, dans ShapeShiftShaver.
   Nouveau dans d13 : anglais et français ; message clair et icône barrée
   de rouge sur un 68k ; ne se charge pas si Power Windows est actif, et le

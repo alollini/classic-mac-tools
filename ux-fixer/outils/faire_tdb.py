@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd14'
+VERSION = 'd15'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -102,9 +102,11 @@ TEXTES = [
     'Let ShapeShiftShaver move the window',
     'Show the desktop, and back: bottom right corner',
     'Exposé, all windows: top right corner',
-    'Animate Exposé',
+    'Animation',
     'Programs left out (names separated by commas):',
     'Command held: the usual outline. Control held at startup: UX fixer does not load.',
+    'Hidden programs',                    # d15 : Exposé les montre aussi ; décoché : comme Mac OS X Tiger
+    'Whole pictures',                     # d15 : chaque fenêtre couverte passe devant une fois, derrière l'image
 ]
 TEXTES_FR = [
     'UX fixer Préférences',
@@ -148,9 +150,11 @@ TEXTES_FR = [
     'Laisser ShapeShiftShaver déplacer la fenêtre',
     'Voir le bureau : coin bas-droit (retour : même coin)',
     'Exposé, toutes les fenêtres : coin haut-droit',
-    'Animation d’Exposé',
+    'Animation',
     'Programmes exclus (noms séparés par des virgules) :',
     'Commande enfoncée : le contour habituel. Contrôle tenu au démarrage : UX fixer ne se charge pas.',
+    'Programmes masqués',
+    'Images entières',
 ]
 CASES = 34                                # S_CASES - 1 : où commencent les textes fixes du tableau de bord
 # Sur un 68k, ou avant Mac OS 8.5 : le tableau de bord ne montre que ceci (depart68k.c)
@@ -184,7 +188,7 @@ ELEMENTS = [  # même ordre que iPlein... dans panneau.c ; en anglais, puis dans
     ((106, GAUCHE, 124, DROITE), CASE, True, _t[3]),
     ((126, GAUCHE + 18, 158, DROITE), STATIQUE, False, ''),     # d11 : la dernière fois
     ((164, GAUCHE, 182, DROITE), CASE, True, _t[4]),
-    ((184, GAUCHE, 202, DROITE), CASE, True, _t[5]),
+    ((184, GAUCHE + 18, 202, 212), CASE, True, _t[5]),            # d15 : trois réglages d'Exposé sur une ligne, sous lui
     ((204, GAUCHE + 18, 236, DROITE), STATIQUE, False, ''),     # d11 : la dernière fois, ou pourquoi grisé
     ((242, GAUCHE, 258, DROITE), STATIQUE, False, _t[6]),
     ((262, GAUCHE + 3, 278, DROITE - 3), SAISIE, True, ''),
@@ -192,6 +196,8 @@ ELEMENTS = [  # même ordre que iPlein... dans panneau.c ; en anglais, puis dans
     ((370, GAUCHE, 402, DROITE), STATIQUE, False, _t[7]),
     ((406, GAUCHE, 422, 320), STATIQUE, False, 'UX fixer %s' % VERSION),
     (MENU_LANGUE, COMMANDE, True, struct.pack('>h', ID)),
+    ((184, 216, 202, 380), CASE, True, _t[8]),
+    ((184, 384, 202, DROITE), CASE, True, _t[9]),
 ]
 # Le menu local : celui de Mac OS (CDEF 63, System 7) ; minimum = le numéro du menu, maximum = la largeur du titre
 CNTL = struct.pack('>4hhBBhhhI', *MENU_LANGUE, 0, 1, 0, 74, ID, 1008, 0) + pstr('Language:')
