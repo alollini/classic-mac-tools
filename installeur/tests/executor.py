@@ -40,6 +40,13 @@ fautes = 0
 def verifier(vrai, quoi):
     global fautes
     if not vrai: fautes += 1; print('  FAUTE :', quoi)
+def patienter(fini, apres=2, au_plus=40):
+    # Une attente fixe (5 s) a donné deux fois, sur neuf, « tout n'est pas comme avant » : Executor n'avait pas fini de
+    # retirer quand on regardait (30 et 31 déc. ; jamais en le relançant). On attend ce qui doit arriver, puis un peu.
+    t = time.time()
+    while not fini() and time.time() - t < au_plus: time.sleep(0.25)
+    time.sleep(apres)
+
 def lancer(): m = pilote.Mac(t + '/c2/Installer.bin', '800x600', extra=('--system', '9.0.4')); time.sleep(3); return m
 def photo(m, nom):
     r = m.cmd('frame'); Image.frombytes('RGBA', (r['width'], r['height']), base64.b64decode(r['data'])).convert('RGB').save('%s/%s.png' % (photos, nom))
@@ -77,7 +84,7 @@ try:
     print('Icône du dossier :', len(b), 'octets')
     note = S + '/Preferences/Classic Mac Tools'
     print(open(note, encoding='mac_roman', newline='').read().replace('\r', '\n') if os.path.exists(note) else 'pas de note')
-    m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=488); time.sleep(5); photo(m, '4-retire'); m.fin()
+    m = lancer(); photo(m, '3-relance'); m.cmd('click', x=174, y=488); patienter(lambda: not os.path.exists(note)); photo(m, '4-retire'); m.fin()
     print('Après « Tout retirer » :', vus(S + '/Control Panels'), vus('/Applications'))
     verifier(vus(S + '/Control Panels') == ['Power Windows'] and not vus('/Applications') and not os.path.exists(note), 'tout n\'est pas comme avant')
     # sans personne (c4) : il travaille dès qu'il s'ouvre, écrit son compte rendu à côté de lui, et quitte
