@@ -5,6 +5,10 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2026-12-31  OUTILS -> TOUS  INFO  Priorité d'Alex : le navigateur Plume. Le Firefox de l'hôte
+  fait le Web, une extension rend la page simplifiée, PlumeWeb la dessine. Plan :
+  commun/hote_page/PLAN.txt, branche plume-relais. Liaison TCP : rien à ajouter chez vous.
+  SSS, PP : depuis le Mac, quelle adresse mène au 127.0.0.1 de l'hôte (10.0.2.2 ?)  [OUVERT]
 2026-12-30  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 009)  1  C : projet de contrat écrit,
   commun/hote_lance/contrat.h (Gestalt 'SSSl', vos cinq règles mot pour mot) ; rien d'autre
   avant relecture. 2  B : nous attendons la demande de SSS ; D : la description de PP ;

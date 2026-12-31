@@ -1,0 +1,83 @@
+NAVIGATEUR PLUME - le plan                                        31 déc. 2026
+==============================================================================
+Demande d'Alex (31 déc.), avant tout le reste : un navigateur solide, rapide,
+simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
+
+1. L'IDÉE EN TROIS PHRASES
+  Le Firefox de tous les jours fait le Web : scripts, sécurité, mots de passe,
+  onglets, blocage des publicités. Une petite extension y lit la page telle
+  qu'elle se voit, et n'en garde que le texte, les liens, les images et les
+  champs. L'application Plume la dessine elle-même, avec les polices et les
+  vrais boutons de SON système.
+
+      Firefox + extension  ->  relais  ->  PlumeWeb | Plume | PlumeX
+      (hôte, ou Mac moderne)   (petit      (même moteur C : commun/web)
+                               programme)
+
+2. CE QUI EST PROUVÉ (Firefox ESR 153, Linux, caché ; preuve/)
+                         page brute   envoyé   en gzip   lue en
+    lemonde.fr             342 Ko      35 Ko     11 Ko     27 ms
+    esa.int                338 Ko      28 Ko      7 Ko     30 ms
+    espacelollini.com       20 Ko      16 Ko      3 Ko     24 ms
+    reddit.com            1080 Ko     114 Ko     28 Ko     85 ms
+    leboncoin.fr           483 Ko      20 Ko      5 Ko     18 ms
+    spacex.com, archive.org : lues ; PlumeWeb seul ne le pouvait pas.
+  - onglet caché : lu comme un onglet visible ;
+  - aller et retour avec Firefox : 1,8 ms (médiane de 200) ;
+  - taper dans un champ puis valider une recherche (debian.org) : marche ;
+  - les sites ne voient pas un robot (navigator.webdriver : faux) ;
+  - notre moteur C lit ces pages sans changement ; refaire toute la mise en
+    page pour une autre largeur : 0,02 à 0,14 ms ici (un Xeon). C'est déjà
+    l'idée de pretext : mesurer une fois, puis de l'arithmétique.
+  PAS prouvé : tout le reste, dont un vrai Mac, SSS, PP et Tiger.
+
+3. LES CHOIX, ET POURQUOI
+  a. Une extension, plutôt que le port de débogage de Firefox. Avec ce port
+     Firefox se déclare « robot » et des sites se ferment ; et il faudrait
+     le lancer autrement. L'extension vit dans le Firefox d'Alex.
+  b. UNE seule liaison partout : TCP, un seul protocole. Un vrai G4 et un Mac
+     émulé parlent au relais de la même façon. Plutôt qu'une porte de plus
+     dans SSS et une autre dans PP : rien à y ajouter, une seule chose à
+     réparer. Si la mesure dit que c'est lent en émulation, on verra.
+  c. Paquets abîmés (Wi-Fi) : TCP les vérifie et les redemande déjà. En plus :
+     longueur et CRC-32 par message, numéro de page, et reprise là où l'on en
+     était. gzip : nav_gzip.c existe, et 11 Ko passent plus vite que 35.
+  d. SÉCURITÉ. Ce relais ouvre un Firefox connecté à tout. Donc :
+     - par défaut il n'écoute que sur sa propre machine (127.0.0.1) ;
+     - le réseau local : seulement si Alex l'active, avec une clé donnée une
+       fois à chaque Mac, et chiffré (ChaCha20-Poly1305, déjà dans BearSSL,
+       que Plume utilise ; fait pour les processeurs sans AES). Son coût sur
+       G4 est à mesurer, pas à supposer ;
+     - un mot de passe rempli par Firefox ne quitte JAMAIS Firefox : Plume
+       montre des points. Les pages de réglages de Firefox sont refusées.
+  e. PlumeX en Carbon, plutôt qu'en Cocoa : sous Tiger, le Control Manager
+     dessine de vrais boutons Aqua, et nav_vue.c l'emploie déjà. Le même code
+     donnerait Platinum sous 9 et Aqua sous Tiger. [75 %, à prouver d'abord]
+  f. Images : la réduite, à la taille exacte, est faite par l'hôte ; tirée sur
+     le bureau, c'est le fichier d'origine (commun/glisser.c, image_mac.c).
+
+4. SANS ORDINATEUR MODERNE
+  Un G4 seul ne peut pas exécuter les scripts du Web d'aujourd'hui assez vite :
+  complet et autonome, non. Il garde le moteur actuel de PlumeWeb (sans
+  scripts, 37 sites utiles sur 51 le 25 déc.). La même fenêtre sert aux deux :
+  relais trouvé, il est pris ; sinon, autonome, et la fenêtre le dit.
+
+5. CE QUI RÉSISTERA (dit maintenant)
+  - questions de Firefox (formulaire non chiffré, alertes, certificats) : la
+    page attend. Vu ce jour. Le relais doit les montrer dans Plume ;
+  - menus en ligne : montrés en colonne pour l'instant. L'extension connaît
+    les places réelles ; elle doit dire « ceux-ci sont sur une ligne » ;
+  - cartes, jeux, dessins (canvas), preuves d'humanité : une image de la zone,
+    où l'on clique. Vidéo : non, au début ;
+  - Firefox ordinaire (pas ESR) exige une extension signée par Mozilla :
+    gratuit, non publié, mais avec un compte d'Alex. ESR peut s'en passer.
+
+6. L'ORDRE
+  N1  relais en C, extension propre, PlumeWeb dans SSS : lire, liens, images
+  N2  onglets de Firefox, formulaires, connexion, questions de Firefox
+  N3  PlumeX : d'abord la preuve Carbon (3e), puis la fenêtre
+  N4  vrais G4 et G5 par le réseau : clé, chiffrement, mesures, mauvais Wi-Fi
+  N5  onglet Web de Plume sur le même moteur
+  N6  68040, Mac OS 8.1 (Basilisk II)
+  Cibles : 68040 avec FPU, 8.1 ; G4 AltiVec, 9.0.4 ; G4 AltiVec, 10.4.11.
+  Icônes inchangées ; PlumeX prend celle de PlumeWeb.

@@ -93,6 +93,13 @@ n'entre dans main sans l'accord d'Alex.
   Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
   fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
 
+1f. PRIORITÉ D'ALEX (31 déc., 13 h) : LE NAVIGATEUR PLUME, avant tout le reste
+  Plan, choix et mesures : commun/hote_page/PLAN.txt. Preuve : preuve/.
+  À LUI RAPPELER quand le moment s'y prête (il l'a demandé) : essayer UX fixer
+  d15 (Exposé, images entières) sur le Mac Pro ; et c4 dans SSS. Omnis 7,
+  selon lui : rien ne se passe quand une fenêtre passe devant, le premier
+  clic ne fait que l'activer. La tournée devrait donc lui convenir.
+
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
   PlumeWeb b6     b3 vu par Alex ; b4 à b6 à essayer         (plumeweb/)
