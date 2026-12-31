@@ -16,18 +16,20 @@ enum { S_GRAS = 1, S_ITAL = 2, S_MONO = 4, S_SOUL = 8, S_BARRE = 16, S_PETIT = 3
 
 /* Instructions */
 enum {
-    NO_BLOC = 1,     /* paragraphe : a align, b retraits, c drapeaux BL_, d puce, x espace avant (quarts de ligne), y citations */
-    NO_TEXTE,        /* a style, b titre (0, 1 h1, 2 h2, 3 h3 et suivants), lien, x début, y longueur (dans t) */
+    NO_BLOC = 1,     /* paragraphe : a align, b retraits, c drapeaux BL_, d puce, x espace avant (quarts de ligne), y citations ; lien : encre de la puce */
+    NO_TEXTE,        /* a style, b titre (0, 1 h1, 2 h2, 3 h3 et suivants), lien, x début, y longueur (dans t) ; c encre, d fond */
     NO_BR,           /* à la ligne */
-    NO_IMAGE,        /* a place IM_, b 1 : à côté de la case de son <label>, lien, x numéro */
-    NO_CHAMP,        /* x numéro du contrôle de formulaire */
+    NO_IMAGE,        /* a place IM_, b 1 : à côté de la case de son <label>, lien, x numéro ; c fond */
+    NO_CHAMP,        /* x numéro du contrôle de formulaire ; c fond */
     NO_TRAIT,        /* <hr> */
     NO_NET,          /* sous les images flottantes */
-    NO_TABLE,        /* a 1 : tableau de données (filets), d largeur, x instruction de fin */
-    NO_RANG, NO_CASE,/* case : a align, b colonnes, c rangs, d largeur, x instruction de fin */
+    NO_TABLE,        /* a 1 : tableau de données (filets), d largeur, x instruction de fin ; c fond */
+    NO_RANG, NO_CASE,/* case : a 1 titre, + 2 au milieu, + 4 en bas ; b colonnes, c rangs, d largeur, x instruction de fin, y fond */
     NO_FIN_CASE, NO_FIN_TABLE,
     NO_FLOT,         /* groupe flottant : a 1 gauche, 2 droite, d largeur, x instruction de fin */
-    NO_FIN_FLOT
+    NO_FIN_FLOT,
+    NO_BOITE,        /* bloc coloré ou plus étroit : a marge gauche et d largeur en % (d 0 : toute la colonne), c fond, x fin, y espace avant */
+    NO_FIN_BOITE
 };
 enum { BL_PRE = 1, BL_CENTRE_IMG = 2 };
 /* Place d'une image */
@@ -72,6 +74,11 @@ typedef struct {
     NavEtiq *etiq;  long ne, cape;
     NavAncre *anc;  long na, capa;
     char *pool;     long np, capp;   /* chaînes UTF-8 terminées par 0 ; 0 = "" */
+    /* Couleurs, 0xRRVVBB ; le numéro 0 veut dire « rien de dit » : fond blanc, texte noir, lien bleu.
+     * Une encre qui ne se lirait pas sur son fond est remplacée dès la lecture. */
+    unsigned long coul[256]; short ncoul;
+    unsigned char fond;              /* celui de la page */
+    unsigned char fid;               /* page venue de Firefox : ses largeurs sont mesurées, on les suit */
     int memoire;                     /* 1 : la mémoire a manqué */
 } NavDoc;
 

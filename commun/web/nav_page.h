@@ -70,7 +70,7 @@ void nav_page_vider(NavPage *p);         /* tout rendre (la page disparaît) */
 /* Va à une adresse ; corps : données POST (malloc, prises en charge) ou NULL ; origine : page d'où l'on vient */
 void nav_page_aller(NavPage *p, const char *url, char *corps, const char *origine);
 /* La même chose par Firefox : op « voir », « aller », « clic »... (nav_ff.h). vers : l'adresse à montrer
- * en attendant la vraie ; relire : si c'est la même page, garder la place, les images, les champs */
+ * en attendant la vraie ; id -1, op « ouvrir » : un onglet à naître, p->ff dira son numéro ; relire : si c'est la même page, garder la place, les images, les champs */
 void nav_page_ff(NavPage *p, long id, const char *op, const char *reste, char *corps, const char *vers, int relire);
 void nav_page_arreter(NavPage *p);
 int  nav_page_occupee(const NavPage *p);

@@ -95,13 +95,20 @@ n'entre dans main sans l'accord d'Alex.
 
 1f. PRIORITÉ D'ALEX (31 déc., 13 h) : LE NAVIGATEUR PLUME, avant tout le reste
   Plan, choix et mesures : commun/hote_page/PLAN.txt.
-  31 déc., 15 h : PlumeWeb b7 montre les onglets du Firefox de l'hôte dans sa
-  colonne ; on les lit, clique, remplit, ferme. Branche plume-relais ; dans
-  downloads/ : PlumeWeb b7.sit, Plume pour Firefox 0.1.zip. Bon dans notre labo
-  (9.0.4, SSS r91, Linux, Firefox 153) ; pas essayé : macOS, PP, Classic, le
-  vrai Firefox d'Alex. À lui demander : un seul essai, « mes onglets
-  apparaissent-ils ? ». Ensuite : l'extension signée (compte Mozilla d'Alex),
-  puis N3 (PlumeX). b6 reste dans l'installeur tant que b7 n'est pas « bon ».
+  31 déc., 15 h : PlumeWeb b7 montre les onglets du Firefox de l'hôte. Alex, 19 h,
+  sur son Linux (TDE) : « ça fonctionne ». Ses remarques sont dans b8 et « Plume
+  pour Firefox 0.2 » (branche plume-relais, downloads/) : onglets d'une vue
+  scindée invisibles au départ ; groupes fermés, avec un triangle ; plus de
+  limite de nombre ; cadres ; couleurs et places ; bouton RECHERCHER manquant ;
+  croix de l'avis de son site. SA RÈGLE : un onglet se ferme par le menu du
+  bouton droit, et seulement ainsi (Fermer cet onglet, Nouvel onglet, Dupliquer
+  cet onglet) ; Pomme-W ne ferme ni onglet ni fenêtre ; la fenêtre de Firefox
+  n'est jamais fermée ; Pomme-Q quitte PlumeWeb, sans fermer Firefox.
+  b8 : bon dans notre labo (9.0.4, SSS r91, Linux, Firefox 153, 412 onglets) ; pas
+  essayé : macOS, PP, Classic. Ensuite : l'extension signée (compte Mozilla
+  d'Alex), puis N3 (PlumeX). b6 reste dans l'installeur jusqu'au « bon » de b8.
+  Sa page d'administration (31 déc.) contenait un jeton de session : ni elle ni
+  un extrait n'entre dans un dépôt ; essais/mise.html en tient lieu.
   PlumeWeb se compile désormais SANS AUCUN fichier d'Apple :
   plumeweb/construire.sh (commun/entetes_libres, commun/ot_libre.c).
   À LUI RAPPELER quand le moment s'y prête (il l'a demandé) : essayer UX fixer
@@ -111,7 +118,7 @@ n'entre dans main sans l'accord d'Alex.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
-  PlumeWeb b7     b3 vu par Alex ; b7 (onglets de Firefox) à essayer (plumeweb/)
+  PlumeWeb b8     b7 vu par Alex (« ça fonctionne ») ; b8 à essayer  (plumeweb/)
   Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
   UX fixer d15    d10 validé ; d14 : Exposé, vu par Alex (« pas mal ») ; d15 à
                   essayer : images entières, programmes masqués (ux-fixer/)

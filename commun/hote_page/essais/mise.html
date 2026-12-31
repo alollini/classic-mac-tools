@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Mise en page</title>
+<style>body{margin:0;background:#102030;color:#f0f0f0} .avis{background:#ffff88;color:#a00;padding:8px} .avis a{float:right;color:#a00;cursor:pointer}
+.trois{display:grid;grid-template-columns:1fr 2fr 1fr} .car{overflow:hidden;width:600px} .car div{display:flex;width:1800px} .car section{width:600px;flex:none}
+dialog{position:fixed;top:300px;background:#fff;color:#000}</style></head><body>
+<div class="avis"><a onclick="this.parentElement.remove()">×</a>Avis : ce site garde un témoin.</div>
+<p style="color:#102030">MEME COULEUR</p><div style="visibility:hidden"><b></b>INVISIBLE</div>
+<div style="position:relative;height:60px"><div style="position:absolute;top:0;left:0;width:300px;height:40px">DESSOUS</div><div style="position:absolute;top:0;left:0;width:500px;height:60px;background:#334455"></div></div>
+<div class="trois"><p>gauche, une colonne d'un quart de la page</p><p>milieu, la moitié de la page, avec un peu plus de texte pour que ce ne soit pas un menu</p><p>droite, le dernier quart de la page, du texte aussi</p></div>
+<div class="car"><div><section>vue 1</section><section>vue 2</section><section>vue 3</section></div></div>
+<form><select name="pays" id="pays"></select><br><button name="r"><b>RECHERCHER</button></b></form>
+<dialog>Consentement<button onclick="this.parentElement.close()">Accepter</button></dialog>
+<script>for(let k=0;k<500;k++)document.getElementById('pays').add(new Option('Pays '+k));document.querySelector('dialog').show()</script></body></html>

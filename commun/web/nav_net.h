@@ -33,6 +33,7 @@ typedef struct {
     long ff;                             /* onglet de Firefox à qui l'on demande, 0 sinon */
     /* --- réponse --- */
     unsigned long version;               /* ETag, s'il est un nombre */
+    long onglet;                         /* X-Onglet : celui que Firefox vient d'ouvrir */
     int   etat, etape;
     int   statut;                        /* 200, 404... */
     char  type[80];                      /* « text/html », sans « ; charset » */
@@ -68,7 +69,7 @@ void nav_net_fermer(void);               /* ferme les liaisons ; puis reseau_fer
 
 extern unsigned long nav_tx, nav_rx;     /* octets envoyés et reçus, pour les témoins Tx et Rx */
 
-#define NAV_VERSION "1.0b7"
+#define NAV_VERSION "1.0b8"
 /* La même présentation partout, transparente : un vrai navigateur, sur un vrai Mac OS 9 */
 #define NAV_UA "PlumeWeb/" NAV_VERSION " (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; " \
                "+https://www.espacelollini.com/) Certainly/BearSSL"

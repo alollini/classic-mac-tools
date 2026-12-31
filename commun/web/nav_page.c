@@ -179,7 +179,7 @@ int nav_page_poser(NavPage *p, const char *url, const char *html, size_t n, cons
     char base[NAV_URL * 2];
     NavAdresse a;
     int k;
-    const long ff = p->page ? p->page->ff : 0;
+    const long ff = !p->page ? 0 : p->page->onglet > 0 ? p->page->onglet : p->page->ff;
     const int garde = ff && ff == p->ff && p->page->relire && p->doc.nop && p->montree && nav_memes_pages(url, p->url);
     if (nav_reduire(&r, html, n, jeu)) { nav_reduit_liberer(&r); strcpy(p->erreur, L("Mémoire insuffisante pour cette page.", "Not enough memory for this page.")); return -1; }
     if (!strncmp(url, "http", 4) && r.lettres < 40 && r.script) {      /* page vide sans JavaScript : le dire */
@@ -275,7 +275,7 @@ void nav_page_ff(NavPage *p, long id, const char *op, const char *reste, char *c
     nav_page_arreter(p);
     p->redirs = 0; p->essai_http = 0; p->erreur[0] = 0;
     if (vers != p->vers) { strncpy(p->vers, vers, sizeof p->vers - 1); p->vers[sizeof p->vers - 1] = 0; }
-    p->page = ff_adresse(u, sizeof u, op, id, reste) ? NULL : req(u, NULL, ACC_PAGE, 0);
+    p->page = ff_adresse(u, sizeof u, op, id > 0 ? id : 0, reste) ? NULL : req(u, NULL, ACC_PAGE, 0);
     if (!p->page) { free(corps); strcpy(p->erreur, L("Mémoire insuffisante.", "Not enough memory.")); return; }
     p->page->direct = 1; p->page->ff = id; p->page->relire = (char)relire;
     if (corps) { p->page->corps = corps; p->page->corps_n = strlen(corps); }

@@ -1,11 +1,15 @@
-PLUME POUR FIREFOX - vos onglets dans PlumeWeb          0.1, 31 déc. 2026
+PLUME POUR FIREFOX - vos onglets dans PlumeWeb          0.2, 31 déc. 2026
 ==========================================================================
 
 CE QUE C'EST
-  Firefox fait le Web ; PlumeWeb (b7 ou plus), sous Mac OS 9 émulé,
+  Firefox fait le Web ; PlumeWeb (b8 de préférence), sous Mac OS 9 émulé,
   montre ses onglets et ses pages. Les deux sur le même ordinateur.
   Version d'essai. Essayée avec Firefox 153 et ShapeShiftShaver r91,
   sous Linux. Pas encore essayée sous macOS.
+
+VOUS AVIEZ LA 0.1 ?
+  Seule l'étape 3 est à refaire, avec le Plume.xpi de ce dossier-ci.
+  Firefox remplace l'ancienne ; le relais n'a pas changé.
 
 METTRE EN PLACE
   1. Décompresser ce dossier où vous voulez ; il doit rester là.
@@ -20,8 +24,13 @@ METTRE EN PLACE
   extension signée par Mozilla restera ; ce sera pour la version suivante.
 
 DANS PLUMEWEB
-  Un onglet de Firefox se lit, se clique, se remplit comme les autres.
-  Le fermer (Pomme-W) le ferme aussi dans Firefox.
+  Un onglet de Firefox se lit, se clique, se remplit comme les autres,
+  avec ses couleurs, ses colonnes et ses cadres.
+  Les groupes d'onglets sont fermés ; un clic sur leur nom les déplie.
+  Bouton droit (Ctrl-clic) sur un onglet : Fermer cet onglet, Nouvel
+  onglet, Dupliquer cet onglet ; c'est fait dans Firefox aussi. Pomme-W ne
+  ferme rien. La fenêtre de Firefox n'est jamais fermée : au dernier
+  onglet, un onglet vide prend sa place. Pomme-Q quitte PlumeWeb seul.
   Pomme-clic sur un lien : nouvel onglet dans Firefox.
   Une image se tire sur le bureau. Un fichier (.sit, .pdf) arrive au Mac.
 
@@ -35,8 +44,8 @@ CE QUI PASSE, ET CE QUI NE PASSE PAS
   l'installer sur un ordinateur partagé par plusieurs personnes.
 
 PAS ENCORE
-  Vidéos, dessins (canvas), pages dans la page (iframe), preuves
-  d'humanité, questions posées par Firefox lui-même : aller dans Firefox.
+  Vidéos, dessins (canvas), preuves d'humanité, questions posées par
+  Firefox lui-même : aller dans Firefox.
   Vrai Mac par le réseau, Tiger, Windows.
 
 LE RETIRER

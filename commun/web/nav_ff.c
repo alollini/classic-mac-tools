@@ -7,8 +7,9 @@
 #include "../../plume/src/journal.h"
 
 unsigned long nav_ticks(void);
-FfOnglet ff_liste[FF_MAX];
-int ff_n, ff_la;
+FfOnglet *ff_liste;
+long ff_n;
+int ff_la;
 char ff_hote[64] = "10.0.2.2:7070";
 
 static NavReq gR, gP[4];                                          /* la liste ; les actions */
@@ -46,20 +47,32 @@ static char *champ(char **p, char fin)
     return d;
 }
 
-/* « Plume 1 \t empreinte », puis « numéro \t actif \t version \t adresse \t titre » */
+/* « Plume 2 \t empreinte », puis « numéro \t actif \t version \t groupe \t adresse \t titre » par onglet,
+ * « 0 \t groupe \t nom » par groupe. « Plume 1 » (extension 0.1) : sans les groupes */
 static int lire_liste(void)
 {
     char *p = gR.recu, *l;
-    if (!p || strncmp(p, "Plume 1\t", 8)) return 0;
+    long n = 1;
+    int neuve;
+    FfOnglet *q;
+    if (!p || (strncmp(p, "Plume 2\t", 8) && strncmp(p, "Plume 1\t", 8))) return 0;
+    neuve = p[6] == '2';
+    for (l = p; *l; l++) n += *l == '\n';
+    if (!(q = (FfOnglet *)cv_mem_malloc((size_t)n * sizeof *q))) return 0;
+    cv_mem_free(ff_liste); ff_liste = q;
     cv_mem_free(gTexte); gTexte = gR.recu; gR.recu = NULL;
     l = champ(&p, '\n');
     gEmpreinte = strtoul(l + 8, NULL, 10);
-    for (ff_n = 0; *p && ff_n < FF_MAX; ) {
+    for (ff_n = 0; *p && ff_n < n; ) {
         FfOnglet *o = &ff_liste[ff_n];
+        memset(o, 0, sizeof *o);
         l = champ(&p, '\n');
-        o->id = atol(champ(&l, '\t')); o->actif = atoi(champ(&l, '\t')); o->version = atol(champ(&l, '\t'));
+        o->id = atol(champ(&l, '\t'));
+        if (!o->id && neuve) { o->groupe = atol(champ(&l, '\t')); o->url = ""; o->titre = l; if (o->groupe > 0) ff_n++; continue; }
+        o->actif = atoi(champ(&l, '\t')); o->version = atol(champ(&l, '\t'));
+        if (neuve) o->groupe = atol(champ(&l, '\t'));
         o->url = champ(&l, '\t'); o->titre = l;
-        if (o->id > 0 && !strncmp(o->url, "http", 4)) ff_n++;
+        if (o->id > 0 && (!strncmp(o->url, "http", 4) || (!o->url[0] && o->titre[0]))) ff_n++;      /* sans adresse : endormi dans une vue scindée */
     }
     return 1;
 }
@@ -73,14 +86,14 @@ int ff_pomper(long montre, int devant)
     case NR_LIBRE:
         if (gInutile || !ff_hote[0] || t < gQuand) return 0;
         if (ff_adresse(gR.url, sizeof gR.url - 40, "onglets", 0, NULL)) return 0;
-        strcat(gR.url, "?v="); nombre(gR.url, sizeof gR.url, gEmpreinte);
+        strcat(gR.url, "?g=2&v="); nombre(gR.url, sizeof gR.url, gEmpreinte);
         strcat(gR.url, "&t="); nombre(gR.url, sizeof gR.url, (unsigned long)montre);
-        gR.accepte = "text/plain"; gR.max = 400000; gR.direct = gR.muet = 1;
+        gR.accepte = "text/plain"; gR.max = 4000000; gR.direct = gR.muet = 1;
         nav_net_demander(&gR);
         return 0;
     case NR_FINIE:
         if ((gR.statut == 200 && lire_liste()) || gR.statut == 204) {
-            if (!ff_la) { journal_n("Firefox répond, onglets :", ff_n); ff_la = 1; ev = FF_LISTE; }
+            if (!ff_la) { journal_n("Firefox répond, onglets et groupes :", ff_n); ff_la = 1; ev = FF_LISTE; }
             if (gR.statut == 200) ev = FF_LISTE;
             gEchecs = 0; gQuand = t + (devant ? 90 : 600);
             nav_net_oublier(&gR);
@@ -102,7 +115,7 @@ void ff_fermer(void)
     int k;
     nav_net_oublier(&gR);
     for (k = 0; k < 4; k++) nav_net_oublier(&gP[k]);
-    cv_mem_free(gTexte); gTexte = NULL; ff_n = ff_la = 0;
+    cv_mem_free(gTexte); gTexte = NULL; cv_mem_free(ff_liste); ff_liste = NULL; ff_n = 0; ff_la = 0;
 }
 
 int ff_fichier(const char *u)

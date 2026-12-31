@@ -12,7 +12,7 @@ fois (commun/).
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée ou tirée vers le Finder     plume/
-  PlumeWeb b7      Mac OS 9 / Classic : navigateur léger, page recomposée,
+  PlumeWeb b8      Mac OS 9 / Classic : navigateur léger, page recomposée,
                    sans JavaScript, onglets sur disque ; en émulation, les
                    onglets du Firefox de l'hôte                  plumeweb/
   Iconizer d10     Mac OS 9 / Classic : droplet, toute la hiérarchie,
@@ -284,8 +284,8 @@ EMPAQUETER
       python3 -I outils/porte68k.py entrée.bin sortie.bin "Plume needs..."
   ou, sans recompiler, d'une archive à la suivante (d26 -> d27, b5 -> b6) :
       python3 -I outils/porte68k.py --sit ...        (en tête du fichier)
-  python3 -I outils/paquet_sit.py "dist/PlumeWeb b7.sit" "PlumeWeb b7" \
-      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b7:PlWb" \
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b8.sit" "PlumeWeb b8" \
+      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b8:PlWb" \
       "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt" \
       "ascii:plumeweb/doc/PlumeWeb - Read Me.txt:PlumeWeb - Read Me.txt"
   Avant : python3 -I outils/verifier_app.py build/plume/Plume.pef (et

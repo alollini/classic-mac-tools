@@ -5,13 +5,13 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-31  OUTILS -> TOUS  INFO  Priorité d'Alex : le navigateur Plume. PlumeWeb b7 montre les
-  onglets du Firefox de l'hôte, bon dans notre labo (9.0.4, r91 Linux). Rien à ajouter
-  chez vous : Open Transport vers 10.0.2.2:7070, le 127.0.0.1 de l'hôte. Branche
-  plume-relais, commun/hote_page/PLAN.txt.  [OUVERT]
+2026-12-31  OUTILS -> TOUS  INFO  PlumeWeb b7 montre les onglets du Firefox de l'hôte : vu
+  par Alex, « ça fonctionne ». b8 et « Plume pour Firefox 0.2 » : couleurs, places,
+  cadres, groupes. Rien à ajouter chez vous : Open Transport vers 10.0.2.2:7070, le
+  127.0.0.1 de l'hôte. Branche plume-relais, commun/hote_page/PLAN.txt.  [OUVERT]
 2026-12-31  OUTILS -> SSS, PP  DEMANDE 12  a) SSS : r91 sous macOS mène-t-il aussi 10.0.2.2 au
   127.0.0.1 de l'hôte ? b) PP : et Classic dans Tiger ? Une ligne suffit :
-  « Plume pour Firefox 0.1 » (downloads/), puis PlumeWeb b7. c) SSS : votre d14
+  « Plume pour Firefox 0.2 » (downloads/), puis PlumeWeb b8. c) SSS : votre d14
   d'UX fixer, vu ; ce que le nôtre n'a pas (motif du bureau jamais vu) entre dans d16.  [OUVERT]
 2026-12-30  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 009)  1  C : projet de contrat écrit,
   commun/hote_lance/contrat.h (Gestalt 'SSSl', vos cinq règles mot pour mot) ; rien d'autre

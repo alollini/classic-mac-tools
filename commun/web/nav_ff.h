@@ -12,10 +12,10 @@
 #define NAV_FF_H
 #include "nav_net.h"
 
-#define FF_MAX 200
-typedef struct { long id, version; int actif; const char *url, *titre; } FfOnglet;     /* textes : valables jusqu'à la liste suivante */
-extern FfOnglet ff_liste[FF_MAX];
-extern int  ff_n, ff_la;                 /* nombre ; Firefox répond-il ? */
+/* id 0 : un groupe d'onglets, groupe est son numéro et titre son nom ; les siens le suivent */
+typedef struct { long id, version, groupe; int actif; const char *url, *titre; } FfOnglet;     /* textes : valables jusqu'à la liste suivante */
+extern FfOnglet *ff_liste;               /* autant que Firefox en a */
+extern long ff_n; extern int ff_la;      /* nombre de lignes ; Firefox répond-il ? */
 extern char ff_hote[64];                 /* réglage : « 10.0.2.2:7070 » ; "" : ne pas chercher */
 
 enum { FF_LISTE = 1,                     /* la liste a changé (onglets, titres, ou page montrée) */

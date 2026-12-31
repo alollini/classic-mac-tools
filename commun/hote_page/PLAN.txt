@@ -69,8 +69,8 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
 5. CE QUI RÉSISTERA (dit maintenant)
   - questions de Firefox (formulaire non chiffré, alertes, certificats) : la
     page attend. Vu ce jour. Le relais doit les montrer dans Plume ;
-  - menus en ligne : montrés en colonne pour l'instant. L'extension connaît
-    les places réelles ; elle doit dire « ceux-ci sont sur une ligne » ;
+  - les places : fait (0.2). L'extension regarde où Firefox a mis chaque boîte
+    et l'écrit en tableaux de 1999, colonnes en pour cent ; le moteur les suit ;
   - cartes, jeux, dessins (canvas), preuves d'humanité : une image de la zone,
     où l'on clique. Vidéo : non, au début ;
   - Firefox ordinaire (pas ESR) exige une extension signée par Mozilla :
@@ -78,8 +78,9 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
 
 6. L'ORDRE
   FAIT LE 31 DÉC. (PlumeWeb b7, « Plume pour Firefox 0.1 ») : N1, et de N2 les
-  onglets et les formulaires. Reste de N2 : les questions de Firefox, les
-  pages dans la page (iframe), l'extension signée. Mesuré dans SSS r91, sous
+  onglets et les formulaires. Le soir (b8, 0.2), après l'essai d'Alex : couleurs,
+  places, cadres, groupes. Reste de N2 : les questions de Firefox, l'extension
+  signée. Mesuré dans SSS r91, sous
   Linux : le texte d'un onglet en moins de 0,15 s, ses images en 1 à 2 s.
   Fichiers : relais.c, extension/ (fond.js : les demandes ; page.js : lire et
   agir), installer.sh, emballer.py, essais/essai.py (vrai Firefox caché) ;

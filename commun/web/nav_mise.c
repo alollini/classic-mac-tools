@@ -78,7 +78,9 @@ void nav_taille_image(const NavImg *im, int place, int larg, int hvue, int taill
 #define FLOTS 12
 #define GOUTTIERE 10
 #define PAD 3                         /* marge dans une case de tableau */
-#define PROF_MAX 8
+#define PROF_MAX 12
+#define BOITES 16                    /* boîtes de couleur l'une dans l'autre, dans une colonne */
+#define ETROIT 220                   /* une boîte n'est pas plus étroite, si la place existe */
 typedef struct { char cote; int g, d; long bas, vrai; } Flottant;   /* bas : jusqu'où le texte s'écarte ; vrai : bas de l'image */
 
 typedef struct {
@@ -150,7 +152,7 @@ typedef struct {                      /* une colonne en cours de remplissage */
     long y, y_haut;                   /* y : haut de la ligne en cours */
     Flottant f[FLOTS]; int nf;
     /* paragraphe */
-    int align, marge, pre, cit; short puce;
+    int align, marge, pre, cit; short puce; unsigned char puce_coul;
     /* ligne */
     long s0;                          /* premier segment */
     int x, g, d;                      /* position, bornes */
@@ -261,14 +263,14 @@ static void fin_ligne(Mise *z, Col *c, int derniere)
         NavSeg *s = seg(z, c->puce < 0 ? SG_PUCE : SG_NUMERO);
         s->a = c->puce; s->police = 0; s->l = (short)(c->puce < 0 ? p->l[0xA5] : 3 * p->l['0']); s->x = (short)(c->g + dec - s->l - 5);
         if (c->puce > 0) { int v = c->puce, n = 1; while (v > 9) { v /= 10; n++; } s->l = (short)(n * p->l['0'] + p->l['.']); s->x = (short)(c->g + dec - s->l - 4); }
-        s->h = (short)(p->asc + p->desc); s->base = p->asc; s->y = c->y + c->asc - s->base;
+        s->h = (short)(p->asc + p->desc); s->base = p->asc; s->y = c->y + c->asc - s->base; s->coul = c->puce_coul;
         c->puce = 0;
     }
     c->y += c->asc + c->desc + c->inter;
 }
 
 /* Une boîte (image, contrôle) dans la ligne */
-static void boite(Mise *z, Col *c, int genre, long num, int w, int h, int asc, int lien, int marge)
+static void boite(Mise *z, Col *c, int genre, long num, int w, int h, int asc, int lien, int marge, int fond)
 {
     NavSeg *s;
     ouvrir_ligne(z, c);
@@ -279,7 +281,7 @@ static void boite(Mise *z, Col *c, int genre, long num, int w, int h, int asc, i
         c->ouverte = 0; c->y = y; ouvrir_ligne(z, c);
     }
     s = seg(z, genre);
-    s->x = (short)c->x; s->l = (short)w; s->h = (short)h; s->base = (short)asc; s->a = num; s->lien = (short)lien;
+    s->x = (short)c->x; s->l = (short)w; s->h = (short)h; s->base = (short)asc; s->a = num; s->lien = (short)lien; s->fond = (unsigned char)fond;
     c->x += w + marge;
     haut_ligne(c, asc, h - asc + (genre == SG_IMAGE ? 4 : 2), 0);
     /* après une boîte, on peut couper */
@@ -332,7 +334,7 @@ static void image(Mise *z, Col *c, const NavOp *o)
         oublier(c);
         x = poser_flottant(z, c, cote, w + GOUTTIERE, &y);
         s = seg(z, SG_IMAGE);
-        s->x = (short)(cote == 1 ? x : x + GOUTTIERE); s->y = y + 3; s->l = (short)w; s->h = (short)h; s->a = o->x; s->lien = o->lien;
+        s->x = (short)(cote == 1 ? x : x + GOUTTIERE); s->y = y + 3; s->l = (short)w; s->h = (short)h; s->a = o->x; s->lien = o->lien; s->fond = o->c;
         if (c->nf < FLOTS) {
             Flottant *f = &c->f[c->nf++];
             f->cote = (char)cote; f->g = x; f->d = x + w + GOUTTIERE; f->bas = f->vrai = y + h + 8;
@@ -352,12 +354,12 @@ static void image(Mise *z, Col *c, const NavOp *o)
             c->y = y;
         }
         s = seg(z, SG_IMAGE);
-        s->x = (short)(g + (d - g - w) / 2); s->y = c->y + 2; s->l = (short)w; s->h = (short)h; s->a = o->x; s->lien = o->lien;
+        s->x = (short)(g + (d - g - w) / 2); s->y = c->y + 2; s->l = (short)w; s->h = (short)h; s->a = o->x; s->lien = o->lien; s->fond = o->c;
         c->y += h + 6;
         break;
     }
     default:
-        boite(z, c, SG_IMAGE, o->x, w, h, h, o->lien, o->a == IM_GRILLE ? 8 : o->b ? 10 : 3);
+        boite(z, c, SG_IMAGE, o->x, w, h, h, o->lien, o->a == IM_GRILLE ? 8 : o->b ? 10 : 3, o->c);
     }
 }
 
@@ -379,7 +381,7 @@ static int texte(Mise *z, Col *c, long *pi, long *po)
         if (k >= o->y) break;
         s = seg(z, SG_TEXTE);
         if (m->memoire) return 0;
-        s->x = (short)c->x; s->police = (unsigned char)np; s->style = o->a; s->lien = o->lien;
+        s->x = (short)c->x; s->police = (unsigned char)np; s->style = o->a; s->lien = o->lien; s->coul = o->c; s->fond = (unsigned char)o->d;
         s->h = (short)(p->asc + p->desc); s->base = p->asc; s->a = o->x + k;
         haut_ligne(c, p->asc, p->desc, p->inter);
         x = c->x; ks = k;
@@ -453,7 +455,8 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
     const NavOp *op = z->doc->op;
     const int q4 = (z->pol->p[0].asc + z->pol->p[0].desc) / 4 > 1 ? (z->pol->p[0].asc + z->pol->p[0].desc) / 4 : 2;
     long o = 0;
-    int k;
+    int k, nb = 0;
+    struct { int x0, larg; long s, y, haut; } pile[BOITES];           /* boîtes ouvertes (NO_BOITE) */
     if (!c) { z->m->memoire = 1; return y; }
     if (larg < 24) larg = 24;
     c->x0 = x; c->larg = larg; c->y = c->y_haut = y; c->align = AL_G;
@@ -464,9 +467,9 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
             fin_ligne(z, c, 1);
             if (c->cit) { citations(z, c); c->cit = 0; }
             if (c->y > c->y_haut) c->y += p->x * q4;
-            c->align = p->a; c->pre = p->c & BL_PRE; c->puce = p->d;
+            c->align = p->a; c->pre = p->c & BL_PRE; c->puce = p->d; c->puce_coul = (unsigned char)p->lien;
             c->marge = (p->b + (p->y > 0 ? (int)p->y : 0)) * z->retrait;
-            if (c->marge > larg / 2) c->marge = larg / 2;
+            if (c->marge > c->larg / 2) c->marge = c->larg / 2;
             c->cit = (int)p->y; c->cit_y = c->y;
             break;
         case NO_TEXTE: if (texte(z, c, &i, &o)) continue; break;
@@ -477,14 +480,14 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
         case NO_IMAGE: image(z, c, p); break;
         case NO_CHAMP: {
             int w, h, a;
-            taille_champ(z, &z->doc->ch[p->x], larg, &w, &h, &a);
+            taille_champ(z, &z->doc->ch[p->x], c->larg, &w, &h, &a);
             if (i + 1 < fin && op[i + 1].op == NO_IMAGE && op[i + 1].b) {       /* une case et son image ne se séparent pas */
                 int w2, h2;
-                nav_taille_image(&z->doc->img[op[i + 1].x], op[i + 1].a, larg, z->hvue, z->pol->taille, &w2, &h2);
+                nav_taille_image(&z->doc->img[op[i + 1].x], op[i + 1].a, c->larg, z->hvue, z->pol->taille, &w2, &h2);
                 ouvrir_ligne(z, c);
                 if (c->x + w + 4 + w2 > c->d && c->x > c->g) fin_ligne(z, c, 0);
             }
-            boite(z, c, SG_CHAMP, p->x, w, h, a, 0, 4);
+            boite(z, c, SG_CHAMP, p->x, w, h, a, 0, 4, p->c);
             break;
         }
         case NO_TRAIT: {
@@ -505,8 +508,8 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
             if (p->x > i && p->x < fin + 1) {
                 int w = p->d, xf;
                 long yf, bas, s0;
-                if (w > larg / 2) w = larg / 2;
-                if (w < 60) w = larg < 60 ? larg : 60;
+                if (w > c->larg / 2) w = c->larg / 2;
+                if (w < 60) w = c->larg < 60 ? c->larg : 60;
                 if (z->pol->taille < 12) w = w * z->pol->taille / 12;
                 if (c->ouverte && z->m->ns > c->s0) fin_ligne(z, c, 0);
                 c->ouverte = 0;
@@ -526,6 +529,37 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
                 i = p->x;
             }
             break;
+        case NO_BOITE:
+            fin_ligne(z, c, 1);
+            if (c->cit) { citations(z, c); c->cit = 0; }
+            if (c->y > c->y_haut) c->y += p->y * q4;
+            if (nb++ < BOITES) {
+                int g = (int)((long)c->larg * p->a / 100), w = p->d ? (int)((long)c->larg * p->d / 100) : c->larg;
+                pile[nb - 1].x0 = c->x0; pile[nb - 1].larg = c->larg; pile[nb - 1].haut = c->y_haut; pile[nb - 1].y = c->y; pile[nb - 1].s = -1;
+                if (w < ETROIT) w = c->larg < ETROIT ? c->larg : ETROIT;      /* fenêtre étroite : la lecture passe avant la marge */
+                if (g + w > c->larg) g = c->larg - w;
+                c->x0 += g; c->larg = w;
+                if (p->c) {
+                    NavSeg *s = seg(z, SG_FOND);
+                    s->x = (short)c->x0; s->l = (short)w; s->y = c->y; s->fond = p->c;
+                    pile[nb - 1].s = z->m->ns - 1;
+                    c->x0 += 5; c->larg -= 10; c->y += 3;
+                }
+                c->y_haut = c->y;
+            }
+            break;
+        case NO_FIN_BOITE:
+            fin_ligne(z, c, 1);
+            if (c->cit) { citations(z, c); c->cit = 0; }
+            if (nb > 0 && --nb < BOITES) {
+                if (pile[nb].s >= 0) {
+                    for (k = 0; k < c->nf; k++) if (c->f[k].vrai > c->y) c->y = c->f[k].vrai;      /* une image flottante reste sur sa couleur */
+                    c->nf = 0; c->y += 4;
+                    if (!z->m->memoire) z->m->s[pile[nb].s].a = c->y - pile[nb].y;
+                }
+                c->x0 = pile[nb].x0; c->larg = pile[nb].larg; c->y_haut = pile[nb].haut;
+            }
+            break;
         case NO_TABLE:
             if (p->x > i && p->x < fin + 1) {
                 int g, d;
@@ -533,9 +567,9 @@ static long flux(Mise *z, long i, long fin, int x, int larg, long y, int prof)
                 if (c->cit) { citations(z, c); c->cit = 0; }
                 if (c->y > c->y_haut) c->y += p->y * q4;
                 bornes(c, c->y, 1, &g, &d);
-                if (d - g < larg * 2 / 3 && c->nf) {      /* pas la place à côté d'une image */
+                if (d - g < c->larg * 2 / 3 && c->nf) {      /* pas la place à côté d'une image */
                     for (k = 0; k < c->nf; k++) if (c->f[k].vrai > c->y) c->y = c->f[k].vrai;
-                    c->nf = 0; g = x; d = x + larg;
+                    c->nf = 0; g = c->x0; d = c->x0 + c->larg;
                 }
                 if (prof < PROF_MAX) { c->y = tableau(z, i, g, d - g, c->y, prof + 1); i = p->x; }
             }
@@ -579,7 +613,7 @@ static void mesurer(const Mise *z, long i, long fin, int prof, long *pmin, long 
         case NO_IMAGE: {
             int w, h;
             nav_taille_image(&z->doc->img[p->x], p->a, 800, z->hvue, z->pol->taille, &w, &h);
-            ligne += w; if (w > 120) w = 120; if (w > mini) mini = w;
+            ligne += w; if (w > (z->doc->fid ? 24 : 120)) w = z->doc->fid ? 24 : 120; if (w > mini) mini = w;
             mot = 0;
             break;
         }
@@ -590,6 +624,7 @@ static void mesurer(const Mise *z, long i, long fin, int prof, long *pmin, long 
             mot = 0;
             break;
         }
+        case NO_BOITE: case NO_FIN_BOITE: FINIR_LIGNE(); if (p->c) ligne = mot = 10; break;
         case NO_FLOT: { long l = p->d; if (l > pref) pref = l; if (l > 120) l = 120; if (l > mini) mini = l; if (p->x > i) i = p->x; break; }
         case NO_TABLE: {                                  /* tableau dans le tableau : la rangée la plus large */
             long k = i + 1, rm = 0, rp = 0;
@@ -600,7 +635,7 @@ static void mesurer(const Mise *z, long i, long fin, int prof, long *pmin, long 
                 else if (op[k].op == NO_CASE && op[k].x > k) {
                     long a, b;
                     mesurer(z, k + 1, op[k].x, prof + 1, &a, &b);
-                    if (op[k].b < 100) { rm += a + 2 * PAD; rp += b + 2 * PAD; }
+                    if (op[k].b < 100) { if (!z->doc->fid) rm += a + 2 * PAD; else if (a + 2 * PAD > rm) rm = a + 2 * PAD; rp += b + 2 * PAD; }      /* de Firefox : ses parts priment */
                     k = op[k].x + 1;
                 } else k++;
             }
@@ -617,15 +652,16 @@ static void mesurer(const Mise *z, long i, long fin, int prof, long *pmin, long 
 }
 
 #define COLS 40
-typedef struct { long op, mini, pref; short rang, col, cs, rs, d; } Case;
+typedef struct { long op, mini, pref; long s, s0, s1, b; short rang, col, cs, rs, d; } Case;     /* s : son fond ; s0 à s1 : son contenu ; b : son bas */
 
 static long tableau(Mise *z, long i, int x, int larg, long y, int prof)
 {
     const NavOp *op = z->doc->op, *t = &op[i];
     long fin = t->x, k, n = 0, cap = 0, smin = 0, spref = 0, W;
     Case *cs = NULL;
+    long table_s = -1, j0 = 0;
     int rangs = 0, cols = 0, c, r, libre[COLS], jusque[COLS];
-    long mini[COLS], pref[COLS], lg[COLS], yr, bas_col[COLS];
+    long mini[COLS], pref[COLS], nat[COLS], lg[COLS], yr, bas_col[COLS];
     int xs[COLS + 1];
     /* --- cases, avec leur place dans la grille --- */
     memset(libre, 0, sizeof libre);
@@ -660,12 +696,14 @@ static long tableau(Mise *z, long i, int x, int larg, long y, int prof)
     if (!n) { cv_mem_free(cs); return y; }
     if (!cols) cols = 1;
     /* --- largeurs des colonnes --- */
-    for (c = 0; c < cols; c++) mini[c] = pref[c] = 0;
+    for (c = 0; c < cols; c++) mini[c] = pref[c] = nat[c] = 0;
     for (k = 0; k < n; k++) {
         Case *q = &cs[k];
-        long d = q->d > 0 ? q->d : q->d < 0 ? -(long)q->d * larg / 100 : 0;
+        long d = q->d > 0 ? q->d : q->d < 0 ? -(long)q->d * (z->doc->fid && t->d < 0 ? -(long)t->d * larg / 100 : larg) / 100 : 0;
+        if (z->doc->fid && d) d = d > 2 * PAD + 8 ? d - 2 * PAD : 8;             /* Firefox compte les marges */
         if (q->cs >= 100) { q->cs = (short)cols; q->col = 0; q->pref = q->mini; }
         if (q->cs == 1) {
+            if (q->pref > nat[q->col]) nat[q->col] = q->pref;
             if (d && z->pol->taille < 12 && q->d > 0) d = d * z->pol->taille / 12;
             if (d > q->mini) q->pref = q->pref < d ? q->pref : d;             /* largeur demandée : un plafond... */
             if (q->mini > mini[q->col]) mini[q->col] = q->mini;
@@ -684,7 +722,7 @@ static long tableau(Mise *z, long i, int x, int larg, long y, int prof)
     W = larg - (long)cols * 2 * PAD;
     if (W < cols * 8) W = cols * 8;
     for (c = 0; c < cols; c++) { if (pref[c] < mini[c]) pref[c] = mini[c]; smin += mini[c]; spref += pref[c]; }
-    if (t->d && spref < W) {                                  /* largeur voulue par la page */
+    if (t->d && spref < W && !z->doc->fid) {                                  /* largeur voulue par la page */
         long veut = t->d > 0 ? (z->pol->taille < 12 ? (long)t->d * z->pol->taille / 12 : t->d) : -(long)t->d * larg / 100;
         veut -= (long)cols * 2 * PAD;
         if (veut > W) veut = W;
@@ -696,23 +734,44 @@ static long tableau(Mise *z, long i, int x, int larg, long y, int prof)
         else lg[c] = smin ? mini[c] * W / smin : W / cols;    /* trop de colonnes : tout est serré, les mots se coupent */
         if (lg[c] < 8) lg[c] = 8;
     }
+    if (z->doc->fid) {                                        /* nos polices ne sont pas les siennes : une colonne prend le peu qui lui manque pour ne pas couper sa ligne */
+        long reste = W;
+        for (c = 0; c < cols; c++) reste -= lg[c];
+        for (c = 0; c < cols; c++) { const long m = nat[c] - lg[c]; if (m > 0 && m <= reste && m <= lg[c] * 2 / 5 + 8) { lg[c] += m; reste -= m; } }
+    }
     xs[0] = x;
     for (c = 0; c < cols; c++) xs[c + 1] = xs[c] + (int)lg[c] + 2 * PAD;
     /* tableau centré ou à droite : non suivi, il commence à gauche */
     /* --- rangées --- */
     for (c = 0; c < cols; c++) { bas_col[c] = y; jusque[c] = -1; }
+    if (t->c) { NavSeg *s = seg(z, SG_FOND); s->x = (short)x; s->l = (short)(xs[cols] - x); s->y = y; s->fond = t->c; table_s = z->m->ns - 1; }
     yr = y;
     for (r = 0, k = 0; r < rangs; r++) {
         long bas = yr, k0 = k;
         for (; k < n && cs[k].rang == r; k++) {
             Case *q = &cs[k];
             int c2 = q->col + q->cs > cols ? cols : q->col + q->cs;
-            long b = flux(z, q->op + 1, op[q->op].x, xs[q->col] + PAD, xs[c2] - xs[q->col] - 2 * PAD, yr + PAD - 1, prof) + PAD;
+            long b;
+            q->s = -1;
+            if (op[q->op].y) { NavSeg *s = seg(z, SG_FOND); s->x = (short)xs[q->col]; s->l = (short)(xs[c2] - xs[q->col]); s->y = yr; s->fond = (unsigned char)op[q->op].y; q->s = z->m->ns - 1; }
+            q->s0 = z->m->ns;
+            b = flux(z, q->op + 1, op[q->op].x, xs[q->col] + PAD, xs[c2] - xs[q->col] - 2 * PAD, yr + PAD - 1, prof) + PAD;
+            q->s1 = z->m->ns; q->b = b;
             if (q->rs <= 1) { if (b > bas) bas = b; }
             else { int j; for (j = q->col; j < c2; j++) { bas_col[j] = b; jusque[j] = r + q->rs - 1; } }
         }
         for (c = 0; c < cols; c++) if (jusque[c] == r || (r == rangs - 1 && jusque[c] >= r)) { if (bas_col[c] > bas) bas = bas_col[c]; jusque[c] = -1; }
         if (k == k0 && bas == yr) continue;                   /* rangée vide */
+        if (!z->m->memoire) {                                 /* la rangée a sa hauteur : fonds étirés, contenu descendu au milieu */
+            long j, w;
+            while (j0 < k && cs[j0].rang + (cs[j0].rs > 1 ? cs[j0].rs : 1) - 1 < r) j0++;
+            for (j = j0; j < k; j++) {
+                Case *q = &cs[j];
+                if (q->rang + (q->rs > 1 ? q->rs : 1) - 1 != r && !(r == rangs - 1 && q->rang + q->rs - 1 > r)) continue;
+                if (q->s >= 0) z->m->s[q->s].a = bas - z->m->s[q->s].y;
+                if ((op[q->op].a & 6) && bas - q->b > 1) { const long d = (op[q->op].a & 2) ? (bas - q->b) / 2 : bas - q->b; for (w = q->s0; w < q->s1; w++) z->m->s[w].y += d; }
+            }
+        }
         yr = bas;
         if (t->a && cols > 1 && r < rangs - 1) {              /* filet sous la rangée */
             NavSeg *s = seg(z, SG_FILET);
@@ -720,6 +779,7 @@ static long tableau(Mise *z, long i, int x, int larg, long y, int prof)
             yr += 2;
         }
     }
+    if (table_s >= 0 && !z->m->memoire) z->m->s[table_s].a = yr - y;
     cv_mem_free(cs);
     return yr + 2;
 }
@@ -741,7 +801,7 @@ int nav_mise(NavMise *m, const NavDoc *doc, const NavPolices *pol, int larg, int
     if (!m->bande) { m->memoire = 1; m->nb = 0; return -1; }
     for (k = 0; k < m->nb; k++) { m->bande[2 * k] = m->ns; m->bande[2 * k + 1] = 0; }
     for (k = 0; k < m->ns; k++) {
-        long a = m->s[k].y / 128, f = (m->s[k].y + m->s[k].h) / 128;
+        long a = m->s[k].y / 128, f = (m->s[k].y + (m->s[k].genre == SG_FOND ? m->s[k].a : m->s[k].h)) / 128;
         if (a < 0) a = 0;
         for (b = a; b <= f && b < m->nb; b++) {
             if (k < m->bande[2 * b]) m->bande[2 * b] = k;

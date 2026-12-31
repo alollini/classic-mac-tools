@@ -293,6 +293,7 @@ static void en_tete(NavReq *r, const char *s)
     else if (valeur(s, "connection", &v)) { if (nav_egal(v, strlen(v) < 5 ? (int)strlen(v) : 5, "close")) r->garder = 0; else if (nav_egal(v, strlen(v) < 10 ? (int)strlen(v) : 10, "keep-alive")) r->garder = 1; }
     else if (valeur(s, "location", &v) || valeur(s, "content-location", &v)) copie(r->lieu, sizeof r->lieu, v, strlen(v));
     else if (valeur(s, "etag", &v)) r->version = strtoul(v, NULL, 10);
+    else if (valeur(s, "x-onglet", &v)) r->onglet = strtol(v, NULL, 10);
     else if (valeur(s, "set-cookie", &v)) nav_cookie_recu(&r->a, v);
     else if (valeur(s, "content-type", &v)) {
         size_t n = strcspn(v, "; ");

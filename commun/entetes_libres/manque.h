@@ -26,6 +26,9 @@ pascal Boolean StdFilterProc(DialogPtr d, EventRecord *e, short *element);
 pascal long SetThemeCursor(UInt32 curseur);
 pascal long SetThemeBackground(short pinceau, short profondeur, Boolean couleur);
 pascal long DrawThemeEditTextFrame(const Rect *r, UInt32 etat);
+enum { kThemeDisclosureButton = 6, kThemeDisclosureRight = 0, kThemeDisclosureDown = 1, kThemeAdornmentNone = 0 };
+typedef struct { UInt32 state; UInt16 value, adornment; } ThemeButtonDrawInfo;
+pascal long DrawThemeButton(const Rect *r, UInt16 genre, const ThemeButtonDrawInfo *neuf, const ThemeButtonDrawInfo *avant, void *effacer, void *etiquette, UInt32 donnee);
 pascal void SetControlViewSize(ControlHandle c, long taille);
 #define CountMenuItems CountMItems
 #define MeasureText(n, t, x) MeasureText((n), (Ptr)(t), (Ptr)(x))

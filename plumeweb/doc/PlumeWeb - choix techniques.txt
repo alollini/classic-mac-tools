@@ -169,5 +169,20 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
   Pomme-R la relit. Un texte qui saute sous les yeux est pire qu'un retard.
   Formulaires : chaque champ porte le numéro de l'élément vrai. Une case ou une
   liste part aussitôt (x=1) ; Retour dit dans quel champ (e=12).
+  Couleurs et places (b8) : Firefox a déjà tout calculé. page.js en lit le
+  résultat (rectangles, fond, encre) et l'écrit en vieil HTML : tableaux aux
+  colonnes en pour cent, bgcolor, <font>. Aucune feuille de style ne voyage,
+  et le moteur n'apprend que trois choses : un fond, une encre, une boîte plus
+  étroite (data-b). <body data-ff> lui dit de ne plus deviner. Nos polices
+  sont plus petites ou plus larges que celles de Firefox : une colonne prend
+  le peu qui lui manque plutôt que de couper sa ligne.
+  Une encre illisible sur son fond (moins de 60 sur 255) est remplacée.
+  Un cadre est une autre page : fond.js la met à sa place ; ses numéros
+  portent le sien (« 35.12 »).
+  Onglets : tableaux qui grandissent, plus de limite (essayé avec 412). Le
+  groupe est un rang de la colonne comme un autre (gRang).
+  Pas de Pomme-W : une frappe malheureuse fermerait un onglet de Firefox.
+  Le bouton RECHERCHER manquant (vu par Alex) : les contrôles de l'écran
+  suivant étaient créés avant de rendre ceux du précédent, la limite passée.
   Trouvé par le banc (tests/fuzz.c) : relire() lisait un octet avant la page
   quand il y avait une liste déroulante. Corrigé.

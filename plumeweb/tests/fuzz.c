@@ -146,9 +146,9 @@ static void firefox(NavPage *p, const Bloc *x)
     char *z;
     for (k = 0; k < 2; k++) {                              /* la même page, puis relue : images et champs passent de l'ancienne à la nouvelle */
         Bloc y = abimer(x);
-        z = coller("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nETag: 7\r\nContent-Location: http://exemple.fr/a?b\r\n\r\n", &y, &rep_n);
+        z = coller("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nETag: 7\r\nX-Onglet: 9\r\nContent-Location: http://exemple.fr/a?b\r\n\r\n", &y, &rep_n);
         rep = z; rep_p = 0;
-        nav_page_ff(p, 3, "page", rnd() & 1 ? "12" : NULL, rnd() & 1 ? strdup("n=1") : NULL, "http://exemple.fr/a?b", 1);
+        nav_page_ff(p, rnd() & 1 ? 3 : -1, "page", rnd() & 1 ? "12" : NULL, rnd() & 1 ? strdup("n=1") : NULL, "http://exemple.fr/a?b", 1);
         for (i = 0; i < 400 && (p->page || p->etat == PG_STYLES); i++) { if (!p->page) rep_n = rep_p; nav_page_pomper(p, 500, &b); }
         for (j = 0; j < p->doc.ni && j < 5; j++) if (p->pix && !p->pix[j].b) { p->pix[j].b = cv_mem_malloc(50); memset(p->pix[j].b, 1, 50); p->pix[j].n = 50; p->pix[j].type = CV_JPEG; }
         for (j = 0; j < p->doc.nc; j++) p->doc.ch[j].coche ^= 1;
@@ -156,11 +156,11 @@ static void firefox(NavPage *p, const Bloc *x)
         free(y.b); free(z);
     }
     nav_page_vider(p);
-    z = coller("HTTP/1.1 200 OK\r\n\r\nPlume 1\t99\n3\t1\t7\thttp://a.fr/\tTitre\n4\t0\t0\thttps://b.fr/", x, &rep_n);
+    z = coller(rnd() & 1 ? "HTTP/1.1 200 OK\r\n\r\nPlume 1\t99\n3\t1\t7\thttp://a.fr/\tTitre\n4\t0\t0\thttps://b.fr/" : "HTTP/1.1 200 OK\r\n\r\nPlume 2\t99\n0\t5\tGroupe\n3\t1\t7\t5\thttp://a.fr/\tTitre\n4\t0\t0\t0\t\tEndormi", x, &rep_n);
     rep = z; rep_p = 0; ff_vite();
     for (i = 0; i < 300; i++) if (ff_pomper(3, 1) & FF_LISTE) break; else nav_net_pomper();
     for (i = 0; i < ff_n; i++) somme += (long)strlen(ff_liste[i].url) + (long)strlen(ff_liste[i].titre) + ff_liste[i].id;
-    if (ff_n < 0 || ff_n > FF_MAX || somme < 0) faute(p, "liste de Firefox");
+    if (ff_n < 0 || ff_n > 1000000 || somme < 0) faute(p, "liste de Firefox");
     if (rnd() % 4 == 0) { ff_poster("fermer", 3, ""); rep_p = 0; for (i = 0; i < 60; i++) { nav_net_pomper(); ff_pomper(0, 0); } }
     ff_fermer(); nav_net_fermer();
     rep = ""; rep_n = rep_p = 0; free(z);

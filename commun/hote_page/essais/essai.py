@@ -7,13 +7,15 @@ ici = os.path.dirname(os.path.abspath(__file__)); firefox, relais = map(os.path.
 class Site(http.server.BaseHTTPRequestHandler):
     def log_message(s, *a): pass
     def do_GET(s):
-        d = open(ici + '/page.html', 'rb').read() if s.path == '/' else b'<title>Deux</title><h1>Page ' + s.path.encode() + b'</h1>'
+        d = open(ici + ('/page.html' if s.path == '/' else s.path), 'rb').read() if s.path in ('/', '/mise.html') else b'<title>Deux</title><h1>Page ' + s.path.encode() + b'</h1>'
+        if s.path == '/cadres': d = b'<title>Cadres</title><frameset cols="30%,70%"><frame src="/menu"><frame src="/fond" name="page"></frameset>'
+        if s.path == '/menu': d = b'<title>m</title><body bgcolor=yellow><a href="/suite" target="page">Suite</a><button onclick="this.textContent=\'appui\'">Dans le cadre</button>'
         t = 'text/html'
         if s.path == '/i.svg': d, t = b'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><circle r="9" cx="20" cy="15"/></svg>', 'image/svg+xml'
         s.send_response(200); s.send_header('Content-Type', t); s.send_header('Content-Length', str(len(d))); s.end_headers(); s.wfile.write(d)
 site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start()
 base = 'http://127.0.0.1:%d/' % site.server_port
-UA = {'User-Agent': 'PlumeWeb/essai'}
+UA = {'User-Agent': 'PlumeWeb/essai'}; tour = 2
 def req(m, ch, corps=None, h=UA):
     c = http.client.HTTPConnection('127.0.0.1', 7070, timeout=30); c.request(m, ch, corps, h); r = c.getresponse(); d = r.read()
     return r.status, dict(r.getheaders()), gzip.decompress(d) if r.getheader('Content-Encoding') == 'gzip' else d
@@ -24,7 +26,7 @@ tmp = tempfile.mkdtemp(prefix='plume-essai-'); profil = tmp + '/profil'; maison 
 os.makedirs(profil); os.makedirs(maison + '/.mozilla/native-messaging-hosts')
 open(profil + '/user.js', 'w').write('user_pref("browser.shell.checkDefaultBrowser",false);user_pref("browser.aboutwelcome.enabled",false);user_pref("network.proxy.type",0);user_pref("datareporting.policy.dataSubmissionEnabled",false);\n')
 json.dump(dict(name='plume_relais', description='Plume', path=relais, type='stdio', allowed_extensions=['plume@alollini']), open(maison + '/.mozilla/native-messaging-hosts/plume_relais.json', 'w'))
-p = subprocess.Popen([firefox, '--marionette', '--profile', profil, '--no-remote', base, base + 'deux.html'], env=dict(os.environ, HOME=maison, MOZ_HEADLESS='1'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+p = subprocess.Popen([firefox, '--marionette', '--remote-allow-system-access', '--profile', profil, '--no-remote', base, base + 'deux.html'], env=dict(os.environ, HOME=maison, MOZ_HEADLESS='1'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     for _ in range(80):
         try: m = socket.create_connection(('127.0.0.1', 2828)); break
@@ -54,13 +56,14 @@ try:
     i = L[0][0]
     def va(op, **c): s, h, d = req('POST', op.replace('#', i), U.urlencode(c)); return d.decode()
     def entre(p): return html.unescape(re.sub(r'<[^>]+>', '\n', p))
-    page = va('/voir/#'); print('Lecture')
+    nu = lambda p: re.sub(r'</?font[^>]*>', '', p)                 # les couleurs : essayées plus bas
+    page = nu(va('/voir/#')); print('Lecture')
     verifier('menu en ligne : A | B', re.search(r'Bas</a> \| <a [^>]*>Deux</a> \| <a [^>]*>JS</a>', page), page)
     verifier('phrase intacte', 'Une phrase avec <a href="%sa">un lien</a> et <a href="%sb">un autre</a>, sans' % (base, base) in page, page)
     verifier('rien de caché', 'RESERVE' not in page and 'MENU FERME' not in page)
     verifier('mot de passe rempli par Firefox : jamais envoyé', 'SECRET' not in page and 'rempli par Firefox' in page)
     verifier('case dessinée : la vraie est montrée', re.search(r'<input type=checkbox name=\d+ value=on>\s*Case dessinée', page), page)
-    verifier('case vide du tableau, <pre>, ancre', '<td></td>' in page and 'un\n  deux' in page and '<a name="bas">' in page, page)
+    verifier('case vide du tableau, <pre>, ancre', re.search(r'<td[^>]*></td>', page) and 'un\n  deux' in page and '<a name="bas">' in page, page)
     N = lambda motif: re.search(motif, page).group(1)
     formes = [(m.group(1), m.start()) for m in re.finditer(r'<form method=post action="plume:remplir/(\d+)">', page)]; F = formes[1][0]; print('Gestes')
     # tous les champs partent à chaque geste, comme le fait PlumeWeb
@@ -84,7 +87,39 @@ try:
     print('Navigation'); s, h, d = req('POST', '/aller/' + i, U.urlencode(dict(u=base + 'deux.html'))); verifier('lien', h.get('Content-Location') == base + 'deux.html' and b'Deux' in d, h)
     s, h, d = req('POST', '/retour/' + i, ''); verifier('retour', h.get('Content-Location') == base and b'Banc Plume' in d, h)
     s, h, d = req('GET', '/image/%s/%s' % (i, U.quote(base + 'i.svg', ''))); verifier('SVG -> PNG', h.get('Content-Type') == 'image/png' and d[:4] == b'\x89PNG', h)
-    n = req('POST', '/nouveau', U.urlencode(dict(u=base + 'trois')))[2].decode(); verifier('nouvel onglet, lu aussitôt', '/trois' in req('POST', '/voir/' + n, '')[2].decode())
+    print('Couleurs et places'); req('POST', '/aller/' + i, U.urlencode(dict(u=base + 'mise.html'))); g = va('/voir/#')
+    verifier('fond et encre de la page', '<body data-ff=1 bgcolor=#102030 text=#f0f0f0>' in g, g)
+    verifier('fond et encre d\'un bloc', re.search(r'bgcolor=#ffff88[^>]*><font color=#aa0000>.*Avis', g), g)
+    verifier('texte de la couleur du fond, invisible, ou dessous : non', not re.search('MEME COULEUR|INVISIBLE|DESSOUS', g), g)
+    verifier('trois colonnes 25, 50, 25 %', re.search(r'<td width="25%"[^>]*>.*?gauche.*?<td width="50%"[^>]*>.*?milieu.*?<td width="25%"[^>]*>.*?droite', g, re.S), g)
+    verifier('carrousel : la vue du moment seulement', 'vue 1' in g and 'vue 2' not in g, g)
+    verifier('la boîte par-dessus passe en tête', 0 < g.find('Consentement') < g.find('gauche'), g)
+    x = re.search(r'float:right;width:64px"><input type=submit name=(\d+) value="X">', g); verifier('la croix de l\'avis : un bouton, à droite', x, g)
+    verifier('... qui le ferme', x and 'Avis' not in va('/remplir/#/0', **{x.group(1): 'X'}))
+    verifier('liste de 500 choix : entière', g.count('<option') == 500, g.count('<option'))
+    verifier('le bouton du bas, balises croisées', 'value="RECHERCHER"' in g, g)
+    print('Cadres'); req('POST', '/aller/' + i, U.urlencode(dict(u=base + 'cadres'))); g = nu(va('/voir/#'))
+    verifier('les deux cadres, côte à côte, chacun sur son fond', re.search(r'<td width="30%"[^>]*>.*?#ffff00.*?Suite.*?<td width="70%".*?Page /fond', g, re.S), g)
+    x = re.search(r'name=(\d+\.\d+) value="Dans le cadre"', g) or re.search(r'name=(\d+) value="Dans le cadre"', g); f0 = re.search(r'plume:remplir/(\d+\.0)"', g)
+    verifier('un bouton dans un cadre', x and f0 and 'appui' in va('/remplir/#/' + f0.group(1), **{x.group(1): 'x'}), g)
+    g = nu(va('/aller/#', u=base + 'suite')); verifier('un lien vers l\'autre cadre : seul lui change', 'Page /suite' in g and 'Suite</a>' in g, g)
+    print('Onglets et groupes')
+    def chrome(js):
+        global tour
+        for nom, a in (('Marionette:SetContext', dict(value='chrome')), ('WebDriver:ExecuteScript', dict(script=js, args=[])), ('Marionette:SetContext', dict(value='content'))):
+            tour += 1; d = json.dumps([0, tour, nom, a]).encode(); f.write(b'%d:' % len(d) + d); f.flush(); q = lire(); z = q if 'Execute' in nom else locals().get('z')
+        return z[2] or z[3]['value']
+    onglets = lambda: [x.split('\t') for x in req('GET', '/onglets?g=2')[2].decode().split('\n')[1:] if x]
+    chrome("gBrowser.addTabGroup([gBrowser.tabs[1]], {label: 'Timbres'})"); L = onglets(); G = [x for x in L if x[0] == '0']
+    verifier('un groupe : son nom, puis les siens', len(G) == 1 and G[0][2] == 'Timbres' and L[L.index(G[0]) + 1][3] == G[0][1], L)
+    verifier('un vieux PlumeWeb (b7) : la liste sans les groupes', req('GET', '/onglets')[2].startswith(b'Plume 1\t') and b'Timbres' not in req('GET', '/onglets')[2])
+    s, h, d = req('POST', '/ouvrir', U.urlencode(dict(u=base + 'ouvert'))); n = h.get('X-Onglet', ''); verifier('ouvrir : la page, et son numéro', b'/ouvert' in d and n.isdigit(), h)
+    a = len(onglets()); s, h, d = req('POST', '/dupliquer/' + n, ''); time.sleep(1); verifier('dupliquer', s == 204 and len(onglets()) == a + 1)
+    for x in onglets():
+        if x[0] != '0': req('POST', '/fermer/' + x[0], '')
+    time.sleep(1); verifier('le dernier onglet fermé : la fenêtre de Firefox reste', chrome('return [...Services.wm.getEnumerator("navigator:browser")].length') == 1 and p.poll() is None)
+    req('POST', '/ouvrir', U.urlencode(dict(u=base + 'encore')))
+    n = (req('POST', '/nouveau', U.urlencode(dict(u=base + 'trois'))), time.sleep(1)) and [x[0] for x in onglets() if x[4].endswith('/trois')][0]; verifier('nouvel onglet, derrière ; lu quand on y va', '/trois' in req('POST', '/voir/' + n, '')[2].decode())
     req('POST', '/fermer/' + n, ''); verifier('fermé', n + '\t' not in req('GET', '/onglets')[2].decode())
 finally:
     p.terminate(); p.wait(20)

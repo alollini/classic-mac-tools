@@ -22,7 +22,7 @@ int nav_police(int style, int niv);                         /* numéro de police
 void nav_police_details(int k, int taille, int *mono, int *corps, int *gras, int *ital);
 long nav_largeur(const NavPolice *p, const unsigned char *t, long n);
 
-enum { SG_TEXTE = 1, SG_IMAGE, SG_CHAMP, SG_PUCE, SG_NUMERO, SG_TRAIT, SG_CITATION, SG_FILET };
+enum { SG_TEXTE = 1, SG_IMAGE, SG_CHAMP, SG_PUCE, SG_NUMERO, SG_TRAIT, SG_CITATION, SG_FILET, SG_FOND };
 typedef struct {
     long  y;                         /* haut, depuis le haut de la page */
     short x, l, h;
@@ -30,7 +30,8 @@ typedef struct {
     unsigned char genre, police, style, reste;
     short lien;
     short extra;                     /* justification : pixels à répartir entre les blancs */
-    long  a, n;                      /* texte : début, longueur ; image, champ : numéro ; puce : numéro */
+    long  a, n;                      /* texte : début, longueur ; image, champ : numéro ; puce : numéro ; fond : hauteur (h est trop court) */
+    unsigned char coul, fond;        /* encre, et fond sous le segment (numéros de NavDoc.coul) */
 } NavSeg;
 
 typedef struct {

@@ -50,14 +50,14 @@ static GWorldPtr gBande;
 static Boolean gActif = true;
 static ControlActionUPP gAction;
 static long gVues;                       /* octets des images prêtes */
-static const RGBColor NOIR = {0,0,0}, BLANC = {0xFFFF,0xFFFF,0xFFFF}, BLEU = {0,0,0xCCCC}, GRIS = {0x8888,0x8888,0x8888}, CLAIR = {0xCCCC,0xCCCC,0xCCCC};
+static const RGBColor NOIR = {0,0,0}, BLANC = {0xFFFF,0xFFFF,0xFFFF}, GRIS = {0x8888,0x8888,0x8888}, CLAIR = {0xCCCC,0xCCCC,0xCCCC};
 
 /* sélection dans la page : décalages dans doc.t, gSelA <= gSelB */
 static long gSelA, gSelB;
 
 /* contrôles visibles */
-#define CTL 48
-static struct { long ch; ControlHandle c; int liste; } gC[CTL];      /* liste : numéro dans gPop, -1 : autre contrôle */
+#define CTL 96
+static struct { long ch; ControlHandle c; int liste, fond; } gC[CTL];      /* liste : numéro dans gPop, -1 : autre contrôle */
 static int gNC;
 /* Listes déroulantes : cachées puis resservies, jamais détruites (à qui
  * appartient le menu d'une liste détruite dépend de la version du système). */
@@ -75,6 +75,12 @@ static short hauteur(void) { return (short)(gR.bottom - gR.top); }
 short vue_hauteur(void) { return hauteur(); }
 static long defil_max(void) { long m = gP->mise.haut + HAUT + BAS - hauteur(); return m > 0 ? m : 0; }
 static short ecran_y(long y) { return (short)(gR.top + HAUT + (y - gP->defil)); }
+
+static void teinte(int k, unsigned long defaut, RGBColor *c)          /* couleur numéro k de la page */
+{
+    const unsigned long v = k ? gP->doc.coul[k] : defaut;
+    c->red = (unsigned short)((v >> 16 & 255) * 257); c->green = (unsigned short)((v >> 8 & 255) * 257); c->blue = (unsigned short)((v & 255) * 257);
+}
 
 static void port_page(void)
 {
@@ -126,13 +132,14 @@ void nav_pix_rendre(NavPix *x)
     if (x->vue) { gVues -= (long)x->vl * x->vh * 4; DisposeGWorld((GWorldPtr)x->vue); x->vue = NULL; }
 }
 
-/* Réduit src (RVB ou RVBA) à l x h par moyenne des pixels couverts, sur fond
- * blanc, dans des pixels 32 bits : net et sans crénelage, en entiers. */
-static void reduire(const cv_image *s, unsigned char *d, long rb, int l, int h)
+/* Réduit src (RVB ou RVBA) à l x h par moyenne des pixels couverts, sur le fond
+ * de la page (0xRRVVBB), dans des pixels 32 bits : net et sans crénelage, en entiers. */
+static void reduire(const cv_image *s, unsigned char *d, long rb, int l, int h, unsigned long fond)
 {
     unsigned long *acc = (unsigned long *)malloc((size_t)l * 3 * sizeof *acc);
     unsigned short *x0 = (unsigned short *)malloc((size_t)(l + 1) * sizeof *x0);
     int x, y, c = s->comp;
+    const unsigned fr = (unsigned)(fond >> 16 & 255), fv = (unsigned)(fond >> 8 & 255), fb = (unsigned)(fond & 255);
     if (acc && x0) {
         for (x = 0; x <= l; x++) x0[x] = (unsigned short)((long)x * s->w / l);
         for (y = 0; y < h; y++, d += rb) {
@@ -147,8 +154,8 @@ static void reduire(const cv_image *s, unsigned char *d, long rb, int l, int h)
                     const unsigned char *q = p + (long)i * c;
                     for (; i < f; i++, q += c) {
                         if (c == 4 && q[3] != 255) {
-                            unsigned t = q[3], b = 255 * (255 - t);
-                            a[0] += (q[0] * t + b) / 255; a[1] += (q[1] * t + b) / 255; a[2] += (q[2] * t + b) / 255;
+                            unsigned t = q[3], b = 255 - t;
+                            a[0] += (q[0] * t + fr * b) / 255; a[1] += (q[1] * t + fv * b) / 255; a[2] += (q[2] * t + fb * b) / 255;
                         } else { a[0] += q[0]; a[1] += q[1]; a[2] += q[2]; }
                     }
                 }
@@ -176,7 +183,7 @@ static void alleger(long besoin)
 }
 
 /* Décode l'image i et la réduit à l x h. Le fichier d'origine reste intact. */
-static Boolean preparer(long i, short l, short h)
+static Boolean preparer(long i, short l, short h, int fond)
 {
     NavPix *x = &gP->pix[i];
     cv_image im;
@@ -196,7 +203,7 @@ static Boolean preparer(long i, short l, short h)
     {
         PixMapHandle pm = GetGWorldPixMap(g);
         LockPixels(pm);
-        reduire(&im, (unsigned char *)GetPixBaseAddr(pm), (long)((**pm).rowBytes & 0x3FFF), l, h);
+        reduire(&im, (unsigned char *)GetPixBaseAddr(pm), (long)((**pm).rowBytes & 0x3FFF), l, h, fond ? gP->doc.coul[fond] : 0xFFFFFFUL);
         UnlockPixels(pm);
     }
     cv_free(&im);
@@ -297,53 +304,63 @@ static void dessiner_tranche(long y0, long y1, short dx, long dy)
     const NavDoc *d = &gP->doc;
     long a, b, k;
     int pol = -1;
-    Boolean bleu = false;
+    long encre = 0;                                         /* couleur posée dans le port, 0xRRVVBB */
     nav_mise_entre(m, y0, y1, &a, &b);
+    for (k = a; k < b; k++) if (m->s[k].genre == SG_FOND && m->s[k].y < y1 && m->s[k].y + m->s[k].a > y0) {      /* les fonds d'abord : une image flottante passe dessus */
+        const NavSeg *s = &m->s[k];
+        const long h0 = s->y > y0 ? s->y : y0, h1 = s->y + s->a < y1 ? s->y + s->a : y1;
+        Rect r; RGBColor c;
+        teinte(s->fond, 0xFFFFFFUL, &c);
+        SetRect(&r, (short)(s->x + dx), (short)(h0 + dy), (short)(s->x + s->l + dx), (short)(h1 + dy));
+        RGBForeColor(&c); PaintRect(&r);
+        encre = -1;
+    }
+    if (encre) { RGBForeColor(&NOIR); encre = 0; }
     for (k = a; k < b; k++) {
         const NavSeg *s = &m->s[k];
         short x, y;
         Rect r;
-        if (s->y >= y1 || s->y + s->h < y0) continue;
+        if (s->genre == SG_FOND || s->y >= y1 || s->y + s->h < y0) continue;
         x = (short)(s->x + dx); y = (short)(s->y + dy);
         SetRect(&r, x, y, (short)(x + s->l), (short)(y + s->h));
         switch (s->genre) {
         case SG_TEXTE:
             if (!s->n) break;
-            if (s->police != pol || (s->style & S_SOUL) || s->lien || bleu) {
+            if (s->police != pol || (s->style & S_SOUL) || s->lien) {
                 int mono, corps, gras, ital;
                 nav_police_details(s->police, gPol.taille, &mono, &corps, &gras, &ital);
                 TextFont(mono ? kFontIDMonaco : kFontIDGeneva); TextSize((short)corps);
                 TextFace((Style)((gras ? bold : 0) | (ital ? italic : 0) | (s->lien || (s->style & S_SOUL) ? underline : 0)));
                 pol = s->lien || (s->style & S_SOUL) ? -1 : s->police;
             }
-            if ((s->lien != 0) != bleu) { bleu = s->lien != 0; RGBForeColor(bleu ? &BLEU : &NOIR); }
+            { const long v = s->coul ? (long)d->coul[s->coul] : s->lien ? 0x0000CCL : 0; if (v != encre) { RGBColor c; teinte(s->coul, (unsigned long)v, &c); RGBForeColor(&c); encre = v; } }
             if (s->extra && s->reste) SpaceExtra(FixRatio(s->extra, s->reste));
             MoveTo(x, (short)(y + s->base));
             DrawText(d->t + s->a, 0, (short)s->n);
             if (s->extra && s->reste) SpaceExtra(0);
             if (s->style & S_BARRE) { MoveTo(x, (short)(y + s->base - 4)); Line((short)(s->l - 1), 0); }
             break;
-        case SG_IMAGE: if (s->l) { dessiner_image(s, &r); pol = -1; bleu = false; RGBForeColor(&NOIR); } break;
+        case SG_IMAGE: if (s->l) { dessiner_image(s, &r); pol = -1; encre = 0; RGBForeColor(&NOIR); } break;
         case SG_CHAMP: {
             int g = d->ch[s->a].genre;
-            if (g == CH_TEXTE || g == CH_SECRET || g == CH_ZONE) { dessiner_champ(s->a, &r); pol = -1; bleu = false; RGBForeColor(&NOIR); }
+            if (g == CH_TEXTE || g == CH_SECRET || g == CH_ZONE) { dessiner_champ(s->a, &r); pol = -1; encre = 0; RGBForeColor(&NOIR); }
             break;
         }
-        case SG_PUCE: poser_police(0); pol = 0; if (bleu) { RGBForeColor(&NOIR); bleu = false; } MoveTo(x, (short)(y + s->base)); DrawChar(0xA5); break;
+        case SG_PUCE: poser_police(0); pol = 0; { RGBColor c; teinte(s->coul, 0, &c); RGBForeColor(&c); encre = -1; } MoveTo(x, (short)(y + s->base)); DrawChar(0xA5); break;
         case SG_NUMERO: {
             unsigned char t[256];
             poser_police(0); pol = 0;
-            if (bleu) { RGBForeColor(&NOIR); bleu = false; }
+            { RGBColor c; teinte(s->coul, 0, &c); RGBForeColor(&c); encre = -1; }
             NumToString(s->a, t); t[++t[0]] = '.';
             MoveTo(x, (short)(y + s->base)); DrawString(t);
             break;
         }
-        case SG_TRAIT: RGBForeColor(&GRIS); MoveTo(x, y); Line((short)(s->l - 1), 0); RGBForeColor(&NOIR); bleu = false; break;
-        case SG_FILET: RGBForeColor(&CLAIR); MoveTo(x, y); Line((short)(s->l - 1), 0); RGBForeColor(&NOIR); bleu = false; break;
-        case SG_CITATION: RGBForeColor(&CLAIR); PaintRect(&r); RGBForeColor(&NOIR); bleu = false; break;
+        case SG_TRAIT: RGBForeColor(&GRIS); MoveTo(x, y); Line((short)(s->l - 1), 0); RGBForeColor(&NOIR); encre = 0; break;
+        case SG_FILET: RGBForeColor(&CLAIR); MoveTo(x, y); Line((short)(s->l - 1), 0); RGBForeColor(&NOIR); encre = 0; break;
+        case SG_CITATION: RGBForeColor(&CLAIR); PaintRect(&r); RGBForeColor(&NOIR); encre = 0; break;
         }
     }
-    if (bleu) RGBForeColor(&NOIR);
+    if (encre) RGBForeColor(&NOIR);
     if (gSelB > gSelA)                                      /* sélection, dans la couleur du système */
         for (k = a; k < b; k++) {
             const NavSeg *s = &m->s[k];
@@ -352,8 +369,10 @@ static void dessiner_tranche(long y0, long y1, short dx, long dy)
             if (s->genre != SG_TEXTE || s->a >= gSelB || s->a + s->n <= gSelA || s->y >= y1 || s->y + s->h < y0) continue;
             i = gSelA > s->a ? gSelA - s->a : 0; j = gSelB < s->a + s->n ? gSelB - s->a : s->n;
             SetRect(&r, (short)(s->x + dx + nav_mise_x(s, d, &gPol, i)), (short)(s->y + dy), (short)(s->x + dx + nav_mise_x(s, d, &gPol, j)), (short)(s->y + dy + s->h));
+            { RGBColor c; teinte(s->fond ? s->fond : d->fond, 0xFFFFFFUL, &c); RGBBackColor(&c); }      /* la surbrillance remplace la couleur du fond */
             LMSetHiliteMode((UInt8)(LMGetHiliteMode() & 0x7F));
             InvertRect(&r);
+            RGBBackColor(&BLANC);
         }
 }
 
@@ -377,10 +396,12 @@ static void peindre(short h0, short h1)
     RgnHandle clip, tmp;
     short h, i;
     Rect r;
+    RGBColor page;
     if (h0 < gR.top) h0 = gR.top;
     if (h1 > gR.bottom) h1 = gR.bottom;
     if (h1 <= h0 || !gP) return;
     port_page();
+    teinte(gP->doc.fond, 0xFFFFFFUL, &page);
     clip = NewRgn(); tmp = NewRgn();
     r = gR; r.top = h0; r.bottom = h1;
     RectRgn(clip, &r);
@@ -396,8 +417,8 @@ static void peindre(short h0, short h1)
             SetRect(&o, 0, 0, (short)(gR.right - gR.left), (short)(b - h));
             GetGWorld(&port, &gd);
             SetGWorld(gBande, NULL);
-            PenNormal(); RGBForeColor(&NOIR); RGBBackColor(&BLANC); BackPat(&qd.white); TextMode(srcOr);
-            ClipRect(&o); EraseRect(&o);
+            PenNormal(); RGBForeColor(&NOIR); RGBBackColor(&page); BackPat(&qd.white); TextMode(srcOr);
+            ClipRect(&o); EraseRect(&o); RGBBackColor(&BLANC);
             dessiner_tranche(y0, y0 + (b - h), MARGE, -y0);
             SetGWorld(port, gd);
             port_page();
@@ -407,14 +428,18 @@ static void peindre(short h0, short h1)
         } else {                                            /* pas de mémoire pour la bande : dessin direct */
             RectRgn(tmp, &d); SectRgn(clip, tmp, tmp);
             SetClip(tmp);
-            EraseRect(&d);
+            RGBBackColor(&page); EraseRect(&d); RGBBackColor(&BLANC);
             TextMode(srcOr);
             dessiner_tranche(y0, y0 + (b - h), (short)(gR.left + MARGE), gR.top + HAUT - gP->defil);
         }
     }
     clip_page();
     r = gR; r.top = h0; r.bottom = h1;
-    for (i = 0; i < gNC; i++) { Rect q = (**gC[i].c).contrlRect; if (SectRect(&q, &r, &q)) Draw1Control(gC[i].c); }
+    for (i = 0; i < gNC; i++) { Rect q = (**gC[i].c).contrlRect; if (SectRect(&q, &r, &q)) {
+        if (gC[i].fond) { RGBColor c; teinte(gC[i].fond, 0xFFFFFFUL, &c); RGBBackColor(&c); q = (**gC[i].c).contrlRect; EraseRect(&q); }      /* les coins d'un bouton */
+        Draw1Control(gC[i].c);
+        if (gC[i].fond) RGBBackColor(&BLANC);
+    } }
     port_page(); clip_page();
     if (gTE) { Rect q = (**gTE).viewRect; if (SectRect(&q, &r, &q)) TEUpdate(&q, gTE); }
     clip_tout();
@@ -438,7 +463,7 @@ static int liste(const NavChamp *c, const Rect *r)
 {
     const char *p = gP->doc.pool + c->options;
     unsigned char t[256];
-    int i;
+    int i, lmax;
     short k;
     MenuHandle m;
     for (i = 0; i < gNPop && gPop[i].pris; i++) ;
@@ -446,8 +471,10 @@ static int liste(const NavChamp *c, const Rect *r)
     m = i < gNPop ? gPop[i].m : NewMenu((short)(1000 + i), P("\pX"));
     if (!m) return -1;
     for (k = CountMenuItems(m); k > 0; k--) DeleteMenuItem(m, k);
+    /* un menu tient dans 32 Ko : 750 chapitres, donc des noms plus courts */
+    lmax = 30000 / (c->nopt + 1) - 6; if (lmax > 60) lmax = 60; if (lmax < 6) lmax = 6;
     for (k = 0; k < c->nopt; k++) {
-        pstr(p, t); if (t[0] > 60) t[0] = 60;
+        pstr(p, t); if (t[0] > lmax) t[0] = (unsigned char)lmax;
         if (!t[0]) { t[0] = 1; t[1] = ' '; }
         AppendMenu(m, P("\pX")); SetMenuItemText(m, (short)(k + 1), t);       /* texte posé ensuite : ni « ; » ni « ( » interprétés */
         p += strlen(p) + 1; p += strlen(p) + 1;
@@ -470,7 +497,7 @@ static int liste(const NavChamp *c, const Rect *r)
     return i;
 }
 
-static void creer_controle(long ch, const Rect *r)
+static void creer_controle(long ch, const Rect *r, int fond)
 {
     const NavChamp *c = &gP->doc.ch[ch];
     unsigned char t[256];
@@ -491,7 +518,7 @@ static void creer_controle(long ch, const Rect *r)
     }
     if (h) {
         HiliteControl(h, (short)(gActif && !c->inactif ? 0 : 255));
-        gC[gNC].ch = ch; gC[gNC].c = h; gC[gNC].liste = l; gNC++;
+        gC[gNC].ch = ch; gC[gNC].c = h; gC[gNC].liste = l; gC[gNC].fond = fond ? fond : gP->doc.fond; gNC++;
     }
     clip_tout();
 }
@@ -502,9 +529,15 @@ static void suivre_controles(void)
     const NavMise *m = &gP->mise;
     long a, b, k;
     int i;
-    Boolean vu[CTL];
-    memset(vu, 0, sizeof vu);
     nav_mise_entre(m, gP->defil - 60, gP->defil + hauteur() + 60, &a, &b);
+    /* Rendre d'abord ceux qui partent, créer ensuite : un écran plein de cases suivi d'un autre
+     * passait la limite, et le dernier bouton de la page manquait (vu par Alex, 31 déc.) */
+    for (i = gNC - 1; i >= 0; i--) {
+        Rect r;
+        k = seg_champ(gC[i].ch);
+        if (k >= 0) rect_seg(&m->s[k], &r);
+        if (k < 0 || r.bottom < gR.top - 20 || r.top > gR.bottom + 20) oter_controle(i);
+    }
     for (k = a; k < b; k++) {
         const NavSeg *s = &m->s[k];
         Rect r;
@@ -515,8 +548,7 @@ static void suivre_controles(void)
         rect_seg(s, &r);
         if (r.bottom < gR.top - 20 || r.top > gR.bottom + 20) continue;
         for (i = 0; i < gNC && gC[i].ch != s->a; i++) ;
-        if (i == gNC) { creer_controle(s->a, &r); if (gNC > i) vu[i] = true; continue; }
-        vu[i] = true;
+        if (i == gNC) { creer_controle(s->a, &r, s->fond); continue; }
         if (!EqualRect(&r, &(**gC[i].c).contrlRect)) {
             port_page(); clip_rien();
             if ((**gC[i].c).contrlRect.right - (**gC[i].c).contrlRect.left != r.right - r.left) SizeControl(gC[i].c, (short)(r.right - r.left), (short)(r.bottom - r.top));
@@ -524,7 +556,6 @@ static void suivre_controles(void)
             clip_tout();
         }
     }
-    for (i = gNC - 1; i >= 0; i--) if (!vu[i]) { oter_controle(i); vu[i] = vu[gNC]; }
 }
 
 static void valeur_controle(long ch, short v)               /* reflète l'état d'un champ dans son contrôle, s'il est visible */
@@ -561,6 +592,7 @@ void vue_defiler(long y)
         RgnHandle neuf = NewRgn(), tmp = NewRgn();
         Rect r = gR;
         clip_page();
+        { RGBColor c; teinte(gP->doc.fond, 0xFFFFFFUL, &c); RGBBackColor(&c); }
         ScrollRect(&gR, 0, (short)-dv, neuf);
         gP->defil = y;
         if (gTE) { OffsetRect(&(**gTE).viewRect, 0, (short)-dv); OffsetRect(&(**gTE).destRect, 0, (short)-dv); }
@@ -659,7 +691,7 @@ void vue_image(long i)
         const NavSeg *s = &gP->mise.s[k];
         Rect r;
         if (s->y + s->h < gP->defil - HAUT || s->y > gP->defil + hauteur()) return;      /* pas à l'écran : plus tard */
-        if (preparer(i, s->l, s->h)) { rect_seg(s, &r); peindre(r.top, r.bottom); }
+        if (preparer(i, s->l, s->h, s->fond ? s->fond : gP->doc.fond)) { rect_seg(s, &r); peindre(r.top, r.bottom); }
         return;
     }
 }
@@ -1280,7 +1312,7 @@ void vue_repos(void)
     i = a_preparer(&s);
     if (i >= 0) {                                                  /* une seule par tour : la main reste à l'utilisateur */
         Rect r;
-        preparer(i, s->l, s->h);
+        preparer(i, s->l, s->h, s->fond ? s->fond : gP->doc.fond);
         rect_seg(s, &r);
         if (r.bottom > gR.top && r.top < gR.bottom) peindre(r.top, r.bottom);
     }

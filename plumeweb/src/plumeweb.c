@@ -49,7 +49,7 @@
 #define TYPE_ONGLET 'PTab'
 
 enum { mPomme = 128, mFichier, mEdition, mTaille, mHisto, mSignets, mRecents };
-enum { iNouveau = 1, iOuvrir, iRecents, iArchiver = 5, iFermer, iReglages = 8, iQuitter = 10 };
+enum { iNouveau = 1, iOuvrir, iRecents, iArchiver = 5, iReglages = 7, iQuitter = 9 };
 enum { iAnnuler = 1, iCouper = 3, iCopier, iColler, iTout, iRecharger = 8, iArreter, iAdresse };
 enum { iEtatTitre = 6 };
 enum { rAlerte = 129, rReglages = 128, rReglagesEn = 131, rIcRetour = 200, rIcMaison, rIcLoupe };
@@ -62,7 +62,6 @@ enum { rAlerte = 129, rReglages = 128, rReglagesEn = 131, rIcRetour = 200, rIcMa
 #define COL_MIN 100
 #define LISTE 20                         /* historique, signets, onglets récents */
 #define RETOURS 12
-#define ONGLETS 200
 #define TAMPON (32L * 1024)
 
 static WindowPtr gF;
@@ -85,10 +84,16 @@ typedef struct {
     char *url, *titre;
     unsigned char nom[32];                                     /* fichier dans « tabs » ; vide : jamais enregistré */
     Retour r[RETOURS]; short nr;
-    long ff;                                                   /* onglet de Firefox, chez l'hôte ; 0 : un onglet d'ici */
+    long ff;                                                   /* onglet de Firefox, chez l'hôte ; 0 : un onglet d'ici ; -1 : il naîtra chez lui à sa première adresse */
+    long groupe;                                               /* groupe d'onglets de Firefox, 0 : aucun */
 } Onglet;
-static Onglet *gO[ONGLETS];
+static Onglet **gO; static short gCapO;                         /* autant qu'il en faut */
 static short gNO, gA = -1, gHautCol;                           /* gA : onglet actif ; gHautCol : premier rang visible */
+/* La colonne : un rang par onglet, et un par groupe de Firefox. Un groupe est fermé tant qu'on ne l'ouvre
+ * pas ; l'onglet que l'on regarde reste visible, même dans un groupe fermé (Firefox fait de même). */
+#define GROUPES 200
+static struct { long id; char *nom; short nb; Boolean ouvert, la; } gGr[GROUPES]; static short gNGr;
+static short *gRang; static short gNR, gCapR;                  /* >= 0 : numéro d'onglet ; sinon -1 - numéro de groupe */
 static short gTabV; static long gTabD; static OSErr gTabE;     /* dossier « tabs » */
 static unsigned long gEcrit;                                   /* gP.change au dernier enregistrement */
 static Boolean gNoter = true;                                  /* la page quittée va dans la pile du retour */
@@ -375,24 +380,70 @@ static void titre_fenetre(void)                                  /* « PlumeWeb:
 
 static short rangs_visibles(void) { return (short)((rCol.bottom - rCol.top) / H_RANG); }
 
-static void dessiner_rang(short k)
+static short groupe_de(long id) { short k; for (k = 0; id && k < gNGr; k++) if (gGr[k].id == id) return k; return -1; }
+
+static void rangs_faire(void)
+{
+    short k, g, avant = -1;
+    if (gCapR < gNO + gNGr + 1) {
+        short *q = (short *)realloc(gRang, (size_t)(gNO + gNGr + 65) * sizeof *q);
+        if (!q) { gNR = 0; return; }
+        gRang = q; gCapR = (short)(gNO + gNGr + 65);
+    }
+    for (g = 0; g < gNGr; g++) gGr[g].nb = 0;
+    for (gNR = 0, k = 0; k < gNO; k++) {
+        g = groupe_de(gO[k]->groupe);
+        if (g >= 0) { if (g != avant && !gGr[g].nb) gRang[gNR++] = (short)(-1 - g); gGr[g].nb++; }
+        avant = g;
+        if (g < 0 || gGr[g].ouvert || k == gA) gRang[gNR++] = k;
+    }
+}
+
+static void triangle(short x, short y, Boolean ouvert)            /* celui du thème ; sans Appearance, un petit triangle plein */
+{
+    Rect r;
+    SetRect(&r, x, y, (short)(x + 12), (short)(y + 12));
+    if (g_appearance) {
+        ThemeButtonDrawInfo i;
+        i.state = gActif ? kThemeStateActive : kThemeStateInactive; i.value = ouvert ? kThemeDisclosureDown : kThemeDisclosureRight; i.adornment = kThemeAdornmentNone;
+        DrawThemeButton(&r, kThemeDisclosureButton, &i, NULL, NULL, NULL, 0);
+    } else {
+        PolyHandle p = OpenPoly();
+        if (ouvert) { MoveTo((short)(x + 1), (short)(y + 3)); LineTo((short)(x + 11), (short)(y + 3)); LineTo((short)(x + 6), (short)(y + 9)); LineTo((short)(x + 1), (short)(y + 3)); }
+        else { MoveTo((short)(x + 3), (short)(y + 1)); LineTo((short)(x + 3), (short)(y + 11)); LineTo((short)(x + 9), (short)(y + 6)); LineTo((short)(x + 3), (short)(y + 1)); }
+        ClosePoly();
+        if (p) { PaintPoly(p); KillPoly(p); }
+    }
+}
+
+static void dessiner_ligne(short n0)                              /* le rang n0 de la colonne */
 {
     Rect r;
     unsigned char t[256];
-    short y = (short)(rCol.top + (k - gHautCol) * H_RANG), large, n, l;
-    const char *u;
-    if (k < gHautCol || y + H_RANG > rCol.bottom) return;
+    short y = (short)(rCol.top + (n0 - gHautCol) * H_RANG), large, n, l, k, g, x;
+    if (n0 < gHautCol || y + H_RANG > rCol.bottom) return;
     port(); ClipRect(&rCol);
     SetRect(&r, rCol.left, y, (short)(rCol.right - (gAscCol && (**gAscCol).contrlVis ? 15 : 0)), (short)(y + H_RANG));
     EraseRect(&r);
-    if (k >= gNO) { clip_tout(); return; }
-    u = gO[k]->titre && gO[k]->titre[0] ? gO[k]->titre : gO[k]->url ? gO[k]->url : "";
-    pstr(u, t);
+    if (n0 >= gNR) { clip_tout(); return; }
+    k = gRang[n0]; g = k < 0 ? (short)(-1 - k) : groupe_de(gO[k]->groupe);
+    if (k < 0) {
+        char m[8];
+        pstr(gGr[g].nom && gGr[g].nom[0] ? gGr[g].nom : L("Groupe", "Group"), t);
+        if (t[0] > 200) t[0] = 200;
+        t[++t[0]] = ' '; t[++t[0]] = '('; nombre(m, (unsigned long)gGr[g].nb); memcpy(t + 1 + t[0], m, strlen(m)); t[0] = (unsigned char)(t[0] + strlen(m)); t[++t[0]] = ')';
+        triangle((short)(r.left + 2), (short)(y + 1), gGr[g].ouvert);
+        port(); ClipRect(&rCol);
+        x = 16;
+    } else {
+        pstr(gO[k]->titre && gO[k]->titre[0] ? gO[k]->titre : gO[k]->url ? gO[k]->url : "", t);
+        x = g >= 0 ? 16 : 4;
+    }
     TextFont(kFontIDGeneva); TextSize(9); TextFace(0);
-    large = (short)(r.right - r.left - 8);
+    large = (short)(r.right - r.left - x - 4);
     n = t[0]; l = TextWidth(t, 1, n);
-    MoveTo((short)(r.left + 4), (short)(y + 10));
-    if (k == gA || l > large) {                                  /* les deux derniers signes : « -> » (actif) ou « … » */
+    MoveTo((short)(r.left + x), (short)(y + 10));
+    if ((k == gA && k >= 0) || l > large) {                      /* les deux derniers signes : « -> » (actif) ou « … » */
         const unsigned char *fin = k == gA ? P("\p->") : P("\p\311 ");
         short lf = StringWidth(fin);
         while (n && l > large - lf) l = (short)(l - CharWidth(t[n--]));
@@ -400,16 +451,21 @@ static void dessiner_rang(short k)
         if (k == gA) MoveTo((short)(r.right - 4 - lf), (short)(y + 10));
         DrawString(fin);
     } else DrawText(t, 1, n);
-    if (k && k != gA && k != gA + 1 && gO[k]->ff && !gO[k - 1]->ff) { MoveTo(r.left, r.top); RGBForeColor(&GRIS); LineTo(r.right, r.top); RGBForeColor(&NOIR); }
+    {   /* le trait entre les onglets d'ici et ceux de Firefox */
+        const short q = k >= 0 ? k : n0 + 1 < gNR && gRang[n0 + 1] >= 0 ? gRang[n0 + 1] : -1, p = n0 ? gRang[n0 - 1] : -1;
+        if (n0 && k != gA && p >= 0 && p != gA && !gO[p]->ff && (k < 0 || gO[q]->ff)) { MoveTo(r.left, r.top); RGBForeColor(&GRIS); LineTo(r.right, r.top); RGBForeColor(&NOIR); }
+    }
     if (k == gA) { LMSetHiliteMode((UInt8)(LMGetHiliteMode() & 0x7F)); InvertRect(&r); }
     clip_tout();
 }
+static short rang_de(short k) { short n; for (n = 0; n < gNR; n++) if (gRang[n] == k) return n; return -1; }
+static void dessiner_rang(short k) { const short n = rang_de(k); if (n >= 0) dessiner_ligne(n); }       /* l'onglet k */
 
 static void dessiner_colonne(void)
 {
     short k, v = rangs_visibles();
     Rect r;
-    for (k = gHautCol; k < gHautCol + v; k++) dessiner_rang(k);
+    for (k = gHautCol; k < gHautCol + v; k++) dessiner_ligne(k);
     port();
     r = rCol; r.top = (short)(rCol.top + v * H_RANG); EraseRect(&r);
     if (gAscCol && (**gAscCol).contrlVis) Draw1Control(gAscCol);
@@ -421,9 +477,11 @@ static void dessiner_colonne(void)
 
 static void colonne_maj(Boolean suivre)                          /* ascenseur seulement s'il en faut un ; suivre : amener l'onglet actif sous les yeux */
 {
-    short v = rangs_visibles(), m = (short)(gNO > v ? gNO - v : 0);
-    if (suivre && gA < gHautCol) gHautCol = gA;
-    if (suivre && gA >= gHautCol + v) gHautCol = (short)(gA - v + 1);
+    short v = rangs_visibles(), m, a;
+    rangs_faire();
+    m = (short)(gNR > v ? gNR - v : 0); a = rang_de(gA);
+    if (suivre && a >= 0 && a < gHautCol) gHautCol = a;
+    if (suivre && a >= gHautCol + v) gHautCol = (short)(a - v + 1);
     if (gHautCol > m) gHautCol = m;
     if (gHautCol < 0) gHautCol = 0;
     port(); clip_tout();
@@ -602,10 +660,19 @@ void app_page_change(NavPage *p, int nouvelle)
     gErreur = false;                                              /* la page d'erreur s'en va : la suivante est une vraie page */
 }
 
+static Boolean place_onglets(long n)
+{
+    Onglet **q;
+    if (n <= gCapO) return true;
+    if (n > 30000 || !(q = (Onglet **)realloc(gO, (size_t)(n + 64) * sizeof *q))) return false;
+    gO = q; gCapO = (short)(n + 64);
+    return true;
+}
+
 static Onglet *onglet_ajouter(short ou, const char *url, const char *titre)
 {
     Onglet *o;
-    if (gNO == ONGLETS || !(o = (Onglet *)calloc(1, sizeof *o))) { SysBeep(1); return NULL; }
+    if (!place_onglets((long)gNO + 1) || !(o = (Onglet *)calloc(1, sizeof *o))) { SysBeep(1); return NULL; }
     onglet_nommer(o, url, titre);
     if (ou > gNO) ou = gNO;
     memmove(&gO[ou + 1], &gO[ou], (size_t)(gNO - ou) * sizeof gO[0]);
@@ -677,8 +744,8 @@ static Boolean firefox_aller(const char *url, char *corps)
     char v[NAV_URL * 2];
     char *t;
     if (!gO[gA]->ff) return false;
-    if (!strncmp(url, "plume:remplir/", 14)) { strcpy(v, gP.url); firefox_demander("remplir", url + 14, corps ? corps : vide(), v, true); return true; }
-    if (!strncmp(url, "plume:clic/", 11)) {
+    if (gO[gA]->ff > 0 && !strncmp(url, "plume:remplir/", 14)) { strcpy(v, gP.url); firefox_demander("remplir", url + 14, corps ? corps : vide(), v, true); return true; }
+    if (gO[gA]->ff > 0 && !strncmp(url, "plume:clic/", 11)) {
         if (!(t = (char *)malloc(strlen(url)))) return true;
         strcpy(t, "n="); strcat(t, url + 11); strcpy(v, gP.url);
         firefox_demander("clic", NULL, t, v, true);
@@ -688,7 +755,7 @@ static Boolean firefox_aller(const char *url, char *corps)
     free(corps);
     if (!(t = (char *)malloc(strlen(url) * 3 + 8))) return true;
     strcpy(t, "u="); nav_url_ajout(t, strlen(url) * 3 + 8, url);
-    firefox_demander("aller", NULL, t, url, false);
+    firefox_demander(gO[gA]->ff > 0 ? "aller" : "ouvrir", NULL, t, url, false);
     return true;
 }
 
@@ -711,7 +778,7 @@ static void onglet_montrer(short k)
     nav_page_vider(&gP);
     u = dup8(o->url ? o->url : gNouveau);
     page_montrer();
-    if (u) { url_montrer(u); gNoter = false; if (o->ff) firefox_demander("voir", NULL, vide(), u, false); else demander(u, NULL, NULL); free(u); }
+    if (u) { url_montrer(u); gNoter = false; if (o->ff > 0) firefox_demander("voir", NULL, vide(), u, false); else demander(u, NULL, NULL); free(u); }
 }
 
 static void ranger(void)                                          /* avant de quitter l'onglet actif */
@@ -740,11 +807,22 @@ static short apres_actif(void)                                    /* place d'un 
     return k;
 }
 
-static void onglet_nouveau(const char *url)
+/* Un nouvel onglet est du même côté que celui d'où il vient : d'un onglet de Firefox, il naîtra dans Firefox */
+static void onglet_nouveau(const char *url, Boolean chez_firefox)
 {
-    if (gNO == ONGLETS) { SysBeep(1); dire(L("Trop d'onglets ouverts.", "Too many open tabs.")); return; }
+    const Boolean f = chez_firefox && ff_la;
+    short k;
+    Onglet *o;
     if (gA >= 0) ranger();
-    { short k = apres_actif(); if (onglet_ajouter(k, url, L("Nouvel onglet", "New tab"))) onglet_montrer(k); }
+    k = f ? gNO : apres_actif();
+    if ((o = onglet_ajouter(k, url, L("Nouvel onglet", "New tab"))) != NULL) { if (f) o->ff = -1; onglet_montrer(k); }
+}
+
+static void firefox_fermer(const Onglet *o)
+{
+    if (o->ff <= 0) return;
+    ff_poster("fermer", o->ff, "");
+    gFermes[gNFermes++ & 7] = o->ff;
 }
 
 /* Ferme l'onglet actif ; archiver : son fichier reste dans « tabs » (Fichier > Ouvrir récent) */
@@ -752,11 +830,8 @@ static void onglet_fermer(Boolean archiver)
 {
     Onglet *o = gO[gA];
     FSSpec fs;
-    if (o->ff) {                                                  /* le même geste, le même effet : fermé dans Firefox aussi (il sait le rouvrir) */
-        if (archiver) { SysBeep(1); return; }
-        ff_poster("fermer", o->ff, "");
-        gFermes[gNFermes++ & 7] = o->ff;
-    }
+    if (o->ff && archiver) { SysBeep(1); return; }
+    firefox_fermer(o);
     nav_page_arreter(&gP);
     if (archiver) {
         if (gErreur || !gP.doc.nop || !strncmp(gP.url, "plume:", 6)) { SysBeep(1); return; }     /* rien à archiver */
@@ -767,7 +842,37 @@ static void onglet_fermer(Boolean archiver)
     free(o->url); free(o->titre); free(o);
     gNO--; memmove(&gO[gA], &gO[gA + 1], (size_t)(gNO - gA) * sizeof gO[0]);
     if (gNO) { short k = gA < gNO ? gA : (short)(gNO - 1); onglet_montrer(k); }
-    else { gA = -1; onglet_nouveau(gNouveau); }
+    else { gA = -1; onglet_nouveau(gNouveau, false); }
+}
+
+/* Ctrl-clic (bouton droit) sur la colonne : le seul endroit où un onglet se ferme (Alex, 31 déc. : ni Pomme-W, ni
+ * rien d'autre ; une frappe malheureuse fermerait un onglet de Firefox). La fenêtre de Firefox, elle, ne se ferme jamais d'ici. */
+static void colonne_contexte(short n, Point ou)
+{
+    const short k = n < gNR ? gRang[n] : (short)-32000;
+    Onglet *o = k >= 0 ? gO[k] : NULL;
+    const Boolean chez = o ? o->ff != 0 : k > -32000 || gO[gA]->ff != 0;
+    menu_ctx_debut();
+    if (o) menu_ctx_article('f', L("Fermer cet onglet", "Close This Tab"));
+    menu_ctx_article('n', L("Nouvel onglet", "New Tab"));
+    if (o && o->ff >= 0) menu_ctx_article('d', L("Dupliquer cet onglet", "Duplicate This Tab"));
+    switch (menu_ctx_choisir(ou)) {
+    case 'f':
+        if (k == gA) { url_activer(false); onglet_fermer(false); break; }
+        firefox_fermer(o);
+        { FSSpec fs; if (o->nom[0] && !FSMakeFSSpec(gTabV, gTabD, o->nom, &fs)) FSpDelete(&fs); }
+        retours_oublier(o);
+        free(o->url); free(o->titre); free(o);
+        gNO--; memmove(&gO[k], &gO[k + 1], (size_t)(gNO - k) * sizeof gO[0]);
+        if (gA > k) gA--;
+        colonne_maj(false);
+        break;
+    case 'n': onglet_nouveau(gNouveau, chez); url_activer(true); break;
+    case 'd':
+        if (o->ff) { ff_poster("dupliquer", o->ff, ""); break; }   /* il viendra avec la prochaine liste */
+        if (onglet_ajouter((short)(k + 1), o->url ? o->url : gNouveau, o->titre ? o->titre : "")) colonne_maj(false);
+        break;
+    }
 }
 
 static void onglet_fichier(const FSSpec *fs)                      /* fichier d'onglet choisi, ou déposé sur l'application */
@@ -777,7 +882,6 @@ static void onglet_fichier(const FSSpec *fs)                      /* fichier d'o
     Boolean ici = !gTabE && fs->vRefNum == gTabV && fs->parID == gTabD;
     if (ici) for (k = 0; k < gNO; k++) if (EqualString(gO[k]->nom, fs->name, false, true)) { onglet_activer(k); return; }
     if (FSpGetFInfo(fs, &inf) || inf.fdType != TYPE_ONGLET) { alerte(L("Ce fichier n'est pas un onglet de PlumeWeb.", "This file is not a PlumeWeb tab."), ""); return; }
-    if (gNO == ONGLETS) { SysBeep(1); return; }
     if (gA >= 0) ranger();
     { short ou = apres_actif(); if (!onglet_ajouter(ou, "", "")) return; gA = ou; }
     {
@@ -817,7 +921,7 @@ static void retour(void)
     Onglet *o = gO[gA];
     Retour r;
     FSSpec fs;
-    if (!o->nr && o->ff) {                                        /* d'une page interne : à celle de Firefox ; sinon il recule */
+    if (!o->nr && o->ff > 0) {                                        /* d'une page interne : à celle de Firefox ; sinon il recule */
         char v[NAV_URL * 2];
         strcpy(v, gP.ff ? gP.url : o->url ? o->url : "");
         firefox_demander(gP.ff ? "retour" : "voir", NULL, vide(), v, false);
@@ -847,7 +951,7 @@ static void recharger(void)
     char u[NAV_URL * 2];
     strcpy(u, gP.vers[0] ? gP.vers : gP.url);
     if (!u[0]) return;
-    if (gO[gA]->ff && strncmp(u, "plume:", 6)) { firefox_demander("recharger", NULL, vide(), u, true); return; }
+    if (gO[gA]->ff > 0 && strncmp(u, "plume:", 6)) { firefox_demander("recharger", NULL, vide(), u, true); return; }
     gNoter = false;
     demander(u, NULL, NULL);
 }
@@ -916,46 +1020,77 @@ static void firefox_relire(void) { char v[NAV_URL * 2]; strcpy(v, gP.url); nav_p
  * revenu : Firefox a redémarré, il a renuméroté ses onglets ; on les reconnaît à leur adresse. */
 static void firefox_onglets(Boolean revenu)
 {
-    static Onglet *neuf[ONGLETS];
-    Onglet *actif = gA >= 0 ? gO[gA] : NULL;
-    short n = 0, k, i, a = gA;
+    Onglet **neuf, *actif = gA >= 0 ? gO[gA] : NULL;
+    short n = 0, k, a = gA, d = 0, g;
+    long i;
     Boolean parti = false;
+    if (!place_onglets((long)gNO + ff_n) || !(neuf = (Onglet **)malloc((size_t)(gNO + ff_n + 1) * sizeof *neuf))) return;
     if (revenu) memset(gFermes, 0, sizeof gFermes);
+    for (g = 0; g < gNGr; g++) gGr[g].la = false;
     for (k = 0; k < gNO; k++) if (!gO[k]->ff) { neuf[n++] = gO[k]; gO[k] = NULL; }
-    for (i = 0; i < ff_n && n < ONGLETS; i++) {
+    for (i = 0; i < ff_n; i++) {
         const FfOnglet *f = &ff_liste[i];
         Onglet *o = NULL;
+        short j;
+        if (!f->id) {                                             /* un groupe : gardé ouvert ou fermé, comme on l'a laissé */
+            g = groupe_de(f->groupe);
+            if (g < 0 && gNGr < GROUPES) { g = gNGr++; memset(&gGr[g], 0, sizeof gGr[g]); gGr[g].id = f->groupe; }
+            if (g >= 0) { char *t = dup8(f->titre); if (t) { free(gGr[g].nom); gGr[g].nom = t; } gGr[g].la = true; }
+            continue;
+        }
         for (k = 0; k < 8 && gFermes[k] != f->id; k++) ;
         if (k < 8) continue;
-        for (k = 0; k < gNO; k++) if (gO[k] && (revenu ? gO[k]->url && !strcmp(gO[k]->url, f->url) : gO[k]->ff == f->id)) { o = gO[k]; gO[k] = NULL; break; }
+        for (j = 0; j < gNO; j++) {                               /* dans le même ordre que la fois d'avant : trouvé du premier coup */
+            k = (short)((d + j) % gNO);
+            if (gO[k] && (revenu ? gO[k]->url && f->url[0] && !strcmp(gO[k]->url, f->url) : gO[k]->ff == f->id)) { o = gO[k]; gO[k] = NULL; d = (short)(k + 1); break; }
+        }
         if (!o && !(o = (Onglet *)calloc(1, sizeof *o))) break;
-        o->ff = f->id;
+        o->ff = f->id; o->groupe = f->groupe;
         onglet_nommer(o, f->url, f->titre[0] ? f->titre : nom_adresse(f->url));
         neuf[n++] = o;
     }
+    for (k = 0; k < gNO; k++) if (gO[k] && gO[k]->ff == -1) { neuf[n++] = gO[k]; gO[k] = NULL; }      /* pas encore nés */
     for (k = 0; k < gNO; k++) if (gO[k]) {                        /* fermés dans Firefox */
         if (gO[k] == actif) parti = true;
         free(gO[k]->url); free(gO[k]->titre); free(gO[k]);
     }
     memcpy(gO, neuf, (size_t)n * sizeof gO[0]); gNO = n;
+    free(neuf);
+    for (g = 0; g < gNGr; ) if (gGr[g].la) g++; else { free(gGr[g].nom); gGr[g] = gGr[--gNGr]; }
     if (!parti) { for (k = 0; k < n; k++) if (gO[k] == actif) gA = k; colonne_maj(false); return; }
     nav_page_arreter(&gP); vue_quitter_page(); nav_page_vider(&gP);
-    if (n) onglet_montrer(a < n ? a : (short)(n - 1)); else { gA = -1; onglet_nouveau(gNouveau); }
+    if (n) onglet_montrer(a < n ? a : (short)(n - 1)); else { gA = -1; onglet_nouveau(gNouveau, false); }
+}
+
+/* L'onglet demandé à Firefox (« ouvrir ») est né : il prend son numéro ; la liste l'avait peut-être déjà ajouté */
+static void firefox_naissance(void)
+{
+    short k;
+    gO[gA]->ff = gP.ff;
+    for (k = 0; k < gNO; k++) if (k != gA && gO[k]->ff == gP.ff) {
+        free(gO[k]->url); free(gO[k]->titre); free(gO[k]);
+        gNO--; memmove(&gO[k], &gO[k + 1], (size_t)(gNO - k) * sizeof gO[0]);
+        if (gA > k) gA--;
+        break;
+    }
+    colonne_maj(true);
 }
 
 static void firefox_suivre(void)
 {
     static Boolean la;
     const long vu = gA >= 0 && gP.ff == gO[gA]->ff ? gP.ff : 0;   /* la page montrée est bien la sienne */
-    int e = ff_pomper(vu, gDevant), k;
+    int e = ff_pomper(vu, gDevant);
+    long k, nb = 0;
     if (e & FF_PARTI) { la = false; dire(L("Firefox ne répond plus. Ses onglets restent dans la colonne ; ils serviront à son retour.", "Firefox no longer answers. Its tabs stay in the column; they will work when it is back.")); }
     if (!(e & FF_LISTE)) return;
     firefox_onglets(!la);
     if (!la) {
         char m[80], v[NAV_URL * 2];
-        if (gA >= 0 && gO[gA]->ff && !gP.page) { gErreur = false; strcpy(v, gO[gA]->url ? gO[gA]->url : ""); firefox_demander("voir", NULL, vide(), v, true); }
+        if (gA >= 0 && gO[gA]->ff > 0 && !gP.page) { gErreur = false; strcpy(v, gO[gA]->url ? gO[gA]->url : ""); firefox_demander("voir", NULL, vide(), v, true); }
         la = true;
-        nombre(m, (unsigned long)ff_n); strcat(m, ff_n > 1 ? L(" onglets de Firefox.", " Firefox tabs.") : L(" onglet de Firefox.", " Firefox tab."));
+        for (k = 0; k < ff_n; k++) nb += ff_liste[k].id != 0;
+        nombre(m, (unsigned long)nb); strcat(m, nb > 1 ? L(" onglets de Firefox.", " Firefox tabs.") : L(" onglet de Firefox.", " Firefox tab."));
         dire(m);
     }
     if (!vu || gP.ff != vu || gP.page || gP.etat != PG_PRETE) return;
@@ -1343,7 +1478,6 @@ static void creer_menus(void)
     SetItemCmd(gM[1], iRecents, hMenuCmd); SetItemMark(gM[1], iRecents, (CharParameter)mRecents);
     ligne(gM[1]);
     article(gM[1], L("Archiver l'onglet", "Archive Tab"), 'S');
-    article(gM[1], L("Fermer l'onglet", "Close Tab"), 'W');
     ligne(gM[1]);
     article(gM[1], L("Préférences…", "Preferences…"), ';');
     ligne(gM[1]);
@@ -1548,10 +1682,9 @@ static void commande(long r)
         break;
     case mFichier:
         switch (i) {
-        case iNouveau: onglet_nouveau(gNouveau); url_activer(true); break;
+        case iNouveau: onglet_nouveau(gNouveau, gO[gA]->ff != 0); url_activer(true); break;
         case iOuvrir: ouvrir_onglet(); break;
         case iArchiver: onglet_fermer(true); break;
-        case iFermer: onglet_fermer(false); break;
         case iReglages: preferences(); break;
         case iQuitter: gQuitter = true; break;
         }
@@ -1639,7 +1772,10 @@ static void clic(const EventRecord *ev)
             return;
         }
         k = (short)((p.v - rCol.top) / H_RANG + gHautCol);
-        if (k < gNO) onglet_activer(k);
+        if (ev->modifiers & controlKey) { colonne_contexte(k, ev->where); return; }
+        if (k >= gNR) return;
+        if (gRang[k] >= 0) { onglet_activer(gRang[k]); return; }
+        k = (short)(-1 - gRang[k]); gGr[k].ouvert = !gGr[k].ouvert; colonne_maj(false);      /* tout le rang vaut le triangle */
         return;
     }
     if (gUrlActif) url_activer(false);
@@ -1746,6 +1882,7 @@ static void suite(int e)
         gRefaire = false;
         gNoter = true;
         gUrlTouche = gUrlTouche && gUrlActif;
+        if (gO[gA]->ff == -1 && gP.ff > 0) firefox_naissance();
         onglet_nommer(gO[gA], gP.url, gP.titre[0] && !gErreur ? gP.titre : nom_adresse(gP.url));
         dessiner_rang(gA);
         journal("Page lue, mise en page...");
@@ -1807,7 +1944,7 @@ static pascal OSErr ae_adresse(const AppleEvent *a, AppleEvent *r, long c)  /* a
     (void)r; (void)c;
     if (e) return e;
     u[n < (Size)sizeof u ? n : (Size)sizeof u - 1] = 0;
-    if (gF && nav_saisie(u, v, sizeof v) && !strncmp(v, "http", 4)) onglet_nouveau(v);
+    if (gF && nav_saisie(u, v, sizeof v) && !strncmp(v, "http", 4)) onglet_nouveau(v, false);
     return noErr;
 }
 
@@ -1896,7 +2033,7 @@ int main(void)
                                  L("Les onglets enregistrés restent lisibles.", "Saved tabs can still be read."));
     if (gTabE) { char m[200]; strcpy(m, L("Dossier « tabs » impossible à créer : les onglets ne seront pas gardés (disque verrouillé ?).", "Cannot create the \"tabs\" folder: tabs will not be kept (locked disk?).")); dire(m); journal_n("Dossier tabs, erreur", gTabE); }
     if (gNO) onglet_montrer(actif >= 0 && actif < gNO ? actif : 0);
-    else onglet_nouveau(gAccueil);
+    else onglet_nouveau(gAccueil, false);
 
     while (!gQuitter) {
         Boolean depots = depots_suivre(), occupe = depots || nav_page_occupee(&gP) || gP.etat == PG_STYLES, travail = vue_travail();
