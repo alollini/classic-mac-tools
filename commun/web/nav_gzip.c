@@ -21,6 +21,14 @@ int nav_gunzip(const unsigned char *s, size_t n, size_t max, char **o, size_t *o
     if (!*o) return -1;
     k = stbi_zlib_decode_noheader_buffer(*o, (int)l, (const char *)s + p, (int)(n - p - 8));
     if (k < 0 || (size_t)k != l) { cv_mem_free(*o); *o = NULL; return -1; }
+    {   /* la somme de contrôle : un paquet abîmé en route (Wi-Fi) que TCP aurait laissé passer */
+        static unsigned long T[256];
+        unsigned long c = 0xFFFFFFFFUL, v = (unsigned long)s[n - 8] | (unsigned long)s[n - 7] << 8 | (unsigned long)s[n - 6] << 16 | (unsigned long)s[n - 5] << 24;
+        size_t i;
+        if (!T[1]) for (i = 0; i < 256; i++) { unsigned long x = i; for (k = 0; k < 8; k++) x = x & 1 ? x >> 1 ^ 0xEDB88320UL : x >> 1; T[i] = x; }
+        for (i = 0; i < l; i++) c = T[(c ^ (unsigned char)(*o)[i]) & 255] ^ c >> 8;
+        if ((c ^ 0xFFFFFFFFUL) != v) { cv_mem_free(*o); *o = NULL; return -1; }
+    }
     (*o)[l] = 0; *on = l;
     return 0;
 }

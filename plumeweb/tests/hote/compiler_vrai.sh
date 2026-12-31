@@ -12,5 +12,5 @@ fi
 gcc -std=gnu99 -g -O1 -fsanitize=address,undefined -w -DVRAI_TLS -DCERTAINLY_X509_ORDRE -DCERTAINLY_SESSIONS=12 -DMACTLS_RECHERCHE -include Events.h -DNAV_TEMOIN \
     -Itests/hote -I$WB -I../commun -I$C/include -I$C/src -I$C/bearssl/inc -o "$S" \
     tests/page_test.c tests/hote/reseau_hote.c $C/src/certainly.c $WB/racines.c $WB/nav_x509.c $C/src/tls13_handshake.c $C/src/tls13_keysched.c $C/src/tls13_record.c \
-    $WB/nav_net.c $WB/nav_page.c src/nav_onglet.c $WB/nav_interne.c $WB/nav_html.c $WB/nav_css.c $WB/nav_doc.c $WB/nav_mise.c $WB/nav_url.c $WB/nav_gzip.c \
+    $WB/nav_net.c $WB/nav_page.c $WB/nav_ff.c src/nav_onglet.c $WB/nav_interne.c $WB/nav_html.c $WB/nav_css.c $WB/nav_doc.c $WB/nav_mise.c $WB/nav_url.c $WB/nav_gzip.c \
     ../plume/src/texte.c /tmp/plume_hote/commun.a $T/libbearssl.a -lm

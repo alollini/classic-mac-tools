@@ -1,4 +1,4 @@
-PLUMEWEB - user guide                              version b6, 29 Dec 2026
+PLUMEWEB - user guide                              version b7, 31 Dec 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -41,6 +41,20 @@ THE WINDOW
              window's title moves instead.
   The window opens again where it was; if the screen has become smaller in
   the meantime, it is brought back inside.
+
+FIREFOX'S TABS (new in b7)
+  In an emulator, PlumeWeb can show the tabs of the host computer's
+  Firefox: sites that need scripts, your accounts and passwords included.
+  It takes the "Plume pour Firefox" archive (its guide is in French for
+  now). Tried on Mac OS 9.0.4 in ShapeShiftShaver r91, on Linux.
+    Click         the page, as Firefox knows it
+    Cmd-W         closes the tab, in Firefox too
+    Cmd-click     on a link: new tab in Firefox
+    Cmd-R         Firefox reloads the page     <  it goes back one page
+  A box, a menu, a button: it is done in the real page. A password filled
+  in by Firefox is never sent here. Nothing of these pages is written on
+  this disk. "firefox=" in the preferences file is the relay's address;
+  empty, PlumeWeb stops looking for it.
 
 TABS
   The active tab is in memory; the others are files in the "tabs" folder. A

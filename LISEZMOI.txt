@@ -12,8 +12,9 @@ fois (commun/).
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée ou tirée vers le Finder     plume/
-  PlumeWeb b6      Mac OS 9 / Classic : navigateur léger, page recomposée,
-                   sans JavaScript, onglets sur disque           plumeweb/
+  PlumeWeb b7      Mac OS 9 / Classic : navigateur léger, page recomposée,
+                   sans JavaScript, onglets sur disque ; en émulation, les
+                   onglets du Firefox de l'hôte                  plumeweb/
   Iconizer d10     Mac OS 9 / Classic : droplet, toute la hiérarchie,
                    icônes 32 x 32, WebP convertis, noms, types, rapport,
                    images incomplètes signalées (partie manquante en rouge),
@@ -144,6 +145,11 @@ commun/web/      le moteur de page, pour PlumeWeb et bientôt l'onglet Web
                  nav_vue.c (dessin, formulaires), nav_net.c, nav_url.c,
                  nav_gzip.c, nav_x509.c, racines.c (réseau), nav_interne.c
                  (pages plume:, recherches d'images, flux RSS)
+                 nav_ff.c : les onglets du Firefox de l'hôte
+commun/hote_page/ « Plume pour Firefox » : PLAN.txt, relais.c, extension/,
+                 installer.sh, emballer.py (le .zip), essais/
+commun/entetes_libres/, commun/ot_libre.c : de quoi compiler sans les
+                 interfaces d'Apple (UX fixer, PlumeWeb)
 commun/reseau.c  ouvrir et fermer le réseau, dire pourquoi il échoue : Plume
                  et PlumeWeb, les mêmes gestes ; le Web par l'hôte, côté Mac
                  (Gestalt 'SSSh')
@@ -273,12 +279,13 @@ EMPAQUETER
   UX fixer : bash ux-fixer/construire.sh build/ux  (compile et empaquette)
   Une application PowerPC reçoit d'abord sa réponse aux 68k (« il faut un
   PowerPC » au lieu de « endommagée ») : outils/porte68k.py. GaiaBench et
-  Iconizer le font dans leur construire.sh ; pour Plume et PlumeWeb :
+  Iconizer le font dans leur construire.sh ; pour Plume et PlumeWeb (compilé
+  par « bash plumeweb/construire.sh build/plumeweb », rien d'Apple) :
       python3 -I outils/porte68k.py entrée.bin sortie.bin "Plume needs..."
   ou, sans recompiler, d'une archive à la suivante (d26 -> d27, b5 -> b6) :
       python3 -I outils/porte68k.py --sit ...        (en tête du fichier)
-  python3 -I outils/paquet_sit.py "dist/PlumeWeb b6.sit" "PlumeWeb b6" \
-      "app:build/plumeweb/PlumeWeb.bin:PlumeWeb b6:PlWb" \
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b7.sit" "PlumeWeb b7" \
+      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b7:PlWb" \
       "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt" \
       "ascii:plumeweb/doc/PlumeWeb - Read Me.txt:PlumeWeb - Read Me.txt"
   Avant : python3 -I outils/verifier_app.py build/plume/Plume.pef (et
@@ -323,6 +330,8 @@ ESSAIS (Linux)
   bash plumeweb/tests/essais.sh              (noms, formulaires, recherche ;
                                              pages, onglets et réponses abîmés
                                              au hasard, toujours les mêmes)
+  python3 commun/hote_page/essais/essai.py FIREFOX RELAIS   (l'extension et le
+                                             relais, dans un vrai Firefox caché)
   cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
   cd iconizer && bash tests/fourche.sh
   cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)

@@ -34,6 +34,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "nav_vue.h"
+#include "nav_ff.h"
 #include "glisser.h"
 #include "menu_texte.h"
 #include "fenetre.h"
@@ -84,6 +85,7 @@ typedef struct {
     char *url, *titre;
     unsigned char nom[32];                                     /* fichier dans « tabs » ; vide : jamais enregistré */
     Retour r[RETOURS]; short nr;
+    long ff;                                                   /* onglet de Firefox, chez l'hôte ; 0 : un onglet d'ici */
 } Onglet;
 static Onglet *gO[ONGLETS];
 static short gNO, gA = -1, gHautCol;                           /* gA : onglet actif ; gHautCol : premier rang visible */
@@ -92,6 +94,10 @@ static unsigned long gEcrit;                                   /* gP.change au d
 static Boolean gNoter = true;                                  /* la page quittée va dans la pile du retour */
 static Boolean gErreur;                                        /* page d'erreur : pas dans l'historique */
 static long gNoRetour;
+/* Les onglets de Firefox (nav_ff.h) sont dans la même colonne, sous un trait, après ceux d'ici. Rien d'eux
+ * ne va sur ce disque : ni page, ni adresse, ni historique ; Firefox garde tout cela. */
+static unsigned long gCalme;                                   /* une action vient d'avoir lieu : sa page peut bouger jusque-là */
+static long gFermes[8]; static short gNFermes;                 /* fermés ici : une liste déjà en route peut encore les citer */
 
 /* --- Fenêtre --- */
 static ControlHandle gB[3], gGo, gAscCol;
@@ -343,7 +349,7 @@ static void etat_maj(Boolean tout)
     port();
 }
 
-void app_etat(const char *u8) { strncpy(gSurvol, u8, sizeof gSurvol - 1); etat_maj(false); }
+void app_etat(const char *u8) { if (!strncmp(u8, "plume:clic", 10)) u8 = ""; strncpy(gSurvol, u8, sizeof gSurvol - 1); etat_maj(false); }
 static void dire(const char *u8) { strncpy(gMot, u8, sizeof gMot - 1); etat_maj(false); }
 
 static void titre_court(unsigned char *t)                       /* ce qui tient dans la barre de titre, « … » au bout */
@@ -394,6 +400,7 @@ static void dessiner_rang(short k)
         if (k == gA) MoveTo((short)(r.right - 4 - lf), (short)(y + 10));
         DrawString(fin);
     } else DrawText(t, 1, n);
+    if (k && k != gA && k != gA + 1 && gO[k]->ff && !gO[k - 1]->ff) { MoveTo(r.left, r.top); RGBForeColor(&GRIS); LineTo(r.right, r.top); RGBForeColor(&NOIR); }
     if (k == gA) { LMSetHiliteMode((UInt8)(LMGetHiliteMode() & 0x7F)); InvertRect(&r); }
     clip_tout();
 }
@@ -412,11 +419,11 @@ static void dessiner_colonne(void)
     InsetRect(&r, 1, 0); RGBForeColor(&GRIS); PaintRect(&r); RGBForeColor(&NOIR);
 }
 
-static void colonne_montrer(void)                                /* l'onglet actif toujours visible ; ascenseur seulement s'il en faut un */
+static void colonne_maj(Boolean suivre)                          /* ascenseur seulement s'il en faut un ; suivre : amener l'onglet actif sous les yeux */
 {
     short v = rangs_visibles(), m = (short)(gNO > v ? gNO - v : 0);
-    if (gA < gHautCol) gHautCol = gA;
-    if (gA >= gHautCol + v) gHautCol = (short)(gA - v + 1);
+    if (suivre && gA < gHautCol) gHautCol = gA;
+    if (suivre && gA >= gHautCol + v) gHautCol = (short)(gA - v + 1);
     if (gHautCol > m) gHautCol = m;
     if (gHautCol < 0) gHautCol = 0;
     port(); clip_tout();
@@ -426,6 +433,8 @@ static void colonne_montrer(void)                                /* l'onglet act
     }
     dessiner_colonne();
 }
+
+static void colonne_montrer(void) { colonne_maj(true); }
 
 static pascal void col_action(ControlHandle c, short part)
 {
@@ -490,7 +499,7 @@ static void dessiner_barre(void)
 
 static void boutons_maj(void)
 {
-    short h = (short)(gA >= 0 && gO[gA]->nr && gActif ? 0 : 255);
+    short h = (short)(gA >= 0 && (gO[gA]->nr || gO[gA]->ff) && gActif ? 0 : 255);
     port_theme(); clip_tout();
     if ((**gB[0]).contrlHilite != h) {
         HiliteControl(gB[0], h);
@@ -589,7 +598,7 @@ void app_page_change(NavPage *p, int nouvelle)
     (void)p;
     vue_quitter_page();
     if (!nouvelle) return;
-    if (gNoter && !gErreur && gA >= 0) retour_noter();
+    if (gNoter && !gErreur && gA >= 0 && !gO[gA]->ff) retour_noter();
     gErreur = false;                                              /* la page d'erreur s'en va : la suivante est une vraie page */
 }
 
@@ -612,6 +621,7 @@ static OSErr onglet_ecrire(void)
     FSSpec fs;
     OSErr e;
     vue_quitter_page();
+    if (o->ff) return noErr;                                      /* chez Firefox */
     if (!gP.doc.nop || gErreur || !strncmp(gP.url, "plume:", 6)) return noErr;      /* page interne ou vide : rien à garder */
     if (gTabE) return gTabE;
     if (o->nom[0] && gP.change == gEcrit) {                       /* seul le défilement a pu bouger */
@@ -652,6 +662,36 @@ static void demander(const char *url, char *corps, const char *origine)
     etat_maj(false);
 }
 
+static void firefox_demander(const char *op, const char *reste, char *corps, const char *vers, Boolean relire)
+{
+    gMot[0] = 0;
+    gCalme = TickCount() + 12 * 60;
+    nav_page_ff(&gP, gO[gA]->ff, op, reste, corps, vers, relire);
+    etat_maj(false);
+}
+static char *vide(void) { return (char *)calloc(1, 1); }          /* un POST sans données */
+
+/* Adresse, lien, bouton ou formulaire dans un onglet de Firefox : c'est lui qui le fait. false : à faire ici */
+static Boolean firefox_aller(const char *url, char *corps)
+{
+    char v[NAV_URL * 2];
+    char *t;
+    if (!gO[gA]->ff) return false;
+    if (!strncmp(url, "plume:remplir/", 14)) { strcpy(v, gP.url); firefox_demander("remplir", url + 14, corps ? corps : vide(), v, true); return true; }
+    if (!strncmp(url, "plume:clic/", 11)) {
+        if (!(t = (char *)malloc(strlen(url)))) return true;
+        strcpy(t, "n="); strcat(t, url + 11); strcpy(v, gP.url);
+        firefox_demander("clic", NULL, t, v, true);
+        return true;
+    }
+    if (strncmp(url, "http", 4) || ff_fichier(url)) return false;            /* page interne, ou fichier à recevoir sur ce Mac */
+    free(corps);
+    if (!(t = (char *)malloc(strlen(url) * 3 + 8))) return true;
+    strcpy(t, "u="); nav_url_ajout(t, strlen(url) * 3 + 8, url);
+    firefox_demander("aller", NULL, t, url, false);
+    return true;
+}
+
 /* L'onglet k devient l'actif (l'ancien est déjà rangé) */
 static void onglet_montrer(short k)
 {
@@ -671,7 +711,7 @@ static void onglet_montrer(short k)
     nav_page_vider(&gP);
     u = dup8(o->url ? o->url : gNouveau);
     page_montrer();
-    if (u) { url_montrer(u); gNoter = false; demander(u, NULL, NULL); free(u); }
+    if (u) { url_montrer(u); gNoter = false; if (o->ff) firefox_demander("voir", NULL, vide(), u, false); else demander(u, NULL, NULL); free(u); }
 }
 
 static void ranger(void)                                          /* avant de quitter l'onglet actif */
@@ -693,12 +733,18 @@ static void onglet_activer(short k)
     onglet_montrer(k);
 }
 
+static short apres_actif(void)                                    /* place d'un nouvel onglet d'ici : après l'actif, avant ceux de Firefox */
+{
+    short k = (short)(gA + 1);
+    while (k > 0 && gO[k - 1]->ff) k--;
+    return k;
+}
+
 static void onglet_nouveau(const char *url)
 {
     if (gNO == ONGLETS) { SysBeep(1); dire(L("Trop d'onglets ouverts.", "Too many open tabs.")); return; }
     if (gA >= 0) ranger();
-    if (!onglet_ajouter((short)(gA + 1), url, L("Nouvel onglet", "New tab"))) return;
-    onglet_montrer((short)(gA + 1));
+    { short k = apres_actif(); if (onglet_ajouter(k, url, L("Nouvel onglet", "New tab"))) onglet_montrer(k); }
 }
 
 /* Ferme l'onglet actif ; archiver : son fichier reste dans « tabs » (Fichier > Ouvrir récent) */
@@ -706,6 +752,11 @@ static void onglet_fermer(Boolean archiver)
 {
     Onglet *o = gO[gA];
     FSSpec fs;
+    if (o->ff) {                                                  /* le même geste, le même effet : fermé dans Firefox aussi (il sait le rouvrir) */
+        if (archiver) { SysBeep(1); return; }
+        ff_poster("fermer", o->ff, "");
+        gFermes[gNFermes++ & 7] = o->ff;
+    }
     nav_page_arreter(&gP);
     if (archiver) {
         if (gErreur || !gP.doc.nop || !strncmp(gP.url, "plume:", 6)) { SysBeep(1); return; }     /* rien à archiver */
@@ -728,8 +779,7 @@ static void onglet_fichier(const FSSpec *fs)                      /* fichier d'o
     if (FSpGetFInfo(fs, &inf) || inf.fdType != TYPE_ONGLET) { alerte(L("Ce fichier n'est pas un onglet de PlumeWeb.", "This file is not a PlumeWeb tab."), ""); return; }
     if (gNO == ONGLETS) { SysBeep(1); return; }
     if (gA >= 0) ranger();
-    if (!onglet_ajouter((short)(gA + 1), "", "")) return;
-    gA++;
+    { short ou = apres_actif(); if (!onglet_ajouter(ou, "", "")) return; gA = ou; }
     {
         Onglet *o = gO[gA];
         OSErr e = page_lire(fs);
@@ -757,6 +807,7 @@ static void aller(const char *url, char *corps, const char *origine)
         vue_ancre(f + 1);
         return;
     }
+    if (firefox_aller(url, corps)) return;
     gNoter = true;
     demander(url, corps, origine);
 }
@@ -766,6 +817,12 @@ static void retour(void)
     Onglet *o = gO[gA];
     Retour r;
     FSSpec fs;
+    if (!o->nr && o->ff) {                                        /* d'une page interne : à celle de Firefox ; sinon il recule */
+        char v[NAV_URL * 2];
+        strcpy(v, gP.ff ? gP.url : o->url ? o->url : "");
+        firefox_demander(gP.ff ? "retour" : "voir", NULL, vide(), v, false);
+        return;
+    }
     if (!o->nr) { SysBeep(1); return; }
     r = o->r[--o->nr];
     boutons_maj();
@@ -790,6 +847,7 @@ static void recharger(void)
     char u[NAV_URL * 2];
     strcpy(u, gP.vers[0] ? gP.vers : gP.url);
     if (!u[0]) return;
+    if (gO[gA]->ff && strncmp(u, "plume:", 6)) { firefox_demander("recharger", NULL, vide(), u, true); return; }
     gNoter = false;
     demander(u, NULL, NULL);
 }
@@ -809,7 +867,7 @@ static void aller_saisie(void)
     if (!u[0]) return;
     url_activer(false);
     aller(u, NULL, NULL);
-    gP.essai_http = http;                                         /* « site.fr » : https d'abord, http sinon */
+    if (!gO[gA]->ff) gP.essai_http = http;                                         /* « site.fr » : https d'abord, http sinon */
 }
 
 void app_suivre(const char *url, char *corps, Boolean nouvel_onglet)
@@ -818,7 +876,16 @@ void app_suivre(const char *url, char *corps, Boolean nouvel_onglet)
     url_activer(false);
     if (nouvel_onglet) {                                          /* Cmd-clic : dans la colonne, chargé quand on y va */
         free(corps);
-        onglet_ajouter((short)(gA + 1), url, nom_adresse(url));
+        if (gP.ff && !strncmp(url, "http", 4)) {
+            char *t = (char *)malloc(strlen(url) * 3 + 8);
+            if (!t) return;
+            strcpy(t, "u="); nav_url_ajout(t, strlen(url) * 3 + 8, url);
+            ff_poster("nouveau", 0, t); free(t);
+            dire(L("Nouvel onglet dans Firefox.", "New tab in Firefox."));
+            return;
+        }
+        if (!strncmp(url, "plume:", 6)) return;                   /* un bouton de la page : pas une adresse */
+        onglet_ajouter(apres_actif(), url, nom_adresse(url));
         colonne_montrer();
         return;
     }
@@ -839,6 +906,64 @@ static void page_erreur(void)
     strcpy(p, L("</p><p>Pomme-R pour réessayer.</p>", "</p><p>Command-R to try again.</p>"));
     nav_page_poser(&gP, v, h, strlen(h), "utf-8");                /* la page d'avant est à un clic sur < */
     gErreur = true;
+}
+
+/* --- Les onglets de Firefox ------------------------------------------------------------------------------------------------------------- */
+
+static void firefox_relire(void) { char v[NAV_URL * 2]; strcpy(v, gP.url); nav_page_ff(&gP, gP.ff, "page", NULL, NULL, v, true); }
+
+/* La liste reçue devient la colonne : les onglets d'ici d'abord, puis les siens, dans son ordre.
+ * revenu : Firefox a redémarré, il a renuméroté ses onglets ; on les reconnaît à leur adresse. */
+static void firefox_onglets(Boolean revenu)
+{
+    static Onglet *neuf[ONGLETS];
+    Onglet *actif = gA >= 0 ? gO[gA] : NULL;
+    short n = 0, k, i, a = gA;
+    Boolean parti = false;
+    if (revenu) memset(gFermes, 0, sizeof gFermes);
+    for (k = 0; k < gNO; k++) if (!gO[k]->ff) { neuf[n++] = gO[k]; gO[k] = NULL; }
+    for (i = 0; i < ff_n && n < ONGLETS; i++) {
+        const FfOnglet *f = &ff_liste[i];
+        Onglet *o = NULL;
+        for (k = 0; k < 8 && gFermes[k] != f->id; k++) ;
+        if (k < 8) continue;
+        for (k = 0; k < gNO; k++) if (gO[k] && (revenu ? gO[k]->url && !strcmp(gO[k]->url, f->url) : gO[k]->ff == f->id)) { o = gO[k]; gO[k] = NULL; break; }
+        if (!o && !(o = (Onglet *)calloc(1, sizeof *o))) break;
+        o->ff = f->id;
+        onglet_nommer(o, f->url, f->titre[0] ? f->titre : nom_adresse(f->url));
+        neuf[n++] = o;
+    }
+    for (k = 0; k < gNO; k++) if (gO[k]) {                        /* fermés dans Firefox */
+        if (gO[k] == actif) parti = true;
+        free(gO[k]->url); free(gO[k]->titre); free(gO[k]);
+    }
+    memcpy(gO, neuf, (size_t)n * sizeof gO[0]); gNO = n;
+    if (!parti) { for (k = 0; k < n; k++) if (gO[k] == actif) gA = k; colonne_maj(false); return; }
+    nav_page_arreter(&gP); vue_quitter_page(); nav_page_vider(&gP);
+    if (n) onglet_montrer(a < n ? a : (short)(n - 1)); else { gA = -1; onglet_nouveau(gNouveau); }
+}
+
+static void firefox_suivre(void)
+{
+    static Boolean la;
+    const long vu = gA >= 0 && gP.ff == gO[gA]->ff ? gP.ff : 0;   /* la page montrée est bien la sienne */
+    int e = ff_pomper(vu, gDevant), k;
+    if (e & FF_PARTI) { la = false; dire(L("Firefox ne répond plus. Ses onglets restent dans la colonne ; ils serviront à son retour.", "Firefox no longer answers. Its tabs stay in the column; they will work when it is back.")); }
+    if (!(e & FF_LISTE)) return;
+    firefox_onglets(!la);
+    if (!la) {
+        char m[80], v[NAV_URL * 2];
+        if (gA >= 0 && gO[gA]->ff && !gP.page) { gErreur = false; strcpy(v, gO[gA]->url ? gO[gA]->url : ""); firefox_demander("voir", NULL, vide(), v, true); }
+        la = true;
+        nombre(m, (unsigned long)ff_n); strcat(m, ff_n > 1 ? L(" onglets de Firefox.", " Firefox tabs.") : L(" onglet de Firefox.", " Firefox tab."));
+        dire(m);
+    }
+    if (!vu || gP.ff != vu || gP.page || gP.etat != PG_PRETE) return;
+    for (k = 0; k < ff_n; k++) if (ff_liste[k].id == vu && ff_liste[k].version && (unsigned long)ff_liste[k].version != gP.version) {
+        /* Juste après un clic, la page se met en place : la suivre. Plus tard, ne pas bouger ce qu'on lit. */
+        if (!nav_memes_pages(ff_liste[k].url, gP.url) || (TickCount() < gCalme && !vue_champ_actif())) firefox_relire();
+        else dire(L("La page a changé dans Firefox : Pomme-R pour la relire.", "The page has changed in Firefox: Command-R to read it again."));
+    }
 }
 
 /* --- Images et fichiers enregistrés ---------------------------------------------------------------------------------------------------- */
@@ -938,7 +1063,8 @@ static void image_demander(const char *url, Boolean pose)
         SysBeep(1);
         return;
     }
-    strcpy(gDep[k].r->url, url); strncpy(gDep[k].r->origine, gP.url, NAV_URL - 1);
+    if (gP.ff && !ff_adresse(gDep[k].r->url, sizeof gDep[k].r->url, "image", gP.ff, url)) gDep[k].r->direct = 1;      /* avec les droits de Firefox */
+    else { strcpy(gDep[k].r->url, url); strncpy(gDep[k].r->origine, gP.url, NAV_URL - 1); }
     gDep[k].r->accepte = "image/jpeg,image/png,image/gif,image/webp;q=0.8";
     gDep[k].fs = gTire.fs; gDep[k].pose = pose; strcpy(gDep[k].nom, gTire.nom);
     nav_net_demander(gDep[k].r);
@@ -1105,6 +1231,7 @@ static void reglages_ecrire(void)
     tx(&x, "\rloupe="); tx(&x, gRecherche);
     tx(&x, "\rmoteur="); tx(&x, nav_page_recherche);
     tx(&x, "\rlangue="); tx(&x, g_langue == LANGUE_EN ? "en" : "fr");
+    tx(&x, "\rfirefox="); tx(&x, ff_hote);
     tx(&x, "\rtaille="); tx_n(&x, gTaille);
     tx(&x, "\rcolonne="); tx_n(&x, gCol);
     tx(&x, "\retat dans le titre="); tx_n(&x, gEtatTitre);
@@ -1114,7 +1241,7 @@ static void reglages_ecrire(void)
     for (k = 0; k < gNHist; k++) { tx(&x, "\rhistorique="); tx(&x, gHist[k].url); tx(&x, "\t"); tx_mr(&x, gHist[k].titre); }
     for (k = 0; k < gNO; k++) {                                    /* onglets ouverts, retrouvés au prochain lancement */
         char nom[34];
-        if (!gO[k]->url) continue;
+        if (!gO[k]->url || gO[k]->ff) continue;
         memcpy(nom, gO[k]->nom + 1, gO[k]->nom[0]); nom[gO[k]->nom[0]] = 0;
         tx(&x, k == gA ? "\ronglet actif=" : "\ronglet="); tx(&x, nom); tx(&x, "\t"); tx(&x, gO[k]->url); tx(&x, "\t"); tx_mr(&x, gO[k]->titre ? gO[k]->titre : "");
     }
@@ -1158,6 +1285,7 @@ static short reglages_lire(void)                                   /* renvoie l'
         else if (!strcmp(l, "nouvel onglet")) copie(gNouveau, v);
         else if (!strcmp(l, "loupe")) copie(gRecherche, v);
         else if (!strcmp(l, "moteur")) copie(nav_page_recherche, v);
+        else if (!strcmp(l, "firefox")) { if (strlen(v) < sizeof ff_hote) strcpy(ff_hote, v); }
         else if (!strcmp(l, "langue")) g_langue = !strcmp(v, "en") ? LANGUE_EN : LANGUE_FR;
         else if (!strcmp(l, "taille")) { short t = (short)atoi(v); if (t == 9 || t == 10 || t == 12 || t == 14) gTaille = t; }
         else if (!strcmp(l, "colonne")) gCol = (short)atoi(v);
@@ -1271,7 +1399,7 @@ static void menus_maj(void)                                          /* juste av
     permettre(2, iColler, url || vue_peut('v'));
     permettre(2, iTout, url || vue_peut('a'));
     permettre(2, iArreter, nav_page_occupee(&gP));
-    permettre(1, iArchiver, gP.doc.nop && !gErreur && strncmp(gP.url, "plume:", 6));
+    permettre(1, iArchiver, gP.doc.nop && !gErreur && !gP.ff && strncmp(gP.url, "plume:", 6));
     menu_recents();
     vider_menu(gM[4]); vider_menu(gM[5]);
     for (k = 0; k < gNHist; k++) article(gM[4], gHist[k].titre, 0);
@@ -1623,12 +1751,13 @@ static void suite(int e)
         journal("Page lue, mise en page...");
         page_montrer();
         if (f) vue_ancre(f + 1);
-        if (!gErreur && !strncmp(gP.url, "http", 4)) entree_ajouter(gHist, &gNHist, gP.url, gP.titre);
+        if (!gErreur && !gP.ff && !strncmp(gP.url, "http", 4)) entree_ajouter(gHist, &gNHist, gP.url, gP.titre);
         journal_n("Page affichée, instructions :", gP.doc.nop);
         journal_n("  mémoire libre (Ko) :", (long)(TempFreeMem() / 1024));
     } else if (e & NP_CONTENU) {
         const char *f = strchr(gP.url, '#');
-        vue_page();
+        if (gP.ff) { onglet_nommer(gO[gA], gP.url, gP.titre[0] ? gP.titre : nom_adresse(gP.url)); dessiner_rang(gA); page_montrer(); }
+        else vue_page();
         if (f && !gP.defil) vue_ancre(f + 1);
     }
     if (e & NP_TAILLES) gRefaire = true;
@@ -1787,6 +1916,7 @@ int main(void)
             static unsigned long quand;
             if (TickCount() - quand > 20) { gRefaire = false; vue_refaire(); quand = TickCount(); }
         }
+        firefox_suivre();
         vue_repos();
         etat_maj(false);
         curseur();
@@ -1801,6 +1931,7 @@ int main(void)
         reglages_ecrire();
     }
     for (k = 0; k < DEPOTS; k++) if (gDep[k].r) { nav_net_oublier(gDep[k].r); if (gDep[k].pose) FSpDelete(&gDep[k].fs); }
+    ff_fermer();
     nav_net_fermer();
     reseau_fermer();
     journal_bilan();

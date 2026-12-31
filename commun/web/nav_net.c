@@ -102,6 +102,7 @@ static void finir(NavReq *r, int etat, int garder)
 static void erreur(NavReq *r, const char *u8)
 {
     strncpy(r->erreur, u8, sizeof r->erreur - 1);
+    if (r->muet) { finir(r, NR_ERREUR, 0); return; }
     journal(r->url); journal(u8);
     if (r->liaison >= 0 && li[r->liaison].tls) {
         journal_n("  code Certainly :", (long)MacTLS_GetError(li[r->liaison].tls));
@@ -118,6 +119,7 @@ static void erreur_reseau(NavReq *r, const char *defaut)
 {
     static unsigned long quand;
     EtatReseau e;
+    if (r->direct) { erreur(r, L("Firefox ne répond pas. Est-il ouvert sur l'ordinateur hôte, avec son extension Plume ?", "Firefox does not answer. Is it open on the host computer, with its Plume extension?")); return; }
     reseau_etat(&e, !quand || TickCount() - quand > 600);        /* au journal : une fois toutes les 10 s au plus */
     quand = TickCount();
     if (!e.ip) erreur(r, e.classic ? L("Pas de réseau. Sous Classic : si Safari marche, redémarrez Classic.", "No network. Under Classic: if Safari works, restart Classic.")
@@ -222,7 +224,8 @@ static int placer(NavReq *r)
         }
     }
     if (r->liaison < 0) {
-        if (meme >= 2) return 0;                          /* deux liaisons au plus vers un même site */
+        if (r->direct && reseau_direct()) { erreur(r, L("Open Transport n'a pas pu démarrer.", "Open Transport could not start.")); return 1; }
+        if (meme >= 2 + r->direct) return 0;                          /* deux liaisons au plus vers un même site */
         if (libre < 0) {                                  /* on ferme la plus ancienne des inactives */
             for (k = 0; k < LIAISONS; k++) if (!li[k].r && (libre < 0 || TickCount() - li[k].depuis > vieux)) { libre = k; vieux = TickCount() - li[k].depuis; }
             if (libre < 0) return 0;
@@ -288,7 +291,8 @@ static void en_tete(NavReq *r, const char *s)
     else if (valeur(s, "transfer-encoding", &v)) { for (p = v; *p; p++) if (nav_egal(p, strlen(p) < 7 ? (int)strlen(p) : 7, "chunked")) r->morceaux = 1; }
     else if (valeur(s, "content-encoding", &v)) r->gzip = nav_egal(v, strlen(v) < 4 ? (int)strlen(v) : 4, "gzip") || nav_egal(v, strlen(v) < 6 ? (int)strlen(v) : 6, "x-gzip");
     else if (valeur(s, "connection", &v)) { if (nav_egal(v, strlen(v) < 5 ? (int)strlen(v) : 5, "close")) r->garder = 0; else if (nav_egal(v, strlen(v) < 10 ? (int)strlen(v) : 10, "keep-alive")) r->garder = 1; }
-    else if (valeur(s, "location", &v)) copie(r->lieu, sizeof r->lieu, v, strlen(v));
+    else if (valeur(s, "location", &v) || valeur(s, "content-location", &v)) copie(r->lieu, sizeof r->lieu, v, strlen(v));
+    else if (valeur(s, "etag", &v)) r->version = strtoul(v, NULL, 10);
     else if (valeur(s, "set-cookie", &v)) nav_cookie_recu(&r->a, v);
     else if (valeur(s, "content-type", &v)) {
         size_t n = strcspn(v, "; ");
@@ -460,13 +464,14 @@ static int avancer(NavReq *r)
         size_t n = r->envoye < r->tete_n ? r->tete_n - r->envoye : r->tete_n + r->corps_n - r->envoye;
         k = l_ecrire(l, p, n > 1024 ? 1024 : n);
         r->etape = NE_ENVOI;
-        if (k > 0) { r->envoye += (size_t)k; nav_tx += (unsigned long)k; r->depuis = TickCount(); }
+        if (k > 0) { r->envoye += (size_t)k; if (!r->muet) nav_tx += (unsigned long)k; r->depuis = TickCount(); }
         else if (k < 0) s = kMacTLS_Closed;
         if (k >= 0) return k > 0;
     }
     while ((k = l_lire(l, t, sizeof t)) > 0) {
         int f;
-        nav_rx += (unsigned long)k; r->depuis = TickCount(); r->etape = NE_RECOIT; bouge = 1;
+        if (!r->muet) nav_rx += (unsigned long)k;
+        r->depuis = TickCount(); r->etape = NE_RECOIT; bouge = 1;
         if (!r->t_premier) r->t_premier = journal_us();
         r->octets += k;
         f = recevoir(r, t, (size_t)k);
@@ -498,7 +503,7 @@ int nav_net_pomper(void)
     for (k = 0; k < nfile; k++) {
         NavReq *r = file[k];
         int avant = nfile;
-        if (r->etat == NR_ATTENTE) bouge |= reseau_par_hote() ? hote_partir(r) : placer(r);
+        if (r->etat == NR_ATTENTE) bouge |= reseau_par_hote() && !r->direct ? hote_partir(r) : placer(r);
         if (r->etat == NR_EN_COURS) bouge |= r->hote ? hote_avancer(r) : avancer(r);
         if (nfile < avant) k--;                           /* finie : la suivante a pris sa place */
     }

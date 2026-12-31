@@ -5,13 +5,14 @@
  * Avec des tours (« 60000t »), la même graine refait partout exactement les mêmes essais.
  * Quatre cibles : page entière (réduction, styles, document, mise en page, clics,
  * formulaires), onglet sur disque, réponse HTTP (morceaux, gzip ; du câble ou de
- * l'ordinateur hôte), adresses. */
+ * l'ordinateur hôte ; du Firefox de l'hôte : ses pages, relues sur place, et sa liste), adresses. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "reseau.h"
 #include "nav_page.h"
+#include "nav_ff.h"
 #include "cv_core.h"
 #include "ot_transport.h"
 extern int g_langue;
@@ -51,6 +52,8 @@ OSStatus MacTLS_GetOTError(const MacTLS_Context *c) { (void)c; return 0; } int M
 static int par_hote;
 static const char *const ENTETES[] = { "", "Content-Type: text/html; charset=\r\n", "Content-Length: 500\r\n", "Content-Length: 0\r\n", "Content-Length: -7\r\n", "Content-Encoding: gzip\r\n", "Transfer-Encoding: chunked\r\n", "Location: \r\nLocation: //\r\n", "Set-Cookie: \r\nSet-Cookie: =;=\r\n", "Content-Disposition: filename=\"\r\n" };
 int reseau_par_hote(void) { return par_hote; }
+long reseau_direct(void) { return rnd() % 50 ? 0 : -3200; }
+int reseau_emule(void) { return 1; }
 long reseau_hote_demander(int clair, const char *h, unsigned short p, const char *t, const void *c, size_t n) { (void)clair; (void)h; (void)p; (void)t; (void)c; (void)n; return rnd() % 20 ? 1 + (long)(rnd() % 8) : -(long)(rnd() % 18); }
 long reseau_hote_etat(long no, long f[4])
 {
@@ -129,6 +132,40 @@ static int lit(void *c, void *p, long n) { Lec *l = c; if (n < 0 || (size_t)n > 
 typedef struct { char *b; size_t n; } Ecr;
 static int ecr(void *c, void *p, long n) { Ecr *e = c; e->b = realloc(e->b, e->n + (size_t)n + 1); memcpy(e->b + e->n, p, (size_t)n); e->n += (size_t)n; return 0; }
 
+static char *coller(const char *t, const Bloc *x, size_t *n)
+{
+    size_t l = strlen(t); char *z = malloc(l + x->n + 1);
+    memcpy(z, t, l); memcpy(z + l, x->b, x->n); z[l + x->n] = 0; *n = l + x->n;
+    if (rnd() % 4 == 0) z[rnd() % l] = (char)rnd();
+    return z;
+}
+static void firefox(NavPage *p, const Bloc *x)
+{
+    int k, i, b;
+    long j, somme = 0;
+    char *z;
+    for (k = 0; k < 2; k++) {                              /* la même page, puis relue : images et champs passent de l'ancienne à la nouvelle */
+        Bloc y = abimer(x);
+        z = coller("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nETag: 7\r\nContent-Location: http://exemple.fr/a?b\r\n\r\n", &y, &rep_n);
+        rep = z; rep_p = 0;
+        nav_page_ff(p, 3, "page", rnd() & 1 ? "12" : NULL, rnd() & 1 ? strdup("n=1") : NULL, "http://exemple.fr/a?b", 1);
+        for (i = 0; i < 400 && (p->page || p->etat == PG_STYLES); i++) { if (!p->page) rep_n = rep_p; nav_page_pomper(p, 500, &b); }
+        for (j = 0; j < p->doc.ni && j < 5; j++) if (p->pix && !p->pix[j].b) { p->pix[j].b = cv_mem_malloc(50); memset(p->pix[j].b, 1, 50); p->pix[j].n = 50; p->pix[j].type = CV_JPEG; }
+        for (j = 0; j < p->doc.nc; j++) p->doc.ch[j].coche ^= 1;
+        if (p->doc.nop) parcourir(p);
+        free(y.b); free(z);
+    }
+    nav_page_vider(p);
+    z = coller("HTTP/1.1 200 OK\r\n\r\nPlume 1\t99\n3\t1\t7\thttp://a.fr/\tTitre\n4\t0\t0\thttps://b.fr/", x, &rep_n);
+    rep = z; rep_p = 0; ff_vite();
+    for (i = 0; i < 300; i++) if (ff_pomper(3, 1) & FF_LISTE) break; else nav_net_pomper();
+    for (i = 0; i < ff_n; i++) somme += (long)strlen(ff_liste[i].url) + (long)strlen(ff_liste[i].titre) + ff_liste[i].id;
+    if (ff_n < 0 || ff_n > FF_MAX || somme < 0) faute(p, "liste de Firefox");
+    if (rnd() % 4 == 0) { ff_poster("fermer", 3, ""); rep_p = 0; for (i = 0; i < 60; i++) { nav_net_pomper(); ff_pomper(0, 0); } }
+    ff_fermer(); nav_net_fermer();
+    rep = ""; rep_n = rep_p = 0; free(z);
+}
+
 int main(int c, char **v)
 {
     long maxi = strchr(v[1], 't') ? atol(v[1]) : 0; time_t fin = time(NULL) + (maxi ? 100000 : atoi(v[1])); int k, i, ev, b;
@@ -142,7 +179,8 @@ int main(int c, char **v)
         const char *u = rnd() % 4 ? "http://exemple.fr/a/b?c=d" : MOTEURS[rnd() % 5];
         tours++;
         g_langue = rnd() & 1;
-        if (tours % 4 == 3) {                              /* réponse HTTP */
+        if (tours % 12 == 3) firefox(&p, &x);
+        else if (tours % 4 == 3) {                         /* réponse HTTP */
             static const char *const T[] = { "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: text/html; charset=iso-8859-1\r\n\r\n4\r\nabcd\r\n", "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: 500\r\n\r\n\x1f\x8b\x08\0\0\0\0\0\0\3", "HTTP/1.1 302 Found\r\nLocation: /x\r\nSet-Cookie: a=b; Domain=.fr; Path=/\r\n\r\n", "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.0 200\r\nContent-Length: 99999999999\r\n\r\n", "" };
             const char *t = T[rnd() % 6]; size_t l = strlen(t); char *z;
             if (t == T[2]) l += 7;

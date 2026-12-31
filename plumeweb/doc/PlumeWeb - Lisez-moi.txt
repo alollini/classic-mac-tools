@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b6, 29 déc. 2026
+PLUMEWEB - mode d'emploi                           version b7, 31 déc. 2026
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -11,8 +11,11 @@ PLUMEWEB - mode d'emploi                           version b6, 29 déc. 2026
   Mac OS 9.0.4 dans ShapeShiftShaver, sur un Mac mini M4 ; pas encore
   confirmé sous Classic ni sur un vrai Mac.
 
-NOUVEAU DANS LA B6
-  - Ouvert sur un Mac 68k, il le dit en clair et quitte. Rien d'autre.
+NOUVEAU DANS LA B7
+  - Les onglets du Firefox de l'ordinateur hôte, dans la colonne (plus
+    bas). Essayé sous 9.0.4 dans ShapeShiftShaver r91, sous Linux.
+DEPUIS LA B6
+  - Ouvert sur un Mac 68k, il le dit en clair et quitte.
 DEPUIS LA B5
   - Première version publiée, avec les autres outils de classic-mac-tools.
   - Si l'écran est devenu plus petit depuis la dernière fois, la fenêtre
@@ -59,6 +62,21 @@ LA FENÊTRE
              suivis de ce qui se passe, ou de l'adresse du lien survolé.
              Taille > État dans la barre de titre : la ligne disparaît et
              c'est le titre de la fenêtre qui s'anime. À comparer.
+
+LES ONGLETS DE FIREFOX
+  Dans un émulateur, PlumeWeb peut montrer les onglets du Firefox de
+  l'ordinateur hôte : sites à scripts, connexions et mots de passe
+  compris. Il faut l'archive « Plume pour Firefox » : son LISEZMOI dit
+  tout. Ses onglets viennent sous les vôtres, après un trait.
+    Clic          la page, telle que Firefox la connaît
+    Pomme-W       ferme l'onglet, dans Firefox aussi
+    Pomme-clic    sur un lien : nouvel onglet dans Firefox
+    Pomme-R       Firefox recharge la page     <  il recule d'une page
+  Une case, une liste, un bouton : c'est fait dans la vraie page. Un mot
+  de passe rempli par Firefox n'est jamais envoyé ici (« rempli par
+  Firefox »). Rien de ces pages n'est écrit sur ce disque.
+  PlumeWeb cherche Firefox tout seul. Réglage « firefox= » du fichier de
+  préférences : l'adresse du relais ; vide, il ne cherche plus.
 
 LES ONGLETS
   L'onglet actif est en mémoire ; les autres sont des fichiers du dossier

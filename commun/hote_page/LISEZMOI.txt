@@ -1,0 +1,46 @@
+PLUME POUR FIREFOX - vos onglets dans PlumeWeb          0.1, 31 déc. 2026
+==========================================================================
+
+CE QUE C'EST
+  Firefox fait le Web ; PlumeWeb (b7 ou plus), sous Mac OS 9 émulé,
+  montre ses onglets et ses pages. Les deux sur le même ordinateur.
+  Version d'essai. Essayée avec Firefox 153 et ShapeShiftShaver r91,
+  sous Linux. Pas encore essayée sous macOS.
+
+METTRE EN PLACE
+  1. Décompresser ce dossier où vous voulez ; il doit rester là.
+  2. Ouvrir le Terminal, écrire « sh » et une espace, glisser installer.sh
+     dans la fenêtre, Retour. Pas de sudo.
+  3. Firefox, adresse :   about:debugging#/runtime/this-firefox
+     Bouton « Charger un module complémentaire temporaire... »
+     Choisir le fichier Plume.xpi de ce dossier.
+  4. Ouvrir PlumeWeb : « 12 onglets de Firefox. » en bas, et ses onglets
+     dans la colonne, sous les vôtres.
+  Firefox oublie cette extension quand il quitte : refaire l'étape 3. Une
+  extension signée par Mozilla restera ; ce sera pour la version suivante.
+
+DANS PLUMEWEB
+  Un onglet de Firefox se lit, se clique, se remplit comme les autres.
+  Le fermer (Pomme-W) le ferme aussi dans Firefox.
+  Pomme-clic sur un lien : nouvel onglet dans Firefox.
+  Une image se tire sur le bureau. Un fichier (.sit, .pdf) arrive au Mac.
+
+CE QUI PASSE, ET CE QUI NE PASSE PAS
+  Le relais n'écoute que cet ordinateur (127.0.0.1, port 7070) : personne
+  sur le réseau ne le voit, et il refuse les pages Web qui essaieraient.
+  Un mot de passe rempli par Firefox reste dans Firefox. La navigation
+  privée et les réglages de Firefox ne sont pas montrés. PlumeWeb
+  n'écrit rien de ces pages sur le disque du Mac.
+  Un autre programme de cet ordinateur pourrait s'en servir : ne pas
+  l'installer sur un ordinateur partagé par plusieurs personnes.
+
+PAS ENCORE
+  Vidéos, dessins (canvas), pages dans la page (iframe), preuves
+  d'humanité, questions posées par Firefox lui-même : aller dans Firefox.
+  Vrai Mac par le réseau, Tiger, Windows.
+
+LE RETIRER
+  Terminal :  sh installer.sh retirer        puis ôter l'extension.
+
+Licence MIT. Sources : relais.c est dans ce dossier ; Plume.xpi est un zip.
+github.com/alollini/classic-mac-tools, dossier commun/hote_page.

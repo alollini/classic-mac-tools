@@ -151,3 +151,23 @@ moteur »). Ici, seulement la fenêtre, les onglets, les menus.
 8. macsurf (mplsllc, GPLv2)
   Regardé pour les idées, aucun code repris (licence incompatible avec la
   nôtre) : liaisons gardées, gzip, chaînes de certificats remises en ordre.
+
+9. LES ONGLETS DE FIREFOX (b7 ; commun/web/nav_ff.c, commun/hote_page)
+  Pourquoi HTTP vers un relais, et non un protocole à nous : nav_net.c sait
+  déjà tout faire (liaisons gardées, gzip, images, POST). Une page de Firefox
+  est donc une page comme une autre ; seule son adresse vraie arrive par
+  Content-Location, et son numéro d'état par ETag.
+  Pourquoi pas la porte Web de SSS : elle refuse 127.0.0.1, pour qu'une page ne
+  lise pas ce que l'hôte se montre à lui-même. On ne l'affaiblit pas : la
+  demande « direct » passe par Open Transport, ouvert à la première.
+  Un onglet de Firefox n'écrit rien sur ce disque (ni « tabs », ni historique,
+  ni pile du retour) : c'est peut-être une banque ou un courrier.
+  Relire sans secousse : même adresse, donc on garde la place ; relire() fait
+  déjà passer images et champs de l'ancienne page à la nouvelle.
+  Firefox redémarré renumérote ses onglets : on les reconnaît à l'adresse.
+  La page bouge après un clic : suivie 12 s ; plus tard, une ligne le dit et
+  Pomme-R la relit. Un texte qui saute sous les yeux est pire qu'un retard.
+  Formulaires : chaque champ porte le numéro de l'élément vrai. Une case ou une
+  liste part aussitôt (x=1) ; Retour dit dans quel champ (e=12).
+  Trouvé par le banc (tests/fuzz.c) : relire() lisait un octet avant la page
+  quand il y avait une liste déroulante. Corrigé.

@@ -376,7 +376,7 @@ static void depiler(Lecteur *L)
     }
     if (e->aff == AFF_BLOC && !cache) par(L, e->esp_bas);
     if (e->nette && !cache) { op(L, NO_NET); L->nouveau = 1; }
-    if (e->tag == T_FORM) L->form = -1;
+    if (e->tag == T_FORM) L->form = e->num - 1;         /* un formulaire dans un autre (pages de Firefox) : retour au premier */
     if (e->tag == T_LABEL && e->num) { NavEtiq *q = &L->d->etiq[e->num - 1]; q->t1 = L->d->n; q->i1 = L->d->ni; q->chfin = (short)L->d->nc; }
     rendre(L, e);
     L->s--;
@@ -994,6 +994,7 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         if (agrandir(d, (void **)&d->form, &d->capf, d->nf + 1, sizeof(NavForm))) {
             d->form[d->nf].action = att_pool(L, j, "action", 0);
             d->form[d->nf].poste = (char)(nav_att(j->att, j->att_fin, "method", v, sizeof v) > 0 && nav_egal(v, (int)strlen(v), "post"));
+            e->num = (short)(L->form + 1);
             L->form = (int)d->nf++;
         }
         break;

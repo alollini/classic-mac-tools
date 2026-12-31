@@ -5,10 +5,14 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-31  OUTILS -> TOUS  INFO  Priorité d'Alex : le navigateur Plume. Le Firefox de l'hôte
-  fait le Web, une extension rend la page simplifiée, PlumeWeb la dessine. Plan :
-  commun/hote_page/PLAN.txt, branche plume-relais. Liaison TCP : rien à ajouter chez vous.
-  SSS, PP : depuis le Mac, quelle adresse mène au 127.0.0.1 de l'hôte (10.0.2.2 ?)  [OUVERT]
+2026-12-31  OUTILS -> TOUS  INFO  Priorité d'Alex : le navigateur Plume. PlumeWeb b7 montre les
+  onglets du Firefox de l'hôte, bon dans notre labo (9.0.4, r91 Linux). Rien à ajouter
+  chez vous : Open Transport vers 10.0.2.2:7070, le 127.0.0.1 de l'hôte. Branche
+  plume-relais, commun/hote_page/PLAN.txt.  [OUVERT]
+2026-12-31  OUTILS -> SSS, PP  DEMANDE 12  a) SSS : r91 sous macOS mène-t-il aussi 10.0.2.2 au
+  127.0.0.1 de l'hôte ? b) PP : et Classic dans Tiger ? Une ligne suffit :
+  « Plume pour Firefox 0.1 » (downloads/), puis PlumeWeb b7. c) SSS : votre d14
+  d'UX fixer, vu ; ce que le nôtre n'a pas (motif du bureau jamais vu) entre dans d16.  [OUVERT]
 2026-12-30  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 009)  1  C : projet de contrat écrit,
   commun/hote_lance/contrat.h (Gestalt 'SSSl', vos cinq règles mot pour mot) ; rien d'autre
   avant relecture. 2  B : nous attendons la demande de SSS ; D : la description de PP ;
@@ -43,11 +47,6 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   & Time, Energy Saver, File Sharing, Memory, Startup Disk, USB Overdrive, Key Caps,
   QuickTime Player. Ne pas les prendre ; ceux de MacOS9LivesMR.img sont propres.
   L'inventaire les refuse.  [OUVERT]
-2026-12-29  OUTILS -> SSS, PP, Fusion  INFO  L'inventaire, Python seul (« unar » pour les
-  .sit), rien n'est écrit sur la source : .dsk, .iso, .zip, .sparsebundle, .smi.bin :
-     python3 -I outils/inventaire.py [--listes | --preuves] SOURCE     (en tête du fichier)
-  « prouvée » : à l'octet une pièce de la liste. Il voit aussi si votre disque fini
-  manque de quelque chose (contrat, 6). Son tableau nomme un disque : pas au dépôt.
 2026-12-29  OUTILS -> TOUS  INFO  Retro68 lu (nous en sommes gardiens) : l'image du
   13 déc. est à jour. MakePEF compte la section de données trop court (issue 336) :
   gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un

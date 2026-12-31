@@ -35,7 +35,11 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
   a. Une extension, plutôt que le port de débogage de Firefox. Avec ce port
      Firefox se déclare « robot » et des sites se ferment ; et il faudrait
      le lancer autrement. L'extension vit dans le Firefox d'Alex.
-  b. UNE seule liaison partout : TCP, un seul protocole. Un vrai G4 et un Mac
+  b. (Fait le 31 déc. : c'est HTTP, et non un protocole de plus. nav_net.c le
+     parle déjà, avec gzip, images, formulaires, liaisons gardées ; et gzip
+     porte déjà une somme CRC-32, vérifiée depuis b7. Le relais n'est plus
+     qu'un tuyau de 200 lignes ; tout le savoir est dans l'extension.)
+     UNE seule liaison partout : TCP, un seul protocole. Un vrai G4 et un Mac
      émulé parlent au relais de la même façon. Plutôt qu'une porte de plus
      dans SSS et une autre dans PP : rien à y ajouter, une seule chose à
      réparer. Si la mesure dit que c'est lent en émulation, on verra.
@@ -73,6 +77,16 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
     gratuit, non publié, mais avec un compte d'Alex. ESR peut s'en passer.
 
 6. L'ORDRE
+  FAIT LE 31 DÉC. (PlumeWeb b7, « Plume pour Firefox 0.1 ») : N1, et de N2 les
+  onglets et les formulaires. Reste de N2 : les questions de Firefox, les
+  pages dans la page (iframe), l'extension signée. Mesuré dans SSS r91, sous
+  Linux : le texte d'un onglet en moins de 0,15 s, ses images en 1 à 2 s.
+  Fichiers : relais.c, extension/ (fond.js : les demandes ; page.js : lire et
+  agir), installer.sh, emballer.py, essais/essai.py (vrai Firefox caché) ;
+  côté Mac : commun/web/nav_ff.c, nav_page_ff(), et firefox_... dans
+  plumeweb.c. preuve/ : la preuve du matin, gardée pour ses mesures.
+  La porte Web de SSS refuse l'adresse de l'hôte, et c'est bien : le relais
+  passe par Open Transport, à 10.0.2.2 (reseau_direct, commun/reseau.c).
   N1  relais en C, extension propre, PlumeWeb dans SSS : lire, liens, images
   N2  onglets de Firefox, formulaires, connexion, questions de Firefox
   N3  PlumeX : d'abord la preuve Carbon (3e), puis la fenêtre

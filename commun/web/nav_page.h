@@ -60,6 +60,7 @@ typedef struct NavPage {
     char *fichier; size_t fichier_n; char nom_fichier[128], type_fichier[80];
     size_t octets;                       /* images en mémoire */
     unsigned long change;                /* augmente à chaque changement du contenu : faut-il réécrire l'onglet ? */
+    long  ff; unsigned long version;     /* page lue dans l'onglet ff de Firefox ; son numéro d'état */
     int   complete;                      /* visite complète : tout demander (espacelollini.com) */
     NavReq *extra[2]; char *extras; size_t extra_p;    /* polices et fonds du CSS, demandés puis oubliés */
 } NavPage;
@@ -68,6 +69,9 @@ void nav_page_init(NavPage *p);
 void nav_page_vider(NavPage *p);         /* tout rendre (la page disparaît) */
 /* Va à une adresse ; corps : données POST (malloc, prises en charge) ou NULL ; origine : page d'où l'on vient */
 void nav_page_aller(NavPage *p, const char *url, char *corps, const char *origine);
+/* La même chose par Firefox : op « voir », « aller », « clic »... (nav_ff.h). vers : l'adresse à montrer
+ * en attendant la vraie ; relire : si c'est la même page, garder la place, les images, les champs */
+void nav_page_ff(NavPage *p, long id, const char *op, const char *reste, char *corps, const char *vers, int relire);
 void nav_page_arreter(NavPage *p);
 int  nav_page_occupee(const NavPage *p);
 /* Un pas ; hvue : hauteur visible. Renvoie des NP_ ; *bouge : 1 si le réseau avance */

@@ -867,7 +867,11 @@ void vue_champ_quitter(void)
 }
 Boolean vue_champ_actif(void) { return gTE != NULL; }
 
-static void envoyer(int form, long bouton)
+/* Page de Firefox (nav_ff.h) : ses formulaires vivent chez lui. Un choix lui est dit aussitôt, puisque des
+ * scripts y réagissent ; et Retour dit dans quel champ, puisque la vraie page peut n'avoir aucun bouton. */
+static Boolean chez_firefox(int form) { return gP->ff && form >= 0 && form < gP->doc.nf && !strncmp(gP->doc.pool + gP->doc.form[form].action, "plume:remplir/", 14); }
+
+static void envoyer(int form, long bouton, const char *plus, const char *valeur)
 {
     const NavForm *f;
     char *d, act[NAV_URL * 2];
@@ -876,6 +880,13 @@ static void envoyer(int form, long bouton)
     f = &gP->doc.form[form];
     d = nav_form_donnees(&gP->doc, form, bouton);
     if (!d) return;
+    if (plus) {
+        char *t = (char *)realloc(d, strlen(d) + strlen(plus) + strlen(valeur) + 3);
+        if (!t) { free(d); return; }
+        d = t;
+        if (d[0]) strcat(d, "&");
+        strcat(d, plus); strcat(d, "="); strcat(d, valeur);
+    }
     if (nav_page_lien(gP, gP->doc.pool + f->action, act, sizeof act)) { free(d); return; }
     act[strcspn(act, "#")] = 0;
     if (f->poste) { app_suivre(act, d, false); return; }
@@ -908,11 +919,12 @@ static void basculer(long ch)                                    /* case ou bout
 {
     NavChamp *c = &gP->doc.ch[ch];
     long k;
-    if (c->genre == CH_CASE) { c->coche = !c->coche; valeur_controle(ch, c->coche); return; }
-    for (k = 0; k < gP->doc.nc; k++) {
+    if (c->genre == CH_CASE) { c->coche = !c->coche; valeur_controle(ch, c->coche); }
+    else for (k = 0; k < gP->doc.nc; k++) {
         NavChamp *q = &gP->doc.ch[k];
         if (q->genre == CH_RADIO && q->form == c->form && !strcmp(gP->doc.pool + q->nom, gP->doc.pool + c->nom)) { q->coche = k == ch; valeur_controle(k, q->coche); }
     }
+    if (chez_firefox(c->form)) envoyer(c->form, -1, "x", "1");
 }
 
 Boolean vue_controle(ControlHandle h, Point pt, const EventRecord *ev)
@@ -934,6 +946,7 @@ Boolean vue_controle(ControlHandle h, Point pt, const EventRecord *ev)
     ch = gC[i].ch; c = &gP->doc.ch[ch];
     port_page(); clip_page();
     if (c->genre == CH_LISTE) {
+        const short choix = c->choix;
         if (g_appearance) { TrackControl(h, pt, (ControlActionUPP)-1); c->choix = (short)(GetControlValue(h) - 1); }
         else {
             Point g; long r;
@@ -949,13 +962,14 @@ Boolean vue_controle(ControlHandle h, Point pt, const EventRecord *ev)
             if (r >> 16) { c->choix = (short)((r & 0xFFFF) - 1); GetMenuItemText(m, (short)(r & 0xFFFF), t); SetControlTitle(h, t); }
         }
         clip_tout();
+        if (c->choix != choix && chez_firefox(c->form)) envoyer(c->form, -1, "x", "1");
         return true;
     }
     if (!TrackControl(h, pt, NULL)) { clip_tout(); return true; }
     clip_tout();
     switch (c->genre) {
     case CH_CASE: case CH_RADIO: basculer(ch); break;
-    case CH_BOUTON: envoyer(c->form, ch); break;
+    case CH_BOUTON: envoyer(c->form, ch, NULL, NULL); break;
     case CH_EFFACE: vue_champ_quitter(); effacer_form(c->form); break;
     }
     return true;
@@ -1184,8 +1198,9 @@ Boolean vue_touche(char c, const EventRecord *ev)
         if (c == 27) { vue_champ_quitter(); return true; }
         if ((c == '\r' || c == 3) && ch->genre != CH_ZONE) {       /* Retour : comme le premier bouton du formulaire */
             long k; int f = ch->form;
+            if (chez_firefox(f)) { char nom[16]; strncpy(nom, gP->doc.pool + ch->nom, 15); nom[15] = 0; envoyer(f, -1, "e", nom); return true; }
             for (k = 0; k < gP->doc.nc && !(gP->doc.ch[k].form == f && gP->doc.ch[k].genre == CH_BOUTON); k++) ;
-            envoyer(f, k < gP->doc.nc ? k : -1);
+            envoyer(f, k < gP->doc.nc ? k : -1, NULL, NULL);
             return true;
         }
         if ((**gTE).teLength > 30000 && c != 8 && !(c >= 28 && c <= 31)) { SysBeep(1); return true; }
