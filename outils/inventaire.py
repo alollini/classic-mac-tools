@@ -10,6 +10,7 @@
 #                                                                   (les sources données, et celles que connaît déjà la liste)
 #   python3 -I outils/inventaire.py --preuves CIBLE [SOURCE...]     les lignes « PROOF » de reference.h
 #   python3 -I outils/inventaire.py --sortir CHEMIN SOURCE X.bin    une pièce, ses deux fourches, en MacBinary (CHEMIN : celui du tableau)
+#   python3 -I outils/inventaire.py --virus SOURCE...               tous les fichiers de la source : portent-ils la marque d'un vieux virus ?
 #   options : --systeme 9.2.2 (si la cible a plusieurs Dossiers Système) ; --tout (Préférences, Polices et autres zones personnelles aussi)
 #
 # LE TABLEAU NOMME CE QU'IL Y A SUR UN DISQUE : pour le labo et pour Alex, jamais dans un dépôt. --preuves, lui, ne dit que des pièces d'Apple.
@@ -297,13 +298,42 @@ PERSONNEL = ('preferences', 'polices', 'fonts', 'apple menu items', 'dossier men
 def lire_zone(p, racine):
     """(sous-dossier, zone) d'une pièce dans son Dossier Système"""
     c = p.chemin[len(racine):-1]; return ':'.join(x.decode('mac_roman') for x in c), zone(c[0]) if len(c) == 1 else None
-# Trois vieux virus du Mac, et leurs restes : la famille nVIR (1987 ; un type de ressource à elle), le ver AutoStart (1998 ; une extension
-# au nom presque juste), SevenDust (1998 ; un nom qui commence par un caractère invisible). Trouvé le 29 déc. 2026 : « nVIR » 1 seul, 428
-# octets, dans des tableaux de bord PowerPC du MacOS_9.2.2.sit d'Alex et de l'iso ; inerte, faute de CODE à infecter. Pas un antivirus.
-NVIR = (b'nVIR', b'Hpat', b'AIDS', b'MEV#', b'nFLU', b'nCAM', b'Jude', b'kOOL', b'MODM')
+# Les marques des vieux virus du Mac (ORCHESTRE 012, 5a) : une seule liste, nettoyeur/virus.h, lue telle quelle ; elle dit d'où elles viennent
+# et ceux qui n'y sont pas. Pas un antivirus. Trouvé le 29 déc. 2026 : « nVIR » 1 seul, 428 octets, inerte, dans neuf fichiers de l'iso d'Alex.
+def marques():
+    t = open(os.path.join(ICI, '..', 'nettoyeur', 'virus.h'), encoding='utf-8').read(); c = lambda x: x.encode('ascii')
+    m = [(c(n), c(g), None if i == 'ANY' else int(i), int(a), int(b), motif(x), c(f)) for n, g, i, a, b, x, f in re.findall(r'^\t\{ "([^"]+)", "(.{4})", (ANY|-?\d+), (\d+), (\d+), "([^"]*)", "([^"]*)" \},', t, re.M)]
+    o = [(c(n), c(i), c(f), p == '1') for n, i, f, p in re.findall(r'^\t\{ "([^"]+)", "([^"]+)", "([^"]*)", ([01]) \},', t, re.M)]
+    if len(m) != t[t.index('marks[] = {'):t.index('MARKS =')].count('\n\t{ ') or len(o) != 8: sys.exit('virus.h : je ne sais plus le lire (%d, %d)' % (len(m), len(o)))
+    return m, o
+def motif(x):
+    """les octets d'une marque (virus.h) en expression régulière"""
+    debut = b'\\A(?s:.{%d})' % int(x[1:3], 16) if x[:1] == '@' else b''; x = x[3:] if debut else x
+    return re.compile(debut + b''.join(b'.*?' if t == '*' else b'.{%d}' % int(t[1], 16) if t[0] == '#' else re.escape(bytes.fromhex(t)) for t in re.findall(r'\*|#.|..', x)), re.S) if x else None
+MARQUES, CHOSES = marques()
 def virus(p):
-    if any(r[0] in NVIR for r in p.ressources()): return 'virus nVIR' + ('' if any(r[:2] in ((b'CODE', 256), (b'INIT', 32)) for r in p.ressources()) else ', un reste inerte')
-    n = nu(p.nom); return 'virus AutoStart ?' if n == 'desktop print spooler' else 'virus SevenDust ?' if p.nom[0] < 32 and n.endswith('graphics accelerator') else ''
+    """le nom de ce dont cette pièce porte la marque, ou ''"""
+    for n, nom, f, cache in CHOSES:
+        if (not f or p.tc[:4] == f) and (p.nom[1:] == nom and p.nom[0] < 32 if cache else p.nom == nom): return 'virus ' + n.decode()
+    l = p.ressources()
+    for t, i, _, _, d in l:
+        for n, g, k, bas, haut, x, f in MARQUES:
+            if t == g and k in (None, i) and bas <= len(d) <= haut and (not f or p.tc[:4] == f) and (not x or x.search(d)):
+                return 'virus ' + n.decode() + (', un reste inerte' if g == b'nVIR' and not any(r[:2] in ((b'CODE', 256), (b'INIT', 32)) for r in l) else '')
+    return ''
+def chercher_virus(source):
+    """tous les fichiers de la source, pas le seul Dossier Système ; vrai : rien"""
+    n, illisibles, trouves = 0, 0, []
+    for p in ouvrir(source):
+        n += 1
+        try: v = virus(p)
+        except Illisible: illisibles += 1; continue
+        if v: trouves.append((v, ':'.join(affiche(x) for x in p.chemin)))
+    nom = os.path.basename(source.rstrip('/'))
+    for v, c in trouves: print('MARQUE  %s  %s' % (v[6:], c))
+    print('%s : %s ; %d fichiers lus, %d illisibles ; %d marques connues (nettoyeur/virus.h dit lesquels manquent ; les archives rangées dans la source ne sont pas ouvertes)'
+          % (nom, '%d marqués' % len(trouves) if trouves else 'aucune marque de virus', n, illisibles, len(MARQUES) + len(CHOSES)))
+    return not trouves
 def apple(p):
     try: return any(t == b'vers' and b'Apple Comp' in d for t, _, _, _, d in p.ressources())
     except Illisible: return False
@@ -469,12 +499,13 @@ def main(a):
         o = a.pop(0)
         if o == '--systeme': voulu = a.pop(0)
         elif o == '--tout': tout = True
-        elif o in ('--listes', '--preuves', '--sortir'): quoi = o
+        elif o in ('--listes', '--preuves', '--sortir', '--virus'): quoi = o
         else: sys.exit('option inconnue : ' + o)
-    if not a or (quoi == '--sortir' and len(a) != 3): sys.exit(''.join(l[2:] for l in open(os.path.abspath(__file__), encoding='utf-8').readlines()[1:14]))
+    if not a or (quoi == '--sortir' and len(a) != 3): sys.exit(''.join(l[2:] for l in open(os.path.abspath(__file__), encoding='utf-8').readlines()[1:15]))
     try:
         if quoi == '--listes': listes(a[0], voulu, a[1:])
         elif quoi == '--preuves': preuves(a[0], voulu, a[1:])
+        elif quoi == '--virus': sys.exit(not all([chercher_virus(x) for x in a]))
         elif quoi == '--sortir':
             l = [p for p in ouvrir(a[1]) if ':'.join(affiche(n) for n in p.chemin) == a[0]]
             if len(l) != 1: sys.exit('%s : %d fois dans %s' % (a[0], len(l), a[1]))

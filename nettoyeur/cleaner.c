@@ -82,7 +82,7 @@ static const char *const wrongs[][2] = {
 	{ "is damaged", "est ab\224m\216" },
 	{ "has lost its type: Mac OS does not see it", "a perdu son type : Mac OS ne le voit pas" },
 	{ "has lost its resources", "a perdu ses ressources" },
-	{ "carries a remain of an old virus (nVIR)", "porte un reste d'un vieux virus (nVIR)" },
+	{ "carries the mark of an old virus", "porte la marque d'un vieux virus" },	/* (said with its name: virus_said) */
 	{ "has lost its texts: it can stop Classic's start", "a perdu ses textes : il peut emp\220cher Classic de d\216marrer" },
 	{ "is older than Mac OS 9's, by an old installer: games quit", "est plus vieux que celui de Mac OS 9 : des jeux quittent" },
 	{ "is not of the same version as OpenGLLibrary", "n'est pas de la m\220me version qu'OpenGLLibrary" },
@@ -182,7 +182,7 @@ static Boolean judge(const Place *at, const unsigned char *name, CInfoPBRec *c, 
 		f.rn[0] = 0, ok = false;
 	if (c->hFileInfo.ioFlRLgLen && HOpenRF(at->vol, at->dir, name, fsRdPerm, &f.rn[1]))
 		f.rn[1] = 0, ok = false;
-	w->wrong = FINE; w->version = w->libs = 0;
+	w->wrong = FINE; w->version = w->libs = 0; w->virus = 0;
 	if (ok)
 		whole(read_fork, &f, (const char *)&c->hFileInfo.ioFlFndrInfo.fdType, c->hFileInfo.ioFlLgLen, c->hFileInfo.ioFlRLgLen, w);
 	if (f.rn[0]) FSClose(f.rn[0]);
@@ -500,6 +500,23 @@ static void absent(const Boolean *seen)
 	}
 }
 
+/* "carries the mark of an old virus (Scores)": kept as long as the list */
+static const char *virus_said(const char *name)
+{
+	static char said[8][80];
+	static short n;
+	char *s;
+	short k;
+	char now[80];
+	strcpy(now, SAY("carries the mark of an old virus (", "porte la marque d'un vieux virus ("));
+	strcat(now, name); strcat(now, ")");
+	for (k = 0; k < 8; k++)
+		if (!strcmp(said[k], now)) return said[k];
+	if (n == 8) return wrongs[VIRUS][french];
+	s = said[n++];
+	return strcpy(s, now);
+}
+
 static void look(void)
 {
 	static const unsigned char five[] = "\006OpenGL";
@@ -519,6 +536,11 @@ static void look(void)
 			Str63 name;
 			Whole w;
 			if (!info(&folders[ON][f], i, name, &c)) break;
+			if (!(c.hFileInfo.ioFlAttrib & 0x10) && (k = mark_name(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType)) >= 0) {	/* invisible too: a worm hides */
+				nfiles[f]++;
+				new_item(DAMAGED, f, name, virus_said(things[k].name), -1, VIRUS, 0);
+				continue;
+			}
 			if ((c.hFileInfo.ioFlAttrib & 0x10) || (c.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000)) continue;	/* folder, invisible */
 			nfiles[f]++;
 			for (k = 0; k < REFERENCES && ref_system >= 0; k++) {	/* there, by its letters or by its name alone */
@@ -539,7 +561,7 @@ static void look(void)
 			lib_on |= w.libs;
 			if (!w.wrong && textless(name, &c)) w.wrong = NO_TEXTS;
 			if (w.wrong && !(w.wrong == VIRUS && useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here) >= 0))
-				new_item(DAMAGED, f, name, wrongs[w.wrong][french], -1, w.wrong, w.wrong == NO_TEXTS);
+				new_item(DAMAGED, f, name, w.wrong == VIRUS ? virus_said(w.virus) : wrongs[w.wrong][french], -1, w.wrong, w.wrong == NO_TEXTS);
 			else if ((k = too_old(w.libs, w.version)) >= 0)
 				new_item(DAMAGED, f, name, wrongs[TOO_OLD][french], k, TOO_OLD, 0);
 			else if ((u = useless(name, (const char *)&c.hFileInfo.ioFlFndrInfo.fdType, here)) >= 0)

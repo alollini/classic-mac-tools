@@ -1,6 +1,6 @@
 SOURCES DE CLASSIC MAC TOOLS
 (29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
-Convertir WebP v3, Alex grey, UX fixer d16, System Folder Cleaner 6,
+Convertir WebP v3, Alex grey, UX fixer d16, System Folder Cleaner 7,
 GaiaBench 41, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
@@ -37,7 +37,7 @@ fois (commun/).
   Installeur c4    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
                    dossiers à côté de lui, met chacun à sa place, retire
                    tout                                          installeur/
-  System Folder Cleaner 6   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
+  System Folder Cleaner 7   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
                    et ce qui diffère d'un disque sain (8.1, 9.0.4, 9.2.2)
   GaiaBench 41     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
@@ -260,8 +260,8 @@ EMPAQUETER
   python3 -I outils/faire_installeur.py downloads dist   (« Classic Mac Tools
       cN.sit », toujours les mêmes octets pour les mêmes downloads/)
   Les outils, un par un, dans downloads/ :
-  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 6.sit" \
-      "System Folder Cleaner 6" \
+  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 7.sit" \
+      "System Folder Cleaner 7" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
   python3 -I outils/paquet_sit.py "downloads/GaiaBench 41.sit" "GaiaBench 41" \
@@ -298,6 +298,7 @@ EMPAQUETER
 ESSAIS (Linux)
   bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
                                              QEMU, disques en mémoire)
+  python3 -I outils/essai_virus.py           (marques des vieux virus, faux fichiers)
   python3 -I outils/essai_inventaire.py      (six formes de disque ; hfsutils)
   bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
   EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
@@ -307,6 +308,8 @@ ESSAIS (Linux)
   python3 -I outils/essai_icones.py "dist/Classic Mac Tools c4.sit"   (M68K, PPC, UNIX)
   python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
   python3 -I outils/icones_plateforme.py --dossier UNIX x.rsrc x.png  (une seule)
+  python3 -I outils/icones_plateforme.py --partage "Applications Unix" UNIX \
+      commun/icones/applications-unix.tar.gz   (pour un dossier partagé, tout fait)
   bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
                                              tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)

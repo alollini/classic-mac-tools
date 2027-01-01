@@ -1,0 +1,58 @@
+LE WEB D'AUJOURD'HUI SUR UN VIEUX MAC : COMPARAISON           1er janv. 2027
+=========================================================================
+Pour Coordination (ORCHESTRE 012, 6b), à relire par PP. LU, PAS ESSAYÉ pour
+WebBridge, PowerFox Classic et MachFox : les sources de TenLives au commit
+3247598, le manuel de PP (p15). Rien n'a été pris, rien n'a été compilé.
+
+                 sans     machine            ce que la page garde
+                 hôte ?
+hote_web         non      tout émulateur     texte, liens, images ; pas de
+ (le nôtre)                                  script ni de mise en page
+hote_page +      non      Mac OS 9 dans SSS  couleurs, places, cadres, images
+ PlumeWeb b8              (vu par Alex,      fixes ; scripts et mots de passe
+ (le nôtre)               Linux)             restent dans Firefox, à jour
+PowerFox         OUI      G4, Tiger (PP :    presque tout : un vrai
+ Classic                  bon, son manuel)   navigateur, Gecko de 2026
+MachFox          OUI      G5, ou « Pre-G5 »  annoncé comme un navigateur
+                          de PP ; pas essayé d'aujourd'hui ; non vérifié
+WebBridge        OUI      Mac Intel, Mac OS  places et images ; scripts en
+ (TenLives)               X 10.0 avec IE 5   partie (QuickJS) ; « big web
+                                             apps mostly don't work »
+
+                 coût sur un G4              à entretenir
+hote_web         presque rien : tout chez    un petit module, le nôtre ; déjà
+                 l'hôte                      dans PP
+hote_page        faible : dessiner une page  une extension Firefox et un relais
+                 déjà simplifiée             (à suivre avec Firefox)
+PowerFox         lourd : mémoire et temps    rien : son auteur (Jazzzny)
+                 d'un Gecko (non mesuré)
+MachFox          ne tourne pas sur un G4     rien : son auteur (danupsher)
+WebBridge        lourd : jusqu'à 320 Mo pour TLS, HTML, CSS, mise en page,
+                 les seuls scripts, 112 Mo   scripts : près de 1 Mo de sources
+                 sous 10.0 ; temps non       qui changent chaque jour ; tout
+                 mesuré                      à porter et à essayer en PowerPC
+
+Sûreté
+  hote_web       certificats vérifiés par l'hôte, tenu à jour. Le Mac n'a
+                 aucune clé.
+  hote_page      le plus sûr pour des comptes : mot de passe et session ne
+                 quittent pas Firefox ; écoute sur 127.0.0.1 seul.
+  PowerFox       TLS 1.3 à lui ; les failles du moteur attendent son auteur.
+  WebBridge      TLS 1.2 (BearSSL), certificats vérifiés (liste de Mozilla) ;
+                 écoute sur 127.0.0.1. À savoir : un site sans HTTPS est repris
+                 en clair (une coupure provoquée aussi, 10 minutes) ; IE lui
+                 parle en SSL 3, sur le Mac même ; les mots de passe du
+                 courrier restent dans un fichier, lisible par root seul.
+
+Notre avis [confiance 80 %]
+  1. Dans un émulateur : rien à prendre. hote_page fait mieux, pour moins.
+  2. Sur un vrai Mac G4 sous Tiger : PowerFox Classic d'abord ; il existe.
+  3. Sur un vrai Mac sous Mac OS 9 : aucune de ces voies n'y marche seule.
+     Le chemin court est PlumeWeb vers le relais d'un autre ordinateur de la
+     maison, avec clé et chiffrement (hote_page/PLAN.txt, 3d) ; pas fait.
+  4. WebBridge vaut surtout par deux idées à étudier : mesurer le texte avec
+     les polices du vieux Mac avant de placer, et garder les scripts déjà
+     compilés. Son courrier (mailbridge.c, 375 lignes) est la pièce la plus
+     utile à PP (Mail dans Tiger), à lire par lui.
+Si une pièce est prise un jour : licence MIT, sa notice gardée, l'auteur
+nommé. Rien n'est écrit chez lui sans le oui d'Alex.

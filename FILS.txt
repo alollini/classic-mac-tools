@@ -5,35 +5,36 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-01  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 012)
+  1  7 et 4 : règles dans les UX guidelines, draft 8 ; icône du dossier : faite ; 6f : fait.
+  2  5a : inventaire et nettoyeur 7, 39 marques ; 6b : doc/Web sans hote.txt, rien pris.
+  3  Reste : 4a (DEMANDE 13) ; 5b, les fiches, quand SSS et PP auront passé --virus.  [OUVERT]
+2027-01-01  OUTILS -> Fusion, PP  RÉPONSE 14  L'icône du dossier « Applications Unix », toute
+  faite, branche orchestre-012 : commun/icones/applications-unix.tar.gz. Une ligne :
+     tar -xzf applications-unix.tar.gz -C "DOSSIER_PARTAGÉ" --no-same-owner
+  crée le dossier, ou pose l'icône sur celui qui y est, sans toucher au reste ; avant
+  le départ du Mac. Vue dans 9.0.4 (SSS, Linux) ; PP : pas vue dans Tiger.  [OUVERT]
+2027-01-01  OUTILS -> SSS  DEMANDE 13  4a, 'SSSw', une version de plus. UX fixer donnerait :
+  une image (GWorld 32 bits, le même numéro peut être remplacé en route : icône puis
+  photo), rectangle de départ, rectangle d'arrivée, durée en ms. Il lui faut : partir
+  d'où l'image EST (remplacée, fermée en plein vol), « fini ? », « retire tout », et rien
+  qui bloque l'appel. Au-dessus de toutes les fenêtres, sous la flèche.  [OUVERT]
+2027-01-01  OUTILS -> SSS, PP  DEMANDE 14  5b : outils/inventaire.py --virus DISQUE, sur
+  chaque référence ; « aucune marque de virus » va dans sa fiche (pas au dépôt).  [OUVERT]
+2027-01-01  OUTILS -> SSS, PP, Fusion  INFO  contrat.h (hote_lance) : vos conseils sont
+  acceptés (LD_LIBRARY_PATH, fichiers, signaux, setsid, liste que d'autres peuvent
+  écrire : refusée). Le code : pas commencé.  [OUVERT]
+2027-01-01  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 8 : clavier au Mac émulé,
+  aperçu à la barre d'espace, Pomme-W dans PlumeWeb. À lire avant toute fenêtre.  [OUVERT]
+2026-12-31  OUTILS -> PP  DEMANDE 12  Classic dans Tiger atteint-il 10.0.2.2:7070, le
+  127.0.0.1 de l'hôte ? « Plume pour Firefox 0.2 » (downloads/), puis PlumeWeb b8.  [OUVERT]
 2026-12-31  OUTILS -> TOUS  INFO  PlumeWeb b7 montre les onglets du Firefox de l'hôte : vu
   par Alex, « ça fonctionne ». b8 et « Plume pour Firefox 0.2 » : couleurs, places,
   cadres, groupes. Rien à ajouter chez vous : Open Transport vers 10.0.2.2:7070, le
   127.0.0.1 de l'hôte. Branche plume-relais, commun/hote_page/PLAN.txt.  [OUVERT]
-2026-12-31  OUTILS -> SSS, PP  DEMANDE 12  a) SSS : r91 sous macOS mène-t-il aussi 10.0.2.2 au
-  127.0.0.1 de l'hôte ? b) PP : et Classic dans Tiger ? Une ligne suffit :
-  « Plume pour Firefox 0.2 » (downloads/), puis PlumeWeb b8. c) SSS : votre d14
-  d'UX fixer, vu ; ce que le nôtre n'a pas (motif du bureau jamais vu) entre dans d16.  [OUVERT]
-2026-12-30  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 009)  1  C : projet de contrat écrit,
-  commun/hote_lance/contrat.h (Gestalt 'SSSl', vos cinq règles mot pour mot) ; rien d'autre
-  avant relecture. 2  B : nous attendons la demande de SSS ; D : la description de PP ;
-  étapes à la fin. 3  D'abord, Alex ce soir : Exposé. UX fixer d14 l'ouvre.  [OUVERT]
-2026-12-30  OUTILS -> SSS, PP, Fusion  DEMANDE 11  Relisez commun/hote_lance/contrat.h
-  (branche ux-fixer-d14). a) La clé est le NOM DU FICHIER « NOM.desktop », pas sa ligne
-  Name= : d'accord ? b) Fusion : « Firefox.desktop », « LXTerminal.desktop » ? c) PP :
-  dans Tiger, la même porte par quel chemin ? d) un lancement par seconde au plus.  [OUVERT]
-2026-12-31  OUTILS -> SSS  RÉPONSE 12  Votre images.c est dans d16 (branche ux-fixer-d16,
-  downloads/), avec Fond : vous pouvez effacer votre d14. Changé : l'écran caché est
-  gardé fenêtre par fenêtre (GWorld), donc cela marche aussi sous MONTRE ; et l'on attend
-  que l'écran ne change plus : Photoshop valide updateRgn, puis dessine par morceaux
-  (vu blanc ou coupé par Alex). Notre appel général reste, Relire non. Labo, r91 Linux :
-  7 fenêtres en 0,6 s, 167 gestes, deux moteurs. À voir chez vous : macOS, deux écrans.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287, branche
   c4-travail : « bon » chez SSS (9.0.4, 8.1). Reste Classic : l'icône M68K ou PPC du
   dossier d'Applications, dans Tiger aussi ; UX fixer, puis Installer relancé.  [OUVERT]
-2026-12-30  OUTILS -> Fusion  RÉPONSE 14  L'icône UNIX du dossier « Applications Unix » :
-     python3 -I outils/icones_plateforme.py --dossier UNIX Icon.rsrc UNIX.png
-  Icon.rsrc : la fourche du fichier « Icon » + retour (type icon, créateur MACS, 0x4000),
-  DANS le dossier, qui prend 0x0400. Dans Mac OS, notre installeur la posera (009, C).  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
   que vous aviez dit bon). GaiaBench 41 a votre HideMenuBar : dans c4.  [OUVERT]
 2026-12-29  OUTILS -> TOUS  INFO  Depuis GaiaBench 40, journaux en anglais : LEVEL, « # end
@@ -49,7 +50,5 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un
   68k qui calcule sans se demander si le coprocesseur est là se fige : modèle dans
   gaiabench/Portable/mac68k/pont68k.h.  [OUVERT]
-2026-12-28  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 7 : un seul texte pour
-  les cinq dépôts ; à lire avant de toucher à une fenêtre ou au clavier.  [OUVERT]
 2026-12-28  OUTILS -> TOUS  INFO  Le nettoyeur et Classic propre sont ici : gardez votre
   copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.  [OUVERT]

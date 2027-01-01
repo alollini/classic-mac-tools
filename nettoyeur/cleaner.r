@@ -12,7 +12,7 @@ resource 'SIZE' (-1) {
 	700 * 1024, 500 * 1024
 };
 
-resource 'vers' (1) { 0x06, 0x00, release, 0x00, 0, "6", "6, classic-mac-tools, Espace Lollini, 2026" };
+resource 'vers' (1) { 0x07, 0x00, release, 0x00, 0, "7", "7, classic-mac-tools, Espace Lollini, 2027" };
 
 data 'SSfc' (0) { "\0x17System Folder Cleaner 6" };				/* the program's signature, and its icon */
 resource 'FREF' (128) { 'APPL', 0, "" };

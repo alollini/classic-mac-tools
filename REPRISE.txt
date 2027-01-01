@@ -1,4 +1,4 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      31 déc. 2026
+REPRISE DU TRAVAIL - classic-mac-tools                      1er janv. 2027
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Ensuite : doc/Installeur.txt (le chantier en
@@ -93,6 +93,20 @@ n'entre dans main sans l'accord d'Alex.
   Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
   fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
 
+1g. ORCHESTRE 012 (Coordination, 1er janv. 2027 ; remplace 010 et 011)
+  Branche orchestre-012, partie d'ux-fixer-d16 ; rien dans main.
+  FAIT : 7 et 4, les règles (UX guidelines, draft 8) ; 5a, marques des vieux
+  virus (nettoyeur/virus.h, une liste pour le nettoyeur 7 et l'inventaire ;
+  outils/inventaire.py --virus DISQUE ; banc outils/essai_virus.py, faux
+  fichiers seulement) ; 6b, doc/Web sans hote.txt ; 6f, le formulaire ; l'icône
+  du dossier « Applications Unix » (commun/icones, vue dans le 9.0.4 du labo).
+  RESTE : 4a, l'aperçu dans UX fixer, d17 : attend 'SSSw' de SSS (DEMANDE 13) ;
+  la version « vrai Mac » (PowerPC, AltiVec) peut commencer avant. 5b : la
+  fiche de chaque disque de référence dira « aucune marque de virus » quand
+  SSS et PP auront passé --virus dessus. 5c : plus rien de MacOS_9.2.2.sit ni
+  du Dossier Système de l'iso. 5d : Alex lance l'antivirus lui-même.
+  Virus sans marque sûre, donc NON reconnus : en tête de virus.h.
+
 1f. PRIORITÉ D'ALEX (31 déc., 13 h) : LE NAVIGATEUR PLUME, avant tout le reste
   Plan, choix et mesures : commun/hote_page/PLAN.txt.
   31 déc., 15 h : PlumeWeb b7 montre les onglets du Firefox de l'hôte. Alex, 19 h,
@@ -127,7 +141,7 @@ n'entre dans main sans l'accord d'Alex.
   Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
                   c3 : bon en 8.1, 9.0.4 et Classic, branche c2-travail. c1 :
                   publié par Alex le 29 déc., 17 h 50 ; c2 : remplacé (installeur/)
-  Nettoyeur 6     4 vu par Alex en 8.1, « très bien » ; 5 bon chez SSS et PP ;
+  Nettoyeur 7     marques de virus ; à essayer dans un vrai Mac OS. 4 vu par Alex en 8.1, « très bien » ; 5 bon chez SSS et PP ;
                   6 : disque « Reference... » d'abord, restes de nVIR (nettoyeur/)
                   La version 2, chez SSS (r86), a 4 fautes : ne pas se
                   servir de « Repair » dans Classic.
@@ -446,7 +460,7 @@ n'entre dans main sans l'accord d'Alex.
     plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
   - Alex seul fusionne et publie ; un essai à la fois.
 
-9. ÉCARTS À "doc/UX guidelines.txt" (draft 7 ; section 9 : dialogues)
+9. ÉCARTS À "doc/UX guidelines.txt" (draft 8 ; section 9 : dialogues)
   - Draft 7 (28 déc.), section 6, copier-coller : Pomme-C, V, X partout,
     Ctrl-C garde son sens. Lu dans le code : nos outils de Mac OS 9 le
     font déjà (menu Édition de Plume, PlumeWeb, UX fixer ; l'installeur

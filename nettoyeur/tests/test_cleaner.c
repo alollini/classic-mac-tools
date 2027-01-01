@@ -206,7 +206,7 @@ int main(void)
 	mac_of(2); healthy_disk(1, 2); healthy_disk(2, 2); vol_name[2] = "Reference-Tiger"; locked_vol = 2;
 	{ Real rs = { "Startup Disk", "APPCsd2k", 0, 0x0926 }; Node *z[2]; z[0] = child(1, sf(1, 'ctrl'), pn("Sound")); z[1] = child(1, sf(1, 'ctrl'), pn("Startup Disk")); if (!z[1]) z[1] = add_file(1, 'ctrl', &rs, 300);
 	for (n = 0; n < 2; n++) for (i = 0; i + 4 < z[n]->n[1]; i++) if (!memcmp(z[n]->f[1] + i, "STR#", 4)) memcpy(z[n]->f[1] + i, "nVIR", 4); }
-	begin(); { char *t = report(false); bad += count(DAMAGED) != 1 || !item(DAMAGED, "Sound") || !item(NEEDLESS, "Startup Disk") || !strstr(t, "Sound: carries a remain of an old virus (nVIR)"); }
+	begin(); { char *t = report(false); bad += count(DAMAGED) != 1 || !item(DAMAGED, "Sound") || !item(NEEDLESS, "Startup Disk") || !strstr(t, "Sound: carries the mark of an old virus (nVIR)"); }
 	repair(); printf("    -> %s\n", status); look(); list("after Repair", 3); bad += count(DAMAGED) || locked_tries || !child(1, sf(1, 'ctrD'), pn("Sound damaged"));
 	printf("%d faults\n", bad);
 	return bad != 0;

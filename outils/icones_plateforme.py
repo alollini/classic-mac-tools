@@ -11,6 +11,8 @@
 #   python3 -I outils/icones_plateforme.py --dossier M68K|PPC|UNIX|neutre <icone.rsrc> <icone.png>   (pour un dossier, hors du Mac) :
 #     la fourche de ressources du fichier « Icon » + retour (type icon, créateur MACS, invisible 0x4000), à poser dans le dossier, qui
 #     prend le drapeau 0x0400 ; et la même en image, 32 points, fond transparent. (Fusion-2005, 30 déc. : « Applications Linux ».)
+#   python3 -I outils/icones_plateforme.py --partage "Applications Unix" UNIX <sortie.tar.gz> : pour un dossier partagé (ShapeShiftShaver, Basilisk II,
+#     Ptolemy-Ports), tout fait : « tar -xzf sortie.tar.gz -C DOSSIER_PARTAGÉ » crée le dossier, ou pose l'icône sur celui qui y est.
 import os, struct, sys
 ici = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ici)
 import numpy as np
@@ -81,12 +83,36 @@ def fichier_icone(nom, date):
     import porte68k
     return (b'icon', b'MACS', INVISIBLE, 'Icon\r', porte68k.ecrire(famille(dossier, nom)), b'', date, date)
 
+def icns(forme, nom):
+    """la même famille en un seul 'icns', avec 16 millions de couleurs et sa transparence : ce que Mac OS X lit d'abord"""
+    r = [(t, x) for t, _, _, _, x in famille(forme, nom)]
+    for t, c, m in ((32, b'il32', b'l8mk'), (16, b'is32', b's8mk')):
+        d = forme(t, nom); o = b''
+        for k in range(3):                               # chaque couleur à part, par suites d'octets quelconques (128 au plus)
+            v = d.rgb[:, :, k].astype(np.uint8).tobytes(); o += b''.join(bytes([len(v[i:i + 128]) - 1]) + v[i:i + 128] for i in range(0, len(v), 128))
+        r += [(c, o), (m, (d.plein * 255).astype(np.uint8).tobytes())]
+    b = b''.join(t + struct.pack('>I', len(x) + 8) + x for t, x in r); return b'icns' + struct.pack('>I', len(b) + 8) + b
+
+def appledouble(tc, drapeaux, fourche):
+    fi = tc.ljust(8, b'\0') + struct.pack('>H', drapeaux) + bytes(22)
+    return struct.pack('>II16xH', 0x51607, 0x20000, 2) + struct.pack('>6I', 9, 50, 32, 2, 82, len(fourche)) + fi + fourche
+
+def partage(dossier_, plaque, sortie):
+    """les compagnons « ._ » que lisent les trois émulateurs ; « Icon » + retour s'écrit chez l'hôte « Icon » + U+F00D (extfs_ad_core.h de SSS)"""
+    import gzip, io, porte68k, tarfile
+    fourche = porte68k.ecrire(famille(dossier, plaque) + [(b'icns', NUMERO, None, 0, icns(dossier, plaque))]); t = io.BytesIO(); ic = 'Icon\uf00d'
+    with tarfile.open(fileobj=t, mode='w', format=tarfile.PAX_FORMAT) as a:
+        for nom, d, mode in (('._' + dossier_, appledouble(b'', PERSO, b''), 0o644), (dossier_, None, 0o755), (dossier_ + '/' + ic, b'', 0o644), (dossier_ + '/._' + ic, appledouble(b'iconMACS', INVISIBLE, fourche), 0o644)):
+            i = tarfile.TarInfo(nom); i.mode, i.mtime, i.size, i.type = mode, 1798800000, len(d or b''), tarfile.REGTYPE if d is not None else tarfile.DIRTYPE; a.addfile(i, io.BytesIO(d or b''))
+    open(sortie, 'wb').write(gzip.compress(t.getvalue(), 9, mtime=0))
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == '--app':
         import paquet_sit as sit, porte68k
         res = [r for r in porte68k.lire(sit.lire_macbinary(a[2])[1]) if r[1] != NUMERO]
         open(a[3], 'wb').write(porte68k.macbinary(a[2], porte68k.ecrire(res + famille(application, a[1])))); sys.exit()
+    if a[0] == '--partage': partage(a[1], a[2], a[3]); sys.exit()
     from PIL import Image
     if a[0] == '--dossier':
         nom = None if a[1] == 'neutre' else a[1]; d = dossier(32, nom); open(a[2], 'wb').write(fichier_icone(nom, 0)[4])

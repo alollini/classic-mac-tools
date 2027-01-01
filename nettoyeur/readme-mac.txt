@@ -1,4 +1,4 @@
-System Folder Cleaner 6
+System Folder Cleaner 7
 =======================
 (Francais : plus bas)
 
@@ -12,7 +12,9 @@ WHAT IT SHOWS
                    there or is turned off.
   Damaged or old   files cut short by a bad copy, files that have lost their
                    resources or their type; a Sound Manager put back by an old
-                   installer; a remain of the old nVIR virus.
+                   installer; the mark of an old virus of the Mac (nVIR,
+                   Scores, INIT 29, WDEF, AutoStart 9805, SevenDust...).
+                   This is not an antivirus: some are not known to it.
   Not as on the    each piece of Mac OS 8.1, 9.0.4 and 9.2.2 is compared with
   healthy disk     the version found good on the healthy disks of our labs. An
                    older one is ticked; one that is not there is not: your
@@ -56,7 +58,7 @@ GOOD TO KNOW
   Edit > Copy copies the window's list.
 
 
-NETTOYEUR DE DOSSIER SYSTEME 6
+NETTOYEUR DE DOSSIER SYSTEME 7
 ==============================
 Pour Mac OS 8.1 a 9.2.2 dans ShapeShiftShaver, Basilisk II et Classic.
 Il regarde les Extensions et les Tableaux de bord du disque de demarrage, et
@@ -69,7 +71,10 @@ CE QU'IL MONTRE
                    n'est pas la, ou qui est desactivee.
   Abime ou vieux   fichiers coupes par une mauvaise copie, qui ont perdu leurs
                    ressources ou leur type ; un Gestionnaire audio remis par
-                   un vieil installeur ; un reste du vieux virus nVIR.
+                   un vieil installeur ; la marque d'un vieux virus du Mac
+                   (nVIR, Scores, INIT 29, WDEF, AutoStart 9805,
+                   SevenDust...). Ce n'est pas un antivirus : il ne les
+                   connait pas tous.
   Ecart avec le    chaque piece de Mac OS 8.1, 9.0.4 et 9.2.2 est comparee a la
   disque sain      version jugee bonne sur les disques sains de nos labos. Une
                    plus vieille est cochee ; une absente ne l'est pas : a vous
