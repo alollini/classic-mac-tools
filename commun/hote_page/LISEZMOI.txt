@@ -1,13 +1,13 @@
-PLUME POUR FIREFOX - vos onglets dans PlumeWeb          0.2, 31 déc. 2026
+PLUME POUR FIREFOX - vos onglets dans PlumeWeb          0.3, 2 janv. 2027
 ==========================================================================
 
 CE QUE C'EST
-  Firefox fait le Web ; PlumeWeb (b8 de préférence), sous Mac OS 9 émulé,
+  Firefox fait le Web ; PlumeWeb (b9 de préférence), sous Mac OS 9 émulé,
   montre ses onglets et ses pages. Les deux sur le même ordinateur.
-  Version d'essai. Essayée avec Firefox 153 et ShapeShiftShaver r91,
+  Version d'essai. Essayée avec Firefox 153 et ShapeShiftShaver r95,
   sous Linux. Pas encore essayée sous macOS.
 
-VOUS AVIEZ LA 0.1 ?
+VOUS AVIEZ LA 0.1 OU LA 0.2 ?
   Seule l'étape 3 est à refaire, avec le Plume.xpi de ce dossier-ci.
   Firefox remplace l'ancienne ; le relais n'a pas changé.
 
@@ -21,7 +21,8 @@ METTRE EN PLACE
   4. Ouvrir PlumeWeb : « 12 onglets de Firefox. » en bas, et ses onglets
      dans la colonne, sous les vôtres.
   Firefox oublie cette extension quand il quitte : refaire l'étape 3. Une
-  extension signée par Mozilla restera ; ce sera pour la version suivante.
+  extension signée par Mozilla restera ; elle est en cours. Ce jour-là,
+  pour-tous.sh la posera pour tous les utilisateurs d'un Linux, d'un coup.
 
 DANS PLUMEWEB
   Un onglet de Firefox se lit, se clique, se remplit comme les autres,

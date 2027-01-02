@@ -54,9 +54,11 @@ Macintosh; PPC Mac OS 9.0.4; +https://www.espacelollini.com/) Certainly/BearSSL`
 
 ## Releases
 
-Two files per release: `classic-mac-tools.sit` (the installer and the tools of
-`downloads/`, each in its own folder, nothing packed twice) and
-`Convertir-WebP-vN.zip`.
+Three files per release: `classic-mac-tools.sit` (the installer and the tools of
+`downloads/`, each in its own folder, nothing packed twice),
+`Convertir-WebP-vN.zip`, and `Plume-pour-Firefox-N.zip` for the Firefox of the
+computer that emulates the Mac.
+Each round is merged into `main`; older tools stay in the history.
 The workflow
 `.github/workflows/publier.yml` (Actions tab, "Build and release", Run
 workflow) runs the Linux test suites and packages them; with "publish"

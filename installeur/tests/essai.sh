@@ -23,6 +23,7 @@ import re                                                                # "\\p.
 c = re.sub(r'"\\p([^"]*)"', lambda m: '"\\%03o" "%s"' % (len(re.sub(r'\\.', '.', m.group(1))), m.group(1)), open('installeur/installeur.c', encoding='utf-8').read())
 open(sys.argv[1] + '/installeur.c', 'w', encoding='utf-8').write(c)
 P
-m68k-linux-gnu-gcc -static -std=gnu11 -O1 -w -fexec-charset=UTF-8 -I"$t" -Inettoyeur/tests/fake installeur/tests/essai_installeur.c -o "$t/essai" -Wl,--unresolved-symbols=ignore-all
+W=$(basename downloads/PlumeWeb\ b*.sit .sit)   # son nom change à chaque version : pris là, pas écrit ici
+m68k-linux-gnu-gcc -DPLUMEWEB="\"$W\"" -static -std=gnu11 -O1 -w -fexec-charset=UTF-8 -I"$t" -Inettoyeur/tests/fake installeur/tests/essai_installeur.c -o "$t/essai" -Wl,--unresolved-symbols=ignore-all
 qemu-m68k "$t/essai" "$t/grand.liste" "$t/grand" "$t/petit.liste" "$t/petit"
 python3 -I outils/faire_installeur.py downloads "$t/sit" > "$t/sit.txt"; python3 -I outils/essai_icones.py "$t"/sit/*.sit     # les icônes de plateforme, dans le .sit même

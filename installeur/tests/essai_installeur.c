@@ -173,9 +173,9 @@ int main(int argc, char **argv)
 	libre(); octets = (unsigned char *)lire(argv[3], &combien); clair = (unsigned char *)lire(argv[4], &long_clair);		/* un paquet plus petit : mêmes fichiers, coupés à 40 000 octets */
 	printf("%s\n", cas = "8. Un outil abîmé dans son dossier"); mac(0); { Node *d = child(1, paquet_ici->parent, pn("Plume d27")), *x = child(1, d->id, pn("Plume d27")); victime = &x->f[1][5000]; *victime ^= 1; } retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole")) faux("la raison n'est pas dite", ""); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); *victime ^= 1;
 	printf("%s\n", cas = "8b. Un dossier manque, puis un fichier dans son dossier, puis l'installeur est seul"); sans_dossier = "Plume d27"; mac(9); retenir(); ouvrir_installeur(); dire("sans le dossier de Plume");
-	if (!refus[partie('plum')] || !strstr(refus[partie('plum')], "beside this installer") || refus[partie('plwb')]) faux("la raison du gris", ""); installer(); printf("    -> %s\n", etat); if (etape != REDEMARRER || !ici_existe(OUTILS, "PlumeWeb b6")) faux("les autres ne sont pas posés", "");
+	if (!refus[partie('plum')] || !strstr(refus[partie('plum')], "beside this installer") || refus[partie('plwb')]) faux("la raison du gris", ""); installer(); printf("    -> %s\n", etat); if (etape != REDEMARRER || !ici_existe(OUTILS, PLUMEWEB)) faux("les autres ne sont pas posés", "");
 	rien_perdu(0); les_notres(1, 1); etape = AVANT; retirer(); rien_perdu(1); les_notres(0, 1); sans_dossier = "";
-	sans_fichier = "PlumeWeb b6"; mac(9); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole") || !strstr(etat, "PlumeWeb b6 is not installed")) faux("la raison n'est pas dite", "");
+	sans_fichier = PLUMEWEB; mac(9); retenir(); ouvrir_installeur(); installer(); printf("    -> %s\n", etat); if (!strstr(etat, "is not whole") || !strstr(etat, PLUMEWEB " is not installed")) faux("la raison n'est pas dite", "");
 	rien_perdu(0); les_notres(1, 1); ouvrir_installeur(); retirer(); rien_perdu(1); les_notres(0, 1); sans_fichier = "";
 	seul = 1; mac(9); retenir(); ouvrir_installeur(); dire("seul"); for (k = 0; k < tete.nparties; k++) if (!refus[k] || coche[k]) faux("proposé alors qu'il n'est pas là", ""); seul = 0;
 
@@ -191,8 +191,8 @@ int main(int argc, char **argv)
 		printf("    %d. %s\n", k, etat); r = k == 3 ? child(1, dans(1, 2, "debug", 0)->id, pn(nom[k])) : child(1, ou_, pn(nom[k]));
 		if (!fini || suivant != suite[k] || !r || !r->n[0]) { faux("ordre mal suivi :", o[k]); continue; } r->f[0] = realloc(r->f[0], r->n[0] + 1); r->f[0][r->n[0]] = 0;
 		if ((k != 3 && !strstr((char *)r->f[0], "result = done")) || strstr((char *)r->f[0], "failed")) faux("le compte rendu ne le dit pas", o[k]); if (k != 1 && poses() != tete.nfichiers - 2) faux("tout n'est pas posé", o[k]); if (k == 1 && (poses() || note_faite)) faux("pas retiré", "");		/* (le vieux d10 est revenu à sa place) */ }
-	sans_fichier = "PlumeWeb b6"; mac(9); x = put_node(1, paquet_ici->parent, "Installer orders", 0); x->f[0] = (unsigned char *)strdup("install"); x->n[0] = 7; ouvrir_installeur(); fini = tout_seul = rate = false; sans_personne(); sans_fichier = "";
-	r = child(1, paquet_ici->parent, pn("Installer-report.txt")); if (!r) faux("pas de compte rendu", ""); else { r->f[0] = realloc(r->f[0], r->n[0] + 1); r->f[0][r->n[0]] = 0; if (!strstr((char *)r->f[0], "result = failed") || !strstr((char *)r->f[0], "PlumeWeb b6 is not installed")) faux("l'échec n'est pas dit", ""); } }
+	sans_fichier = PLUMEWEB; mac(9); x = put_node(1, paquet_ici->parent, "Installer orders", 0); x->f[0] = (unsigned char *)strdup("install"); x->n[0] = 7; ouvrir_installeur(); fini = tout_seul = rate = false; sans_personne(); sans_fichier = "";
+	r = child(1, paquet_ici->parent, pn("Installer-report.txt")); if (!r) faux("pas de compte rendu", ""); else { r->f[0] = realloc(r->f[0], r->n[0] + 1); r->f[0][r->n[0]] = 0; if (!strstr((char *)r->f[0], "result = failed") || !strstr((char *)r->f[0], PLUMEWEB " is not installed")) faux("l'échec n'est pas dit", ""); } }
 
 	for (k = 18; k >= 0; k -= 9) {
 		nu = k == 18; if (nu) k = 9;				/* d'abord le 9.0.4 du labo, où tous les dossiers sont à créer */

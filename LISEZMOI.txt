@@ -1,5 +1,5 @@
 SOURCES DE CLASSIC MAC TOOLS
-(29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
+(29 déc. 2026 : installeur c5, Plume d27, PlumeWeb b9, Iconizer d10,
 Convertir WebP v3, Alex grey, UX fixer d17, System Folder Cleaner 7,
 GaiaBench 41, Classic propre)
 =========================================================================
@@ -34,7 +34,7 @@ fois (commun/).
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
-  Installeur c4    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
+  Installeur c5    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
                    dossiers à côté de lui, met chacun à sa place, retire
                    tout                                          installeur/
   System Folder Cleaner 7   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
@@ -248,7 +248,7 @@ COMPILER (depuis atelier/)
                   cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
                     -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
                   mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
-              puis : cp build/Installer.bin "installeur/Installer c4.bin"
+              puis : cp build/Installer.bin "installeur/Installer c5.bin"
   GaiaBench (les deux) : bash gaiabench/construire.sh build/gaiabench   (même
               image de Docker ; il rejoue lui-même les calculs 68k)
   Iconizer : bash iconizer/construire.sh build/iconizer   (sans rien d'Apple :
@@ -307,7 +307,7 @@ ESSAIS (Linux)
   EXECUTOR=... python3 nettoyeur/tests/executor.py ...    (menu Language)
   EXECUTOR=... python3 ux-fixer/tests/essai_montre.py ... (UX fixer vu par un 68k)
   EXECUTOR=... python3 outils/essai_porte68k.py ...       (les PowerPC sur un 68k)
-  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c4.sit"   (M68K, PPC, UNIX)
+  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c5.sit"   (M68K, PPC, UNIX)
   python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
   python3 -I outils/icones_plateforme.py --dossier UNIX x.rsrc x.png  (une seule)
   python3 -I outils/icones_plateforme.py --partage "Applications Unix" UNIX \

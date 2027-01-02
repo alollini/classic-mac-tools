@@ -9,7 +9,7 @@ WebBridge, PowerFox Classic et MachFox : les sources de TenLives au commit
 hote_web         non      tout émulateur     texte, liens, images ; pas de
  (le nôtre)                                  script ni de mise en page
 hote_page +      non      Mac OS 9 dans SSS  couleurs, places, cadres, images
- PlumeWeb b8              (vu par Alex,      fixes ; scripts et mots de passe
+ PlumeWeb b9              (vu par Alex,      fixes ; scripts et mots de passe
  (le nôtre)               Linux)             restent dans Firefox, à jour
 PowerFox         OUI      G4, Tiger (PP :    presque tout : un vrai
  Classic                  bon, son manuel)   navigateur, Gecko de 2026

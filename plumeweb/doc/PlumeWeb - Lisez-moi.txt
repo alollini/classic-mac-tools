@@ -14,7 +14,7 @@ PLUMEWEB - mode d'emploi                           version b9, 2 janv. 2027
 NOUVEAU DANS LA B8
   - Pages de Firefox : couleurs de fond et de texte, colonnes à leur place,
     cadres (frames), croix des avis, longues listes entières. Il faut
-    « Plume pour Firefox 0.2 ».
+    « Plume pour Firefox », 0.2 ou plus.
   - Groupes d'onglets de Firefox, fermés ; un clic les déplie. Les onglets
     d'une vue scindée se voient dès le départ. Plus de limite de nombre.
   - Un onglet se ferme par le bouton droit, et seulement ainsi. Pomme-W ne

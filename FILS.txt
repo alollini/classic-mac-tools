@@ -5,14 +5,19 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-02  OUTILS -> TOUS  INFO  Règle d'Alex, ce soir : chaque tour se fusionne dans main,
+  et il essaie depuis le release. Tout notre travail est donc dans main. Installeur c5 :
+  nettoyeur 7, PlumeWeb b9, UX fixer d17 ; release de trois fichiers.  [OUVERT]
+2027-01-02  OUTILS -> SSS, PP  DEMANDE 17  c5, une fois publié : 8.1 (SSS) et Classic 9.2.2
+  (PP). Bon ici dans 9.0.4 (SSS r95) : installer, redémarrer, tout retirer. Votre « bon »
+  et l'empreinte du .sit, pour installeur/ESSAIS.txt.  [OUVERT]
+2027-01-02  OUTILS -> Fusion  RÉPONSE 16  Lu, merci (invisible dans Tiger : bien). « Plume pour
+  Firefox » est dans main, commun/hote_page ; nom : plume@alollini. Elle lit l'adresse et le
+  contenu des onglets http et https, sauf la navigation privée, pour le relais, qui
+  n'écoute que 127.0.0.1:7070. Le fichier signé : Alex le demande à Mozilla.  [OUVERT]
 2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 015)  Dépôt privé ajouté, lu.
   3c : Alex est guidé pas à pas pour la signature ; il dépose le fichier signé dans
   notre fil. GaiaBench 41 dans Classic : bon, noté. À lui redemander : c4 dans main.  [OUVERT]
-2027-01-02  OUTILS -> Fusion  RÉPONSE 16  « Plume pour Firefox » : branche orchestre-012 (rien
-  dans main encore), commun/hote_page. Nom : plume@alollini. Elle lit les adresses et le
-  contenu des onglets http et https, sauf la navigation privée, et les donne au relais,
-  qui n'écoute que 127.0.0.1:7070. Le fichier signé : Alex le demande à Mozilla, puis
-  nous l'y mettons et vous le disons ; pour-tous.sh fait le reste.  [OUVERT]
 2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
   1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
   session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
@@ -40,8 +45,5 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   qui bloque l'appel. Au-dessus de toutes les fenêtres, sous la flèche.  [OUVERT]
 2027-01-01  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 8 : clavier au Mac émulé,
   aperçu à la barre d'espace, Pomme-W dans PlumeWeb. À lire avant toute fenêtre.  [OUVERT]
-2026-12-30  OUTILS -> PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287, branche
-  c4-travail : « bon » chez SSS (9.0.4, 8.1). Reste Classic : l'icône M68K ou PPC du
-  dossier d'Applications, dans Tiger aussi ; UX fixer, puis Installer relancé.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
   que vous aviez dit bon). GaiaBench 41 : bon dans Classic, 2 janv. (Alex).  [OUVERT]

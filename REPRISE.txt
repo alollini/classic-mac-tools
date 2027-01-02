@@ -93,6 +93,18 @@ n'entre dans main sans l'accord d'Alex.
   Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
   fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
 
+1j. RÈGLE D'ALEX, 2 janv. 2027 au soir : TOUT FUSIONNÉ À CHAQUE TOUR
+  « je préfère que à chaque round tout soit fusionné, et en téléchargeant du
+  release asset je fais mes tests, si quelque chose casse vous pouvez revenir en
+  arrière ». Fait ce soir : c4-travail, puis orchestre-012, dans main. Remplace
+  ce qui est dit plus bas (« rien n'entre dans main sans son accord »).
+  c5 : nettoyeur 7, PlumeWeb b9, UX fixer d17 ; l'installeur de c4, inchangé.
+  Le release a un troisième fichier : Plume-pour-Firefox-0.3.zip (pas signé).
+  downloads/ ne garde qu'une version de chaque outil ; les autres : l'historique.
+  Labo, 9.0.4, SSS r95 : c5 installe, redémarre, retire tout ; disque sain.
+  ATTEND ALEX : « Run workflow », « publish » cochée. Puis 8.1 (SSS), Classic (PP).
+  Branches toutes dans main : les effacer, avec son accord seulement.
+
 1i. LE DÉPÔT PRIVÉ alollini/orchestre (2 janv. 2027) : À LIRE À CHAQUE TOUR
   L'ajouter au fil (lecture et écriture). consignes/ : les ORCHESTRE depuis le
   015 ; journaux/ : ceux d'Alex, qui n'a plus à les joindre. Un journal qu'il
@@ -161,7 +173,7 @@ n'entre dans main sans l'accord d'Alex.
                   essayer : Photoshop entier, mouvement visible (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)
-  Installeur c4   travaille aussi sans personne ; branche c4-travail, « attend ».
+  Installeur c5   travaille aussi sans personne ; dans main, « attend ».
                   c3 : bon en 8.1, 9.0.4 et Classic, branche c2-travail. c1 :
                   publié par Alex le 29 déc., 17 h 50 ; c2 : remplacé (installeur/)
   Nettoyeur 7     marques de virus ; à essayer dans un vrai Mac OS. 4 vu par Alex en 8.1, « très bien » ; 5 bon chez SSS et PP ;

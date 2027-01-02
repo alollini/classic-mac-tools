@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# publication.py - prépare la publication GitHub (« release ») : DEUX fichiers,
+# publication.py - prépare la publication GitHub (« release ») : TROIS fichiers,
 #   classic-mac-tools.sit   un dossier en clair : l'installeur, et un sous-dossier par outil de Mac OS 8,
 #                           9 et Classic, avec son Lisez-moi (outils/faire_installeur.py) ;
-#   Convertir-WebP-vN.zip   pour macOS et Linux, à part.
+#   Convertir-WebP-vN.zip   pour macOS et Linux, à part ;
+#   Plume-pour-Firefox-N.zip  pour le Firefox de l'ordinateur qui émule le Mac (Alex, 2 janv. 2027 : il essaie depuis la publication ; tout y est donc).
 # Fabrique aussi notes.md (texte de la publication) et etiquette.txt (nom de la version).
 # Les outils sont ceux de downloads/, octet pour octet : Plume et PlumeWeb se compilent
 # avec les Universal Interfaces d'Apple, que l'on n'a pas le droit de mettre ici.
@@ -25,6 +26,8 @@ webp = inst.trouver(src, r'Convertir-WebP-v\d+\.zip')
 with open(os.path.join(src, webp), 'rb') as f:
     if f.read(2) != b'PK': sys.exit('%s : ce n\'est pas un zip' % webp)
 shutil.copyfile(os.path.join(src, webp), os.path.join(out, webp))
+renard = inst.trouver(src, r'Plume-pour-Firefox-\d+[.]\d+\.zip')
+shutil.copyfile(os.path.join(src, renard), os.path.join(out, renard))
 
 def sha(p):
     with open(p, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()
@@ -44,7 +47,7 @@ For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic
 
 %s
 
-**New since c1** (c2 and c3 were never published). Mac OS 8.1 is served too. Everything lies in the open in the .sit, nothing compressed twice; folders say M68K, PPC or UNIX, and so does the folder that the installer makes in Applications. GaiaBench is new here: its 68k pictures are no longer black. System Folder Cleaner knows the reference versions of 8.1, 9.0.4 and 9.2.2, repairs from a disk named "Reference...", and tells the remains of the nVIR virus. For labs and scripts, the installer works with nobody there (`doc/Installeur.txt`, 2e, in French).
+**New since c1** (c2, c3 and c4 were never published). UX fixer shows all windows at once (Exposé, top-right corner, in ShapeShiftShaver) and says so when the Control key kept it from loading. PlumeWeb shows the tabs of the host computer's Firefox, with their colours and columns. System Folder Cleaner knows the marks of the old Mac viruses; it is not an antivirus. Mac OS 8.1 is served too. Everything lies in the open in the .sit, nothing compressed twice; folders say M68K, PPC or UNIX, and so does the folder that the installer makes in Applications. GaiaBench is new here: its 68k pictures are no longer black. System Folder Cleaner knows the reference versions of 8.1, 9.0.4 and 9.2.2, repairs from a disk named "Reference...", and tells the remains of the nVIR virus. For labs and scripts, the installer works with nobody there (`doc/Installeur.txt`, 2e, in French).
 
 **Languages.** Iconizer and GaiaBench are in English. UX fixer and System Folder Cleaner have a Language menu (English, French), Plume and PlumeWeb a choice in their Preferences.
 
@@ -63,12 +66,14 @@ For Mac OS 8.1 to 9.2.2, Basilisk II, SheepShaver, ShapeShiftShaver, and Classic
 
 For modern macOS and Linux, apart: `%s`, WebP and AVIF to JPG or PNG.
 
+For the Firefox of the computer that emulates the Mac (Linux, macOS): `%s`; PlumeWeb then shows its tabs. Its LISEZMOI.txt (French) says how. The extension is not signed by Mozilla yet: Firefox forgets it when it quits. PlumeWeb works without it.
+
 The installer, System Folder Cleaner, GaiaBench and Classic propre are under the GNU GPL 2 or later, the other tools under the MIT licence.
 
 Star data in GaiaBench: ESA/Gaia/DPAC (Gaia DR4); clusters: Hunt and Reffert 2024. Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
 
 SHA-256 of `classic-mac-tools.sit`: `%s`
-''' % (titre, '**Tried.** This very file was tried in: ' + dit.group(1) if essaye and dit else '**For testers: not tried yet in a real Mac OS.** Try it on a copy of your disk first, and tell us in an issue what you saw. The last release that was tried stays beside this one.', *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, empreinte)
+''' % (titre, '**Tried.** This very file was tried in: ' + dit.group(1) if essaye and dit else '**For testers.** Tried only in our own lab so far: ' + dit.group(1) + ' Try it on a copy of your disk first, and tell us in an issue what you saw. The last release that was tried stays beside this one.' if dit else '**For testers: not tried yet in a real Mac OS.** Try it on a copy of your disk first, and tell us in an issue what you saw. The last release that was tried stays beside this one.', *('**%s**' % noms[c] for c in ('uxfx', 'plum', 'plwb', 'icnz', 'clea', 'gaia', 'grey', 'clpr')), webp, renard, empreinte)
 with open(os.path.join(out, 'notes.md'), 'w', encoding='utf-8') as f: f.write(notes)
 with open(os.path.join(out, 'etiquette.txt'), 'w', encoding='utf-8') as f: f.write('%s\n%s\n%s\n' % (numero, titre, '' if essaye else 'prerelease'))   # 3e ligne : lue par publier.yml
 print('%s\n%s\n%9d  classic-mac-tools.sit  SHA-256 %s%s\n%9d  %s' % (numero, titre, os.path.getsize(sortie), empreinte,

@@ -1,10 +1,10 @@
 # Construire et publier : sur GitHub, onglet Actions > « Build and release »
 # > Run workflow. Case « publish » décochée : essais et paquet seulement
-# (téléchargeable 1 jour dans le résumé) ; cochée : publication de deux fichiers,
-# classic-mac-tools.sit (l'installeur et les outils, en clair) et Convertir-WebP-vN.zip, si l'installeur
+# (téléchargeable 1 jour dans le résumé) ; cochée : publication de trois fichiers,
+# classic-mac-tools.sit (l'installeur et les outils, en clair) , Convertir-WebP-vN.zip et Plume-pour-Firefox-N.zip, si l'installeur
 # a tourné dans un vrai Mac OS (installeur/ESSAIS.txt) ; sinon, une « pre-release » pour les essayeurs, qui le dit.
 # Build and release: Actions tab > "Build and release" > Run workflow.
-# "publish" unchecked: tests and package only; checked: GitHub release (two files).
+# "publish" unchecked: tests and package only; checked: GitHub release (three files).
 name: Build and release
 
 on:
