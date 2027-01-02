@@ -8,7 +8,7 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2")
 set(R ${CMAKE_SOURCE_DIR}/..)
 set(CERT ${R}/third_party/certainly)
 set(PLUME ${R}/plume/src)
-# Le moteur de page et le réseau : communs avec Plume (REPRISE.txt, « Un seul moteur »)
+# Le moteur de page et le réseau : communs avec Plume (docs/manual.txt, 6f, « Un seul code »)
 set(WEB ${R}/commun/web)
 
 # -DLIBRE=ON : sans rien d'Apple (../commun/entetes_libres, ../commun/ot_libre.c) : c'est ce que fait construire.sh

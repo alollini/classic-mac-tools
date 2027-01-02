@@ -2,8 +2,7 @@ PLUMEWEB (d'abord Plume Browser) - choix techniques           b5, 26 déc. 2026
 ==============================================================================
 Pour reprendre le travail, ou comprendre pourquoi c'est fait ainsi.
 Le moteur et le réseau (nav_*.c, racines.c) sont dans ../commun/web : ils sont
-faits pour servir aussi à l'onglet Web de Plume (REPRISE.txt, « Un seul
-moteur »). Ici, seulement la fenêtre, les onglets, les menus.
+faits pour servir aussi à l'onglet Web de Plume (docs/manual.txt, 6f). Ici, seulement la fenêtre, les onglets, les menus.
 
 1. L'IDÉE
   Ne pas afficher la page : la recomposer. Un vrai moteur (Gecko, WebKit,

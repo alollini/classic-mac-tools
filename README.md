@@ -67,7 +67,7 @@ in a real Mac OS yet (`installeur/ESSAIS.txt`). Plume and PlumeWeb are PowerPC
 applications built with Retro68 and Apple's Universal Interfaces, which cannot
 be redistributed, so they are not recompiled in the cloud: the release holds
 the archives of `downloads/`, byte for byte. To resume the work from scratch,
-read `REPRISE.txt` (French).
+read `docs/manual.txt` (French).
 
 ## Note for SheepShaver users: AltiVec
 
@@ -121,7 +121,7 @@ doc/              UX guidelines: the principles every choice is checked against;
                   Installeur.txt: the single installer; GitHub.txt: rules for this
                   repository (French)
 FILS.txt          notes to the sister projects (French)
-REPRISE.txt       how to resume the work: state, rules, workflow (French)
+docs/manual.txt   how to resume the work: state, rules, workflow (French)
 LISEZMOI.txt      detailed technical overview (French)
 ```
 

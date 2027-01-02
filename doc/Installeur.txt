@@ -4,7 +4,7 @@ Demande d'Alex (28 déc. 2026) : trop d'outils disparates. classic-mac-tools
 devient UN .sit qui contient UN installeur ; il reconnaît le système et met
 chaque partie à sa place. Le 29 déc. : tout y est en clair, un sous-dossier par
 outil avec son Lisez-moi, aucune archive ni .bin dedans (2c). Ici : ce qui est voulu, et pourquoi. L'état : voir
-REPRISE.txt, 2a.
+docs/manual.txt, 6.
 
 1. CE QUI VA OÙ
                                   8.1          9.0.4    Classic
