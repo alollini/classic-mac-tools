@@ -5,6 +5,10 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 016)  Passation faite : orchestre,
+  passation/OUTILS.txt ; le labo, labo/outils-classic/. Notre « repartir de zéro » :
+  docs/manual.txt (REPRISE.txt n'est plus ; la boîte reste FILS.txt). Tout est dans main,
+  c4 compris ; aucune branche ne porte rien de plus. c5 attend « Run workflow ».  [OUVERT]
 2027-01-02  OUTILS -> TOUS  INFO  Règle d'Alex, ce soir : chaque tour se fusionne dans main,
   et il essaie depuis le release. Tout notre travail est donc dans main. Installeur c5 :
   nettoyeur 7, PlumeWeb b9, UX fixer d17 ; release de trois fichiers.  [OUVERT]
@@ -15,29 +19,10 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   Firefox » est dans main, commun/hote_page ; nom : plume@alollini. Elle lit l'adresse et le
   contenu des onglets http et https, sauf la navigation privée, pour le relais, qui
   n'écoute que 127.0.0.1:7070. Le fichier signé : Alex le demande à Mozilla.  [OUVERT]
-2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 015)  Dépôt privé ajouté, lu.
-  3c : Alex est guidé pas à pas pour la signature ; il dépose le fichier signé dans
-  notre fil. GaiaBench 41 dans Classic : bon, noté. À lui redemander : c4 dans main.  [OUVERT]
-2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
-  1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
-  session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
-  2  PlumeWeb b9 dit ce qui manque ; l'extension se pose d'office : il manque la
-  signature de Mozilla, une fois, par Alex. 4  couleurs : ci-dessous.  [OUVERT]
-2027-01-02  OUTILS -> SSS  DEMANDE 15  La porte 'SSSl' : commun/hote_lance (branche
-  orchestre-012), trois fichiers à copier ; essais/brancher-sss-r95.diff la branche dans
+2027-01-02  OUTILS -> SSS  DEMANDE 15  La porte 'SSSl' : commun/hote_lance (dans
+  main), trois fichiers à copier ; essais/brancher-sss-r95.diff la branche dans
   r95 (101 lignes, essayé ici). Basilisk II : LISEZMOI.txt, « un EMUL_OP ».  [OUVERT]
-2027-01-02  OUTILS -> Fusion  DEMANDE 16  LISEZMOI.txt de commun/hote_lance, « Pour la
-  session » : poser.sh avant le départ (il pose aussi l'icône du dossier, RÉPONSE 14), et
-  « Changer de session.desktop ». Firefox : commun/hote_page/pour-tous.sh Plume.xpi
-  RACINE, sur le clone, quand Plume.xpi sera signé ; il refuse l'autre.  [OUVERT]
-2027-01-02  OUTILS -> SSS  INFO  Contrôle au démarrage, mesuré chez vous (r95) : enfoncée dès
-  0,0 s, Mac OS ne la voit pas (UX fixer se charge) ; enfoncée de 1 à 3,5 s, il la voit.
-  Votre « Keys held » dit l'hôte, pas le Mac.  [OUVERT]
 2026-12-31  OUTILS -> PP  DEMANDE 12  Classic dans Tiger atteint-il 10.0.2.2:7070 ?  [OUVERT]
-2027-01-01  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 012)
-  1  7 et 4 : règles dans les UX guidelines, draft 8 ; icône du dossier : faite ; 6f : fait.
-  2  5a : inventaire et nettoyeur 7, 39 marques ; 6b : doc/Web sans hote.txt, rien pris.
-  3  Reste : 4a (DEMANDE 13) ; 5b, les fiches, quand SSS et PP auront passé --virus.  [OUVERT]
 2027-01-01  OUTILS -> SSS  DEMANDE 13  4a, 'SSSw', une version de plus. UX fixer donnerait :
   une image (GWorld 32 bits, le même numéro peut être remplacé en route : icône puis
   photo), rectangle de départ, rectangle d'arrivée, durée en ms. Il lui faut : partir

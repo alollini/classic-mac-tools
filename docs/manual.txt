@@ -1,0 +1,481 @@
+CLASSIC-MAC-TOOLS - le manuel                                  docs/manual.txt
+==============================================================================
+Ce fichier suffit pour reprendre le projet si le fil de discussion est perdu.
+À lire avant tout, et à tenir vrai à chaque tour. « Vu » = vérifié par nous ;
+[%] = confiance. Le passé est dans git : ici, le présent.
+(2 janv. 2027 : remplace REPRISE.txt, à la racine ; son dernier état : d2a5790.)
+
+ 1 Le projet en une page          7 UX fixer : où en est-on
+ 2 Repartir de zéro               8 Décisions et portes fermées
+ 3 À chaque tour                  9 À savoir, pièges
+ 4 Les règles d'Alex             10 Écarts aux UX guidelines
+ 5 Publier, revenir en arrière   11 Ce qui reste, et qui attend quoi
+ 6 Les outils : état, savoir     12 Journal des tours
+
+Les autres textes (ils restent dans doc/ : quatre dépôts y renvoient) :
+  LISEZMOI.txt                  chaque dossier, compiler, empaqueter, essayer
+  FILS.txt                      notre boîte aux lettres
+  doc/UX guidelines.txt         la norme d'interface des cinq dépôts
+  doc/Installeur.txt            l'installeur : ce qui est voulu, et les pièges
+  doc/GitHub.txt                issues, pièges, Retro68
+  doc/Web sans hote.txt         les façons d'aller sur le Web, comparées
+  ux-fixer/doc/, plumeweb/doc/  choix techniques
+  commun/hote_page/PLAN.txt     PlumeWeb et le Firefox de l'hôte
+  commun/hote_lance/LISEZMOI.txt   « Applications Unix »
+  installeur/ESSAIS.txt         où chaque tirage a tourné
+
+
+1. LE PROJET EN UNE PAGE
+------------------------
+Alex Lollini (Espace Lollini, astrophilatélie, France) travaille sous Mac OS
+9.0.4 : émulé (ShapeShiftShaver, « SSS », son fork de SheepShaver) et sur de
+vrais G4 et G5 (Tiger et Classic). Ces outils remplacent des extensions fermées
+par du code ouvert, écrit de zéro. Alex n'est pas développeur : il ne lit que le
+README et la page Releases.
+
+Ici : tout ce qui tourne DANS Mac OS 8.1, 9 et Classic : installeur, UX fixer,
+Plume, PlumeWeb, Iconizer, System Folder Cleaner, GaiaBench, Alex grey, Classic
+propre ; et trois pièces pour l'hôte, que les émulateurs recopient :
+commun/hote_web (le Web), commun/hote_lance (lancer un programme),
+commun/hote_page (les onglets de Firefox). À part : Convertir WebP.
+Pas ici : ce qui s'installe dans Tiger (PP, « 10.4.13 alollini ») ; la clé, le
+cloneur, la session (Fusion-2005). Une pièce écrite ailleurs se demande par la
+boîte aux lettres et se recopie telle quelle, dépôt et commit notés.
+
+Les cinq dépôts (tous alollini/) et le dépôt privé :
+  ShapeShiftShaver (SSS, avec Basilisk II)   docs/manual.txt, docs/threads.txt
+  Ptolemy-Ports (PP : Tiger, Classic)        docs/manual.txt, docs/threads.txt
+  Fusion-2005                                docs/manual.txt, docs/threads.txt
+  espacelollini-gaia-voyage-dev (au repos)   FILS.txt
+  orchestre, PRIVÉ                           consignes/, journaux/, passation/
+
+
+2. REPARTIR DE ZÉRO
+-------------------
+2a. Les sources et les bancs (Linux, Ubuntu 24.04 ; une heure, surtout d'attente)
+  git clone https://github.com/alollini/classic-mac-tools.git
+  Les paquets, les trois bibliothèques de third_party/ et TOUS les bancs, dans
+  l'ordre : .github/workflows/publier.yml. Le suivre ligne à ligne, c'est la
+  recette ; GitHub l'exécute à chaque publication. Dix minutes environ.
+  Dans la session, Docker ne démarre pas seul :
+    (setsid nohup dockerd > dockerd.log 2>&1 &)    et l'arrêter à la fin
+2b. Compiler : LISEZMOI.txt, « COMPILER ». Une seule image, 5,6 Go :
+    docker pull ghcr.io/autc04/retro68
+  Elle suffit pour UX fixer, PlumeWeb, GaiaBench, Iconizer, l'installeur, le
+  nettoyeur et le lanceur : chacun a son construire.sh, ou la commande est dans
+  LISEZMOI.txt. PLUME SEULE demande les Universal Interfaces 3.4.2 d'Apple, que
+  l'on n'a pas le droit de mettre ici : les demander à Alex le jour où il faut
+  la recompiler (Retro68 : build-toolchain.bash --no-68k --skip-thirdparty
+  --universal --ninja).
+  Avant de livrer du PowerPC : outils/verifier_app.py.
+2c. Le labo : UX fixer et PlumeWeb dans le vrai Mac OS 9.0.4
+  1  SSS compilé pour Linux, l'écran virtuel, la ROM, le disque : tools/lab/
+     README.txt du dépôt SSS (5 minutes). La ROM (1,6 Mo) et Minimal250.dsk.zip
+     (113 Mo) sont chez Alex, dans son dossier des labos ; lecture seule ;
+     jamais dans un dépôt.
+  2  Ce que notre pilote attend dans /tmp/lab : en tête de ux-fixer/tests/
+     labo.py. base.dsk se fait une fois, à la main : UX fixer posé par le
+     Finder, sa fourche allongée de zéros (pour y écrire la suivante sur
+     place), Power Windows écarté.
+  3  Un fichier entre par le dossier partagé (disque « Unix ») : NOM, et ses
+     ressources dans « ._NOM » (AppleDouble ; outils/icones_plateforme.py,
+     appledouble()). SSS r95 ne lit plus .rsrc/.finf si « ._ » est là.
+  4  L'installeur sans personne : un texte « Installer orders » à côté de lui,
+     « install » ou « remove », puis « restart » ou « shut down », séparés par
+     un retour CR. Il écrit « Installer-report.txt ». Dix minutes en tout.
+  5  Photoshop dans SSS veut un second disque (scratch.dsk, 400 Mo, hformat).
+  Les petits scripts du labo de ce fil : orchestre, labo/outils-classic/.
+2d. Le labo de Firefox : un Firefox ESR pour Linux, décompressé (dpkg -x), sans
+  l'installer (firefox-esr, .deb de packages.mozilla.org ; 153 essayé) ; puis
+  commun/hote_page/essais/essai.py FIREFOX RELAIS.
+2e. Executor (émulateur libre, sans ROM) montre les fenêtres 68k : outils/banc/
+  pilote.py. Il ne remplace ni 8.1, ni 9.0.4, ni Classic.
+2f. 8.1 et Classic 9.2.2 : les labos de SSS et de PP ; le demander dans FILS.txt.
+
+
+3. À CHAQUE TOUR
+----------------
+  1  orchestre (privé ; l'ajouter au fil, lecture et écriture) : la dernière
+     consigne, les journaux du jour. Alex ne les joint plus. Un journal qu'il
+     nous donne y est déposé. Rien de privé n'en sort : ni nom, ni chemin.
+  2  Les boîtes de SSS, PP, Fusion, Gaia ; puis GitHub (doc/GitHub.txt).
+  3  Travailler sur une branche. Les bancs, tous. Puis fusionner dans main
+     (git merge --no-ff), pousser main. Jamais de push forcé.
+  4  Tenir vrais : ce manuel (sections touchées, et une ligne au journal),
+     FILS.txt (60 lignes au plus, les entrées closes effacées), LISEZMOI.txt,
+     README.md, installeur/ESSAIS.txt.
+  5  Répondre à Alex : court, en français, confiance en %, ce qui n'a pas été
+     essayé, UNE chose à faire.
+
+
+4. LES RÈGLES D'ALEX
+--------------------
+  - 2 janv. 2027 : « je préfère que à chaque round tout soit fusionné, et en
+    téléchargeant du release asset je fais mes tests, si quelque chose casse
+    vous pouvez revenir en arrière ». Son accord vaut pour tous les tours.
+  - Réponses en français ; interfaces et Lisez-moi des applications en
+    français. Peu d'émojis. Donner un niveau de confiance (%) et le dire
+    quand la science débat. Concis.
+  - Sa mémoire des procédures est saturée : peu d'étapes, une très courte
+    liste d'essais par machine (quoi, comment). Quand un fichier est à
+    éditer : commande complète avec chemin entier, avec ou sans sudo.
+  - Livraisons Mac OS 9 : un .sit (pas de .dsk) contenant l'application et
+    un Lisez-moi .txt en ASCII pur, retours chariot CR ; noms de 31
+    caractères au plus, sans « : », de préférence ASCII. Dans le dépôt les
+    textes sont en UTF-8/LF ; la conversion se fait à l'empaquetage.
+  - Code sûr, bref, léger, rapide ; commentaires en français, placés là où
+    ils aident Alex à se rappeler pourquoi ; expliquer pourquoi une
+    solution vaut mieux qu'une autre.
+  - Essais d'Alex toujours sur des COPIES de ses .dsk (la production tourne
+    sous SSS sur le Mac mini 2018 : étiquettes clients avec Omnis 7).
+  - Deux thèmes Kaleidoscope sont PRIVÉS : ils ne doivent jamais entrer
+    dans ce dépôt (seul « Alex grey » est public).
+  - Commits : auteur 12020669+alollini@users.noreply.github.com (GitHub
+    refuse les push qui exposent son vrai courriel). Rien n'est supprimé sur
+    GitHub sans son accord. Lui seul lance « Run workflow ».
+  - Une seule chose à faire à la fois pour lui ; dire ce qui n'a pas été
+    essayé.
+  - Rien ne doit être pris au code de Power Windows.
+  - 30 déc. : pas essayé dans un vrai Mac OS = « pre-release », et c'est dit en
+    tête ; la publication essayée d'avant reste jusqu'à ce que la nouvelle soit
+    essayée. Alors Alex efface l'ancienne.
+  - Tout banc d'essai va dans le dépôt le jour où il est écrit.
+  - Les comptes rendus des labos et les tableaux d'inventaire listent ses
+    disques : jamais dans ce dépôt public. Ni ROM, ni disque, ni fichier
+    d'Apple, ni sa page d'administration (elle portait un jeton de session ;
+    commun/hote_page/essais/mise.html en tient lieu).
+  - Aucun fil ne télécharge de lui-même un fichier d'Apple.
+  - Aucun message, issue ou commentaire chez d'autres sans son oui au texte.
+
+
+5. PUBLIER, REVENIR EN ARRIÈRE
+------------------------------
+  - Un seul workflow, .github/workflows/publier.yml : Actions > « Build and
+    release » > Run workflow, branche main, « publish » cochée. ALEX le lance,
+    jamais Claude. Les bancs tournent avant ; s'ils échouent, rien ne sort.
+  - Trois fichiers : classic-mac-tools.sit (l'installeur, et un dossier en clair
+    par outil), Convertir-WebP-vN.zip, Plume-pour-Firefox-N.zip. Les octets sont
+    ceux de downloads/ : rien n'y est recompilé.
+  - « bon » dans installeur/ESSAIS.txt, pour ce SHA-256 précis : publication
+    ordinaire. Sinon : « pre-release ». « note » : où il a tourné, en anglais,
+    repris dans les notes. Ne jamais écrire « bon » sans essai. Toucher à
+    downloads/, au Lisez-moi ou à Classic propre change le SHA-256.
+  - Nouvelle version d'un outil : UN fichier par outil dans downloads/
+    (remplacer l'ancien ; git le garde) ; monter l'installeur : nom de
+    installeur/Installer cN.bin, installeur/Lisez-moi.txt, tests/executor.py,
+    LISEZMOI.txt ; puis « python3 -I outils/publication.py downloads SORTIE
+    --publier » et son SHA-256 dans ESSAIS.txt.
+  - Revenir en arrière : chaque tour est UNE fusion dans main.
+      git log --first-parent --oneline main      les tours
+      git revert -m 1 COMMIT                     défait le tour, textes compris
+      git show COMMIT:"downloads/NOM.sit" > NOM.sit     une ancienne version
+    Anciennes versions : UX fixer d16, 5e4fbc8 ; d15, 1cfc543 ; d14, 54ae916 ;
+    PlumeWeb b8, 90dd5be ; b7, c5b16b3 ; b6, nettoyeur 6 et c4, f50fc9f.
+    Dernière version essayée par des gens : c1, l'étiquette c1 (3345171).
+  - Frugal avec GitHub : ne lancer qu'une version à publier ; pas d'autre
+    workflow ; fichiers d'Actions gardés un jour.
+  - Une branche de travail s'efface après sa fusion. Le 2 janv. 2027, GitHub a
+    refusé à la session de Claude d'effacer une branche (403) : Alex le fait,
+    page « Branches » du dépôt.
+
+
+6. LES OUTILS : ÉTAT, SAVOIR
+----------------------------
+6a. État, 2 janv. 2027 (installeur c5)
+  UX fixer d17     d15 vu par Alex (« ça semble pas mal, très rapide ») ; d17 à
+                   essayer par lui. Labo 9.0.4 : bon
+  Plume d27        d23 « très bon » ; d25 à d27 à essayer
+  PlumeWeb b9      b7 vu (« ça fonctionne ») ; b9 à essayer. Labo : bon
+  Iconizer d10     d9 « très bon » ; d10 : en anglais
+  Nettoyeur 7      4 vu en 8.1, « très bien » ; 5 bon chez SSS et PP ; 7 ouvert
+                   au labo (9.0.4). Marques de vieux virus : 47, faux fichiers
+                   seulement ; celles qui manquent : en tête de virus.h
+  GaiaBench 41     bon dans Classic (PP p17, 2 janv.) ; 68k bon chez SSS
+  Alex grey        final.   Convertir WebP v3   stable
+  Classic propre   celui de c1 bon dans Tiger ; changé depuis, à réessayer
+  Installeur c5    le programme de c4 (bon en 8.1 et 9.0.4) avec les outils
+                   ci-dessus ; labo 9.0.4 : installer, redémarrer, tout retirer :
+                   bon. Pas essayé : StuffIt Expander, 8.1, Classic, vrai Mac
+  hote_lance       labo, SSS r95 : bon. SSS ne l'a pas encore branché ; Fusion
+                   f15 a poser.sh
+  Plume pour Firefox 0.3   ESR : bon ; pas signée par Mozilla
+  En ligne : c1 seule (29 déc.).
+
+6b. L'inventaire et la liste (ORCHESTRE 007, 008)
+  - UNE liste : nettoyeur/reference.h (versions ; en bas, les PROOF : où est
+    chaque pièce, ses empreintes), known.h (l'inutile), virus.h. Le nettoyeur,
+    Classic propre, GaiaBench et outils/inventaire.py la lisent ; personne ne la
+    recopie. Une pièce plus récente y entre quand un labo l'a prouvée.
+  - inventaire.py : tableau d'un disque ; --listes ; --virus ; --comparer
+    DISQUE [DOSSIER] ; --preuves ; --sortir. Tout en lecture seule.
+  - Une « version de référence » n'est pas un défaut : c'est un écart.
+  - Le nettoyeur 2 de SSS r86 a quatre fautes : pas de « Repair » dans Classic
+    avec lui.
+
+6c. L'installeur (tout le reste : doc/Installeur.txt)
+  - 8.1 ne connaît pas 'apps' de FindFolder ; il écrit de lui-même dans les
+    octets 48 à 125 d'une fourche de ressources : d'où le CRC sans 16 à 255.
+  - Le compte ordinaire de Tiger ne peut pas écrire dans Applications.
+  - Il ne recoche pas UX fixer s'il est ouvert.
+
+6d. PlumeWeb et le Firefox de l'hôte (commun/hote_page/PLAN.txt)
+  - Priorité d'Alex depuis le 31 déc. Firefox fait le Web, l'extension traduit
+    la page en tableaux de 1999, le relais (127.0.0.1:7070) la passe.
+  - SES RÈGLES : un onglet ne se ferme que par le menu du bouton droit (Fermer
+    cet onglet, Nouvel onglet, Dupliquer cet onglet) ; Pomme-W ne ferme rien ; la
+    fenêtre de Firefox n'est jamais fermée ; Pomme-Q quitte PlumeWeb seul.
+  - Un mot de passe rempli par Firefox ne quitte jamais Firefox. Le relais
+    n'écoute que l'ordinateur ; le réseau local viendra avec clé et chiffrement.
+  - Son Firefox est l'ordinaire : il exige la signature de Mozilla.
+  - Suite : extension signée, puis PlumeX (Tiger), vrais Mac par le réseau,
+    onglet Web de Plume sur le même moteur, 68040.
+
+6e. Lancer un programme de l'hôte (commun/hote_lance) : cinq règles de sûreté,
+  dans contrat.h, à ne pas assouplir : un nom et rien d'autre ; la liste de
+  l'hôte ; hors de tout dossier du Mac ; pas de liste, pas de porte ; un journal.
+
+6f. Plume, PlumeWeb, Iconizer
+  Plume           d24 : le titre suit l'onglet (vu par Alex), le Web par
+                  l'hôte ; d25 : images tirées vers le Finder, menu
+                  contextuel ; d26 : fenêtre ramenée dans un écran plus
+                  petit (SSS r80 : « Room available »), Cmd-Q dans les
+                  Préférences n'écrit plus « q » à la place de la clé, À
+                  propos dit qui chiffre.
+  PlumeWeb        d'abord nommé Plume Browser. b1 : Open Transport jamais
+                  ouvert, aucun site ; b2 : marche sous SSS r79 (Alex, 25
+                  déc.), pas de nouvelles du G4 sous Classic ; b3 : nom,
+                  titres lisibles, images glissées (vu par Alex : icône et
+                  Photoshop justes), l'hôte ; b4 : moteurs qui répondent
+                  juste (Bing ôté), planches Flickr, Commons, NASA, ESA,
+                  cases à image, POST réparé, menu contextuel ; b5 : première
+                  publiée, mêmes corrections que la d26, guide en anglais.
+                  Pourquoi c'est
+                  fait ainsi : plumeweb/doc/PlumeWeb - choix techniques.txt.
+                  Icône (choix d'Alex) : la Terre bleue de SON image, étoiles,
+                  fond noir, la plume de Plume en vert léger ; dessin
+                  original. Son image n'est ni dans ce dépôt public ni dans
+                  une version tant que sa source n'est pas connue (demandée) :
+                  ici, la Terre de la NASA. Refaire :
+                  outils/gen_icone_plumeweb.py ... terre.png
+  Web par l'hôte  (ORCHESTRE 005) Dans l'émulateur, l'ordinateur hôte fait la
+                  connexion HTTPS (Gestalt 'SSSh') ; sur un vrai Mac,
+                  Certainly comme avant. Module MIT : commun/hote_web/
+                  (LISEZMOI.txt, contrat.h) ; côté Mac : commun/reseau.c.
+                  Branché dans SSS r80 (copie identique, réglage sssh),
+                  essayé par lui depuis Mac OS 9 sous Linux, Wine et Haiku.
+                  macOS : 113 essais justes sur 117 (-15 et -14 : ce
+                  qui est arrivé avant une coupure ou un silence est perdu ;
+                  hw_mac.m, à corriger). PP l'a pris entier
+                  dans p9, pour Tiger ; pas encore pour Classic. Une correction
+                  se fait ici, ils recopient le dossier.
+                  Ensuite : la même porte pour décoder
+                  et réduire les images (WebP, AVIF, JPEG), à proposer à SSS ;
+                  c'est là qu'Iconizer y gagnera.
+  Un seul code    (demande d'Alex, 25 déc.) L'onglet Web de Plume et PlumeWeb
+                  doivent profiter en continu l'un de l'autre. Règle : ce qui
+                  lit ou affiche une page, parle au réseau ou enregistre une
+                  image va dans commun/ (web/, reseau.c, image_mac.c,
+                  glisser.c, menu_texte.c, fenetre.h), jamais dans l'une des
+                  deux applications.
+                  Fait : réseau, certificats, images, glisser, menu, place de
+                  la fenêtre. Reste : l'onglet Web de
+                  Plume sur commun/web/, à la place de web_doc.c et de
+                  ca_racines.c (29 racines). À garder dans Plume : la liste
+                  des sources, Wikipédia dans les deux langues, les images de
+                  la page vers l'onglet Images, l'envoi au chat.
+  Dossier UNIX    de SSS : depuis r78 il ne garde pas l'icône d'une image
+                  (voulu par Alex : pas de fichier « ._ » inutile). Les modes
+                  d'emploi le disent.
+  TLS 1.2         api.anthropic.com passe aux clés P-384 le 17 janv. 2027 ;
+                  Plume d23 les accepte déjà (essayé le 22 déc.) : rien à
+                  changer. Iconizer n'utilise pas le réseau.
+  Modèles Claude  Haiku 5.5 (chat, traduction) et Sonnet 5.5 (« Sur
+                  Internet ») : en service au moins jusqu'en sept. 2027
+                  (page « Model deprecations » d'Anthropic, lue le 26 déc.).
+
+
+7. UX FIXER : OÙ EN EST-ON
+--------------------------
+  Tableau de bord + INIT PowerPC (un seul fichier 'cdev'), premier module :
+  déplacement plein des fenêtres. Comment et pourquoi : « UX fixer - choix
+  techniques.txt ». L'histoire des versions est dans son Lisez-moi.
+  - Trois portes : DragWindow, DragGrayRgn (XPress), et le Finder, qui
+    trace lui-même son contour (PaintRgn ; clic noté par jGNEFilter).
+  - d6 validé (Finder, XPress 3.32) : 60 images/s, conseillé à la place
+    de Power Windows. Contour gris gardé quand une palette couvre la
+    fenêtre : voulu.
+  - Case « Redessiner » (décochée par défaut) : d7, les autres
+    programmes tournent pendant le geste ; d8, une photo de l'écran sert
+    les fenêtres du même programme. Sans défaut chez Alex, mais redessin
+    lent (environ 5 images/s).
+  - Mode ShapeShiftShaver (d9, SSS r76 ou plus, Gestalt 'SSSw') : SSS
+    montre l'image de la fenêtre. Validé le 22 déc. : 106 gestes sur 118
+    menés par SSS, « très satisfaisant ». Pointeur noir et blanc
+    pendant le geste : dessiné par SSS, accepté.
+  - d10 (22 déc.) : pointeur masqué pendant les copies de SSS (d9
+    effaçait un morceau de la fenêtre), fenêtres enroulées acceptées,
+    textes raccourcis. Avec SSS r79 : le modèle, dit Alex (25 déc.) :
+    « l'outil demande, l'hôte fait le gros travail d'un coup ».
+  - d11 (25 déc., ORCHESTRE 005) : coins de l'écran, voir le bureau
+    (bas-droit), Exposé (haut-droit). NE PAS UTILISER : plantait Mac OS
+    chez Alex (SSS r79) ; essayé dans un Mac simulé seulement. Cause : un
+    défaut de SSS r76 à r79, corrigé dans r80 (choix techniques, 9j).
+  - d12 (25 déc., dans main depuis le 26) : s'en protège (r76 à r80) ;
+    voir le bureau refait d'après le vrai Mac OS 9.0.4 ; bouton droit dans
+    la liste des exclus ; Exposé verrouillé (HOTE_EXPOSE). Rien n'est plus
+    livré sans avoir tourné au labo (9j, ux-fixer/tests/labo.py : il faut
+    la ROM et un disque d'Alex, à lui demander). Essayé au labo avec la r80
+    publiée. L'avis d'Alex sur ses Mac est à noter ici.
+  - d13 (29 déc., dans c3) : anglais et français, message clair sur 68k,
+    s'abstient si Power Windows est là.
+  - d14 (30 déc., branche ux-fixer-d14) : EXPOSÉ OUVERT, coin haut-droit,
+    dans ShapeShiftShaver r80 et plus. Refait au labo d'après le vrai Mac
+    OS 9.0.4 (choix techniques, 9h) : appel général par Apple event,
+    programmes masqués, case de taille, Esc brève. Le labo est refait de
+    zéro en une heure : SSS compilé pour Linux (tools/lab du dépôt SSS),
+    « Mac OS ROM for SSS.zip » et Minimal250.dsk.zip du dossier d'Alex
+    (lecture seule ; jamais dans le dépôt), UX fixer posé par le Finder
+    avec une fourche allongée de zéros, Power Windows écarté sur la copie.
+    tests/labo.py expose GRAINE MINUTES : le banc. Pas essayé : sur un Mac.
+  - d15 (31 déc., branche ux-fixer-d15), après l'essai de d14 par Alex sur
+    son Mac Pro (Linux, r91) : la tournée (toute l'image des fenêtres
+    couvertes ; son idée), les programmes masqués montrés, deux cases, la
+    palette d'outils de Photoshop (choix techniques, 9h bis). Au labo :
+    Photoshop 6 démarre dans SSS r91 si on lui donne un second disque pour
+    ses fichiers de travail (scratch.dsk, 400 Mo, hformat ; dans prefs).
+    base2.dsk : base.dsk éteint avec « app » et un dossier ouverts l'un sur
+    l'autre. Pas essayé : macOS, Photoshop 5.5, Omnis 7, deux écrans.
+  - d16 (31 déc., soir, branche ux-fixer-d16, posée sur plume-relais), après
+    l'essai de d15 par Alex : fenêtres de Photoshop grises puis coupées,
+    mouvement trop rapide pour être vu. images.c (méthode de SSS, reprise et
+    changée), animation de 0,4 s, rafraîchissement, motif du bureau : choix
+    techniques, 9h ter. La ligne de fens fait 104 octets (tests/labo.py, TAILLE).
+  - d17 (2 janv. 2027) : si Contrôle est vue tenue au démarrage, UX fixer ne se
+    charge pas (sa règle) et une note à l'écran le dit (Notification Manager,
+    posée depuis l'INIT). Tenue dès 0,0 s, Mac OS ne la voit pas encore.
+  - À venir, 4a : l'aperçu à la barre d'espace (UX guidelines, section 5).
+    Émulateur : attend 'SSSw' de SSS (FILS.txt, DEMANDE 13 ; oui de SSS). Vrai
+    Mac : quatre étapes (x2, x4, 256, écran), PowerPC et AltiVec : peut
+    commencer avant. Basilisk II, 8.1 : non.
+  - 68K (Basilisk II, Mac OS 8.1) : demandé puis mis de côté le 22 déc. ;
+    si repris, deux fichiers séparés (pas de fat binary).
+  - Pour plus de fluidité encore : c'est du côté de SSS (affichage par
+    le GPU, après sa version 1.0), pas d'UX fixer.
+  - Modules prévus ensuite (ordre voulu : solide d'abord, vitesse après) :
+    réglages Apparence par défaut (Platinum, surlignage Poppy variante
+    Sapphire, grande police Veritas, petite Geneva, lissage dès 12 pt,
+    Smart Scrolling, double-clic barre de titre pour enrouler), molette,
+    bouton du milieu (Calculette), coins de gauche (économiseur,
+    Dashboard), poser un fichier sur une fenêtre d'Exposé.
+
+
+8. DÉCISIONS ET PORTES FERMÉES
+------------------------------
+  - SSS reste sous Mac OS 9.0.4 ; 9.1-9.2.2 : sujet clos. Étalon natif :
+    Power Mac G4 MDD bi 867 MHz (Mac OS 9.2.2).
+  - Fermé : Super alias (SSS le rend inutile) ; code de Power Windows
+    (jamais repris) ; thèmes Kaleidoscope privés (jamais ici) ; ROM
+    (jamais dans un dépôt ni une version).
+  - Hors dépôt, chez Alex : Universal Interfaces 3.4.2 et atelier Retro68,
+    clé API Claude de Plume (fichier de préférences du Mac, jamais à
+    publier ni à photographier), ROM et disques .dsk, licences (XPress,
+    Photoshop).
+  - Étiquettes « Verified » : fait le 18 déc. L'étape de publication signe
+    l'étiquette avec le secret SIGNING_KEY du dépôt (signature SSH) ;
+    vérifié sur la version du 20 déc. Rien à faire à la main.
+  - Dépôt : une seule branche durable, « main ».
+  - Exposé, toutes les fenêtres, jamais groupées : anciennes à gauche et
+    plus réduites, récentes à droite, chacune près de sa vraie place, sans
+    recouvrement. Clic : cette fenêtre devant. Voir le bureau : le vrai
+    bureau, utilisable. Coins haut-droit et bas-droit.
+  - Écarté : ramener chaque fenêtre devant pour la photographier.
+  - Prudence : pas d'Exposé quand un dialogue modal est devant ; palettes
+    de XPress avec leur programme ; programmes exclus respectés ; aucun
+    plantage admis. Sans SSS version 2 : Exposé grisé, avec la raison.
+  - Alex seul publie ; un essai à la fois.
+  - Exposé : dans Tiger et Classic, celui de Tiger seul ; celui d'UX fixer, sous
+    Mac OS 9 seul.
+  - Le Web sur un vrai Mac sans hôte : doc/Web sans hote.txt ; rien pris à
+    TenLives ; rien ne s'écrit chez lui sans le oui d'Alex.
+  - Plus rien de MacOS_9.2.2.sit (effacé par Alex) ni du Dossier Système de
+    l'iso 9.2.2 « Unsupported G4 » : reste de virus nVIR.
+
+
+9. À SAVOIR, PIÈGES
+-------------------
+  - Mac OS 9 : le Finder trace son contour gris lui-même (PaintRgn XOR,
+    motif AA55, port du Window Manager) ; DragGrayRgn rend 0x80008000 hors
+    de la zone de tolérance ; AppleShare vérifie l'adresse TCP par ping.
+  - Les nombres de confiance donnés dans les documents sont des estimations
+    d'avant essai : les remplacer par les résultats réels dès qu'Alex teste.
+  - Un .sit ôte le droit d'exécution : Classic propre a donc un .term.
+  - Une application PowerPC ouverte sur un 68k se dit « endommagée » : d'où
+    outils/porte68k.py, qui lui fait dire ce qu'il faut.
+  - gcc 68k de Retro68 : registres fp2, fp3 faux avec -fcall-used ; voir
+    doc/GitHub.txt.
+  - En compilant hors du dépôt, third_party/{libwebp,certainly,jsmn} ne sont pas
+    suivis par git : les cloner dans chaque copie de travail.
+  - Omnis 7, selon Alex : rien ne se passe quand une fenêtre passe devant ; le
+    premier clic ne fait que l'activer.
+
+
+10. ÉCARTS AUX « UX guidelines » (draft 8)
+------------------------------------------
+  - Draft 7 (28 déc.), section 6, copier-coller : Pomme-C, V, X partout,
+    Ctrl-C garde son sens. Lu dans le code : nos outils de Mac OS 9 le
+    font déjà (menu Édition de Plume, PlumeWeb, UX fixer ; l'installeur
+    et le nettoyeur n'ont que « Copier le compte rendu »). La règle vise
+    surtout les hôtes : SSS, PP (le Mac émulé et son hôte), Linux.
+  - Draft 6 (28 déc.), section 6, ce qu'on dépose. Lu dans le code, pas
+    encore essayé pour cela. Aucune de nos fenêtres ne reçoit de dépôt ;
+    on dépose sur l'icône. Plume : texte = conversation, le reste refusé
+    avec la raison. Iconizer : reconnaît au contenu, jamais au nom ; seul,
+    un fichier inconnu donne « Aucune image reconnue » ; au milieu
+    d'images il est ignoré sans un mot. PlumeWeb : refuse ce qui n'est pas
+    un onglet, mais quand tous ses onglets sont pris, un bip sans raison
+    (à corriger). UX fixer : ne reçoit rien.
+  - Draft 5 (25 déc.), section 6 : menu contextuel (Contrôle-clic, bouton
+    droit) dans toutes les applications ; Copier, Coller, Coller sans mise
+    en forme au moins. Fait : UX fixer, Plume, PlumeWeb (leurs champs ne
+    gardent que le texte : Coller y est toujours sans mise en forme).
+    Iconizer n'a aucun texte à choisir ni à saisir.
+  - UX fixer : voir ux-fixer/doc/UX fixer - choix techniques.txt, 10.
+  - Plume (préférences) : OK à droite, Annuler à gauche. Pas vérifié :
+    Esc et Pomme-point.
+  - Iconizer (question EPS) : bouton par défaut Non à droite, Oui à
+    gauche ; Retour, Entrée, Esc, Pomme-point = Non. Écart : le guide
+    demande des verbes plutôt que Oui / Non.
+  - Barres de défilement de Plume : à vérifier contre la section 7
+    (toujours visibles, 16 px).
+  - Plume : la clé API est en clair dans ses préférences (voulu).
+
+
+11. CE QUI RESTE, ET QUI ATTEND QUOI
+------------------------------------
+  Alex     publier c5 (« Run workflow »), puis l'essayer sur une copie ; faire
+           signer l'extension par Mozilla ; effacer treize branches ; dire oui
+           ou non à la réponse à l'issue 11 (UX fixer est en anglais depuis d13).
+  SSS      brancher 'SSSl' (DEMANDE 15) ; 'SSSw' pour l'aperçu (13) ; c5 en 8.1.
+  PP       Classic atteint-il 10.0.2.2:7070 (12) ? c5 dans Classic ; Classic
+           propre dans Tiger (9). PP propose « 10.4.13 » et nos nettoyeurs en
+           une seule opération : à décider par Coordination.
+  Fusion   pour-tous.sh, dès que Plume.xpi est signé.
+  Nous     dans l'ordre : 1 l'extension signée, dans le release ; 2 l'aperçu (7) ;
+           3 hw_mac.m, 4 échecs sur 117 ; 4 PlumeX ; 5 l'onglet Web de Plume sur
+           commun/web ; 6 GaiaBench, étapes de vrai travail (à la fin, avec leur
+           empreinte ; PP donne ce que fait Photoshop 7).
+  Dates    17 janv. 2027, api.anthropic.com en P-384 : prêt. 29 juin 2027 :
+           rappeler à Alex « Interaction limits ».
+
+
+12. JOURNAL DES TOURS
+---------------------
+  26 déc.  Plume d26, PlumeWeb b5, UX fixer d12 : première publication commune.
+  28 déc.  un seul fil ; nettoyeur, Classic propre et GaiaBench arrivent ; c1.
+  29 déc.  c1 publié par Alex. c2, c3 : tout en clair, 8.1, anglais, icônes.
+  30 déc.  c4 : une liste et ses preuves, inventaire, installeur sans personne ;
+           UX fixer d14, Exposé.
+  31 déc.  PlumeWeb b7 et b8, les onglets de Firefox ; UX fixer d15 et d16.
+  1er janv.  ORCHESTRE 012 : clavier, aperçu (règles), virus, comparaison du Web.
+  2 janv.  ORCHESTRE 014 : hote_lance, b9, d17, --comparer. Le soir : tout dans
+           main, c5 ; ce manuel ; passation (ORCHESTRE 016).

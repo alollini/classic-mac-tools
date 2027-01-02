@@ -386,7 +386,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Passé au labo : choisir une fenêtre de chaque programme ; masquer, tout
    afficher ; tests/labo.py expose : 227 gestes au hasard dont 80 Exposé,
    aucun plantage, tout refermé ; la même chose avec le processeur 68k
-   dynamique (voir REPRISE.txt pour les chiffres du dernier passage).
+   dynamique (chiffres : docs/manual.txt, 7).
    Connu, laissé : là où le bureau n'a jamais été vu (sous une fenêtre qui
    n'a pas bougé depuis le démarrage), l'hôte montre du gris ; une fenêtre
    de derrière garde son image de la dernière fois devant (un compteur qui
@@ -437,7 +437,7 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    Passé au labo (SSS r91 Linux, 9.0.4 ; Finder, SimpleText, XPress,
    Photoshop 6 sur un second disque) : l'écran est le même au point près
    après une tournée entière, après Esc à 0,4 s, après un clic à côté à
-   0,5 s ; tests/labo.py expose GRAINE MINUTES base2 (chiffres : REPRISE).
+   0,5 s ; tests/labo.py expose GRAINE MINUTES base2 (chiffres : docs/manual.txt, 7).
    Connu, laissé : l'image d'une fenêtre de devant, inactive et en partie
    couverte, mêle l'aspect actif et inactif (barre de titre) ; le bureau
    jamais vu reste gris ; pendant la tournée (une seconde, une fois), la

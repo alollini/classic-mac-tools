@@ -62,7 +62,7 @@ gaiabench/       GaiaBench 41 : Portable/ (le programme ; mac9/ : PowerPC et ce
                  qui est commun ; mac68k/ : le 68k), Outils/ (essais, comparer
                  deux journaux), Bancs/ (mesures), construire.sh (les deux),
                  Lisez-moi.txt, ORIGINE.txt
-REPRISE.txt      état, règles, publication : à lire en premier
+docs/manual.txt  repartir de zéro, état, règles : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;
                  Installeur.txt (l'installeur unique, ce qui déménage ici) ;
@@ -370,10 +370,10 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   .github/workflows/publier.yml : onglet Actions > « Build and release »
   > Run workflow. Case « publish » décochée : les essais ci-dessus (sauf
   encodeur.sh, qui demande Retro68) sur un Ubuntu de GitHub, puis le
-  paquet (gardé 1 jour) ; cochée : la publication (« release ») de deux
-  fichiers, classic-mac-tools.sit (l'installeur) et Convertir-WebP-vN.zip
-  (outils/publication.py). Elle est refusée si cet installeur, à l'octet
-  près, n'a pas tourné dans un vrai Mac OS (installeur/ESSAIS.txt).
+  paquet (gardé 1 jour) ; cochée : la publication (« release ») de trois
+  fichiers, classic-mac-tools.sit (l'installeur), Convertir-WebP-vN.zip et
+  Plume-pour-Firefox-N.zip (outils/publication.py). C'est une « pre-release »
+  si cet installeur, à l'octet près, n'est pas dit « bon » (installeur/ESSAIS.txt).
   Alex grey : l'essai vérifie que downloads/Alex grey.sit contient
   exactement ce que fabrique alex-grey/faire_alex_grey.py. UX fixer : même
   principe avec ux-fixer/outils/faire_tdb.py.
@@ -381,7 +381,7 @@ PUBLIER SUR GITHUB (dépôt alollini/classic-mac-tools)
   essayées sur les Mac : Plume, PlumeWeb et Iconizer demandent les Universal
   Interfaces d'Apple, qu'on ne peut pas mettre sur GitHub. Une version
   déjà publiée ne l'est pas deux fois.
-  Reprendre le travail : REPRISE.txt. Principes de conception :
+  Reprendre le travail : docs/manual.txt. Principes de conception :
   doc/UX guidelines.txt.
 
 LICENCES

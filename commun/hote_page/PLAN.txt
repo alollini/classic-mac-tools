@@ -14,7 +14,7 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
       (hôte, ou Mac moderne)   (petit      (même moteur C : commun/web)
                                programme)
 
-2. CE QUI EST PROUVÉ (Firefox ESR 153, Linux, caché ; preuve/)
+2. CE QUI EST PROUVÉ (Firefox ESR 153, Linux, caché ; la preuve : git show d2a5790:commun/hote_page/preuve/)
                          page brute   envoyé   en gzip   lue en
     lemonde.fr             342 Ko      35 Ko     11 Ko     27 ms
     esa.int                338 Ko      28 Ko      7 Ko     30 ms
@@ -91,7 +91,7 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
   Fichiers : relais.c, extension/ (fond.js : les demandes ; page.js : lire et
   agir), installer.sh, emballer.py, essais/essai.py (vrai Firefox caché) ;
   côté Mac : commun/web/nav_ff.c, nav_page_ff(), et firefox_... dans
-  plumeweb.c. preuve/ : la preuve du matin, gardée pour ses mesures.
+  plumeweb.c. La preuve du matin n'est plus ici (2 janv.) : git la garde.
   La porte Web de SSS refuse l'adresse de l'hôte, et c'est bien : le relais
   passe par Open Transport, à 10.0.2.2 (reseau_direct, commun/reseau.c).
   N1  relais en C, extension propre, PlumeWeb dans SSS : lire, liens, images
