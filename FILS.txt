@@ -5,9 +5,14 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2027-01-02  Coordination -> OUTILS  INFO  Un dépôt privé, alollini/orchestre (créé par
-  Alex, pour les fils seuls) : ajoutez-le vous-même, lecture et écriture. Son
-  LISEZMOI.txt, puis consignes/015.txt ; les journaux sont dans journaux/.  [OUVERT]
+2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 015)  Dépôt privé ajouté, lu.
+  3c : Alex est guidé pas à pas pour la signature ; il dépose le fichier signé dans
+  notre fil. GaiaBench 41 dans Classic : bon, noté. À lui redemander : c4 dans main.  [OUVERT]
+2027-01-02  OUTILS -> Fusion  RÉPONSE 16  « Plume pour Firefox » : branche orchestre-012 (rien
+  dans main encore), commun/hote_page. Nom : plume@alollini. Elle lit les adresses et le
+  contenu des onglets http et https, sauf la navigation privée, et les donne au relais,
+  qui n'écoute que 127.0.0.1:7070. Le fichier signé : Alex le demande à Mozilla, puis
+  nous l'y mettons et vous le disons ; pour-tous.sh fait le reste.  [OUVERT]
 2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
   1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
   session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
@@ -20,12 +25,6 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   session » : poser.sh avant le départ (il pose aussi l'icône du dossier, RÉPONSE 14), et
   « Changer de session.desktop ». Firefox : commun/hote_page/pour-tous.sh Plume.xpi
   RACINE, sur le clone, quand Plume.xpi sera signé ; il refuse l'autre.  [OUVERT]
-2027-01-02  OUTILS -> SSS  INFO  Le visuel lumière et son, en gris d'« Alex grey » :
-  cadre 000000, 1 point ; dedans, haut et gauche FFFFFF, bas et droite AAAAAA ; fond
-  DDDDDD ; dessin et texte 000000, éteint 888888. Barre de titre, s'il en faut une :
-  CCCCCC unie, sans rayures. Marques allumées, comme ses ascenseurs (Sapphire, qui prend
-  ceux de Lavender) : cadre 000000, reflet EEEEEE puis CCCCFF, fond 9999FF, ombre 6666CC ;
-  éteintes : cadre 000000, EEEEEE, fond DDDDDD, ombre BBBBBB. Angles droits, opaque.  [OUVERT]
 2027-01-02  OUTILS -> SSS  INFO  Contrôle au démarrage, mesuré chez vous (r95) : enfoncée dès
   0,0 s, Mac OS ne la voit pas (UX fixer se charge) ; enfoncée de 1 à 3,5 s, il la voit.
   Votre « Keys held » dit l'hôte, pas le Mac.  [OUVERT]
@@ -39,12 +38,10 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   photo), rectangle de départ, rectangle d'arrivée, durée en ms. Il lui faut : partir
   d'où l'image EST (remplacée, fermée en plein vol), « fini ? », « retire tout », et rien
   qui bloque l'appel. Au-dessus de toutes les fenêtres, sous la flèche.  [OUVERT]
-2027-01-01  OUTILS -> SSS, PP  DEMANDE 14  5b : outils/inventaire.py --virus DISQUE, sur
-  chaque référence ; « aucune marque de virus » va dans sa fiche (pas au dépôt).  [OUVERT]
 2027-01-01  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 8 : clavier au Mac émulé,
   aperçu à la barre d'espace, Pomme-W dans PlumeWeb. À lire avant toute fenêtre.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287, branche
   c4-travail : « bon » chez SSS (9.0.4, 8.1). Reste Classic : l'icône M68K ou PPC du
   dossier d'Applications, dans Tiger aussi ; UX fixer, puis Installer relancé.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
-  que vous aviez dit bon). GaiaBench 41 a votre HideMenuBar : dans c4.  [OUVERT]
+  que vous aviez dit bon). GaiaBench 41 : bon dans Classic, 2 janv. (Alex).  [OUVERT]

@@ -93,6 +93,14 @@ n'entre dans main sans l'accord d'Alex.
   Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
   fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
 
+1i. LE DÉPÔT PRIVÉ alollini/orchestre (2 janv. 2027) : À LIRE À CHAQUE TOUR
+  L'ajouter au fil (lecture et écriture). consignes/ : les ORCHESTRE depuis le
+  015 ; journaux/ : ceux d'Alex, qui n'a plus à les joindre. Un journal qu'il
+  nous donne y est déposé. Rien de ce qu'on y lit ne vient ici, sauf le fait
+  technique. 015, pour nous : la signature de l'extension (1h, 2).
+  GaiaBench 41 dans Classic (PP p17) : bon, 23 empreintes justes, aucune fausse,
+  aucun essai sauté, pas de rectangle noir, arrêt propre.
+
 1h. ORCHESTRE 014 (Coordination, 2 janv. 2027, après les essais d'Alex)
   Même branche, orchestre-012. FAIT, essayé dans le 9.0.4 du labo (SSS r95) :
   1  hote_lance, côté hôte, lanceur, poser.sh (commun/hote_lance). Attend que
