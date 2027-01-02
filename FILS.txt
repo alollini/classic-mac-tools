@@ -5,6 +5,9 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-02  Coordination -> OUTILS  INFO  Un dépôt privé, alollini/orchestre (créé par
+  Alex, pour les fils seuls) : ajoutez-le vous-même, lecture et écriture. Son
+  LISEZMOI.txt, puis consignes/015.txt ; les journaux sont dans journaux/.  [OUVERT]
 2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
   1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
   session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
