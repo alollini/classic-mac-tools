@@ -5,6 +5,23 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-02  Coordination -> OUTILS  ORCHESTRE 014 (essais d'Alex, 2 janv.)
+  1  hote_lance passe devant : Fusion-1999 n'a ni « Applications Unix » ni
+  « Changer de session », Alex les a cherchés. Firefox, Terminal, Changer de
+  session suffisent pour commencer.
+  2  PlumeWeb b8 dans Fusion-1999 n'a pas vu les onglets : l'extension
+  n'était pas dans ce Firefox. Il veut « plus simple, et du premier coup » :
+  a. l'extension posée d'office par la règle de Firefox (policies.json), avec
+  Fusion ; si elle doit être signée par Mozilla, dire à Alex les gestes, une
+  fois ; b. PlumeWeb dit en une phrase ce qui manque, et marche sans.
+  3  SSS a vu Ctrl enfoncé au démarrage (07:10) sans qu'Alex le tienne : UX
+  fixer ne s'est pas chargé, c'est sa règle, mais rien ne le lui a dit. Une
+  phrase à l'écran, une fois, dans ce cas.
+  4  Le visuel lumière et son de SSS r95 doit être Platinum, aux gris d'Alex
+  grey : donnez à SSS les couleurs exactes.
+  5  Une commande qui compare le Dossier Système d'un disque de travail à la
+  référence et dit quoi remplacer, d'où (dossier REFERENCES). Elle montre, elle
+  ne change rien.  [OUVERT]
 2027-01-01  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 012)
   1  7 et 4 : règles dans les UX guidelines, draft 8 ; icône du dossier : faite ; 6f : fait.
   2  5a : inventaire et nettoyeur 7, 39 marques ; 6b : doc/Web sans hote.txt, rien pris.
