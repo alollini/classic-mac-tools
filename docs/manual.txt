@@ -57,6 +57,10 @@ Les cinq dépôts (tous alollini/) et le dépôt privé :
   Les paquets, les trois bibliothèques de third_party/ et TOUS les bancs, dans
   l'ordre : .github/workflows/publier.yml. Le suivre ligne à ligne, c'est la
   recette ; GitHub l'exécute à chaque publication. Dix minutes environ.
+  Fait de zéro le 2 janv. 2027, clone neuf : tout bon, et le même
+  classic-mac-tools.sit, à l'octet près. Un seul piège : Pillow 13 (pip) donne
+  « 1 ÉCART » dans iconizer/tests/icone.sh (image « colonne ») ; avec Pillow 10 ou
+  11, celui d'Ubuntu et de GitHub : aucun. Ce n'est pas Iconizer qui a changé.
   Dans la session, Docker ne démarre pas seul :
     (setsid nohup dockerd > dockerd.log 2>&1 &)    et l'arrêter à la fin
 2b. Compiler : LISEZMOI.txt, « COMPILER ». Une seule image, 5,6 Go :
