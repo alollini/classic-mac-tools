@@ -253,17 +253,12 @@ static void Cases(DialogPtr d, short n)
     SetControlValue((ControlHandle)Element(d, n, iEntieres), !(r.sans & SANS_ENTIERES));
 }
 
-/* d13 : tout le tableau de bord dans la langue choisie ; sans choix, celle du
- * système : le français pour la France, la Belgique, le Canada, le Luxembourg
- * et la Suisse, sinon l'anglais (la règle de l'installeur). */
+/* d13 : tout le tableau de bord dans la langue choisie ; sans choix, celle du système (reglages.c) */
 static void Langue(DialogPtr d, short n)
 {
     Str255 t;
     short k, l = r.langue;
-    if (l == SYSTEME) {
-        long p = GetScriptManagerVariable(40);         /* smRegionCode */
-        l = p == 1 || p == 6 || p == 11 || p == 18 || p == 98 ? FRANCAIS : ANGLAIS;
-    }
+    if (l == SYSTEME) l = SystemeFrancais() ? FRANCAIS : ANGLAIS;
     textes = l == FRANCAIS ? UX_ID + 1 : UX_ID;
     SetControlValue((ControlHandle)Element(d, n, iLangue), l);
     for (k = 0; k < NB_CASES; k++) {

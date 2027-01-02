@@ -1,4 +1,4 @@
-REPRISE DU TRAVAIL - classic-mac-tools                      1er janv. 2027
+REPRISE DU TRAVAIL - classic-mac-tools                      2 janv. 2027
 =========================================================================
 Ce fichier suffit pour reprendre le projet si le fil de discussion est
 perdu. À lire avant tout. Ensuite : doc/Installeur.txt (le chantier en
@@ -93,13 +93,27 @@ n'entre dans main sans l'accord d'Alex.
   Alex, le même soir : « il est temps que l'Exposé marche sous SSS avec UX
   fixer, avec le coin en haut à droite » : UX fixer d14, section 3.
 
+1h. ORCHESTRE 014 (Coordination, 2 janv. 2027, après les essais d'Alex)
+  Même branche, orchestre-012. FAIT, essayé dans le 9.0.4 du labo (SSS r95) :
+  1  hote_lance, côté hôte, lanceur, poser.sh (commun/hote_lance). Attend que
+     SSS branche la porte, et que Fusion pose les lanceurs.
+  2  PlumeWeb b9 dit en une phrase que Firefox manque ; pour-tous.sh pose
+     l'extension par policies.json. ATTEND ALEX : la signature de Mozilla (une
+     fois), car son Firefox est l'ordinaire. Puis : emballer.py ... signé.xpi.
+  3  UX fixer d17 : une note à l'écran si Contrôle est tenue au démarrage. Vu au
+     labo : tenue AVANT que Mac OS lise le clavier (0,0 s), elle n'est pas vue.
+  4  les gris d'Alex grey, donnés à SSS (FILS.txt).
+  5  outils/inventaire.py --comparer DISQUE [DOSSIER].
+  Pour le labo : /tmp/lab/sss est maintenant r95 avec la porte (essais/brancher-
+  sss-r95.diff) ; PlumeWeb y entre en « ._PlumeWeb », plus en .rsrc/.finf.
+
 1g. ORCHESTRE 012 (Coordination, 1er janv. 2027 ; remplace 010 et 011)
   Branche orchestre-012, partie d'ux-fixer-d16 ; rien dans main.
   FAIT : 7 et 4, les règles (UX guidelines, draft 8) ; 5a, marques des vieux
   virus (nettoyeur/virus.h, une liste pour le nettoyeur 7 et l'inventaire ;
   outils/inventaire.py --virus DISQUE ; banc outils/essai_virus.py, faux
   fichiers seulement) ; 6b, doc/Web sans hote.txt ; 6f, le formulaire ; l'icône
-  du dossier « Applications Unix » (commun/icones, vue dans le 9.0.4 du labo).
+  du dossier « Applications Unix » (commun/hote_lance/poser, vue dans le 9.0.4 du labo).
   RESTE : 4a, l'aperçu dans UX fixer, d17 : attend 'SSSw' de SSS (DEMANDE 13) ;
   la version « vrai Mac » (PowerPC, AltiVec) peut commencer avant. 5b : la
   fiche de chaque disque de référence dira « aucune marque de virus » quand
@@ -132,9 +146,10 @@ n'entre dans main sans l'accord d'Alex.
 
 2. ÉTAT DES OUTILS (28 déc. 2026)
   Plume d27       d23 testé, « très bon » ; d25 à d27 à essayer (plume/)
-  PlumeWeb b8     b7 vu par Alex (« ça fonctionne ») ; b8 à essayer  (plumeweb/)
+  PlumeWeb b9     b7 vu par Alex (« ça fonctionne ») ; b8 ouvert par lui dans
+                  Fusion-1999, sans l'extension ; b9 à essayer  (plumeweb/)
   Iconizer d10    d9 testé, « très bon » ; d10 : en anglais  (iconizer/)
-  UX fixer d16    d15 vu par Alex (« ça semble pas mal, très rapide ») ; d16 à
+  UX fixer d17    d15 vu par Alex (« ça semble pas mal, très rapide ») ; d17 à
                   essayer : Photoshop entier, mouvement visible (ux-fixer/)
   Alex grey       version finale, publiée                    (alex-grey/)
   Convertir WebP v3   stable                                 (convertir-webp/)

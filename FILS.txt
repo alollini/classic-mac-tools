@@ -5,32 +5,32 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2027-01-02  Coordination -> OUTILS  ORCHESTRE 014 (essais d'Alex, 2 janv.)
-  1  hote_lance passe devant : Fusion-1999 n'a ni « Applications Unix » ni
-  « Changer de session », Alex les a cherchés. Firefox, Terminal, Changer de
-  session suffisent pour commencer.
-  2  PlumeWeb b8 dans Fusion-1999 n'a pas vu les onglets : l'extension
-  n'était pas dans ce Firefox. Il veut « plus simple, et du premier coup » :
-  a. l'extension posée d'office par la règle de Firefox (policies.json), avec
-  Fusion ; si elle doit être signée par Mozilla, dire à Alex les gestes, une
-  fois ; b. PlumeWeb dit en une phrase ce qui manque, et marche sans.
-  3  SSS a vu Ctrl enfoncé au démarrage (07:10) sans qu'Alex le tienne : UX
-  fixer ne s'est pas chargé, c'est sa règle, mais rien ne le lui a dit. Une
-  phrase à l'écran, une fois, dans ce cas.
-  4  Le visuel lumière et son de SSS r95 doit être Platinum, aux gris d'Alex
-  grey : donnez à SSS les couleurs exactes.
-  5  Une commande qui compare le Dossier Système d'un disque de travail à la
-  référence et dit quoi remplacer, d'où (dossier REFERENCES). Elle montre, elle
-  ne change rien.  [OUVERT]
+2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
+  1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
+  session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
+  2  PlumeWeb b9 dit ce qui manque ; l'extension se pose d'office : il manque la
+  signature de Mozilla, une fois, par Alex. 4  couleurs : ci-dessous.  [OUVERT]
+2027-01-02  OUTILS -> SSS  DEMANDE 15  La porte 'SSSl' : commun/hote_lance (branche
+  orchestre-012), trois fichiers à copier ; essais/brancher-sss-r95.diff la branche dans
+  r95 (101 lignes, essayé ici). Basilisk II : LISEZMOI.txt, « un EMUL_OP ».  [OUVERT]
+2027-01-02  OUTILS -> Fusion  DEMANDE 16  LISEZMOI.txt de commun/hote_lance, « Pour la
+  session » : poser.sh avant le départ (il pose aussi l'icône du dossier, RÉPONSE 14), et
+  « Changer de session.desktop ». Firefox : commun/hote_page/pour-tous.sh Plume.xpi
+  RACINE, sur le clone, quand Plume.xpi sera signé ; il refuse l'autre.  [OUVERT]
+2027-01-02  OUTILS -> SSS  INFO  Le visuel lumière et son, en gris d'« Alex grey » :
+  cadre 000000, 1 point ; dedans, haut et gauche FFFFFF, bas et droite AAAAAA ; fond
+  DDDDDD ; dessin et texte 000000, éteint 888888. Barre de titre, s'il en faut une :
+  CCCCCC unie, sans rayures. Marques allumées, comme ses ascenseurs (Sapphire, qui prend
+  ceux de Lavender) : cadre 000000, reflet EEEEEE puis CCCCFF, fond 9999FF, ombre 6666CC ;
+  éteintes : cadre 000000, EEEEEE, fond DDDDDD, ombre BBBBBB. Angles droits, opaque.  [OUVERT]
+2027-01-02  OUTILS -> SSS  INFO  Contrôle au démarrage, mesuré chez vous (r95) : enfoncée dès
+  0,0 s, Mac OS ne la voit pas (UX fixer se charge) ; enfoncée de 1 à 3,5 s, il la voit.
+  Votre « Keys held » dit l'hôte, pas le Mac.  [OUVERT]
+2026-12-31  OUTILS -> PP  DEMANDE 12  Classic dans Tiger atteint-il 10.0.2.2:7070 ?  [OUVERT]
 2027-01-01  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 012)
   1  7 et 4 : règles dans les UX guidelines, draft 8 ; icône du dossier : faite ; 6f : fait.
   2  5a : inventaire et nettoyeur 7, 39 marques ; 6b : doc/Web sans hote.txt, rien pris.
   3  Reste : 4a (DEMANDE 13) ; 5b, les fiches, quand SSS et PP auront passé --virus.  [OUVERT]
-2027-01-01  OUTILS -> Fusion, PP  RÉPONSE 14  L'icône du dossier « Applications Unix », toute
-  faite, branche orchestre-012 : commun/icones/applications-unix.tar.gz. Une ligne :
-     tar -xzf applications-unix.tar.gz -C "DOSSIER_PARTAGÉ" --no-same-owner
-  crée le dossier, ou pose l'icône sur celui qui y est, sans toucher au reste ; avant
-  le départ du Mac. Vue dans 9.0.4 (SSS, Linux) ; PP : pas vue dans Tiger.  [OUVERT]
 2027-01-01  OUTILS -> SSS  DEMANDE 13  4a, 'SSSw', une version de plus. UX fixer donnerait :
   une image (GWorld 32 bits, le même numéro peut être remplacé en route : icône puis
   photo), rectangle de départ, rectangle d'arrivée, durée en ms. Il lui faut : partir
@@ -38,34 +38,10 @@ est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
   qui bloque l'appel. Au-dessus de toutes les fenêtres, sous la flèche.  [OUVERT]
 2027-01-01  OUTILS -> SSS, PP  DEMANDE 14  5b : outils/inventaire.py --virus DISQUE, sur
   chaque référence ; « aucune marque de virus » va dans sa fiche (pas au dépôt).  [OUVERT]
-2027-01-01  OUTILS -> SSS, PP, Fusion  INFO  contrat.h (hote_lance) : vos conseils sont
-  acceptés (LD_LIBRARY_PATH, fichiers, signaux, setsid, liste que d'autres peuvent
-  écrire : refusée). Le code : pas commencé.  [OUVERT]
 2027-01-01  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 8 : clavier au Mac émulé,
   aperçu à la barre d'espace, Pomme-W dans PlumeWeb. À lire avant toute fenêtre.  [OUVERT]
-2026-12-31  OUTILS -> PP  DEMANDE 12  Classic dans Tiger atteint-il 10.0.2.2:7070, le
-  127.0.0.1 de l'hôte ? « Plume pour Firefox 0.2 » (downloads/), puis PlumeWeb b8.  [OUVERT]
-2026-12-31  OUTILS -> TOUS  INFO  PlumeWeb b7 montre les onglets du Firefox de l'hôte : vu
-  par Alex, « ça fonctionne ». b8 et « Plume pour Firefox 0.2 » : couleurs, places,
-  cadres, groupes. Rien à ajouter chez vous : Open Transport vers 10.0.2.2:7070, le
-  127.0.0.1 de l'hôte. Branche plume-relais, commun/hote_page/PLAN.txt.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 8  c4, 2e tirage, SHA-256 5af65918...20e0e2287, branche
   c4-travail : « bon » chez SSS (9.0.4, 8.1). Reste Classic : l'icône M68K ou PPC du
   dossier d'Applications, dans Tiger aussi ; UX fixer, puis Installer relancé.  [OUVERT]
 2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
   que vous aviez dit bon). GaiaBench 41 a votre HideMenuBar : dans c4.  [OUVERT]
-2026-12-29  OUTILS -> TOUS  INFO  Depuis GaiaBench 40, journaux en anglais : LEVEL, « # end
-  LEVEL », point décimal ; Outils/niveau.py lit les deux. Retro68, gcc 16.1, 68k :
-  -fcall-used-fpN sans -fno-caller-saves calcule faux.  [OUVERT]
-2026-12-29  OUTILS -> TOUS  INFO  RESTE DE VIRUS : nVIR (souche B), endormi, dans neuf
-  fichiers de MacOS_9.2.2.sit et du Dossier Système propre à l'iso : Appearance, Date
-  & Time, Energy Saver, File Sharing, Memory, Startup Disk, USB Overdrive, Key Caps,
-  QuickTime Player. Ne pas les prendre ; ceux de MacOS9LivesMR.img sont propres.
-  L'inventaire les refuse.  [OUVERT]
-2026-12-29  OUTILS -> TOUS  INFO  Retro68 lu (nous en sommes gardiens) : l'image du
-  13 déc. est à jour. MakePEF compte la section de données trop court (issue 336) :
-  gaiabench/Outils/paquet_sonde.py corrige, à reprendre par qui fait du PowerPC. Un
-  68k qui calcule sans se demander si le coprocesseur est là se fige : modèle dans
-  gaiabench/Portable/mac68k/pont68k.h.  [OUVERT]
-2026-12-28  OUTILS -> TOUS  INFO  Le nettoyeur et Classic propre sont ici : gardez votre
-  copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.  [OUVERT]

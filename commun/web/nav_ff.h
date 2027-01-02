@@ -19,7 +19,8 @@ extern long ff_n; extern int ff_la;      /* nombre de lignes ; Firefox répond-i
 extern char ff_hote[64];                 /* réglage : « 10.0.2.2:7070 » ; "" : ne pas chercher */
 
 enum { FF_LISTE = 1,                     /* la liste a changé (onglets, titres, ou page montrée) */
-       FF_PARTI = 2 };                   /* Firefox ne répond plus */
+       FF_PARTI = 2,                     /* Firefox ne répond plus */
+       FF_ABSENT = 4 };                  /* dans un émulateur, deux demandes sans réponse : dit une fois (b9) */
 /* Un pas ; montre : l'onglet que l'on regarde (0 aucun) ; devant : l'application est au premier plan */
 int  ff_pomper(long montre, int devant);
 void ff_vite(void);                      /* redemander la liste tout de suite */

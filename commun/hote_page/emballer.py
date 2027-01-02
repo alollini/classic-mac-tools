@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# emballer.py DOSSIER_DES_PROGRAMMES SORTIE.zip : l'archive « Plume pour Firefox », toujours les mêmes octets.
+# emballer.py DOSSIER_DES_PROGRAMMES SORTIE.zip [Plume signé par Mozilla.xpi] : l'archive « Plume pour Firefox », toujours les mêmes octets.
 # DOSSIER : relais-linux-intel, relais-linux-arm, relais-mac-intel, relais-mac-arm. Compilés d'ici, sans rien d'autre que zig
 # (python3 -m pip install ziglang ; il porte les bibliothèques de chaque système) :
 #   emballer.py --compiler DOSSIER
@@ -19,6 +19,6 @@ with zipfile.ZipFile(x, 'w') as z:
 with zipfile.ZipFile(sys.argv[2], 'w') as z:
     R = 'Plume pour Firefox/'
     mettre(z, R + 'LISEZMOI.txt', lire(ici + '/LISEZMOI.txt')); mettre(z, R + 'installer.sh', lire(ici + '/installer.sh'), 0o755)
-    mettre(z, R + 'Plume.xpi', x.getvalue()); mettre(z, R + 'programmes/relais.c', lire(ici + '/relais.c'))
+    mettre(z, R + 'Plume.xpi', lire(sys.argv[3]) if len(sys.argv) > 3 else x.getvalue()); mettre(z, R + 'pour-tous.sh', lire(ici + '/pour-tous.sh'), 0o755); mettre(z, R + 'programmes/relais.c', lire(ici + '/relais.c'))
     for n in CIBLES: mettre(z, R + 'programmes/' + n, lire(os.path.join(sys.argv[1], n)), 0o755)
 print(sys.argv[2], os.path.getsize(sys.argv[2]), 'octets')

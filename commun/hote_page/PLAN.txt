@@ -75,6 +75,12 @@ simple, pour PlumeWeb, l'onglet Web de Plume, et PlumeX (Tiger, Aqua).
     où l'on clique. Vidéo : non, au début ;
   - Firefox ordinaire (pas ESR) exige une extension signée par Mozilla :
     gratuit, non publié, mais avec un compte d'Alex. ESR peut s'en passer.
+    2 janv. 2027 (ORCHESTRE 014, 2) : la 0.3 passe le contrôle de Mozilla
+    (addons-linter : 0 erreur). Elle dit ce qu'elle transmet (adresses et
+    contenu des pages), car le relais est hors de Firefox, même s'il reste sur
+    l'ordinateur. pour-tous.sh la pose pour tous par la règle de Firefox ;
+    essayé avec ESR 153, signature non vérifiée : profil neuf, aucun geste, les
+    onglets y sont. Reste : la signature, puis un Firefox ordinaire.
 
 6. L'ORDRE
   FAIT LE 31 DÉC. (PlumeWeb b7, « Plume pour Firefox 0.1 ») : N1, et de N2 les

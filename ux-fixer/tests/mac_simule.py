@@ -485,6 +485,11 @@ class Imports:
     def i_DetachResource(s, h): pass
     def i_BlockMove(s, a, b, n): s.uc.mem_write(b, bytes(s.uc.mem_read(a, n)))
     def i_NewPtrSys(s, n): return s.allouer(n)
+    notes = None                                     # d17 : ce que le Notification Manager montrera
+    def i_NewPtrSysClear(s, n): p = s.allouer(n); s.uc.mem_write(p, bytes(n)); return p
+    def i_NMInstall(s, p):                           # NMRec : qType 4, nmStr 24, nmResp 28
+        if s.lit(p + 4, '>H')[0] != 8 or s.lit(p + 28, '>I')[0] != 0xFFFFFFFF: raise Faute('NMRec mal remplie')
+        s.notes = (s.notes or []) + [s.pstr(s.lit(p + 24, '>I')[0])]; return 0
     def i_NewRoutineDescriptor(s, f, info, isa): d = s.allouer(32); s.ecrit(d, '>2I', f, info); s.uppinfo = getattr(s, 'uppinfo', {}); s.uppinfo[info] = d; return d
     def i_GetToolTrapAddress(s, t): return s.traps[t & 0xFFFF] if (t & 0xFFFF) != 0xA88F or s.pm else s.traps[0xA89F]
     def i_SetToolTrapAddress(s, a, t): s.traps[t & 0xFFFF] = a

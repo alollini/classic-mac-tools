@@ -1,4 +1,4 @@
-UX FIXER d16
+UX FIXER d17
 A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
 https://github.com/alollini/classic-mac-tools
 (Français : plus bas)
@@ -9,6 +9,11 @@ https://github.com/alollini/classic-mac-tools
      ShapeShiftShaver r80 or later only; elsewhere its box is grayed.
 Trial version ("d" is for development).
 
+
+NEW IN d17
+  - When the Control key is held at startup, UX fixer does not load: that is
+    its rule. Now one sentence says so, once, on the screen. An emulator may
+    see Control held when nobody holds it: restart.
 
 NEW IN d16 (Exposé, after Alex's trial of d15)
   - It opens with its windows drawn, no longer gray. The first time, for
@@ -152,6 +157,9 @@ FRANÇAIS
      ShapeShiftShaver r80 ou plus récent seulement ; ailleurs, sa case
      est grisée. Essayé au labo seulement (Linux, Mac OS 9.0.4).
 
+  Nouveau dans d17 : quand la touche Contrôle est vue tenue au démarrage, UX
+  fixer ne se charge pas (c'est sa règle) ; il le dit maintenant à l'écran,
+  une fois. Redémarrez pour le retrouver.
   Nouveau dans d16 : Exposé s'ouvre avec des fenêtres dessinées, plus
   avec du gris (la première fois, une demi-seconde au plus : chaque
   programme redessine ses fenêtres couvertes, sans qu'aucune bouge) ;

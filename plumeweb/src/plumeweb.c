@@ -1083,7 +1083,13 @@ static void firefox_suivre(void)
     int e = ff_pomper(vu, gDevant);
     long k, nb = 0;
     if (e & FF_PARTI) { la = false; dire(L("Firefox ne répond plus. Ses onglets restent dans la colonne ; ils serviront à son retour.", "Firefox no longer answers. Its tabs stay in the column; they will work when it is back.")); }
+    /* b9 (Alex, 2 janv. : « plus simple, et du premier coup ») : ce qui manque, en une phrase ; elle reste sur la page de recherche */
+    if (e & FF_ABSENT) {
+        nav_page_avis = L("Pas d'onglets de Firefox : il est fermé, ou l'extension Plume n'y est pas. PlumeWeb marche sans.", "No Firefox tabs: it is closed, or it lacks the Plume extension. PlumeWeb works without them.");
+        dire(nav_page_avis);
+    }
     if (!(e & FF_LISTE)) return;
+    nav_page_avis = NULL;
     firefox_onglets(!la);
     if (!la) {
         char m[80], v[NAV_URL * 2];

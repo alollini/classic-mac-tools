@@ -11,6 +11,8 @@
 #   python3 -I outils/inventaire.py --preuves CIBLE [SOURCE...]     les lignes « PROOF » de reference.h
 #   python3 -I outils/inventaire.py --sortir CHEMIN SOURCE X.bin    une pièce, ses deux fourches, en MacBinary (CHEMIN : celui du tableau)
 #   python3 -I outils/inventaire.py --virus SOURCE...               tous les fichiers de la source : portent-ils la marque d'un vieux virus ?
+#   python3 -I outils/inventaire.py --comparer DISQUE [DOSSIER]     un disque de travail face à la référence : quoi remplacer, et d'où. Il ne change rien.
+#                                                                   DOSSIER : /EMULATION/REFERENCES si rien n'est dit ; il y prend les images de disque
 #   options : --systeme 9.2.2 (si la cible a plusieurs Dossiers Système) ; --tout (Préférences, Polices et autres zones personnelles aussi)
 #
 # LE TABLEAU NOMME CE QU'IL Y A SUR UN DISQUE : pour le labo et pour Alex, jamais dans un dépôt. --preuves, lui, ne dit que des pièces d'Apple.
@@ -423,7 +425,7 @@ def reserve(sources, voulues):
             if k is not None: ref.setdefault(k, []).append(x)
         r.append((os.path.basename(s.rstrip('/')), ref, parcle))
     return r
-def listes(chemin, voulu, sources):
+def listes(chemin, voulu, sources, recents=True):
     racine, systeme, pieces = cible(chemin, voulu); colonne, ou, sans = SYSTEMES[systeme]; la, vus = [], set()
     for p in pieces:
         _, f = lire_zone(p, racine)
@@ -451,11 +453,47 @@ def listes(chemin, voulu, sources):
             n += 1; v = REFS[k]['v'][colonne] if k is not None else 0; print('   %s : %s, référence %s %s' % (affiche(x['p'].nom), x['v'][1], bcd(v), x['faute']))
             if not ou_prendre(k, cle(x['p']), v): print('      INTROUVABLE')
     if not n: print('   rien')
+    if not recents: return
     print('\n3. CE QUI EXISTE EN PLUS RÉCENT, À PROUVER SUR CE SYSTÈME AVANT DE LE PRENDRE'); n = 0
     for x in la:
         k = x['ref']; mini = max(x['v'][0], REFS[k]['v'][colonne] if k is not None else 0)
         if x['v'][0] and any(q[0][0] > mini for q in meilleures(k, cle(x['p']), res, systeme == '8.1')): n += 1; print('   %s : %s ici' % (affiche(x['p'].nom), x['v'][1])); ou_prendre(k, cle(x['p']), mini, True)
     if not n: print('   rien')
+
+# ORCHESTRE 014, 5. La référence : un disque du dossier dont le nom commence par « Reference », au même Mac OS. Tant qu'il n'y en a pas, la liste
+# (reference.h) en tient lieu, et c'est dit. Le disque de travail n'est jamais écrit : les pièces se remplacent dans Mac OS, par le nettoyeur.
+def comparer(chemin, voulu, ou):
+    if not os.path.isdir(ou): sys.exit('%s : pas de dossier de références ; le donner après le disque' % ou)
+    racine, systeme, pieces = cible(chemin, voulu); colonne = SYSTEMES[systeme][0]; sources, modele = [], None
+    for r, d, f in os.walk(ou):
+        bandes = [x for x in d if x.endswith('.sparsebundle')]; d[:] = sorted(x for x in d if x not in bandes)
+        for n in sorted(bandes + [x for x in f if re.search(r'[.](dsk|img|iso|hfv|toast|smi[.]bin)$', x, re.I) and not x.startswith('._')]):
+            p = os.path.join(r, n)
+            if os.path.realpath(p) == os.path.realpath(chemin): continue
+            try: l = systemes(ouvrir(p))
+            except (SystemExit, Illisible, OSError, struct.error, IndexError, ValueError) as e: print('PASSÉ  %s : %s' % (n, e)); continue
+            sources.append(p)
+            if n.lower().startswith('reference'):
+                for c in l:
+                    if c[1] == systeme and modele is None: modele = (n, c)
+    print('Disque : %s, Mac OS %s. Lu seulement, rien n\'y est changé.' % (os.path.basename(chemin.rstrip('/')), systeme))
+    print('Référence : ' + (modele[0] if modele else 'pas encore de disque « Reference » en %s dans %s ; la liste du nettoyeur en tient lieu' % (systeme, ou)))
+    print('Pièces cherchées dans : ' + (', '.join(os.path.basename(x) for x in sources) or 'rien de lisible'))
+    listes(chemin, systeme, sources, False)
+    print('\n3. MÊME VERSION, MAIS UN AUTRE CODE QUE CELUI DE LA RÉFÉRENCE'); n = 0
+    if modele:
+        la = {}
+        for p in modele[1][2]:
+            k = numero_de(p, lire_zone(p, modele[1][0])[1], colonne)
+            if k is not None and lire_zone(p, modele[1][0])[1] in (0, 1): la[k] = (p, fiche(p, None, None))
+        for p in pieces:
+            f = lire_zone(p, racine)[1]; k = numero_de(p, f, colonne) if f in (0, 1) else None
+            if k not in la: continue
+            x, (q, y) = fiche(p, None, None), la[k]
+            if not x['faute'] and x['v'][0] == y['v'][0] and x['e'][0][0] and x['e'][0] != y['e'][0]: n += 1; print('   %s %s : à prendre dans %s : %s' % (affiche(p.nom), x['v'][1], modele[0], ':'.join(affiche(c) for c in q.chemin)))
+    if not n: print('   rien' if modele else '   se saura avec le disque « Reference »')
+    print('\n4. VIRUS'); chercher_virus(chemin)
+    print('\nPour remplacer : System Folder Cleaner, « Repair », les deux disques montés dans Mac OS ; sur une copie.')
 
 # (les zones où une pièce d'Apple fait marcher Mac OS ; l'aide, iTunes, les profils, les scripts d'exemple : non)
 ZONES = ('', 'extensions', 'control panels', 'tableaux de bord', 'extensions:quicktime extensions', 'extensions:mrj libraries', 'extensions:multiprocessing', 'extensions:find', 'extensions:bibliotheques opendoc',
@@ -499,12 +537,13 @@ def main(a):
         o = a.pop(0)
         if o == '--systeme': voulu = a.pop(0)
         elif o == '--tout': tout = True
-        elif o in ('--listes', '--preuves', '--sortir', '--virus'): quoi = o
+        elif o in ('--listes', '--preuves', '--sortir', '--virus', '--comparer'): quoi = o
         else: sys.exit('option inconnue : ' + o)
-    if not a or (quoi == '--sortir' and len(a) != 3): sys.exit(''.join(l[2:] for l in open(os.path.abspath(__file__), encoding='utf-8').readlines()[1:15]))
+    if not a or (quoi == '--sortir' and len(a) != 3): sys.exit(''.join(l[2:] for l in open(os.path.abspath(__file__), encoding='utf-8').readlines()[1:17]))
     try:
         if quoi == '--listes': listes(a[0], voulu, a[1:])
         elif quoi == '--preuves': preuves(a[0], voulu, a[1:])
+        elif quoi == '--comparer': comparer(a[0], voulu, a[1] if len(a) > 1 else '/EMULATION/REFERENCES')
         elif quoi == '--virus': sys.exit(not all([chercher_virus(x) for x in a]))
         elif quoi == '--sortir':
             l = [p for p in ouvrir(a[1]) if ':'.join(affiche(n) for n in p.chemin) == a[0]]

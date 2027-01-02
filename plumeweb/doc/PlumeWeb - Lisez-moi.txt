@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b8, 31 déc. 2026
+PLUMEWEB - mode d'emploi                           version b9, 2 janv. 2027
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -20,6 +20,10 @@ NOUVEAU DANS LA B8
   - Un onglet se ferme par le bouton droit, et seulement ainsi. Pomme-W ne
     fait plus rien.
   - Le dernier bouton d'une longue page ne manque plus.
+DEPUIS LA B8
+  - Pas d'onglets de Firefox (il est fermé, ou l'extension Plume n'y est
+    pas) : une phrase le dit, en bas de la fenêtre et sur la page de
+    recherche. PlumeWeb marche sans.
 DEPUIS LA B7
   - Les onglets du Firefox de l'ordinateur hôte, dans la colonne (plus
     bas). Essayé sous 9.0.4 dans ShapeShiftShaver r91, sous Linux.

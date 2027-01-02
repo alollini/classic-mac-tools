@@ -24,6 +24,16 @@ void ReglagesParDefaut(Reglages *r)
     GetIndString(r->exclues, UX_ID, S_EXCLUES);
 }
 
+#ifndef UX_ESSAI_LINUX
+/* Sans choix de langue, celle du système : le français pour la France, la Belgique,
+ * le Canada, le Luxembourg et la Suisse, sinon l'anglais (la règle de l'installeur). */
+Boolean SystemeFrancais(void)
+{
+    long p = GetScriptManagerVariable(40);                 /* smRegionCode */
+    return p == 1 || p == 6 || p == 11 || p == 18 || p == 98;
+}
+#endif
+
 static OSErr Fichier(FSSpec *f)
 {
     short vol; long dossier; Str255 nom; OSErr e;

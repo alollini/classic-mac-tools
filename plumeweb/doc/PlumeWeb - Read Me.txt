@@ -1,5 +1,10 @@
-PLUMEWEB - user guide                              version b8, 31 Dec 2026
+PLUMEWEB - user guide                              version b9, 2 Jan 2027
 ==========================================================================
+
+SINCE B8
+  - No Firefox tabs (Firefox is closed, or lacks the Plume extension): one
+    sentence says so, at the bottom of the window and on the search page.
+    PlumeWeb works without them.
 
 WHAT IS IT FOR?
   Reading today's web on Mac OS 9, quickly and with little memory.
@@ -45,7 +50,7 @@ THE WINDOW
 FIREFOX'S TABS
   In an emulator, PlumeWeb can show the tabs of the host computer's
   Firefox: sites that need scripts, your accounts and passwords included.
-  It takes the "Plume pour Firefox" archive, 0.2 with b8 (its guide is in
+  It takes the "Plume pour Firefox" archive, 0.2 or later (its guide is in
   French for now). Tried on Mac OS 9.0.4 in ShapeShiftShaver r91, on Linux.
     Click         the page, as Firefox knows it
     Right button  on a tab: Close, New Tab, Duplicate; done in Firefox

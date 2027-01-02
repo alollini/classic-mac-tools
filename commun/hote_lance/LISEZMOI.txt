@@ -1,30 +1,53 @@
 HOTE_LANCE - lancer un programme de l'hôte depuis Mac OS (Gestalt 'SSSl')
 =========================================================================
-PROJET, 30 déc. 2026 (ORCHESTRE 009, C). Seul contrat.h existe : il est à
-relire par SSS, PP et Fusion. Sur le modèle de hote_web : une seule porte,
-une correction se fait ici d'abord.
+2 janv. 2027 (ORCHESTRE 009 C, puis 014, 1). Licence MIT. Une seule porte
+pour SSS, Basilisk II et PP : une correction se fait ici d'abord.
 
-QUI FAIT QUOI (ORCHESTRE 009)
-  classic-mac-tools  le contrat ; le côté hôte commun (hl_commun.c, un
-                     fichier par système) ; le lanceur pour Mac OS, 68k et
-                     PowerPC ; le dossier « Applications Unix » et son
-                     icône UNIX (outils/icones_plateforme.py) ; leur
-                     installation dans 8.1, 9.0.4 et Classic (l'installeur)
-  SSS, PP            copient le côté hôte tel quel (SSS : aussi pour
-                     Basilisk II) ; PP : le côté Tiger, « 10.4.13 alollini »
-  Fusion             la liste : /EMULATION/Applications Unix, des fichiers
-                     .desktop (Firefox, LXTerminal d'origine)
+CE QUI MARCHE
+  Labo, SSS r95 sous Linux, Mac OS 9.0.4 : « Applications Unix » ouvert ;
+  Firefox (un autre programme en tenait lieu) lancé ; un programme absent :
+  refusé, avec la raison ; « Changer de session » : l'hôte note la demande,
+  le Finder éteint, SSS rend 0, le disque est sain. Côté hôte seul : 53
+  essais (essais/essai.sh), et 300 000 demandes au hasard.
+  PAS ESSAYÉ : Basilisk II et 8.1, PP et Classic, macOS, une vraie clé Fusion.
+  Windows : pas de porte (hl_commun.c y répond non).
 
-LE LANCEUR, tel qu'il est prévu
-  Une petite application, la même pour tous : elle donne SON PROPRE NOM à
-  l'hôte (HL_LANCE) et quitte. L'installeur en pose une copie par nom de
-  la liste (HL_NOMBRE, HL_NOM) dans « Applications Unix ». Refus : une
-  alerte qui dit pourquoi. Plutôt qu'un fichier de réglages par programme :
-  rien à lire, rien que le Mac puisse fausser ; le nom EST la demande.
+LES FICHIERS
+  contrat.h  hote_lance.h  hl_commun.c   l'hôte ; à copier tels quels
+  lanceur.c, lanceur.r, construire.sh    le lanceur : une application 68k
+  poser/                                 pour la session : poser.sh, le
+                                         lanceur, l'icône du dossier
+Pourquoi un seul lanceur, en 68k, et non deux : il ne fait qu'un appel ; en
+68k il marche partout, et un Power Mac l'exécute aussi bien.
+Pourquoi posés par l'hôte, et non par l'installeur : la liste est chez
+l'hôte ; un .desktop ajouté a son lanceur à la session suivante, sans rien
+faire dans Mac OS. L'installeur n'a donc plus rien à poser pour cela.
 
-QUESTIONS POSÉES AUX AUTRES FILS (FILS.txt)
-  - SSS, PP : le nom du fichier .desktop comme clé (règle 2), plutôt que sa
-    ligne Name= (traduite, avec accents) : d'accord ?
-  - Fusion : vos fichiers s'appelleront « Firefox.desktop » et
-    « LXTerminal.desktop » : d'accord ?
-  - PP : dans Tiger, la même porte par quel chemin (pas de Gestalt là) ?
+BRANCHER DANS SSS : essais/brancher-sss-r95.diff (101 lignes, essayé)
+  NATIVE_SSSL à côté de NATIVE_SSSH ; hl_commun.c au Makefile ; un réglage
+  « hostapps », par défaut /EMULATION/Applications Unix ; InstallSSSGestalt :
+  hl_brancher(mémoire, journal, liste, dossiers partagés) ; s'il rend 1, le
+  Gestalt. hw_ram de 'SSSh' sert tel quel. Pas de dossier : rien ne change.
+  Basilisk II : la fonction du Gestalt est du 68k (un EMUL_OP) ; le lanceur
+  l'appelle directement quand 'sysa' dit 68k, cinq longs sur la pile, le
+  résultat dans D0.
+  LD_LIBRARY_PATH et LD_PRELOAD sont ôtés au programme lancé.
+
+POUR LA SESSION (Fusion)
+  1. Avant de lancer l'émulateur, sans sudo :
+       sh poser/poser.sh "/EMULATION/Applications Unix" DOSSIER_PARTAGÉ
+  2. La liste : des .desktop à root, 0644 ; « Firefox.desktop »,
+     « Terminal.desktop »... : le nom du fichier est celui que voit Alex.
+     Terminal=true est refusé (il n'y a pas de terminal où l'ouvrir).
+  3. « Changer de session.desktop » :
+       [Desktop Entry]
+       Type=Application
+       Name=Changer de session
+       Exec=/usr/local/bin/fusion-changer
+       X-HoteLance-Mac=eteindre
+     fusion-changer : une ligne,  : > "$XDG_RUNTIME_DIR/fusion-changer"
+     La session ôte ce fichier au départ ; quand SSS rend 0 et qu'il est là,
+     elle revient à l'écran de connexion au lieu d'éteindre. Si l'on annule
+     l'extinction dans Mac OS, il reste : la prochaine ramènera donc aussi à
+     l'écran de connexion.
+  Une icône d'Alex sur un lanceur reste : poser.sh ne refait que l'absent.

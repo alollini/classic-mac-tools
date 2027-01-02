@@ -8,6 +8,7 @@
 #include "../../plume/src/texte.h"
 
 char nav_page_recherche[NAV_URL] = "";
+const char *nav_page_avis;                           /* une phrase en haut de la page de recherche (b9 : Firefox absent), ou NULL */
 
 /* --- Texte qui grandit --------------------------------------------------------- */
 
@@ -102,6 +103,7 @@ static void page_recherche(Txt *x)
 {
     aj(x, "<title>"); aj(x, L("Recherche", "Search")); aj(x, "</title><h1>PlumeWeb</h1>\n");
     formulaire(x, "", dernier);
+    if (nav_page_avis) { aj(x, "<p><b>"); ajh(x, nav_page_avis); aj(x, "</b></p>"); }
     aj(x, L("<p>Le champ du haut prend aussi des mots (cherchés par FrogFind, ou par le moteur choisi dans les Préférences) ou une adresse.</p>"
             "<h3>Quelques sites</h3>",
             "<p>The field at the top also takes words (searched with FrogFind, or with the engine set in the Preferences) or an address.</p><h3>A few sites</h3>"));

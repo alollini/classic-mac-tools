@@ -12,7 +12,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.join(ICI, '..', '..')
 sys.path.insert(0, os.path.join(RACINE, 'outils'))
 
-VERSION = 'd16'
+VERSION = 'd17'
 NOM = 'UX fixer'
 ID, ID_INIT = -4064, -4048
 SYS_HEAP, LOCKED = 0x40, 0x10
@@ -107,6 +107,7 @@ TEXTES = [
     'Command held: the usual outline. Control held at startup: UX fixer does not load.',
     'Hidden programs',                    # d15 : Exposé les montre aussi ; décoché : comme Mac OS X Tiger
     'Whole pictures',                     # d15 : chaque fenêtre couverte passe devant une fois, derrière l'image
+    'UX fixer did not load: the Control key was seen held at startup. Restart to have it back.',     # d17 : à l'écran, une fois
 ]
 TEXTES_FR = [
     'UX fixer Préférences',
@@ -155,6 +156,7 @@ TEXTES_FR = [
     'Commande enfoncée : le contour habituel. Contrôle tenu au démarrage : UX fixer ne se charge pas.',
     'Programmes masqués',
     'Images entières',
+    'UX fixer ne s’est pas chargé : la touche Contrôle a été vue tenue au démarrage. Redémarrez pour le retrouver.',
 ]
 CASES = 34                                # S_CASES - 1 : où commencent les textes fixes du tableau de bord
 # Sur un 68k, ou avant Mac OS 8.5 : le tableau de bord ne montre que ceci (depart68k.c)

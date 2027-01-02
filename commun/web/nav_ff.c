@@ -105,7 +105,7 @@ int ff_pomper(long montre, int devant)
         gQuand = t + (++gEchecs < 5 ? 300UL : 1200UL);
         nav_net_oublier(&gR);
         if (ff_la) { ff_la = 0; journal("Firefox ne répond plus."); return FF_PARTI; }
-        return 0;
+        return !gInutile && gEchecs == 2 ? FF_ABSENT : 0;         /* deux : une extension qui se réveille n'est pas absente */
     }
     return 0;
 }

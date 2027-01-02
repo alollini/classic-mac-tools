@@ -536,6 +536,15 @@ def t_power():                                       # d13 : Power Windows actif
     return rendus == [True] * 4
 print('%s : Power Windows actif : pas chargé ; un dossier de ce nom ne trompe pas' % ('ok' if t_power() else 'ÉCHEC')); echecs += not t_power()
 
+def t_controle():                                    # d17 : Contrôle tenue : pas chargé, et une phrase, dans la langue du système ; sinon, rien
+    r = []
+    for pays, tenue, attendu in ((1, True, [tdb.TEXTES_FR[44]]), (0, True, [tdb.TEXTES[44]]), (1, False, None)):
+        m = Mac(PEF); m.pays = pays; m.textes_str = {tdb.ID: tdb.TEXTES, tdb.ID + 1: tdb.TEXTES_FR}
+        if tenue: m.touches.add(0x3B)
+        m.appel(m.entree, pile=ms.PILES + 0x1F000); r.append((m.notes == attendu, (m.fiche < 256) == tenue))
+    return r == [(True, True)] * 3
+print('%s : Contrôle tenue au démarrage : pas chargé, et il le dit une fois' % ('ok' if t_controle() else 'ÉCHEC')); echecs += not t_controle()
+
 # ------------------------------------------------------------------ au hasard
 def hasards(graine, hote):
     m = Monde(hote=hote, graine=graine); R = random.Random(graine); ref = m.places(); fait = []

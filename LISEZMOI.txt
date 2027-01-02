@@ -1,6 +1,6 @@
 SOURCES DE CLASSIC MAC TOOLS
 (29 déc. 2026 : installeur c4, Plume d27, PlumeWeb b6, Iconizer d10,
-Convertir WebP v3, Alex grey, UX fixer d16, System Folder Cleaner 7,
+Convertir WebP v3, Alex grey, UX fixer d17, System Folder Cleaner 7,
 GaiaBench 41, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
@@ -12,7 +12,7 @@ fois (commun/).
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée ou tirée vers le Finder     plume/
-  PlumeWeb b8      Mac OS 9 / Classic : navigateur léger, page recomposée,
+  PlumeWeb b9      Mac OS 9 / Classic : navigateur léger, page recomposée,
                    sans JavaScript, onglets sur disque ; en émulation, les
                    onglets du Firefox de l'hôte                  plumeweb/
   Iconizer d10     Mac OS 9 / Classic : droplet, toute la hiérarchie,
@@ -27,7 +27,7 @@ fois (commun/).
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d16     Mac OS 9 / Classic : tableau de bord ; déplacement des
+  UX fixer d17     Mac OS 9 / Classic : tableau de bord ; déplacement des
                    fenêtres avec leur contenu ; coin bas-droit de l'écran :
                    voir le bureau ; coin haut-droit : Exposé, toutes les
                    fenêtres (dans ShapeShiftShaver r80 et plus) ;
@@ -240,6 +240,7 @@ COMPILER (depuis atelier/)
               compilé avec les Multiversal Interfaces : toolchain
               construite par build-toolchain.bash --no-68k --no-carbon
               --multiversal --ninja)
+  Lanceur de « Applications Unix » : bash commun/hote_lance/construire.sh build/lanceur
   Installeur et nettoyeur (68k, Multiversal Interfaces) : l'image toute faite
               docker run --rm -v "$PWD:/d" -w /tmp ghcr.io/autc04/retro68 bash -c '
                 T=/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake
@@ -284,8 +285,8 @@ EMPAQUETER
       python3 -I outils/porte68k.py entrée.bin sortie.bin "Plume needs..."
   ou, sans recompiler, d'une archive à la suivante (d26 -> d27, b5 -> b6) :
       python3 -I outils/porte68k.py --sit ...        (en tête du fichier)
-  python3 -I outils/paquet_sit.py "dist/PlumeWeb b8.sit" "PlumeWeb b8" \
-      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b8:PlWb" \
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b9.sit" "PlumeWeb b9" \
+      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b9:PlWb" \
       "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt" \
       "ascii:plumeweb/doc/PlumeWeb - Read Me.txt:PlumeWeb - Read Me.txt"
   Avant : python3 -I outils/verifier_app.py build/plume/Plume.pef (et
@@ -298,6 +299,7 @@ EMPAQUETER
 ESSAIS (Linux)
   bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
                                              QEMU, disques en mémoire)
+  sh commun/hote_lance/essais/essai.sh       (lancer un programme de l'hôte)
   python3 -I outils/essai_virus.py           (marques des vieux virus, faux fichiers)
   python3 -I outils/essai_inventaire.py      (six formes de disque ; hfsutils)
   bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
@@ -309,7 +311,7 @@ ESSAIS (Linux)
   python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
   python3 -I outils/icones_plateforme.py --dossier UNIX x.rsrc x.png  (une seule)
   python3 -I outils/icones_plateforme.py --partage "Applications Unix" UNIX \
-      commun/icones/applications-unix.tar.gz   (pour un dossier partagé, tout fait)
+      commun/hote_lance/poser/applications-unix.tar.gz   (pour un dossier partagé, tout fait)
   bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
                                              tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)

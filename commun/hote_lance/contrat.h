@@ -2,8 +2,8 @@
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 alollini (Espace Lollini), avec Claude.
  *
- * PROJET du 30 déc. 2026 (ORCHESTRE 009, C) : à relire par SSS, PP et Fusion avant
- * d'écrire une ligne de code. Rien n'est encore fait, ni ici ni chez eux.
+ * ORCHESTRE 009, C ; relu et accepté par SSS (31 déc. 2026), avec ses conseils pour Linux ;
+ * écrit le 2 janv. 2027 (ORCHESTRE 014, 1) : hl_commun.c, et le lanceur.
  *
  * Le dossier « Applications Unix » du Mac contient un lanceur par programme de l'hôte
  * (Firefox, LXTerminal...). Ouvert, le lanceur donne son NOM à l'émulateur, qui lance ce
@@ -21,7 +21,8 @@
  *     du dossier de la liste, comparé octet pour octet (majuscules comprises). Il en lit
  *     la ligne Exec= lui-même, en retire les %f %u %F %U et autres codes, et la lance
  *     SANS interprète de commandes (execvp, CreateProcess, NSTask : jamais system() ni
- *     « sh -c »). Un .desktop sans Exec=, ou qui est un lien vers ailleurs : refusé.
+ *     « sh -c »). Un .desktop sans Exec=, ou qui est un lien vers ailleurs : refusé. Refusés
+ *     aussi, la liste ou un fichier que d'autres que root ou l'utilisateur peuvent changer.
  *  3. La liste est hors de tout dossier que le Mac peut écrire : ni dossier partagé, ni
  *     disque du Mac. Sous Fusion : /EMULATION/Applications Unix, à root, lisible par tous.
  *     L'émulateur vérifie au lancement qu'aucun dossier partagé ne la contient ni ne la
@@ -32,8 +33,12 @@
  *  De plus : pas plus d'un lancement par seconde (HL_E_PLEIN), contre un programme du Mac
  *  qui s'emballerait.
  *
- * Ce fichier est lu des deux côtés : par l'émulateur (hl_commun.c, à écrire ici, copié tel
- * quel par SSS et PP) et par le lanceur (à écrire ici, 68k et PowerPC). Il ne dépend de rien. */
+ * « Changer de session » : le .desktop porte aussi la ligne « X-HoteLance-Mac=eteindre ».
+ * L'hôte lance son Exec= (qui note la demande), puis répond HL_R_ETEINDRE ; le lanceur demande
+ * alors au Finder d'éteindre le Mac, comme le ferait le menu Spécial. L'hôte n'éteint rien.
+ *
+ * Ce fichier est lu des deux côtés : par l'émulateur (hl_commun.c, copié tel quel par SSS et
+ * PP) et par le lanceur (lanceur.c). Il ne dépend de rien. */
 #ifndef HL_CONTRAT_H
 #define HL_CONTRAT_H
 
@@ -46,9 +51,11 @@ enum {
     HL_NOM,             /* (rang, adresse, max)     -> longueur ; le nom du rang 0, 1, 2... en ordre alphabétique, chaîne C
                          *   en ASCII, pour que l'installeur fasse un lanceur par programme. Un .desktop dont le nom
                          *   ne suit pas la règle 1 n'est pas compté. */
-    HL_LANCE,           /* (nom)                    -> 0 : lancé. nom : chaîne C, règle 1 */
+    HL_LANCE,           /* (nom)                    -> 0 : lancé ; HL_R_ETEINDRE : lancé, et le Mac doit s'éteindre. nom : chaîne C, règle 1 */
     HL_ICONE            /* (rang, adresse, max)     -> réservé (l'icône du programme, plus tard) : HL_E_INCONNU */
 };
+
+enum { HL_R_ETEINDRE = 1 };
 
 enum {
     HL_E_INCONNU = -1,  /* opération inconnue */

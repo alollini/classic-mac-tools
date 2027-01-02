@@ -73,4 +73,22 @@ with tempfile.TemporaryDirectory() as t:
     voir(r.returncode == 0 and paquet_sit.lire_macbinary(sorti) == (q[3], q[4]), '--sortir : la pièce, ses deux fourches, à l\'octet')
     coupe = t + '/coupe.dsk'; open(coupe, 'wb').write(vol[:len(vol) // 3]); r = subprocess.run([sys.executable, '-I', os.path.join(ici, 'inventaire.py'), coupe], capture_output=True, encoding='utf-8')
     voir('Traceback' not in r.stderr, 'un disque coupé au tiers : dit, sans tomber (%s)' % (r.stderr.strip().splitlines() or [r.stdout.strip().splitlines()[-1]])[-1][:90])
+    # --comparer (ORCHESTRE 014) : une référence saine, où CarbonLib et Memory sont bons, et un DrawSprocketLib de même version mais d'un autre code
+    ref = t + '/REF'; os.makedirs(ref + '/sous'); avant = open(brut, 'rb').read()
+    def volume(f, pieces):
+        open(f, 'wb').write(bytes(8 << 20)); h('hformat', '-l', 'Ref', f); h('hmount', f); h('hmkdir', ':System Folder'); h('hmkdir', ':System Folder:Extensions'); h('hmkdir', ':System Folder:Control Panels')
+        for p in pieces: h('hcopy', '-m', macbin(p, t), ':System Folder:' + (p[0] + ':' if p[0] else '') + p[1])
+        h('humount')
+    sains = [p for p in PIECES if p[1] not in ('CarbonLib', 'Memory', 'DrawSprocketLib', 'USB Support')] + [piece('Extensions', 'CarbonLib', b'INITcbon', 0x0160), piece('Control Panels', 'Memory', b'APPCmmry', 0x0811),
+             piece('Extensions', 'DrawSprocketLib', b'shlbcfrg', 0x0172, data=b'CODE' * 30000), piece('Extensions', 'Color Picker', b'INITcpkr', 0x0221)]
+    volume(ref + '/sous/Reference-9.0.4.dsk', sains); open(ref + '/casse.img', 'wb').write(b'rien')
+    def comparer(*o): return subprocess.run([sys.executable, '-I', os.path.join(ici, 'inventaire.py'), '--comparer', brut, *o], capture_output=True, encoding='utf-8')
+    r = comparer(ref); T = r.stdout; p = [T.find('\n%d. ' % k) for k in (1, 2, 3, 4)]; un, deux, trois, quatre = (T[x:y] for x, y in zip(p, p[1:] + [len(T)]))
+    voir(r.returncode == 0 and 'Référence : Reference-9.0.4.dsk' in T and 'PASSÉ  casse.img' in T, '--comparer : la référence trouvée dans un sous-dossier, une image abîmée passée')
+    voir('CarbonLib : 1.2.5' in deux and 'Reference-9.0.4.dsk : System Folder:Extensions:CarbonLib' in deux, '--comparer : plus vieux, et où prendre')
+    voir('Memory' in deux and 'nVIR' in deux and 'Reference-9.0.4.dsk : System Folder:Control Panels:Memory' in deux, '--comparer : la pièce qui porte un virus, et où en prendre une saine')
+    voir('DrawSprocketLib 1.7.2 : à prendre dans Reference-9.0.4.dsk' in trois and ' Sound :' not in T and ' Sound 8' not in T, '--comparer : même version, autre code ; une pièce saine n\'est pas citée')
+    voir('MARQUE  nVIR' in quatre and 'OpenGLLibrary' not in T, '--comparer : le virus dit ; le plus récent n\'est pas à remplacer')
+    os.remove(ref + '/sous/Reference-9.0.4.dsk'); voir('pas encore de disque' in comparer(ref).stdout, '--comparer : sans référence, la liste, et c\'est dit')
+    voir(open(brut, 'rb').read() == avant, '--comparer : le disque n\'a pas changé d\'un octet'); voir(comparer(t + '/absent').returncode != 0, '--comparer : pas de dossier, c\'est dit')
 print(fautes, 'fautes'); sys.exit(fautes > 0)

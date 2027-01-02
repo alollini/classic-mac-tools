@@ -973,6 +973,27 @@ static Boolean PowerWindowsLa(void)
     return false;
 }
 
+/* d17 : Contrôle a été vue tenue sans qu'Alex la tienne (SSS, 2 janv. 2027) ; UX fixer manquait,
+ * et rien ne le disait. Une phrase, une fois : le Notification Manager la montre dès qu'un
+ * programme peut le faire (le Finder). Fiche et texte dans le tas système, car notre code, lui,
+ * n'est pas gardé ; nmResp = -1 : Mac OS la retire de lui-même. Les 300 octets restent jusqu'à
+ * l'extinction : le prix d'un démarrage sans UX fixer. */
+static void DireSaute(void)
+{
+    struct { NMRec n; Str255 t; } *p;
+    Reglages r;
+    short i;
+    LireReglages(&r);
+    i = r.langue == FRANCAIS || (r.langue == SYSTEME && SystemeFrancais());
+    p = (void *)NewPtrSysClear(sizeof *p);
+    if (!p) return;
+    GetIndString(p->t, UX_ID + i, S_CONTROLE);
+    p->n.qType = 8;                                           /* nmType */
+    p->n.nmStr = p->t;
+    p->n.nmResp = (void *)-1;
+    if (!p->t[0] || NMInstall(&p->n)) DisposePtr((Ptr)p);
+}
+
 void Demarrer(void)
 {
     long v;
@@ -988,6 +1009,7 @@ void Demarrer(void)
     if (Gestalt(UX_SIGNATURE, &v) == noErr) return;           /* déjà chargé */
     if (ToucheTenue(0x3B)) {                                  /* Contrôle */
         NewGestaltValue(UX_SIGNATURE, UX_SAUTE);
+        DireSaute();
         return;
     }
     if (PowerWindowsLa()) {

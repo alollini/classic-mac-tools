@@ -94,5 +94,6 @@ int  nav_onglet_entete(const NavFlux *f, char *url, size_t cu, char *titre, size
 char *nav_interne(const char *chemin, char *vers, size_t cap);   /* HTML (malloc), ou NULL ; vers : adresse à suivre à la place */
 void  nav_recherche(const char *mots, char *url, size_t cap);    /* mots tapés dans le champ d'adresse */
 char *nav_resultats(const char *url, const char *recu, size_t n, const char **jeu);  /* images de Flickr, Commons, NASA, ESA : planche ; FrogFind : liens directs ; flux RSS : liste d'articles ; sinon NULL */
+extern const char *nav_page_avis;                                /* une phrase sur la page de recherche, ou NULL */
 extern char nav_page_recherche[NAV_URL];                         /* réglage « moteur » : « ...?q= » */
 #endif

@@ -49,7 +49,8 @@ enum {
     S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE,
     S_COUPER, S_COPIER, S_COLLER,  /* d12 : menu contextuel de la liste des programmes exclus */
     S_POWER,          /* d13 : pas chargé, à cause de Power Windows */
-    S_CASES           /* d13 : et les textes fixes du tableau de bord (dix depuis d15), dans l'ordre de CASES (panneau.c) */
+    S_CASES           /* d13 : et les textes fixes du tableau de bord (dix depuis d15), dans l'ordre de CASES (panneau.c) */,
+    S_CONTROLE = S_CASES + 10  /* d17 : dit à l'écran quand Contrôle était tenue au démarrage */
 };
 
 typedef struct {
@@ -171,6 +172,7 @@ void  Entre(const Rect *a, const Rect *b, short i, short n, Rect *r);
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);
+Boolean SystemeFrancais(void);
 Boolean LireReglages(Reglages *r);            /* faux : fichier absent ou illisible */
 OSErr   EcrireReglages(const Reglages *r);
 Boolean NomExclu(ConstStr255Param nom, ConstStr255Param liste);
