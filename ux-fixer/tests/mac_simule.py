@@ -11,7 +11,8 @@
 # appelé que pour le programme de devant, et ne voit pas les osEvt ; la fenêtre
 # du bureau n'a pas de structure, elle est sous toutes les couches ; DEBUT et
 # COPIE perdent les registres du programme 68k. « partout » rend l'ancien
-# modèle, faux, dont vivent encore les essais d'Exposé (fermé, à refaire).
+# modèle, faux ; plus rien n'en vit depuis d14 (Exposé : l'appel général se fait
+# par Apple event, reçu derrière aussi).
 import struct
 import numpy as np
 from unicorn import Uc, UcError, UC_ARCH_PPC, UC_MODE_PPC32, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
@@ -315,6 +316,11 @@ class Mac:
         for p in s.tous:
             if p.cache or not p.vivant or p not in s.couches and not p.faceless:
                 for f in p.fens: s.region(f.rgn['vis'], [])
+            # d15 : un programme masqué (menu Application). Ses fenêtres restent « visibles », mais Mac OS vide leur cadre
+            # et leur contenu (lu dans le vrai 9.0.4, au labo) ; remontré, il les retrouve
+            for f in p.fens:
+                if f.genre != 'bureau' or not p.cache:
+                    s.region(f.rgn['struc'], [] if p.cache else f.struc()); s.region(f.rgn['cont'], [] if p.cache else f.cont())
         for f in s.pile():
             h, v = f.origine(); vue = inter(libre, f.cont())
             s.region(f.rgn['vis'], decaler(vue, -h, -v))
@@ -479,19 +485,38 @@ class Imports:
     def i_DetachResource(s, h): pass
     def i_BlockMove(s, a, b, n): s.uc.mem_write(b, bytes(s.uc.mem_read(a, n)))
     def i_NewPtrSys(s, n): return s.allouer(n)
+    notes = None                                     # d17 : ce que le Notification Manager montrera
+    def i_NewPtrSysClear(s, n): p = s.allouer(n); s.uc.mem_write(p, bytes(n)); return p
+    def i_NMInstall(s, p):                           # NMRec : qType 4, nmStr 24, nmResp 28
+        if s.lit(p + 4, '>H')[0] != 8 or s.lit(p + 28, '>I')[0] != 0xFFFFFFFF: raise Faute('NMRec mal remplie')
+        s.notes = (s.notes or []) + [s.pstr(s.lit(p + 24, '>I')[0])]; return 0
     def i_NewRoutineDescriptor(s, f, info, isa): d = s.allouer(32); s.ecrit(d, '>2I', f, info); s.uppinfo = getattr(s, 'uppinfo', {}); s.uppinfo[info] = d; return d
     def i_GetToolTrapAddress(s, t): return s.traps[t & 0xFFFF] if (t & 0xFFFF) != 0xA88F or s.pm else s.traps[0xA89F]
     def i_SetToolTrapAddress(s, a, t): s.traps[t & 0xFFFF] = a
     def i_VInstall(s, t):
         if s.lit(t + 4, '>H')[0] != 1 or s.uppinfo.get(0x9802) != s.lit(t + 6, '>I')[0]: raise Faute('VBLTask mal remplie')
         s.vbl = t; return 0
-    def i_FindFolder(s, *a): return -43
+    dossiers = {}                                    # d13 : 'ctrl', 'extn' -> [(nom, créateur)] ; absent : dossier introuvable
+    def i_FindFolder(s, vol, quoi, creer, v, d):
+        q = struct.pack('>I', quoi).decode()
+        if q not in s.dossiers: return -43
+        s.ecrit(v, '>h', -1); s.ecrit(d, '>I', 1 + list(s.dossiers).index(q)); return 0
+    def i_PBGetCatInfoSync(s, p):
+        nom, = s.lit(p + 18, '>I'); i, = s.lit(p + 28, '>h'); d, = s.lit(p + 48, '>I'); l = list(s.dossiers.values())[d - 1]
+        if not 0 < i <= len(l): return -43
+        s.ecrit_pstr(nom, l[i - 1][0]); s.ecrit(p + 30, '>B', 0x10 if l[i - 1][1] is None else 0); s.ecrit(p + 32, '>4s4s', b'cdev', (l[i - 1][1] or '    ').encode()); return 0
     def i_FSMakeFSSpec(s, *a): return -43
     def i_FSpOpenDF(s, *a): return -43
     def i_FSRead(s, *a): return -39
     def i_FSClose(s, *a): return 0
-    textes_str = []                                  # STR# du tableau de bord (faire_tdb.py)
-    def i_GetIndString(s, a, i, k): s.ecrit_pstr(a, s.textes_str[k - 1] if 0 < k <= len(s.textes_str) else '')
+    titres = {}
+    textes_str = {}                                  # STR# du tableau de bord (faire_tdb.py)
+    def i_GetIndString(s, a, i, k):                  # d13 : deux listes, une par langue
+        l = s.textes_str.get(signe(i), []) if s.textes_str else []; s.ecrit_pstr(a, l[k - 1] if 0 < k <= len(l) else '')
+    pays = 1                                         # smRegionCode : la France
+    def i_GetScriptManagerVariable(s, v): return s.pays if v == 40 else 0
+    def i_SetControlTitle(s, c, a): s.titres[c - 0x9000] = s.pstr(a)
+    def i_GetControlValue(s, c): return s.dialogue.get(c - 0x9000, 0)
     def demarrer(s):
         s.appel(s.entree, pile=PILES + 0x1F000)
         if s.fiche < 256: raise Faute('INIT non installé : %d' % s.fiche)
@@ -505,6 +530,11 @@ class Imports:
         return s.ticks
     def i_StackSpace(s): return 40000
     def i_Button(s): return int(s.bouton)
+    def i_GetOSEvent(s, masque, a):                  # d14 : les touches en attente, pendant Exposé
+        for i, e in enumerate(s.file):
+            if masque >> e[0] & 1:
+                s.file.pop(i); s.uc.mem_write(a, struct.pack('>HII', e[0], e[1], s.ticks) + bytes(6)); return 1
+        s.ecrit(a, '>H', 0); return 0
     def i_StillDown(s): return int(s.bouton)
     def i_GetKeys(s, a):
         b = bytearray(16)
@@ -576,6 +606,10 @@ class Imports:
     def i_RectRgn(s, a, r): s.region(a, rect_bandes(*s.lit(r, '>4h')))
     def i_InsetRect(s, r, h, v): t, l, b, d = s.lit(r, '>4h'); s.ecrit(r, '>4h', t + signe(v), l + signe(h), b - signe(v), d - signe(h))
     def i_PtInRect(s, pt, r): t, l, b, d = s.lit(r, '>4h'); return int(t <= signe(pt >> 16) < b and l <= signe(pt) < d)
+    def i_SectRect(s, a, b, c):
+        t, l, u, d = s.lit(a, '>4h'); v, m, w, e = s.lit(b, '>4h'); r = max(t, v), max(l, m), min(u, w), min(d, e); ok = r[0] < r[2] and r[1] < r[3]
+        s.ecrit(c, '>4h', *(r if ok else (0, 0, 0, 0))); return int(ok)
+    def i_EqualRect(s, a, b): return int(s.lit(a, '>4h') == s.lit(b, '>4h'))
     def i_EmptyRgn(s, a): return int(not s.bandes(a))
     def i_EqualRgn(s, a, b): return int(s.bandes(a) == s.bandes(b))
     # Fenêtres
@@ -660,9 +694,11 @@ class Imports:
         q = s.par_psn(ev['cible'])
         if not s.courant.ae: return -903             # noPortErr : programme d'avant le Système 7
         if q is None: return -600
-        if q.typ != 'FNDR': raise Faute('Apple event : pas au Finder')
-        if ev['classe'] == 0x55586678:               # 'UXfx' : notre repère
+        if ev['classe'] == 0x55586678:               # 'UXfx' : notre repère (au Finder), ou l'appel général (d14 : à chacun)
+            if not q.ae: return -903                 # celui-là n'entend pas
+            if q.typ != 'FNDR' and ev['id'] != 0x72656365: raise Faute('Apple event : ce repère-là est pour le Finder')
             q.evts.append((hautNiveau, ev['classe'], struct.pack('>I', ev['id']), 0)); return 0
+        if q.typ != 'FNDR': raise Faute('Apple event : pas au Finder')
         if q is not s.courant: raise Faute('Apple event : pas du Finder à lui-même')
         t, o = ev['----']; assert t == 'obj ' and o['want'] == ('type', b'prop') and o['form'] == ('enum', b'prop') and o['seld'] == ('type', b'pvis'), o
         t, c = o['from']; assert t == 'obj ' and c['want'] == ('type', b'prcs') and c['form'] == ('enum', b'name') and c['seld'][0] == 'TEXT' and c['from'] == ('null', None), c

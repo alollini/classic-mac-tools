@@ -1,0 +1,17 @@
+name: A problem
+description: Something does not work in one of the Classic Mac Tools
+body:
+  - type: dropdown
+    attributes: {label: Tool, options: [Installer, UX fixer, Applications Unix, Plume, PlumeWeb or Plume for Firefox, Iconizer, System Folder Cleaner, GaiaBench, Classic propre, Alex grey, Convertir WebP]}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Version, description: "In its window, its Read Me or the name of the file, for example d16"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Your Mac and its system, description: "For example: Power Mac G4, Mac OS 9.2.2; or ShapeShiftShaver r94 on Windows 11, Mac OS 9.0.4; or Basilisk II, or Classic in Tiger"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: What you did, what happened, what you expected, description: "Each time, or now and then?"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Report, description: "The text of the tool's report, if it writes one. Read it first: it names your disks and files. Never a ROM, a disk image or a password."}

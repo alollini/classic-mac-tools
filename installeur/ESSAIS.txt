@@ -1,12 +1,27 @@
 OÙ CHAQUE VERSION A TOURNÉ
-Règle d'Alex : rien n'est livré sans avoir tourné dans un vrai Mac OS. outils/publication.py refuse
-de publier une archive dont le SHA-256 n'est pas ici, sur une ligne qui commence par « bon ». Le numéro
+Règle d'Alex (30 déc.) : pour avoir des essayeurs, on publie. Une archive dont le SHA-256 n'est pas ici, sur une ligne qui
+commence par « bon », sort en « pre-release », dite « pas encore essayée » ; la précédente, essayée, reste jusqu'au « bon ». Le numéro
 change au moindre octet : ce qui a été essayé est exactement ce qui sort.
 
   bon <SHA-256>  c1  qui, quels systèmes, date
   attend ...     à essayer
+  note <SHA-256>  en anglais, pour les notes de publication : où ce tirage a tourné, et ce qui n'est pas essayé
+Un « bon » vaut pour un tirage et pour les systèmes du labo qui l'a donné : SSS, 8.1 et 9.0.4 ; PP, Classic et Tiger
+(Coordination, 29 déc.). Avec « bon », sans « note » : pas de publication.
   refait ...     essayé, des fautes trouvées, corrigées dans le tirage suivant
 Un numéro (c1) ne change qu'à la publication ; d'ici là, un tirage se reconnaît à son SHA-256.
 
 refait 08969d8fc8fe97e25a66f41b0761764b1dfd60503ceb78e026711d8e3d6397c5  c1, 1er tirage  SSS, 28 déc. : 9.0.4 bon, avec trois remarques ; 8.1 français : refus (-120), Kaleidoscope pas reconnu. PP, 28 déc. : Classic 9.2.2 sous Tiger 10.4.11 bon (.sit ouvert par unar, pas par StuffIt Expander) ; compte ordinaire : Classic propre refusé (-5000), sans dire quoi faire.
 bon 15b6134a8b49efe1269b7ca345f49f7fb747e157150403fa0dbad53ef2d73d01  c1, 2e tirage  SSS, 28 déc. (ANSWER 3) : 9.0.4 bon. PP, 28 déc. (ANSWER 3) : Classic 9.2.2 sous Tiger bon. PAS pour 8.1 (SSS, 8.1 français : le nettoyeur est refusé à la relecture, rien n'est perdu) : dit dans les notes de publication, corrigé dans c2. Décidé par ORCHESTRE 007, 2a.
+refait f821932eaa357a6129e7fd35a830a67ab0d5ecc4e55564a8027cc183415d51bb  c2, 1er tirage, sans GaiaBench : jamais essayé, remplacé le jour même (tout en clair, à la demande d'Alex)
+refait a31d7e8f4bca94478d58ac0df99cc02bc974164e0908fe06e76b54a607f2fb08  c2, 2e tirage, tout en clair, avec GaiaBench 39  Alex, 29 déc., Basilisk II r82 et r88, Mac OS 8.1 (pas l'installeur, dont il n'a rien dit) : nettoyeur 4 « très bien » ; GaiaBench_68k va au bout, images noires ; UX fixer ouvert à la main fige Mac OS ; les PowerPC dits « endommagés ».
+refait 3ee80bfaf11ceb8366ff25d4de3c309ee90a57e24d8133e91259aa812d9da412  c3, 1er tirage  envoyé à Alex le 29 déc., 15:40 ; remplacé avant tout essai : icônes M68K, PPC, UNIX (Alex), et la croix rouge d'UX fixer, perdue dans Executor
+bon 17fce56540b8458528d99cc54d786f3f6efa242d6c3c3d47d8ed624caa4a225a  c3, 2e tirage  SSS, 29 déc. (ANSWER 6) : 8.1 français, Basilisk II, .sit ouvert sur place par StuffIt Expander 5.5 : tout bon, icônes comprises. PP, 29 déc. (ANSWER 6) : Classic 9.2.2 sous Tiger, p11 : bon, tout installé puis tout retiré. SSS, même jour, le soir : 9.0.4, r89 : bon, installer, UX fixer, Iconizer, tout retirer. PAS essayé : Classic propre dans Tiger, changé depuis c1 où PP l'avait dit bon
+note 17fce56540b8458528d99cc54d786f3f6efa242d6c3c3d47d8ed624caa4a225a  Mac OS 8.1 (French, Basilisk II), Mac OS 9.0.4 (ShapeShiftShaver r89) and Classic 9.2.2 in Mac OS X Tiger 10.4.11 (Ptolemy-Ports p11). Not tried yet: this version of Classic propre in Tiger (an earlier one was), and any of it on a real Mac.
+refait 532a1c2e3f482756882710014eded90d5eb67303ecf11d3b965a4385c1716ebf  c4, 1er tirage  remplacé avant tout essai (30 déc.) : l'icône du dossier d'Applications (Alex), GaiaBench 41 (PP), les deux remarques de SSS
+bon 5af65918f3b40af9b761b1789f23150b53479cc9a899c0872ab578020e0e2287  c4, 2e tirage  SSS, 30 déc. (ANSWER 8, lue le 31) : 8.1 français et 9.0.4 : bon ; ordres sans personne (installer, redémarrer ; retirer, éteindre), icônes M68K et PPC, UX fixer pas recoché. PP : pas encore essayé dans Classic (c3 l'était)
+note 5af65918f3b40af9b761b1789f23150b53479cc9a899c0872ab578020e0e2287  Mac OS 8.1 (French, Basilisk II) and Mac OS 9.0.4 (ShapeShiftShaver). Not tried yet: this printing in Classic (the one before it, c3, was good there), and any of it on a real Mac.
+refait 660a12916c804397dc1d655912e90eceb5517655460bde43024c4a0d74d2e19c  c4, 3e tirage  branche ux-fixer-d14 : le 2e, plus UX fixer d14 (Exposé). Essayé ici, dans Executor et, pour UX fixer, au labo (SSS r91 Linux, 9.0.4)
+refait 63df716423f8bbff745013da38f795321e9310d7b8431fd6a70c4c77964815e1  c4, 4e tirage  branche ux-fixer-d15 : le 2e, plus UX fixer d15 (Exposé : images entières, programmes masqués). Essayé ici, dans Executor et, pour UX fixer, au labo (SSS r91 Linux, 9.0.4)
+attend d6116b4041a79b8dc6336d2d5e94d4c54c02727a6565eeb41ccc3ddeaede4586  c5, 1er tirage  2 janv. 2027, labo d'ici, 9.0.4, SSS r95 Linux : sans personne, installer, redémarrer, nettoyeur 7 ouvert, tout retirer, éteindre : bon, disque sain. Dossiers posés depuis Linux, pas par StuffIt Expander. Pas essayé : 8.1 (SSS), Classic (PP), vrai Mac
+note d6116b4041a79b8dc6336d2d5e94d4c54c02727a6565eeb41ccc3ddeaede4586  Mac OS 9.0.4 in ShapeShiftShaver r95 (install, restart, remove all). Not tried yet: opening the .sit with StuffIt Expander, Mac OS 8.1, Classic, and a real Mac.

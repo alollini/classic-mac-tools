@@ -23,10 +23,11 @@ def verifier(ok, quoi):
     print('%s : %s' % ('ok' if ok else 'ÉCHEC', quoi))
     if not ok: echecs += 1
 
-CHAMPS = dict(plein=(8, 'B'), redessiner=(9, 'B'), rhote=(10, 'B'), expose=(11, 'B'), bureau=(12, 'B'), anime=(13, 'B'),
+CHAMPS = dict(langue=(270, 'B'), plein=(8, 'B'), redessiner=(9, 'B'), rhote=(10, 'B'), expose=(11, 'B'), bureau=(12, 'B'), anime=(13, 'B'),
               pleins=(272, 'I'), hote=(372, 'I'), hotes=(376, 'I'), refus=(380, 'I'), exposes=(388, 'I'), fenetres=(392, 'I'),
               entieres=(396, 'I'), exposeArret=(400, 'I'), bureaux=(404, 'I'), masques=(408, 'I'), poussees=(412, 'I'),
-              bureauArret=(416, 'I'), erreurAE=(420, 'i'))
+              bureauArret=(416, 'I'), erreurAE=(420, 'i'), sans=(271, 'B'), tournees=(440, 'I'))
+SANS_MASQUES, SANS_ENTIERES = 1, 2                  # d15 : fiche.r.sans
 MODALE, VIDE, EXCLU, FINDER, DELAI, AE, HOTE = range(1, 8)
 BUREAU, EXPOSE, MILIEU = (LARGEUR - 1, HAUTEUR - 1), (LARGEUR - 1, 0), (600, 400)
 
@@ -88,9 +89,15 @@ class Monde(Mac):
         return res
 
 def scenario(titre, f, **k):
-    if k.get('hote') == 1002: k.setdefault('partout', True)       # Exposé : essayé dans l'ancien modèle (mac_simule.py)
+    # (d14 : Exposé vit dans le vrai modèle ; l'ancien, « partout », n'est plus demandé)
+    # d15 : la tournée (fenêtres qui passent devant pour leur image) a ses propres scénarios ; ailleurs elle est coupée,
+    # pour que ceux d'avant disent toujours la même chose
+    tournee = k.pop('tournee', False)
+    if os.environ.get('SEUL') and os.environ['SEUL'] not in titre: return      # pour chercher : un scénario à la fois
     try:
-        m = Monde(**k); r = f(m)
+        m = Monde(**k)
+        if not tournee and k.get('peuple', True): m.regler('sans', SANS_ENTIERES)
+        r = f(m)
     except Faute as e: r = 'FAUTE : %s' % e
     except Exception as e: r = 'INATTENDU : %r' % (e,)
     verifier(r is True or r is None, titre + ('' if r in (True, None) else ' -> %s' % (r,)))
@@ -310,7 +317,7 @@ def photos_justes(m):                                # chaque point connu est bi
             if int((connu & ~bon).sum()) > coins: f.append('%s : %d points faux' % (g.titre, int((connu & ~bon).sum())))
     return f
 
-def ouvrir(m, f=None, attente=40):                   # ouvre Exposé ; f est joué une fois les fenêtres en place
+def ouvrir(m, f=None, attente=54):                   # ouvre Exposé ; f est joué une fois les fenêtres en place
     m.coin(EXPOSE)
     if f: m.dans(attente, f)
 
@@ -324,7 +331,7 @@ def e_ouvre(m):
     def regarde():
         vu.update(m.montrees()); m.photo_prise = photos_justes(m)
         if vues: m.vue().save(os.path.join(vues, 'expose.png'))
-    ouvrir(m, regarde); m.dans(46, lambda: m.aller(5, 400)); m.dans(48, lambda: m.clic(5, 400)); m.calme(110)
+    ouvrir(m, regarde); m.dans(60, lambda: m.aller(5, 400)); m.dans(62, lambda: m.clic(5, 400)); m.calme(125)
     zs = list(vu.values())
     touche = any(a[1] < b[3] and b[1] < a[3] and a[0] < b[2] and b[0] < a[2] for i, a in enumerate(zs) for b in zs[:i])
     ech = lambda t: (vu[t][3] - vu[t][1]) / {g.titre: g.r[3] - g.r[1] for p in m.couches for g in p.fens}[t]
@@ -410,7 +417,30 @@ scenario('fenêtre sans barre de titre (Omnis) devant : ni dialogue ni palette',
 def e_masque(m):
     m.p.cache = True; m.calculer(); vu = []; ouvrir(m, lambda: (vu.extend(m.montrees()), m.touche(27, 0x35))); m.calme(100)
     return egal(('Ariane absente', 'Ariane.tif' in vu, False), ('les autres', len(vu), 5))
-scenario('programme masqué : absent d\'Exposé', e_masque, hote=1002)
+scenario('programme masqué, case « Programmes masqués » décochée : absent d\'Exposé, comme dans Tiger', lambda m: (m.regler('sans', SANS_MASQUES | SANS_ENTIERES), e_masque(m))[1], hote=1002)
+def e_masque_montre(m):                              # d15 : par défaut il est montré, avec sa dernière image ; un clic le fait revenir
+    m.bascule = m.p; m.basculer(); m.tourner(330); m.bascule = m.x; m.basculer(); m.tourner(8)       # Photoshop a été devant plus de 5 s : il a son image
+    m.p.cache = True; m.calculer(); m.tourner(4); vu = []
+    ouvrir(m, lambda: (vu.extend(m.montrees()), cliquer(m, 'Ariane.tif')())); m.calme(150)
+    return egal(('Ariane montrée', 'Ariane.tif' in vu, True), ('toutes', len(vu), 6), ('Photoshop devant, remontré', (m.couches[0].nom, m.p.cache), ('Adobe Photoshop™ 5.5', False)))
+scenario('programme masqué : montré quand même, et un clic le fait revenir', e_masque_montre, hote=1002)
+def e_tournee(m):                                    # d15 : derrière l'image, chaque fenêtre couverte passe devant, est prise, retourne à sa place
+    av = m.etat(); k = len(m.x.vus)
+    ouvrir(m, lambda: m.touche(27, 0x35), attente=260); m.calme(140); m.regler('sans', SANS_ENTIERES); m.aller(*MILIEU); m.calme(30); ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100)
+    act = [v[1] for v in m.x.vus[k:] if v[0] == 8]
+    return egal(('une tournée', m.lire('tournees'), 1), ('toutes entières', (m.lire('fenetres'), m.lire('entieres')), (6, 6)), ('tout comme avant', m.etat(), av),
+                ('images fausses', photos_justes(m), []), ('XPress : autant de fenêtres désactivées qu\'activées, la dernière activée est celle d\'avant', (len(act) % 2, act[-1:] if act else [m.cata.adr]), (0, [m.cata.adr])))
+scenario('la tournée : toutes les images entières, programmes et fenêtres dans le même ordre après', e_tournee, hote=1002, tournee=True)
+def e_tournee_clic(m):                               # un clic pendant la tournée : elle rentre d'abord, puis le clic vaut comme dans Exposé
+    av = m.etat(); m.coin(EXPOSE); m.dans(24, lambda: m.clic(5, 400)); m.calme(260)
+    return egal(('tout comme avant', m.etat(), av), ('refermé', m.gele, None), ('clic avalé', [v for v in m.x.vus if v[0] == mouseDown], []))
+scenario('... un clic à côté pendant la tournée : elle rentre, tout est comme avant, le clic n\'atteint aucune fenêtre', e_tournee_clic, hote=1002, tournee=True)
+def e_tournee_lance(m):                              # un programme jamais vu devant : on ne sait pas qui est sur qui, on ne visite personne
+    q = m.lancer('Derrière', 'DERR'); g = q.fenetre('Lancé derrière', (300, 100, 500, 400)); m.couches.remove(q); m.couches.append(q)
+    g.active = False; g.ecrire(); m.cata.active = True; m.cata.ecrire(); m.calculer(); m.tourner(4)
+    av = m.etat(); ouvrir(m, lambda: m.touche(27, 0x35), attente=200); m.calme(140)
+    return egal(('tout comme avant', m.etat(), av))
+scenario('... un programme lancé derrière, jamais vu devant : aucun programme n\'est visité', e_tournee_lance, hote=1002, tournee=True)
 
 def e_rapide(m):                                     # SimpleText ne répond pas : attendu une fois, pas deux
     t = []
@@ -463,10 +493,10 @@ scenario('... et interface 2', d_glisser, hote=1002)
 print('- Tableau de bord')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'outils'))
 import faire_tdb as tdb
-N = {n: i + 1 for i, n in enumerate('plein redessiner hote ehote bureau ebureau expose anime eexpose texclues exclues etat aide version'.split())}
+N = {n: i + 1 for i, n in enumerate('plein redessiner hote ehote bureau ebureau expose anime eexpose texclues exclues etat aide version langue'.split())}
 
 def panneau(m, messages):                            # (message, élément)... ; rend le dialogue
-    m.textes_str = tdb.TEXTES
+    m.textes_str = {-4064: tdb.TEXTES, -4063: tdb.TEXTES_FR}
     if not hasattr(m, 'panneau'):
         m.panneau = m.charger(PANNEAU, ms.CODE + 0x40000, ms.DONNEES + 0x40000); m.dialogue, m.gris = {}, {}; m.entrer(m.tous[0])
     for msg, item in messages: m.appel(m.panneau, msg, item + 5, 5, 0, 0, 0, 0x3000, pile=m.tous[0].pile)
@@ -476,7 +506,7 @@ OUVRE, CLIC, REPOS = 0, 1, 3
 def t_sans(m):
     d, g = panneau(m, [(OUVRE, 0)]); print('    Exposé : « %s »' % d['eexpose']); m.degager(); d, _ = panneau(m, [(REPOS, 0)]); print('    Bureau : « %s »' % d['ebureau'])
     return egal(('cases', [d[n] for n in ('plein', 'hote', 'bureau', 'expose', 'anime')], [1] * 5), ('Exposé grisé', (g['expose'], g['anime'], g['bureau']), (True, True, False)),
-                ('pourquoi', 'En préparation' in d['eexpose'], True), ('bureau', '3 programmes masqués, 2 fenêtres' in d['ebureau'], True))
+                ('pourquoi', 'ShapeShiftShaver r80' in d['eexpose'], True), ('bureau', '3 programmes masqués, 2 fenêtres' in d['ebureau'], True))
 scenario('sans ShapeShiftShaver : Exposé grisé, avec la raison ; compteurs du bureau', t_sans)
 def t_avec(m):
     panneau(m, [(OUVRE, 0)]); ouvrir(m, lambda: m.touche(27, 0x35)); m.calme(100); d, g = panneau(m, [(REPOS, 0)]); print('    Exposé : « %s »' % d['eexpose'])
@@ -488,6 +518,32 @@ def t_erreurs(m):
     m.ae_refuse = -903; m.coin(BUREAU); m.calme(60); d, _ = panneau(m, [(OUVRE, 0)]); print('    Bureau : « %s »' % d['ebureau'])
     return egal(('dit', 'refusé' in d['ebureau'] and '-903' in d['ebureau'], True))
 scenario('ce qui a manqué est écrit', t_erreurs)
+def t_langue(m):                                     # d13 : la langue du système, puis celle qu'on choisit
+    def titres(): return m.titres.get(5 + N['plein']), m.dialogue.get(5 + N['aide'])
+    m.pays = 0; m.titres = {}; panneau(m, [(OUVRE, 0)]); us, choix_us = titres(), m.dialogue[5 + N['langue']]
+    m.pays = 1; panneau(m, [(OUVRE, 0)]); fr, choix_fr = titres(), m.dialogue[5 + N['langue']]; rien = m.lire('langue')
+    m.dialogue[5 + N['langue']] = 1; d, _ = panneau(m, [(CLIC, N['langue'])]); en, garde = titres(), m.lire('langue')
+    m.pays = 1; panneau(m, [(OUVRE, 0)]); encore = titres()
+    return egal(('système anglais', us, (tdb.TEXTES[34], tdb.TEXTES[41])), ('menu', (choix_us, choix_fr), (1, 2)), ('système français', fr, (tdb.TEXTES_FR[34], tdb.TEXTES_FR[41])),
+                ('pas de choix, rien de noté', rien, 0), ('anglais choisi : aussitôt', en, us), ('noté', garde, 1), ('ligne d\'état aussi', d['etat'].startswith('Loaded.'), True), ('gardé malgré le système', encore, us))
+scenario('la langue du système d\'abord ; un choix est gardé', t_langue)
+def t_power():                                       # d13 : Power Windows actif : rien n'est installé, et le tableau de bord le dit
+    rendus = []
+    for dossiers, attendu in (({'ctrl': [('Memory', 'mmry'), ('Power Windows', 'pWin')]}, 4), ({'ctrl': [('Autre nom', 'pWin')]}, 4), ({'ctrl': [('Sound', 'soun')], 'extn': [('Power Windows 2.4.5', '????')]}, 4),
+                              ({'ctrl': [('Power Windows', None), ('Memory', 'mmry')], 'extn': [('Kaleidoscope', 'Acid')]}, None)):
+        m = Mac(PEF); m.dossiers = dossiers; m.appel(m.entree, pile=ms.PILES + 0x1F000)
+        rendus.append(m.fiche == attendu if attendu else m.fiche > 255)
+    return rendus == [True] * 4
+print('%s : Power Windows actif : pas chargé ; un dossier de ce nom ne trompe pas' % ('ok' if t_power() else 'ÉCHEC')); echecs += not t_power()
+
+def t_controle():                                    # d17 : Contrôle tenue : pas chargé, et une phrase, dans la langue du système ; sinon, rien
+    r = []
+    for pays, tenue, attendu in ((1, True, [tdb.TEXTES_FR[44]]), (0, True, [tdb.TEXTES[44]]), (1, False, None)):
+        m = Mac(PEF); m.pays = pays; m.textes_str = {tdb.ID: tdb.TEXTES, tdb.ID + 1: tdb.TEXTES_FR}
+        if tenue: m.touches.add(0x3B)
+        m.appel(m.entree, pile=ms.PILES + 0x1F000); r.append((m.notes == attendu, (m.fiche < 256) == tenue))
+    return r == [(True, True)] * 3
+print('%s : Contrôle tenue au démarrage : pas chargé, et il le dit une fois' % ('ok' if t_controle() else 'ÉCHEC')); echecs += not t_controle()
 
 # ------------------------------------------------------------------ au hasard
 def hasards(graine, hote):

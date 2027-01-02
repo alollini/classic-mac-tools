@@ -1,4 +1,4 @@
-PLUME - user guide                                    version 1.0d26, December 2026
+PLUME - user guide                                    version 1.0d27, December 2026
 ==========================================================================
 
 WHAT IS IT FOR?
@@ -16,7 +16,8 @@ WHAT IS IT FOR?
   Plume speaks English or French: see LANGUAGE.
 
 WHAT YOU NEED
-  - a PowerPC Mac (or SheepShaver); there is no version for 68000 Macs
+  - a PowerPC Mac (or SheepShaver); there is no version for 68k Macs: opened
+    on one, Plume says so and quits (1.0d27; nothing else is new in it)
   - Mac OS 8.5 to 9.2.2, or Classic on Mac OS X 10.0 to 10.4 (PowerPC Macs;
     Classic does not exist on Intel Macs or from Mac OS X 10.5 on)
     Mac OS 8.5 is the theoretical minimum: Plume uses Appearance Manager
@@ -38,10 +39,10 @@ WHAT YOU NEED
     Advice: a key reserved for Plume, with a spending limit.
 
 INSTALLING
-  Drop "Plume d26.sit" on StuffIt Expander (on Tiger: double-click it):
-  it creates the "Plume d26" folder, with the application and its two
+  Drop "Plume d27.sit" on StuffIt Expander (on Tiger: double-click it):
+  it creates the "Plume d27" folder, with the application and its two
   guides (English, French).
-  Updating: the version is in the name ("Plume d26"); the old one can stay
+  Updating: the version is in the name ("Plume d27"); the old one can stay
   beside it while you test. Settings and conversations are shared by all
   versions.
   If the Finder keeps the old icon: rebuild the desktop (Cmd-Option at
@@ -283,7 +284,7 @@ IMAGES (Wikimedia Commons)
   - free: Wikimedia Commons needs no key and no payment.
   - Plume introduces itself the same honest way everywhere, whether it
     runs on Mac OS 9, in SheepShaver or under Classic (1.0d19):
-    "Plume/1.0d26 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
+    "Plume/1.0d27 (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4;
     +https://www.espacelollini.com/) Certainly/BearSSL". Wikimedia asks
     every program to do so; sites can see what is reading them.
 

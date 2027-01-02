@@ -1,14 +1,16 @@
 /* Réglages : valeurs par défaut, fichier de préférences, liste d'exclusion. */
 #include "ux_fixer.h"
 
-/* Fichier « UX fixer Préférences » (dossier Préférences) : 268 octets,
+/* Fichier « UX fixer Preferences » (dossier Préférences ; jusqu'à d12 : « UX
+ * fixer Préférences », renommé à la première lecture) : 268 octets,
  * 'UXfx', version (2 octets), plein, redessiner, liste (Str255).
  * d9 : l'octet 4 (haut de la version, toujours 0 jusque-là) vaut 1 quand
  * le mode hôte est décoché : les fichiers d'avant d9 restent lisibles, et
  * le mode hôte y est coché.
  * d11 : 4 octets de plus (Exposé, voir le bureau, animation, réserve). d10
  * lit les 264 premiers et ignore la suite ; un fichier d'avant d11 donne
- * ces trois cases cochées. */
+ * ces trois cases cochées.
+ * d13 : le dernier octet, la langue (0 dans les fichiers d'avant : pas choisie). */
 enum { AVANT = 264, TAILLE = 268 };
 
 void ReglagesParDefaut(Reglages *r)
@@ -17,8 +19,20 @@ void ReglagesParDefaut(Reglages *r)
     r->redessiner = false;    /* prudence : à cocher pendant les essais */
     r->hote = true;           /* sans effet hors de ShapeShiftShaver */
     r->expose = r->bureau = r->anime = true;
+    r->langue = SYSTEME;
+    r->sans = 0;
     GetIndString(r->exclues, UX_ID, S_EXCLUES);
 }
+
+#ifndef UX_ESSAI_LINUX
+/* Sans choix de langue, celle du système : le français pour la France, la Belgique,
+ * le Canada, le Luxembourg et la Suisse, sinon l'anglais (la règle de l'installeur). */
+Boolean SystemeFrancais(void)
+{
+    long p = GetScriptManagerVariable(40);                 /* smRegionCode */
+    return p == 1 || p == 6 || p == 11 || p == 18 || p == 98;
+}
+#endif
 
 static OSErr Fichier(FSSpec *f)
 {
@@ -29,6 +43,12 @@ static OSErr Fichier(FSSpec *f)
     GetIndString(nom, UX_ID, S_FICHIER);
     if (nom[0] == 0) return resNotFound;
     e = FSMakeFSSpec(vol, dossier, nom, f);
+    if (e == fnfErr) {                      /* d13 : le nom d'avant, en français : on le renomme, rien n'est perdu */
+        Str255 avant; FSSpec g;
+        GetIndString(avant, UX_ID + 1, S_FICHIER);
+        if (avant[0] && FSMakeFSSpec(vol, dossier, avant, &g) == noErr && FSpRename(&g, nom) == noErr)
+            e = FSMakeFSSpec(vol, dossier, nom, f);
+    }
     return e == fnfErr ? noErr : e;
 }
 
@@ -50,6 +70,8 @@ Boolean LireReglages(Reglages *r)
         r->expose = b[AVANT] != 0;
         r->bureau = b[AVANT + 1] != 0;
         r->anime = b[AVANT + 2] != 0;
+        r->langue = (b[AVANT + 3] & 0x0F) <= FRANCAIS ? b[AVANT + 3] & 0x0F : SYSTEME;
+        r->sans = (b[AVANT + 3] >> 4) & (SANS_MASQUES | SANS_ENTIERES);     /* d15 : dans le haut du même octet, la taille du fichier ne change pas */
     }
     return true;
 }
@@ -62,7 +84,7 @@ OSErr EcrireReglages(const Reglages *r)
     b[4] = r->hote ? 0 : 1;
     b[6] = r->plein; b[7] = r->redessiner;
     for (i = 0; i <= r->exclues[0]; i++) b[8 + i] = r->exclues[i];
-    b[AVANT] = r->expose; b[AVANT + 1] = r->bureau; b[AVANT + 2] = r->anime;
+    b[AVANT] = r->expose; b[AVANT + 1] = r->bureau; b[AVANT + 2] = r->anime; b[AVANT + 3] = r->langue | (r->sans << 4);
     if ((e = Fichier(&f)) != noErr) return e;
     e = FSpCreate(&f, UX_SIGNATURE, 'pref', smSystemScript);
     if (e && e != dupFNErr) return e;

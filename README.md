@@ -5,26 +5,28 @@ Mac OS 9 (and Classic on Mac OS X Tiger), plus their companions for modern
 macOS and Linux. Written for the daily work of Espace Lollini
 (astrophilately), with Photoshop and Quark XPress on Mac OS 9.
 
-**From version c1 on: one file, one installer.** Open `classic-mac-tools.sit` with
-StuffIt Expander on the Mac (Mac OS 9, or Classic in Mac OS X Tiger), then
-open **Installer**. It knows the system it is in, puts each tool where it
+**One file, one installer.** Open `classic-mac-tools.sit` with StuffIt Expander on
+the Mac (Mac OS 8.1 to 9.2.2, or Classic in Mac OS X Tiger). It gives one folder:
+in it, a folder for each tool, ready to open, with its Read Me, and **Installer**.
+Use the tools from there, or let Installer do it. It knows the system it is in, puts each tool where it
 belongs, and says why a tool does not suit this Mac. Nothing is overwritten or
 deleted: an older version goes to "Old versions", and "Remove All" puts
 everything back as it was. Convertir WebP, for modern macOS and Linux, is a file
-apart in the same release. c1 was tried on Mac OS 9.0.4 and in Classic 9.2.2;
-Mac OS 8.1 is not ready yet: the installer stops there with a message, nothing
-is lost, and c2 will correct it. (If the latest release still holds six separate
-archives, c1 is not out yet.)
+apart in the same release. Where each version was
+tried: `installeur/ESSAIS.txt`. On a 68k Mac (Basilisk II), System Folder Cleaner,
+GaiaBench_68k and Alex grey work; the others say in plain English that they need a
+PowerPC.
 
 | Tool | Runs on | What it does | Ready-made file |
 |---|---|---|---|
-| **Plume** 1.0d26 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, Espace Lollini, Action Retro's FrogFind, ordinary pages over https or http, read as Lynx would) whose large-enough page images fill the Images tab; Wikimedia Commons image search. A download cut on the way is still saved, and said so (red bottom on its icon). Commons images in Max, Large (3840 px) or Medium (1920 px) size. A locked or full disk is seen before downloading. A picture can also be dragged to the desktop or any folder; Control-click (right button) gives a contextual menu everywhere | [`downloads/Plume d26.sit`](downloads/) |
-| **PlumeWeb** b5 (trial) | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | A light web browser for today's sites, over https. It does not reproduce a page, it lays it out again in the system's fonts: text, links, images, tables, forms, left, right, centred. No JavaScript (a page made only of it stays empty, and PlumeWeb says so), so nearly no ads. 4 MB of memory for the application; tabs in a column, kept on disk; search with FrogFind, Mojeek, DuckDuckGo or Wikipedia; pages of pictures from Flickr, Wikimedia Commons, NASA and ESA; a picture dragged to the desktop arrives full size, with its icon, ready for Photoshop. Tried on Mac OS 9.0.4 in ShapeShiftShaver; not yet confirmed in Classic or on a real Mac | [`downloads/PlumeWeb b5.sit`](downloads/) |
-| **Iconizer** d9 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types. JPG and PNG keep only the image and the icon; GIF keep their other resources. Incomplete images (cut downloads) are reported, their icon showing the missing part in pure red. JPEGs of 1024 px and more are read at 1/8 scale: 64 times less memory, 2 to 18 times faster, same icon. A locked volume (or a read-only share) is seen before starting, and said. EPS files can get the same icon, made from the preview they already carry for QuarkXPress (asked first, No by default; the preview is kept as is) | [`downloads/Iconizer d9.sit`](downloads/) |
+| **Plume** 1.0d27 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | Claude (Anthropic) on Mac OS 9: chat, translation, rewriting; a text-mode web tab (French and English Wikipedia, RocketLaunch.Live, Spaceflight Now, Espace Lollini, Action Retro's FrogFind, ordinary pages over https or http, read as Lynx would) whose large-enough page images fill the Images tab; Wikimedia Commons image search. A download cut on the way is still saved, and said so (red bottom on its icon). Commons images in Max, Large (3840 px) or Medium (1920 px) size. A locked or full disk is seen before downloading. A picture can also be dragged to the desktop or any folder; Control-click (right button) gives a contextual menu everywhere | [`downloads/Plume d27.sit`](downloads/) |
+| **PlumeWeb** b9 (trial) | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | A light web browser for today's sites, over https. It does not reproduce a page, it lays it out again in the system's fonts: text, links, images, tables, forms, left, right, centred. No JavaScript (a page made only of it stays empty, and PlumeWeb says so), so nearly no ads. 4 MB of memory for the application; tabs in a column, kept on disk; search with FrogFind, Mojeek, DuckDuckGo or Wikipedia; pages of pictures from Flickr, Wikimedia Commons, NASA and ESA; a picture dragged to the desktop arrives full size, with its icon, ready for Photoshop. Tried on Mac OS 9.0.4 in ShapeShiftShaver; not yet confirmed in Classic or on a real Mac | [`downloads/PlumeWeb b9.sit`](downloads/) |
+| **Iconizer** d10 | Mac OS 9.0.4 to 9.2.2, Classic (PowerPC), SheepShaver | Droplet: walks a whole folder hierarchy, converts WebP to JPG/PNG, gives every JPG, PNG and GIF a custom 32 x 32 icon made from the image, sets Mac OS 9 names and file types. JPG and PNG keep only the image and the icon; GIF keep their other resources. Incomplete images (cut downloads) are reported, their icon showing the missing part in pure red. JPEGs of 1024 px and more are read at 1/8 scale: 64 times less memory, 2 to 18 times faster, same icon. A locked volume (or a read-only share) is seen before starting, and said. EPS files can get the same icon, made from the preview they already carry for QuarkXPress (asked first, No by default; the preview is kept as is) | [`downloads/Iconizer d10.sit`](downloads/) |
 | **Convertir WebP** v3 | macOS (droplet), Linux | Converts WebP and AVIF to JPG (quality 99, 4:4:4) or PNG when transparent; names kept Mac OS 9 compatible (31 characters, MacRoman). On Linux, files arriving in the Downloads folder are converted automatically | [`downloads/Convertir-WebP-v3.zip`](downloads/) |
-| **UX fixer** d12 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | A control panel with two things. **Show the desktop**: pointer in the bottom-right corner, every window leaves and the real desktop is usable; same corner or Esc, everything is back as it was (only Apple's own means: other programs are hidden by the Finder). Exposé, for the top-right corner, is being prepared: its box is grey. **Solid dragging**: windows move with their contents instead of the grey outline, 60 frames per second, also at the screen edge, in applications that drag windows themselves (DragGrayRgn) and in the Mac OS 9 Finder, which draws its own outline. Only the active window, when nothing covers it; Command held, an excluded application or any doubt gives the usual outline, and the panel counts why. Optional: let the other applications redraw what the moving window uncovers. In ShapeShiftShaver r76 or later, the emulator itself moves the picture of the window, and Mac OS works only at the start and at the end of the drag. Written from scratch (nothing from Power Windows). **Recommended in place of Power Windows**: tried on Mac OS 9.0.4 (ShapeShiftShaver) with the Finder and QuarkXPress 3.32, as smooth in our use, and a window that touches a palette simply keeps the usual outline, where Power Windows gave us trouble in QuarkXPress. Remove Power Windows before installing it | [`downloads/UX fixer d12.sit`](downloads/) |
-| **System Folder Cleaner** 3 | Mac OS 8.1 to 9.2.2, 68k and PowerPC, Classic; Basilisk II, SheepShaver | Tells what the System Folder lacks (OpenGL, RAVE, the game sprockets, CarbonLib, printing), which files are damaged or too old, and which drivers serve no purpose in an emulator or in Classic. Sets them aside, repairs from a healthy disk (in Classic, from Tiger), puts back. It deletes nothing. Began in [ShapeShiftShaver](https://github.com/alollini/ShapeShiftShaver) and [Ptolemy-Ports](https://github.com/alollini/Ptolemy-Ports) | [`downloads/System Folder Cleaner 3.sit`](downloads/) |
-| **Classic propre** | Mac OS X 10.4 Tiger | First aid when Classic no longer starts: from Tiger, it sorts Classic's System Folder, starts Classic and finds what stops it. In French. Also beside the installer: open `Classic propre.term` | `classic-propre/` |
+| **UX fixer** d17 | Mac OS 8.5 to 9.2.2, Classic (PowerPC), SheepShaver | A control panel with three things. **Show the desktop**: pointer in the bottom-right corner, every window leaves and the real desktop is usable; same corner or Esc, everything is back as it was (only Apple's own means: other programs are hidden by the Finder). **Exposé, all windows** (d14, in ShapeShiftShaver r80 or later; elsewhere its box is grey): pointer in the top-right corner, every window of every program is shown smaller, none over another; a click brings one to the front, Esc leaves. Windows that were covered are drawn too: behind the scene each program draws them again, without moving any (d16). **Solid dragging**: windows move with their contents instead of the grey outline, 60 frames per second, also at the screen edge, in applications that drag windows themselves (DragGrayRgn) and in the Mac OS 9 Finder, which draws its own outline. Only the active window, when nothing covers it; Command held, an excluded application or any doubt gives the usual outline, and the panel counts why. Optional: let the other applications redraw what the moving window uncovers. In ShapeShiftShaver r76 or later, the emulator itself moves the picture of the window, and Mac OS works only at the start and at the end of the drag. Written from scratch (nothing from Power Windows). **Recommended in place of Power Windows**: tried on Mac OS 9.0.4 (ShapeShiftShaver) with the Finder and QuarkXPress 3.32, as smooth in our use, and a window that touches a palette simply keeps the usual outline, where Power Windows gave us trouble in QuarkXPress. The installer turns Power Windows off; if it is still on, UX fixer does not load, and says so. English and French: its Language menu. On a 68k Mac it shows its icon crossed out in red at startup, and does nothing | [`downloads/UX fixer d15.sit`](downloads/) |
+| **System Folder Cleaner** 7 | Mac OS 8.1 to 9.2.2, 68k and PowerPC, Classic; Basilisk II, SheepShaver | Tells what the System Folder lacks (OpenGL, RAVE, the game sprockets, CarbonLib, printing), which files are damaged or too old, and which drivers serve no purpose in an emulator or in Classic. Sets them aside, repairs from a healthy disk (in Classic, from Tiger), puts back. It also says what differs from the healthy disks of our labs (8.1, 9.0.4, 9.2.2), and fetches a missing piece from another disk, or from a System Folder opened from a `.sit`. It names the marks of the old Mac viruses it knows; it is not an antivirus. It deletes nothing. English and French: its Language menu. Began in [ShapeShiftShaver](https://github.com/alollini/ShapeShiftShaver) and [Ptolemy-Ports](https://github.com/alollini/Ptolemy-Ports) | [`downloads/System Folder Cleaner 7.sit`](downloads/) |
+| **GaiaBench** 41 | `GaiaBench_Altivec`: PowerPC, Mac OS 8.5 to 9.2.2, Classic, SheepShaver. `GaiaBench_68k`: 68020 to 68040, System 7.1 to Mac OS 9.2.2, Basilisk II | Is this Mac, or this emulator, right and fast? The same trials everywhere, one text log to compare. A world of 1,103,093 stars computed from the measures of ESA's Gaia (its fingerprint must be the same on every machine) and shown on the screen; processor instructions one by one (21,684 cases on PowerPC, 11,685 on 68k); memory, QuickDraw, and on PowerPC AltiVec, RAVE, DrawSprocket, OpenGL. A trial that crashes is left out at the next launch. On 68k the world needs a 68040 with its coprocessor. All in English | [`downloads/GaiaBench 41.sit`](downloads/) |
+| **Classic propre** | Mac OS X 10.4 Tiger | First aid when Classic no longer starts: from Tiger, it looks at Classic's System Folder, starts Classic and finds what stops it. In French. Open `Classic propre.term` | `classic-propre/` |
 | **Alex grey** (final) | Kaleidoscope 2.x on Mac OS 9 (tested on 9.0.4 and real Macs) | A Kaleidoscope scheme: a quiet grey Platinum with plain title bars (no stripes on windows, dialogs, alerts and floating palettes) and plain scroll thumbs. It carries its own Platinum colours, so dialogs and tabs are right from startup (near-empty schemes such as "a greyscale kaleidoscope" show white backgrounds and flat tabs until reselected). All 18 accent colours (menu highlight, scroll thumbs, progress bars); Sapphire recommended. Optional green arrow cursor. Every picture is drawn by `alex-grey/faire_alex_grey.py` | [`downloads/Alex grey.sit`](downloads/) |
 
 Development versions ("d" = development, "b" = beta): tried on Mac OS 9.0.4 in
@@ -39,26 +41,29 @@ Preferences say who does it (line "Encryption"). On a real Mac they do it
 themselves (TLS 1.2). The door, Gestalt `'SSSh'`, and the host's side are in
 `commun/hote_web/` (MIT), free for any emulator and any Mac OS 9 program.
 
-The user guides are plain text files inside each archive: French for all the
-tools, English too for Plume and PlumeWeb.
+The user guides are plain text files inside each archive, in English; in French
+too, but for Iconizer and GaiaBench.
 
 Plume needs your own Claude API key (https://console.anthropic.com), billed
 by use. The key is stored in Plume's preferences file on the Mac and is sent
 only to Anthropic.
 
 Plume introduces itself the same way to every server, on Mac OS 9, in
-SheepShaver or under Classic: `Plume/1.0d26 (alollini's Plume browser;
+SheepShaver or under Classic: `Plume/1.0d27 (alollini's Plume browser;
 Macintosh; PPC Mac OS 9.0.4; +https://www.espacelollini.com/) Certainly/BearSSL`.
 
 ## Releases
 
-Two files per release: `classic-mac-tools.sit` (the installer, which holds the
-tools of `downloads/`, and Classic propre beside it) and `Convertir-WebP-vN.zip`.
+Three files per release: `classic-mac-tools.sit` (the installer and the tools of
+`downloads/`, each in its own folder, nothing packed twice),
+`Convertir-WebP-vN.zip`, and `Plume-pour-Firefox-N.zip` for the Firefox of the
+computer that emulates the Mac.
+Each round is merged into `main`; older tools stay in the history.
 The workflow
 `.github/workflows/publier.yml` (Actions tab, "Build and release", Run
 workflow) runs the Linux test suites and packages them; with "publish"
 checked it creates the release, and refuses to if that very archive has not run
-in a real Mac OS yet (`installeur/ESSAIS.txt`). Plume, PlumeWeb and Iconizer are PowerPC
+in a real Mac OS yet (`installeur/ESSAIS.txt`). Plume and PlumeWeb are PowerPC
 applications built with Retro68 and Apple's Universal Interfaces, which cannot
 be redistributed, so they are not recompiled in the cloud: the release holds
 the archives of `downloads/`, byte for byte. To resume the work from scratch,
@@ -100,15 +105,21 @@ installeur/       the installer: one 68k program, tests/ (on disks in memory,
                   every disk operation refused in turn; in Executor)
 nettoyeur/        System Folder Cleaner (68k), tests/ (GPL 2 or later)
 classic-propre/   Classic propre, and the .term file Tiger opens (GPL 2 or later)
+gaiabench/        GaiaBench 41: benchmarks and checks for Mac OS 8 and 9, Classic and
+                  the emulators, PowerPC and 68k from the same source (GPL 2 or
+                  later); came from espacelollini-gaia-voyage-dev
 convertir-webp/   webpconv_unix.c (Linux and macOS), build and installer
                   scripts, guides, tests/
-outils/           faire_installeur.py (fills the installer), packaging (StuffIt
+outils/           faire_installeur.py (builds the release), inventaire.py (reads any
+                  Mac disk image: what each piece of a System Folder is worth, and
+                  where a missing one can be had), packaging (StuffIt
                   "SIT!" archives, MacBinary), banc/ (test benches), icon test
                   kit, MacRoman tables, Plume's root certificates
 third_party/      included: stb (public domain / MIT), altivec.h (from GCC)
 downloads/        ready-made archives (inputs of the release)
 doc/              UX guidelines: the principles every choice is checked against;
-                  Installeur.txt: the single installer being prepared (French)
+                  Installeur.txt: the single installer; GitHub.txt: rules for this
+                  repository (French)
 FILS.txt          notes to the sister projects (French)
 REPRISE.txt       how to resume the work: state, rules, workflow (French)
 LISEZMOI.txt      detailed technical overview (French)
@@ -181,7 +192,7 @@ Plume's C tests run under AddressSanitizer and UndefinedBehaviorSanitizer.
 ## Licence
 
 The code of this repository is under the MIT licence (see `LICENSE`), except
-`installeur/`, `nettoyeur/` and `classic-propre/`: GNU GPL 2 or later (see
+`installeur/`, `nettoyeur/`, `classic-propre/` and the GaiaBench program: GNU GPL 2 or later (see
 `nettoyeur/COPYING`), as in the projects they come from.
 
 Third-party parts keep their own licences:

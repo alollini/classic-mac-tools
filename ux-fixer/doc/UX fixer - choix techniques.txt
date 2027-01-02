@@ -359,22 +359,118 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    SelectWindow ; s'il a des palettes devant, SendBehind derrière elles
    (avec PaintOne et CalcVis, comme le demande Inside Macintosh) et les
    événements d'activation par CurActivate / CurDeactive.
-   d12 : verrouillé (HOTE_EXPOSE dans ux_fixer.h ; seul l'hôte des essais
-   ouvre le verrou), même si un ShapeShiftShaver annonce la version 2.
-   Avant de l'ouvrir, au labo, avec r80 :
-   - refaire l'appel général (Appeler, fenetres.c) : les programmes de
-     derrière n'entendent pas, le filtre n'y est pas appelé (9f). Voie
-     probable : notre repère (9g), envoyé à chacun ; et l'image des fenêtres
-     d'un programme à prendre avant qu'il cède la place, sans osEvt ;
-   - la fenêtre « bureau » du Finder a une région de structure vide : son
-     image se prend par son cadre (FenetreBureau, fenetres.c) ;
-   - ce que le fil SSS a vu en l'ouvrant avec r80 : la case de taille
-     grise (contRgn n'est pas un rectangle : soustraire la région, pas son
-     cadre) ; XPress absent après « Masquer » puis « Tout afficher »
-     (l'appel général, ci-dessus) ; une touche Esc plus courte qu'un tick
-     manquée (lire aussi GetOSEvent) ;
-   - les mêmes gestes au hasard que pour voir le bureau (9j).
-   Confiance : 85 % pour la logique, 65 % pour l'ensemble avant cela.
+   d12 et d13 : verrouillé (HOTE_EXPOSE dans ux_fixer.h).
+   d14 (30 déc. 2026) : ouvert, après le labo (9j ; ShapeShiftShaver r91
+   compilé pour Linux, Mac OS 9.0.4, le Finder, SimpleText, XPress et ses
+   palettes). Ce qui a été refait :
+   - l'appel général (fenetres.c). Le filtre ne passe que chez le
+     programme de devant (9f) : chacun des autres reçoit un Apple event à
+     nous, 'UXfx' 'rece', qu'il confie à Recense, inscrite dans SA table la
+     première fois qu'il est passé devant (Inscrire). Il se recense chez
+     lui, dans sa boucle, même derrière. Plutôt que de lire ses fenêtres
+     d'ici : hors de chez lui leur adresse n'est qu'un nom. Qui n'entend
+     pas (programme d'avant le Système 7, table pleine) n'est pas attendu :
+     il garde ce qu'on a vu de lui devant ;
+   - derrière, on ne photographie que les fenêtres sans image entière. Ce
+     qui s'y voit est dessiné « inactif » : posé sur l'image prise devant,
+     cela donnait une fenêtre moitié active, moitié inactive (vu au labo) ;
+   - un programme masqué (menu Application) : ses fenêtres ne sont plus
+     montrées, mais ne sont pas fermées. Leur ligne et leur image restent
+     (masquee) : après « Tout afficher », elles reviennent entières. Avant,
+     des trous gris. C'était le « XPress absent » vu par le fil SSS ;
+   - la case de taille grise : on retire la région du contenu (contRgn),
+     pas son cadre ; la case de taille n'en fait pas partie ;
+   - Esc plus brève qu'un tick : les touches en attente sont lues aussi
+     (GetOSEvent), pas seulement le clavier à l'instant ;
+   - le bureau du Finder : rien à refaire, FenetreBureau le prenait déjà.
+   Passé au labo : choisir une fenêtre de chaque programme ; masquer, tout
+   afficher ; tests/labo.py expose : 227 gestes au hasard dont 80 Exposé,
+   aucun plantage, tout refermé ; la même chose avec le processeur 68k
+   dynamique (voir REPRISE.txt pour les chiffres du dernier passage).
+   Connu, laissé : là où le bureau n'a jamais été vu (sous une fenêtre qui
+   n'a pas bougé depuis le démarrage), l'hôte montre du gris ; une fenêtre
+   de derrière garde son image de la dernière fois devant (un compteur qui
+   tourne derrière n'y avance pas) ; pas essayé sur un Mac (macOS), ni avec
+   deux écrans.
+   Confiance : 85 % dans ShapeShiftShaver sur les Mac d'Alex.
+
+9h bis. EXPOSÉ, d15 (31 déc. 2026) : après l'essai de d14 par Alex (Mac Pro,
+   Linux, SSS r91 : « c'est pas mal »), ses trois demandes.
+   - LA TOURNÉE (son idée ; expose.c). Mac OS ne garde pas ce qui est
+     couvert : deux fenêtres du Finder rouvertes l'une sur l'autre au
+     démarrage n'avaient jamais été vues entières. L'image d'Exposé est
+     tenue par l'hôte ; dessous, on rend la main à Mac OS, et à chaque
+     passage du filtre : une fenêtre sans image entière passe devant
+     (Activer), son programme la dessine (plus rien dans updateRgn, deux
+     passages de suite), photo, elle retourne où elle était (Reculer :
+     SendBehind, puis la fenêtre active d'avant le redevient). Une à la
+     fois : le programme ne voit qu'un échange entre deux fenêtres.
+     Puis les programmes de derrière, du plus profond au plus proche, et
+     l'on finit par celui du départ : c'est le seul ordre de visite qui
+     rend à la fin l'ordre du début. Pour la même raison, rentrer avant la
+     fin (clic, Esc, 3 s), c'est passer quand même par ceux qui restaient,
+     sans rien y faire (faute trouvée par le Mac simulé avant le labo).
+     L'ordre des programmes n'est connu que par « quand » (dernière fois
+     vu devant) : un seul jamais vu devant, et l'on ne visite personne. On
+     ne va pas plus profond qu'un programme exclu ou arrêté sur un dialogue.
+     Pendant la tournée, clics et touches sont avalés par le filtre : ils
+     sont pour Exposé, pas pour les fenêtres qu'on ne voit pas.
+     Plutôt que de garder Exposé « sans rendre la main » : alors aucun
+     programme ne peut dessiner. Plutôt que de le faire avant d'afficher :
+     tout le remue-ménage se verrait.
+     Case « Images entières » (fiche.r.sans, SANS_ENTIERES) : un programme
+     y voit comme un clic sur chacune de ses fenêtres ; celui qui agit quand
+     une fenêtre passe devant (Omnis 7 ?) doit pouvoir en être dispensé.
+   - PROGRAMMES MASQUÉS : montrés par défaut, avec leur dernière image ;
+     un clic les fait revenir (SetFrontProcess suffit, vu au labo). Case
+     « Programmes masqués » décochée (SANS_MASQUES) : comme Tiger. Lu dans
+     le vrai 9.0.4 : la fenêtre d'un programme masqué reste « visible »,
+     cadre et contenu vidés ; celle que son programme cache lui-même ne
+     l'est plus. D'où la règle de Recenser, et le Mac simulé corrigé.
+   - PALETTES : la palette d'outils de Photoshop 6 a 16 points de barre de
+     titre ; le seuil était 16 : elle passait pour une fenêtre. Seuil : 18
+     (fenêtres : 19 et plus). Photoshop 5.5 n'est pas sur le disque du
+     labo : à confirmer par Alex.
+   - Les deux réglages tiennent dans le haut de l'octet de la langue du
+     fichier de préférences : sa taille ne change pas, un fichier d'avant
+     donne le comportement par défaut, et d14 relit un fichier de d15.
+   Passé au labo (SSS r91 Linux, 9.0.4 ; Finder, SimpleText, XPress,
+   Photoshop 6 sur un second disque) : l'écran est le même au point près
+   après une tournée entière, après Esc à 0,4 s, après un clic à côté à
+   0,5 s ; tests/labo.py expose GRAINE MINUTES base2 (chiffres : REPRISE).
+   Connu, laissé : l'image d'une fenêtre de devant, inactive et en partie
+   couverte, mêle l'aspect actif et inactif (barre de titre) ; le bureau
+   jamais vu reste gris ; pendant la tournée (une seconde, une fois), la
+   fenêtre pointée n'est pas encore encadrée.
+
+9h ter. EXPOSÉ, d16 (31 déc. 2026, soir) : après l'essai de d15 par Alex
+   (« plusieurs fenêtres Photoshop 5, elles ne se sont pas affichées au début
+   mais dans un deuxième temps partiellement ; l'animation est soit inexistante
+   soit trop rapide »). Film au labo, 40 images par seconde : gris pendant
+   0,6 s, puis une fenêtre toutes les 0,4 s ; mouvement de 0,17 s.
+   - LES IMAGES AVANT D'OUVRIR (images.c, repris de SSS, leur d14, puis changé).
+     Chaque programme redessine sa fenêtre couverte par un updateEvt ordinaire,
+     sa région visible élargie le temps d'une photo ; rien ne change de place,
+     personne ne passe devant. 7 fenêtres en 0,6 s, contre 3,3 s pour la tournée.
+     Ce qui change par rapport à SSS : a) l'écran caché est mis de côté fenêtre
+     par fenêtre (GWorld en mémoire temporaire), au lieu de H_COPIE : cela
+     marche aussi derrière Exposé ouvert, où l'hôte n'a plus la photo ; b) on
+     n'attend pas seulement updateRgn vide, mais que l'écran ne change plus
+     (Empreinte) : Photoshop valide tout de suite et dessine après, par
+     morceaux ; contenu d'une seule couleur : on attend 12 regards au lieu de 3 ;
+     c) les fenêtres des autres viennent toujours de notre appel général : on
+     ne lit d'ici que leurs poignées (EstLa), et rien si elles ont changé.
+     La tournée de d15 reste, pour qui ne répond pas : 2 ouvertures sur 63 au labo.
+   - RAFRAÎCHIR : une image de plus de 10 s est refaite derrière Exposé ouvert.
+     Une image prise trop tôt ne reste donc pas fausse.
+   - ASPECT : ce qui est couvert est redessiné comme il est, actif ou non ;
+     l'image moitié active moitié inactive (d15, « connu, laissé ») est refaite.
+   - ANIMATION : 24 ticks pour ouvrir, 15 pour revenir, à l'heure des ticks et
+     non au nombre d'images ; Majuscule : huit fois plus lent.
+   Le Mac simulé ne sait pas jouer images.c (il répond 1002, et le code le voit) :
+   il essaie tout le reste. Au labo : écran identique au point près après Esc à
+   0,35, 0,5, 0,7, 0,9 et 1,1 s ; 167 gestes au hasard, deux moteurs, sans arrêt.
+   Pas essayé : Photoshop 5, Omnis 7, macOS, deux écrans, un très grand écran.
 
 9i. LE MAC SIMULÉ (d11, tests/mac_simule.py)
    Le vrai INIT compilé tourne dans un PowerPC émulé (Unicorn) ; un
@@ -389,8 +485,9 @@ confiance quand ce n'est pas encore vérifié sur un Mac.
    registres du programme 68k perdus ; filtre appelé pour le seul
    programme de devant, sans osEvt ; bureau sans région de structure et
    sous toutes les couches. Il sert à ne pas revenir en arrière ; il ne
-   remplace pas le labo (9j). Les essais d'Exposé y vivent encore dans
-   l'ancien modèle (« partout »).
+   remplace pas le labo (9j). d14 : les essais d'Exposé y vivent dans le
+   vrai modèle ; le Mac simulé sait porter l'appel général aux programmes
+   de derrière, et rendre les touches en attente.
    Réglages de compilation : -Os au lieu de -O2 (un quart de code en moins).
 
 9j. LE PLANTAGE DE d11 (25 déc. 2026), ET LE LABO

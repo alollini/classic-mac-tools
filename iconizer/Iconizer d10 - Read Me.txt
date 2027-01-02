@@ -1,0 +1,156 @@
+ICONIZER d10
+============
+Mac OS 9.0.4 to 9.2.2, SheepShaver, ShapeShiftShaver, Classic (PowerPC).
+Drop pictures or folders onto its icon: each JPG, PNG and GIF gets a
+custom icon, a 32 x 32 view of the picture itself. Each WebP is turned
+into a JPG or a PNG, which this Mac can open.
+
+NEW IN d10
+  Everything is in English. On a 68k Mac, a clear message instead of
+  "damaged". The rest is d9.
+
+CAREFUL: TRIAL VERSION
+  Try it first on a COPY of a folder, never on your only archive.
+
+HOW TO USE IT
+  Drop pictures, or folders: ALL the folders inside them are looked at
+  (invisible items and the System Folder are left alone).
+  - Iconizer counts the files first. Above 10 files in folders, it asks:
+    Continue or Cancel.
+  - A window shows the progress. Stop: the Stop button, or Command-period.
+    The current file is finished cleanly; nothing is left half done.
+  - At the end, a summary; then "To check:" with the names and the reason.
+  - The details, one line per file changed or to check, are added to the
+    document "Iconizer - report", on the desktop.
+  - Dropping the same folder again does nothing: a picture that has its
+    Iconizer icon counts as "already right".
+
+WHAT IT DOES, BY FILE (known by its CONTENTS, not by its name)
+
+  1. WebP: CONVERTED, with an icon
+     - not transparent: JPG quality 99 (4:4:4); transparent: PNG;
+     - the ORIGINAL IS DELETED, but only after the copy has been read back
+       and compared, byte by byte, then as a picture if memory allows. If
+       there is a doubt ("copy differs, original kept"), it stays;
+     - the dates of the original are kept.
+
+  2. JPG, GIF, PNG: CHECKED, NAME CORRECTED if needed, ICON
+     - the picture itself is never written to;
+     - name: 31 characters at most, extension in accord with the contents;
+       type and creator: Photoshop; never two files under one name: name-2,
+       name-3...
+     - JPG and PNG: the resource fork is replaced by our icon alone (about
+       3 KB). Previews and 8-bit icons left by other programs go away;
+     - GIF: the icon is added, the other resources are kept;
+     - the modification date is put back as it was;
+     - a file that cannot be read is told, and NOTHING is changed;
+     - a file cut short (interrupted download) is told as "incomplete", and
+       its icon shows the missing part in PURE RED. Only downloading it
+       again can mend it.
+
+  3. TIFF, EPS: THE NAME IS NEVER CHANGED, since Quark XPress finds these
+     pictures by their path. The Photoshop type and creator are set.
+     EPS: at the first one with a readable preview, a question: give the
+     EPS files an icon made from their preview? "No" is the default
+     (Return, Enter, Esc, Command-period). "Yes" holds for this drop only:
+     the preview, the other resources, the PostScript, the name and the
+     dates stay as they are. XPress should see nothing (70 % sure, not
+     checked in XPress 3.32 itself): try on a copy of a document first.
+
+  4. AVIF: told, left in place (too heavy to decode on these Macs).
+
+  5. All the rest (XPress, Illustrator, text, PDF...): not touched.
+
+LOCKED DISKS
+  On a locked disk, a CD-ROM or a read-only share, nothing can be done:
+  Iconizer says so at once. Copy the pictures to a disk that can be
+  written, then drop them again.
+
+THE ICON
+  An "icns" resource: black and white (needed by Mac OS 9.0.4), millions
+  of colors, and a full mask: a click anywhere in the square selects it.
+  The whole picture, not cropped, on white. If an icon does not show at
+  once: close the window of the folder and open it again.
+
+SPEED AND MEMORY
+  On a G4 or a G5, AltiVec is used to write the JPG files. At each drop, a
+  small picture checks that AltiVec computes right; if not, Iconizer does
+  without it and says so. Option held while dropping: without AltiVec.
+  Large pictures use the free memory of the Mac: about 3.5 bytes per pixel
+  for a photo (4000 x 3000: 40 MB), 9 to 12 with transparency. A JPEG of
+  1024 pixels or more is read at 1/8 for its icon: less than 1 MB.
+  "memory: needs N MB": quit other programs, or give more memory to the
+  emulator. Limits: 16383 x 16383 pixels, files of 1 GB.
+
+LICENCES
+  Iconizer: MIT. It is built on:
+  - libwebp 1.6.0 (reads WebP), Google Inc., BSD licence (below)
+  - stb_image and stb_image_write (Sean Barrett), public domain
+  - the reduction of icons: computations of Pillow made again in C,
+    MIT-CMU licence (below)
+  - Retro68 (Wolfgang Thaller) for Mac OS 9
+  github.com/alollini/classic-mac-tools
+  Alexandre Lollini, 2026, with Claude.
+
+  --- libwebp ---
+  Copyright (c) 2010, Google Inc. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in
+      the documentation and/or other materials provided with the
+      distribution.
+
+    * Neither the name of Google nor the names of its contributors may
+      be used to endorse or promote products derived from this software
+      without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+  HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+  --- Pillow ---
+  The Python Imaging Library (PIL) is
+
+      Copyright © 1997-2011 by Secret Labs AB
+      Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+  Pillow is the friendly PIL fork. It is
+
+      Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+  Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+  By obtaining, using, and/or copying this software and/or its associated
+  documentation, you agree that you have read, understood, and will comply
+  with the following terms and conditions:
+
+  Permission to use, copy, modify and distribute this software and its
+  documentation for any purpose and without fee is hereby granted,
+  provided that the above copyright notice appears in all copies, and that
+  both that copyright notice and this permission notice appear in supporting
+  documentation, and that the name of Secret Labs AB or the author not be
+  used in advertising or publicity pertaining to distribution of the software
+  without specific, written prior permission.
+
+  SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+  SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+  IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+  INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  PERFORMANCE OF THIS SOFTWARE.

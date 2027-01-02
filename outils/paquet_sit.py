@@ -11,9 +11,9 @@
 #       conv:<fichier>:<nom>     (conversation Plume : gardée en UTF-8, TEXT/Plum)
 #
 # Vérification : lsar -t <sortie.sit> (The Unarchiver) contrôle chaque CRC.
-import struct, sys, time, unicodedata
+import os, struct, sys, time, unicodedata
 
-HAS_BUNDLE = 0x2000
+HAS_BUNDLE, ICONE_PERSO = 0x2000, 0x0400
 DEBUT_DOSSIER, FIN_DOSSIER = 32, 33
 
 def crc16_arc(data, crc=0):
@@ -48,14 +48,14 @@ def texte_ascii(path):
     return t.replace("\n", "\r").encode("ascii")      # erreur ici : un signe de plus à mettre dans la liste
 
 def entete(nom, m_rsrc, m_data, typ=b"\0\0\0\0", cre=b"\0\0\0\0", drapeaux=0,
-           rsrc=b"", data=b"", date=0, taille_dossier=0):
+           rsrc=b"", data=b"", date=0, taille_dossier=0, modifie=0):
     n = nom.encode("mac_roman")
     assert len(n) <= 31, nom
     h = bytearray(112)
     h[0], h[1], h[2] = m_rsrc, m_data, len(n)
     h[3:3 + len(n)] = n
     h[66:70], h[70:74] = typ, cre
-    struct.pack_into(">HII", h, 74, drapeaux, date, date)
+    struct.pack_into(">HII", h, 74, drapeaux, date, modifie or date)
     lg = taille_dossier or len(data)
     struct.pack_into(">IIII", h, 84, len(rsrc), lg, len(rsrc), lg)
     struct.pack_into(">HH", h, 100, crc16_arc(rsrc), crc16_arc(data))
@@ -100,10 +100,14 @@ def verifier_sauts(d):
 
 def archive(sortie, dossier_nom, elements, date=0):
     date = date or int(time.time()) + 2082844800         # époque Mac : 1904 ; date donnée : mêmes octets à chaque fois
-    contenu = b""
-    for typ, cre, drap, nom, rsrc, data in elements:
-        contenu += entete(nom, 0, 0, typ, cre, drap, rsrc, data, date) + rsrc + data
-    corps = dossier(dossier_nom, contenu, date)
+    def ranger(liste):                                   # un élément : un fichier (type, créateur, drapeaux, nom, ressources, données[, créé, modifié]), ou un dossier (nom, [éléments][, drapeaux du Finder])
+        c = b""
+        for x in liste:
+            if len(x) <= 3: c += dossier(x[0], ranger(x[1]), date, x[2] if len(x) == 3 else 0); continue
+            typ, cre, drap, nom, rsrc, data, cree, modifie = (*x, date, date)[:8]
+            c += entete(nom, 0, 0, typ, cre, drap, rsrc, data, cree, modifie=modifie) + rsrc + data
+        return c
+    corps = dossier(dossier_nom, ranger(elements), date)
     tout = b"SIT!" + struct.pack(">HI", 1, 22 + len(corps)) + b"rLau" + bytes([1]) + bytes(7) + corps
     verifier_sauts(tout)
     open(sortie, "wb").write(tout)
@@ -116,7 +120,10 @@ if __name__ == "__main__":
         if genre == "app":
             chemin, nom, cre = reste.rsplit(":", 2)
             data, rsrc = lire_macbinary(chemin)
-            elements.append((b"APPL", cre.encode("mac_roman"), HAS_BUNDLE, nom, rsrc, data))
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import porte68k                                  # une icône à elle (outils/icones_plateforme.py) : le Finder veut aussi le drapeau
+            perso = ICONE_PERSO if any(r[1] == -16455 for r in porte68k.lire(rsrc)) else 0
+            elements.append((b"APPL", cre.encode("mac_roman"), HAS_BUNDLE | perso, nom, rsrc, data))
         elif genre == "conv":
             chemin, nom = reste.rsplit(":", 1)
             elements.append((b"TEXT", b"Plum", 0, nom, b"", open(chemin, "rb").read()))

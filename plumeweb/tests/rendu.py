@@ -15,15 +15,17 @@ def mesurer(t, sortie):
         a, d = f.getmetrics(); o += w + struct.pack('<hhh', a, d, 1)
     open(sortie, 'wb').write(o)
 def dessiner(t, entree, sortie, haut_max=1500):
-    L = open(entree, 'rb').read().decode('utf-8', 'replace').split('\n'); w, h = map(int, L[0].split()); h = min(h + 10, haut_max)
-    im = Image.new('RGB', (w, max(h, 20)), 'white'); d = ImageDraw.Draw(im); P = {}
+    L = open(entree, 'rb').read().decode('utf-8', 'replace').split('\n'); w, h, pf = L[0].split(); w = int(w); h = int(h); h = min(h + 10, haut_max)
+    im = Image.new('RGB', (w, max(h, 20)), '#' + pf); d = ImageDraw.Draw(im); P = {}
     for l in L[1:]:
-        p = l.split(' ', 11)
-        if len(p) < 12: continue
-        g, x, y, lg, ht, ba, po, st, li, ex, nb = map(int, p[:11]); q = p[11]
+        p = l.split(' ', 12)
+        if len(p) < 13: continue
+        enc, fo = p[11].split(',')
+        g, x, y, lg, ht, ba, po, st, li, ex, nb = map(int, p[:11]); q = p[12]
         if y > h: continue
+        if g == 9: d.rectangle((x, y, x + lg - 1, y + int(q) - 1), fill='#' + fo)
         if g == 1:
-            f = P.setdefault(po, police(po, t)); s = bytes.fromhex(q).decode('mac_roman'); cx = x; b = 0; coul = (0, 0, 200) if li else (0, 0, 0)
+            f = P.setdefault(po, police(po, t)); s = bytes.fromhex(q).decode('mac_roman'); cx = x; b = 0; coul = '#' + enc if enc != '-' else (0, 0, 200) if li else (0, 0, 0)
             for c in s:
                 d.text((cx + (ex * b // nb if nb else 0), y), c, font=f, fill=coul); cx += round(f.getlength(c)); b += c == ' '
             if li: d.line((x, y + ba + 1, x + lg - 1, y + ba + 1), fill=coul)

@@ -7,9 +7,10 @@
  *
  * Quand : à son arrivée au premier plan, quand une de ses fenêtres devient
  * active, et après un clic (elle a pu être déplacée).
- * Appeler, pour Exposé, demande à tous de se recenser : dans le vrai Mac OS,
- * ceux de derrière n'entendent pas, le filtre n'y est pas appelé (d12). À
- * refaire avec un Apple event, comme Repere (bureau.c), avant d'ouvrir Exposé.
+ * Appeler, pour Exposé, demande à tous de se recenser. Dans le vrai Mac OS le
+ * filtre n'est appelé que chez le programme de devant (d12) : les autres
+ * reçoivent un Apple event à nous (d14, plus bas), comme le Finder pour le
+ * bureau (Repere, bureau.c).
  *
  * L'ordre des programmes sur l'écran est celui de leur dernier passage
  * devant (Mac OS 9 amène toutes les fenêtres d'un programme à la fois). */
@@ -23,7 +24,8 @@ static unsigned long horloge;
 static long numero = 16;                 /* images 1 à 15 : réservées (expose.c) */
 
 enum { G_RIEN, G_PALETTE, G_DIALOGUE, G_DOC };
-enum { TITRE_MIN = 16 };                 /* barre d'une palette : 12 ou 13 pixels ; d'une fenêtre : 19 et plus */
+enum { TITRE_MIN = 18 };                 /* barre d'une palette : 12 à 16 pixels (16 : la palette d'outils de Photoshop 6, vue au
+                                          * labo ; d14 la prenait pour une fenêtre, à 16) ; d'une fenêtre : 19 et plus */
 
 static void Oublier(short i)
 {
@@ -73,7 +75,7 @@ static short LigneProgramme(const ProcessSerialNumber *psn)      /* créée au b
     if (GetProcessInformation(&p->psn, &info) != noErr) return -1;
     p->finder = info.processSignature == 'MACS' && info.processType == 'FNDR';
     p->fond = (info.processMode & modeOnlyBackground) != 0 || info.processType == 'appe';
-    p->exclu = p->modale = p->cache = p->muet = false;
+    p->exclu = p->modale = p->cache = p->muet = p->abonne = p->essaye = false;
     p->quand = 0;
     p->tour = -1;
     if (nom[0] > 31) nom[0] = 31;
@@ -146,7 +148,7 @@ long Active(short p)
 {
     short i, a = -1;
     for (i = 0; i < NB_FENS; i++)
-        if (fens[i].w && fens[i].prog == p && fens[i].doc && (a < 0 || fens[i].ordre < fens[a].ordre)) a = i;
+        if (fens[i].w && fens[i].prog == p && fens[i].doc && !fens[i].masquee && (a < 0 || fens[i].ordre < fens[a].ordre)) a = i;
     return a < 0 ? 0 : fens[a].id;
 }
 
@@ -167,10 +169,28 @@ static short LigneFenetre(short p, WindowRef w)                   /* créée au 
         fens[libre].prog = p;
         fens[libre].id = numero++;
         fens[libre].quand = 0;
-        fens[libre].photo = fens[libre].entiere = false;
+        fens[libre].photo = fens[libre].entiere = fens[libre].masquee = fens[libre].refaire = false;
         fens[libre].nom[0] = 0;
     }
     return libre;
+}
+
+/* Sa part de l'écran : le reste ne peut être ni vu, ni photographié */
+Rect Part(const Rect *r)
+{
+    Rect p;
+    if (!SectRect(r, &coins.ecran, &p)) p = *r;
+    return p;
+}
+
+/* Une fenêtre fermée depuis laisse sa place à autre chose : ses trois poignées
+ * n'y sont plus. (L'adresse, notée dans son programme, est en mémoire vive.) */
+Boolean EstLa(const Fenetre *f)
+{
+    WindowPeek x = (WindowPeek)f->w;
+    return x && x->strucRgn == f->struc && x->contRgn == f->cadre && (StringHandle)x->titleHandle == f->titre
+        && *f->struc && *f->cadre && ((GrafPtr)x)->visRgn && *((GrafPtr)x)->visRgn
+        && x->visible && EqualRect(&(**f->struc).rgnBBox, &f->r);
 }
 
 short Recenser(const ProcessSerialNumber *moi)
@@ -198,8 +218,15 @@ short Recenser(const ProcessSerialNumber *moi)
 
     GetPort(&garde);
     for (x = PremiereFenetre(); x; x = x->nextWindow) {
-        if (!x->visible || !x->strucRgn || !x->contRgn) continue;
-        g = Genre(x, pr->finder);
+        if (x->visible && x->strucRgn && x->contRgn && EmptyRgn(x->strucRgn)) {
+            /* d14 : son programme est masqué (menu Application). Mac OS la dit visible et vide son cadre (lu au labo) ;
+             * une fenêtre que son programme cache lui-même, elle, n'est plus « visible » : celle-là est oubliée.
+             * Si on la connaît, sa ligne et son image restent : « Tout afficher » la rendait avec des trous gris */
+            for (i = 0; i < NB_FENS; i++)
+                if (fens[i].w == (WindowRef)x && fens[i].prog == p) fens[i].la = fens[i].masquee = true;
+            continue;
+        }
+        g = x->visible && x->strucRgn && x->contRgn ? Genre(x, pr->finder) : G_RIEN;
         if (g == G_RIEN) continue;
         b = (**x->strucRgn).rgnBBox;
         /* En tête, active, sans case de fermeture : ce dialogue attend une réponse */
@@ -209,12 +236,18 @@ short Recenser(const ProcessSerialNumber *moi)
         i = LigneFenetre(p, (WindowRef)x);
         if (i < 0) break;
         f = &fens[i];
-        if (f->entiere && (b.right - b.left != f->r.right - f->r.left || b.bottom - b.top != f->r.bottom - f->r.top))
-            f->entiere = false;                                   /* autre taille : l'hôte repart de zéro */
+        if (f->entiere) {
+            Rect avant = Part(&f->r), neuf = Part(&b);
+            if (!MemeTaille(&avant, &neuf)) f->entiere = f->refaire = false;    /* autre taille : l'hôte repart de zéro */
+        }
         f->la = true;
+        f->masquee = false;
         f->ordre = ordre++;
         f->doc = g == G_DOC;
         f->r = b;
+        f->struc = x->strucRgn;
+        f->cadre = x->contRgn;
+        f->titre = (StringHandle)x->titleHandle;
         f->cont = (**x->contRgn).rgnBBox;
         SetPort((GrafPtr)x);
         z.h = z.v = 0;
@@ -243,18 +276,63 @@ short Recenser(const ProcessSerialNumber *moi)
     return p;
 }
 
-/* Tous les programmes sont réveillés ; chacun se recense dès qu'il reçoit la
- * main, c'est-à-dire quand celui de devant rappelle WaitNextEvent. */
+/* --- l'appel général (d14) ---------------------------------------------------
+ * Un programme de derrière ne passe pas par notre filtre : on lui envoie un
+ * Apple event 'UXfx' 'rece'. Il le reçoit dans sa boucle, même derrière, et le
+ * confie à Recense, inscrite dans SA table la première fois qu'il est passé
+ * devant (Inscrire) : il se recense donc chez lui, à un moment où il traite ses
+ * événements. Plutôt que de lire ses fenêtres d'ici : leur adresse n'est qu'un
+ * nom hors de chez lui, il a pu les fermer.
+ * Un programme d'avant le Système 7 n'entend pas : il garde ce qu'on a vu de
+ * lui la dernière fois qu'il était devant. */
+static UniversalProcPtr recense;
+
+static pascal OSErr Recense(const AppleEvent *ev, AppleEvent *rep, long x)
+{
+    ProcessSerialNumber moi;
+    short p;
+    (void)ev; (void)rep; (void)x;
+    if (GetCurrentProcess(&moi) != noErr) return noErr;
+    p = Recenser(&moi);
+    if (p >= 0 && appelPhotos && !progs[p].exclu && !progs[p].fond && ExposePossible()) Photographier(p, true);
+    return noErr;
+}
+
+Boolean FenetresPreparer(void)
+{
+    recense = NewRoutineDescriptor((ProcPtr)Recense, 0x0FE0, kPowerPCISA);        /* pascal OSErr (ptr, ptr, long) */
+    return recense != NULL;
+}
+
+void Inscrire(short p)                           /* une fois par programme ; s'il n'a pas la place, tant pis */
+{
+    if (progs[p].essaye || progs[p].fond) return;
+    progs[p].essaye = true;
+    progs[p].abonne = AEInstallEventHandler(UX_SIGNATURE, 'rece', (AEEventHandlerUPP)recense, 0, false) == noErr;
+}
+
+/* Chacun se recense quand il reçoit la main, c'est-à-dire quand celui de
+ * devant rappelle WaitNextEvent ; lui-même, par le filtre (Passage). */
 void Appeler(Boolean photos)
 {
-    ProcessSerialNumber psn;
-    short k;
+    ProcessSerialNumber moi;
+    AEDesc cible;
+    AppleEvent ev, rep;
+    short i;
     tour++;
     appelPhotos = photos;
     Purger();
-    psn.highLongOfPSN = 0;
-    psn.lowLongOfPSN = kNoProcess;
-    for (k = 0; k < 64 && GetNextProcess(&psn) == noErr; k++) WakeUpProcess(&psn);
+    if (GetCurrentProcess(&moi) != noErr) return;
+    for (i = 0; i < NB_PROGS; i++) {
+        if (!progs[i].pris || !progs[i].abonne || MemePsn(&progs[i].psn, &moi)) continue;
+        if (AECreateDesc('psn ', (Ptr)&progs[i].psn, sizeof(ProcessSerialNumber), &cible) != noErr) continue;
+        if (AECreateAppleEvent(UX_SIGNATURE, 'rece', &cible, kAutoGenerateReturnID, kAnyTransactionID, &ev) == noErr) {
+            if (AESend(&ev, &rep, 0x00000001 | 0x00000010 | 0x00001000, 0, -1, NULL, NULL) != noErr)
+                progs[i].abonne = false;         /* sans réponse, sans dialogue, sans enregistrement ; refusé : il n'entend pas */
+            AEDisposeDesc((AEDesc *)&ev);
+        }
+        AEDisposeDesc(&cible);
+    }
 }
 
 /* fini : l'attente a assez duré ; ceux qui n'ont pas répondu ne seront plus
@@ -268,7 +346,7 @@ Boolean Complet(Boolean fini)
     psn.lowLongOfPSN = kNoProcess;
     for (k = 0; k < 64 && GetNextProcess(&psn) == noErr; k++) {
         p = LigneProgramme(&psn);
-        if (p < 0 || progs[p].fond || progs[p].tour == tour) continue;
+        if (p < 0 || progs[p].fond || progs[p].tour == tour || !progs[p].abonne) continue;    /* (qui n'entend pas n'est pas attendu) */
         if (fini) progs[p].muet = true;
         else if (!progs[p].muet) tous = false;
     }
@@ -282,11 +360,13 @@ static Boolean Dessus(const Fenetre *a, const Fenetre *b)
 }
 
 /* Les lignes de la table, de la fenêtre la plus haute à la plus basse */
-short Pile(short *idx)
+short Pile(short *idx) { return PileAvec(idx, false); }
+
+short PileAvec(short *idx, Boolean masquees)     /* d15 : avec celles des programmes masqués, pour Exposé */
 {
     short n = 0, i, j;
     for (i = 0; i < NB_FENS; i++) {
-        if (!fens[i].w) continue;
+        if (!fens[i].w || (fens[i].masquee && !masquees)) continue;
         for (j = n++; j > 0 && Dessus(&fens[i], &fens[idx[j - 1]]); j--) idx[j] = idx[j - 1];
         idx[j] = i;
     }
@@ -322,11 +402,14 @@ static Boolean Miettes(RgnHandle r)
 static Boolean bureauVu;                 /* le Finder a donné son bureau */
 
 /* Les fenêtres du programme p, qui est le programme en cours et vient de se
- * recenser */
-void Photographier(short p)
+ * recenser. neuves (d14) : chez un programme de derrière, seulement celles dont
+ * on n'a pas toute l'image. Ce qui s'en voit là est dessiné « inactif » (barre
+ * de titre unie, ascenseurs vides) : posé sur l'image prise devant, cela donnait
+ * une fenêtre moitié active, moitié inactive (vu au labo). */
+void Photographier(short p, Boolean neuves)
 {
     short idx[NB_FENS], n = Pile(idx), i, k;
-    Rect rc[PH_MAX];
+    Rect rc[PH_MAX], part;
     Fenetre *f;
     RgnHandle libre = NewRgn(), pal = NewRgn(), r = NewRgn(), t = NewRgn(), v = NewRgn();
     if (libre && pal && r && t && v) {
@@ -339,9 +422,9 @@ void Photographier(short p)
                 UnionRgn(pal, t, pal);
                 continue;
             }
-            if (f->prog == p && (!Vide(&f->vue) || Vide(&f->cont))) {   /* rien du contenu ne se voit : pas d'image */
+            if (f->prog == p && !(neuves && f->entiere) && (!Vide(&f->vue) || Vide(&f->cont))) {   /* rien du contenu ne se voit : pas d'image */
                 SectRgn(t, libre, r);                             /* r : ce qu'aucune fenêtre ne couvre */
-                RectRgn(t, &f->cont);
+                CopyRgn(((WindowPeek)f->w)->contRgn, t);          /* d14 : la région, pas son cadre : la case de taille n'en est pas */
                 CopyRgn(((GrafPtr)f->w)->visRgn, v);
                 OffsetRgn(v, f->zero.h, f->zero.v);
                 DiffRgn(t, v, t);                                 /* du contenu, ce que Mac OS dit caché... */
@@ -349,25 +432,30 @@ void Photographier(short p)
                 SectRgn(t, r, v);                                 /* inattendu */
                 DiffRgn(r, t, r);
                 if (!Miettes(v)) {
-                    RectRgn(t, &f->cont);
+                    CopyRgn(((WindowPeek)f->w)->contRgn, t);
                     SectRgn(r, t, r);
                 }
                 DiffRgn(r, ((WindowPeek)f->w)->updateRgn, r);     /* en coordonnées de l'écran */
+                if (f->entiere) DiffRgn(r, pal, r);               /* d16 : elle a déjà ce qu'il y a sous les palettes */
+                part = Part(&f->r);
                 k = RectsRegion((const short *)*r, rc, PH_MAX);
-                RectRgn(t, &f->r);
+                RectRgn(t, &part);
                 if (EqualRgn(r, t)) k = 0;                        /* tout le cadre donné */
                 else if (k == 0) k = -1;                          /* rien ne se voit */
-                if (k >= 0 && hote(H_PHOTO, f->id, (long)&f->r, k, (long)rc) >= 0) {
+                if (k >= 0 && hote(H_PHOTO, f->id, (long)&part, k, (long)rc) >= 0) {
+                    const Boolean allumee = ((WindowPeek)f->w)->hilited != 0;
                     f->photo = true;
                     SectRgn(t, GetGrayRgn(), v);
                     DiffRgn(v, r, v);
-                    if (Miettes(v)) f->entiere = true;
+                    if (Miettes(v)) { f->entiere = true; f->refaire = false; f->allumee = allumee; f->prise = TickCount(); }
+                    else if (f->entiere && f->allumee != allumee) f->refaire = true;       /* moitié active, moitié inactive */
                 }
             }
-            DiffRgn(libre, t, libre);                             /* t : le cadre de f */
+            RectRgn(t, &f->r);
+            DiffRgn(libre, t, libre);
         }
     }
-    if (r && progs[p].finder) {
+    if (r && progs[p].finder) {                  /* (le bureau n'a qu'un aspect : toujours) */
         WindowPeek x = FenetreBureau();
         Point z;
         GrafPtr garde;

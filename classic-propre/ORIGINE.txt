@@ -2,7 +2,8 @@ CLASSIC PROPRE
 Origine : alollini/Ptolemy-Ports, ports/tiger. classic-propre.command : commit
 abfe250 (27 déc. 2026). « Classic propre.term » : commit 2fbb92c (28 déc.), tel
 quel ; il lance le .command posé à côté de lui, essayé dans Tiger par leur labo.
-Domicile depuis le 28 déc. 2026 : ici. Dans le .sit et une fois installé, le
+Domicile depuis le 28 déc. 2026 : ici ; le .command a changé depuis (29 déc., c2 :
+la liste du nettoyeur, plus de « version de référence »). Dans le .sit et une fois installé, le
 programme s'appelle « Classic propre.command » (outils/faire_installeur.py).
 Licence : GNU GPL 2 ou suivante (nettoyeur/COPYING), et non MIT comme le reste du
 dépôt. Les fichiers d'Apple qu'il sait prendre (dossier « OpenGL » à côté de lui)

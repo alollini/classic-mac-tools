@@ -236,7 +236,7 @@ static void montrer(const char *titre, const unsigned char *p)
 
 static char *rapport_utf8(void)
 {
-    Noeud *r = f(SIM_BUREAU, "Iconizer - rapport");
+    Noeud *r = f(SIM_BUREAU, "Iconizer - report");
     static char u[20000];
     long i;
     if (!r) return NULL;
@@ -310,16 +310,16 @@ int main(int argc, char **argv)
     VERIFIE(icone(n) && dates(n), "sous-dossier parcouru : timbre.png a son icône");
     VERIFIE(n_icone == 8 && n_conv == 2 && n_echec == 1 && n_incomplet == 1 && n_autres == 1,
             "compteurs : 8 icônes, 2 convertis, 1 incomplet, 1 échec, 1 ignoré");
-    VERIFIE(strstr((char *)sim_texte0 + 1, "1 incomplet(s)") != NULL, "résumé : « 1 incomplet(s) »");
+    VERIFIE(strstr((char *)sim_texte0 + 1, "1 incomplete") != NULL, "résumé : « 1 incomplet(s) »");
     VERIFIE(f(IMAGES, "webpconv-tmp01") == NULL, "aucun fichier temporaire laissé");
     rap = rapport_utf8();
     VERIFIE(rap && strstr(rap, "Disque:Images\n") && strstr(rap, "Disque:Images:Sous-dossier\n") &&
-            strstr(rap, "icône, renommé, type : photo.jpg (était : photo.JPG)") &&
-            strstr(rap, "converti, icône : logo.jpg (était : logo.webp)") &&
-            strstr(rap, "à revoir (incomplet, bas en rouge) : coupé.jpg") && strstr(rap, "type : scan.tif") &&
-            strstr(rap, "à revoir (verrouillé) : verrou.jpg") &&
+            strstr(rap, "icon, renamed, type: photo.jpg (was: photo.JPG)") &&
+            strstr(rap, "converted, icon: logo.jpg (was: logo.webp)") &&
+            strstr(rap, "to check (incomplete, bottom in red): coupé.jpg") && strstr(rap, "type: scan.tif") &&
+            strstr(rap, "to check (locked): verrou.jpg") &&
             !strstr(rap, "notes.txt"), "rapport : chemins, changements, fichiers à revoir ; rien sur le texte");
-    VERIFIE(f(SIM_BUREAU, "Iconizer - rapport")->type == T("TEXT"), "rapport : fichier TEXT (SimpleText)");
+    VERIFIE(f(SIM_BUREAU, "Iconizer - report")->type == T("TEXT"), "rapport : fichier TEXT (SimpleText)");
 
     /* --- 2e passage : tout est déjà fait --------------------------------- */
     printf("2e passage\n");
@@ -350,7 +350,7 @@ int main(int argc, char **argv)
     n = f(SOUS, "grand.jpg");
     VERIFIE(n && n->lg[1] == 0 && n->cre == T("8BIM") && memes_donnees(n, "grand.jpg") && dates(n),
             "mémoire juste : type et créateur, pas d'icône, données et dates intactes");
-    VERIFIE(strstr((char *)sim_texte1 + 1, "grand.jpg (sans ic") != NULL, "signalé « sans icône : mémoire »");
+    VERIFIE(strstr((char *)sim_texte1 + 1, "grand.jpg (no ic") != NULL, "signalé « sans icône : mémoire »");
 
     /* --- 4e passage : AltiVec faux (SheepShaver) -> écarté au démarrage ----- */
     printf("4e passage (AltiVec faux, comme SheepShaver)\n");
@@ -361,7 +361,7 @@ int main(int argc, char **argv)
     montrer("résumé :", sim_texte0);
     n = f(SOUS, "ciel.jpg");
     VERIFIE(controle_jpeg == 1 && cv_altivec == 0, "contrôle au démarrage : AltiVec faux, écarté");
-    VERIFIE(n && !f(SOUS, "ciel.webp") && icone(n) && strstr((char *)sim_texte0 + 1, "AltiVec \x8E" "cart\x8E"),
+    VERIFIE(n && !f(SOUS, "ciel.webp") && icone(n) && strstr((char *)sim_texte0 + 1, "AltiVec left out"),
             "WebP converti par le calcul ordinaire, résumé « AltiVec écarté »");
     {   /* la copie est juste : même image que l'original */
         cv_image a, b;
@@ -385,7 +385,7 @@ int main(int argc, char **argv)
     VERIFIE(controle_jpeg == 0 && blocs_av > 6, "contrôle passé, puis calcul faux pendant la conversion");
     VERIFIE(f(SOUS, "nuages.webp") && memes_donnees(f(SOUS, "nuages.webp"), "logo.webp") && !f(SOUS, "nuages.jpg"),
             "copie fausse refusée : l'original WebP reste, aucun JPG laissé");
-    VERIFIE(strstr((char *)sim_texte1 + 1, "nuages.webp (copie diff") != NULL, "signalé « copie différente, original gardé »");
+    VERIFIE(strstr((char *)sim_texte1 + 1, "nuages.webp (copy diff") != NULL, "signalé « copie différente, original gardé »");
     sim_gestalt_ppc = 0; panne_tardive = 0;
 
     /* --- 6e passage (d5) : fourches de ressources -------------------------- */
@@ -442,8 +442,8 @@ int main(int argc, char **argv)
         VERIFIE(b && b->lg[1] == 0 && !(b->drapeaux & kHasCustomIcon) && dates(b) && memes_donnees(b, "geant.jpg"),
                 "JPG sans icône possible (mémoire) : la fourche vidée quand même, l'image seule");
         rap = rapport_utf8();
-        VERIFIE(rap && strstr(rap, "icône, fourche nettoyée : melange.jpg") && strstr(rap, "icône : vieux.gif") &&
-                strstr(rap, "à revoir (fourche illisible, gardée) : casse.gif") && n_nettoye == 2,
+        VERIFIE(rap && strstr(rap, "icon, fork cleaned: melange.jpg") && strstr(rap, "icon: vieux.gif") &&
+                strstr(rap, "to check (fork not readable, kept): casse.gif") && n_nettoye == 2,
                 "rapport : fourches nettoyées (2), GIF gardé, fourche illisible signalée");
         {
             long lgv = g->lg[1], lgm = m->lg[1];
@@ -499,8 +499,8 @@ int main(int argc, char **argv)
                 "JPEG progressif, 1er balayage entier : tout est là (moins net), deux dernières lignes en rouge seulement");
         VERIFIE(n_incomplet == 5 && n_icone == 5 && n_echec == 0 && n_conf == 0, "compteurs : 5 incomplets, 5 icônes");
         rap = rapport_utf8();
-        VERIFIE(rap && strstr(rap, "à revoir (incomplet, bas en rouge) : d19.jpg") && strstr(rap, "à revoir (incomplet) : coupe.png") &&
-                strstr(rap, "à revoir (incomplet) : prog.jpg") && strstr((char *)sim_texte1 + 1, "d21.jpg (incomplet"),
+        VERIFIE(rap && strstr(rap, "to check (incomplete, bottom in red): d19.jpg") && strstr(rap, "to check (incomplete): coupe.png") &&
+                strstr(rap, "to check (incomplete): prog.jpg") && strstr((char *)sim_texte1 + 1, "d21.jpg (incomplete"),
                 "rapport et liste « À revoir » : chaque incomplet nommé");
         {
             long la = a->lg[1];
@@ -537,7 +537,7 @@ int main(int argc, char **argv)
         short vcd[1] = { SIM_VOL_VERROU };
         Noeud *a, *b;
         int alertes0;
-        long lg_rap0 = f(SIM_BUREAU, "Iconizer - rapport") ? f(SIM_BUREAU, "Iconizer - rapport")->lg[0] : 0;
+        long lg_rap0 = f(SIM_BUREAU, "Iconizer - report") ? f(SIM_BUREAU, "Iconizer - report")->lg[0] : 0;
         sim_ajouter(SIM_RACINE, "CD", 1, 15);
         poser(15, "photo.jpeg", "photo.jpg", "JPEG", "ogle", NULL, 0);   /* nom, type, icône : tout serait à faire */
         poser(15, "image.webp", "logo.webp", "WEBP", "ogle", NULL, 0);
@@ -549,12 +549,12 @@ int main(int argc, char **argv)
         VERIFIE(a && b && a->lg[1] == 0 && a->type == T("JPEG") && a->cre == T("ogle") && dates(a) && memes_donnees(a, "photo.jpg") &&
                 b->type == T("WEBP") && !f(15, "image.jpg") && n_total == 0 && n_echec == 0,
                 "volume verrouillé : rien tenté (pas même compté), rien changé");
-        VERIFIE(sim_alertes == alertes0 + 1 && !memcmp(sim_texte0 + 1, "Rien n'a \x8Et\x8E fait : \xC7 CD Essai \xC8 est verrouill\x8E", 47) &&
-                memchr(sim_texte1 + 1, 'c', sim_texte1[0]) && strstr((char *)sim_texte1 + 1, "copiez les images"),
+        VERIFIE(sim_alertes == alertes0 + 1 && strstr((char *)sim_texte0 + 1, "Nothing was done: ") != NULL &&
+                memchr(sim_texte1 + 1, 'c', sim_texte1[0]) && strstr((char *)sim_texte1 + 1, "copy the pictures"),
                 "dit tout de suite : « Rien n'a été fait : « CD Essai » est verrouillé (lecture seule). » et quoi faire");
         rap = rapport_utf8();
-        VERIFIE(rap && (long)strlen(rap) > lg_rap0 && strstr(rap, "laissé : volume verrouillé : CD") &&
-                strstr(rap, "Rien n'a été fait : volume verrouillé (lecture seule)."),
+        VERIFIE(rap && (long)strlen(rap) > lg_rap0 && strstr(rap, "left alone: locked volume: CD") &&
+                strstr(rap, "Nothing was done: locked volume (read only)."),
                 "et le rapport le garde (avant : pas de rapport)");
     }
     printf("10e passage (d8 : un volume verrouillé, un disque normal)\n");
@@ -569,7 +569,7 @@ int main(int argc, char **argv)
         montrer("à revoir :", sim_texte1);
         a = f(15, "photo.jpeg"); c = f(16, "fraiche.jpg");
         VERIFIE(c && icone(c) && a && a->lg[1] == 0 && a->cre == T("ogle") && n_icone == 1 && n_total == 1 &&
-                strstr((char *)sim_texte1 + 1, "CD (volume verrouill"),
+                strstr((char *)sim_texte1 + 1, "CD (locked volume"),
                 "le disque normal traité ; le CD laissé, dit dans « À revoir »");
     }
     printf("11e passage (d8 : partage où l'on ne peut rien changer)\n");
@@ -593,8 +593,8 @@ int main(int argc, char **argv)
             x = f(17, nom);
             if (!x || x->lg[1] || x->cre != T("ogle") || !dates(x)) intacts = 0;
         }
-        VERIFIE(intacts && n_echec == 1 && n_laisse == 3 && n_icone == 0 && strstr((char *)sim_texte0 + 1, "3 laiss") &&
-                strstr((char *)sim_texte1 + 1, "(dossier en lecture seule)"),
+        VERIFIE(intacts && n_echec == 1 && n_laisse == 3 && n_icone == 0 && strstr((char *)sim_texte0 + 1, "3 left alone") &&
+                strstr((char *)sim_texte1 + 1, "(read-only folder)"),
                 "refus vu dès le premier fichier (sonde, sans décoder) : un échec dit, les 3 autres laissés, rien changé");
     }
 
@@ -680,8 +680,8 @@ int main(int argc, char **argv)
                 "sans aperçu, dessin seul, « a nu.eps » : rien touché");
         rap = rapport_utf8();
         VERIFIE(n_icone == 3 && n_sans_apercu == 1 && n_echec == 1 && n_conf == 1 && rap &&
-                strstr(rap, "icône : b palette.eps") && strstr(rap, "EPS sans aperçu, pas d'icône : e sans apercu.eps") &&
-                strstr((char *)sim_texte1 + 1, "f dessin.eps (aper\x8Du illisible)") && strstr((char *)sim_texte0 + 1, "1 EPS sans aper\x8Du"),
+                strstr(rap, "icon: b palette.eps") && strstr(rap, "EPS without a preview, no icon: e sans apercu.eps") &&
+                strstr((char *)sim_texte1 + 1, "f dessin.eps (preview not readable)") && strstr((char *)sim_texte0 + 1, "1 EPS without a preview"),
                 "compteurs et rapport : 3 icônes, 1 EPS sans aperçu, 1 aperçu illisible (dessin)");
 
         printf("14e passage (d9 : EPS déjà faits)\n");

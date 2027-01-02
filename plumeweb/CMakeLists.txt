@@ -11,6 +11,12 @@ set(PLUME ${R}/plume/src)
 # Le moteur de page et le réseau : communs avec Plume (REPRISE.txt, « Un seul moteur »)
 set(WEB ${R}/commun/web)
 
+# -DLIBRE=ON : sans rien d'Apple (../commun/entetes_libres, ../commun/ot_libre.c) : c'est ce que fait construire.sh
+option(LIBRE "en-têtes libres à la place des Universal Interfaces" OFF)
+if(LIBRE)
+    include_directories(${R}/commun/entetes_libres)
+endif()
+
 # Chiffrement : comme Plume (Certainly et BearSSL), avec toutes les racines du
 # magasin de Mozilla (commun/web/racines.c, outils/gen_racines.py --toutes) et
 # les chaînes de certificats remises en ordre (commun/web/nav_x509.c).
@@ -28,7 +34,10 @@ if(PONT)
     set_source_files_properties(${CERT}/src/ot_transport.c PROPERTIES COMPILE_DEFINITIONS "ot_transport_pump=ot_transport_pump_vrai")
 else()
     target_link_libraries(certainly PRIVATE bearssl
-        PUBLIC OpenTransportLib OpenTransportAppPPC OpenTptInternetLib OpenTptInetPPC)
+        PUBLIC OpenTransportLib OpenTptInternetLib)
+    if(NOT LIBRE)
+        target_link_libraries(certainly PUBLIC OpenTransportAppPPC OpenTptInetPPC)
+    endif()
 endif()
 
 # Ressources : source UTF-8 -> MacRoman pour Rez
@@ -37,6 +46,9 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/navigateur_mr.r ${CMAKE_BINARY_DIR
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_SOURCE_DIR}/res/icones.r ${CMAKE_BINARY_DIR}/icones.r
     DEPENDS ${CMAKE_SOURCE_DIR}/res/plumeweb.r ${CMAKE_SOURCE_DIR}/res/icones.r)
 list(APPEND REZ_INCLUDE_PATH ${CMAKE_BINARY_DIR})
+if(LIBRE)
+    list(APPEND REZ_INCLUDE_PATH ${R}/commun/entetes_libres)
+endif()
 
 # Images : le coeur commun (../commun), libwebp (décodeur seul), stb
 set(W ${R}/third_party/libwebp)
@@ -77,12 +89,12 @@ elseif(PONT)
         set_source_files_properties(${R}/commun/reseau.c PROPERTIES COMPILE_DEFINITIONS "Gestalt=gestalt_essai")
     endif()
 else()
-    set(RESEAU ${WEB}/nav_net.c ${R}/commun/reseau.c)
+    set(RESEAU ${WEB}/nav_net.c ${R}/commun/reseau.c ${R}/commun/ot_libre.c)
 endif()
 
 add_application(PlumeWeb
     src/plumeweb.c src/nav_onglet.c ${R}/commun/glisser.c ${R}/commun/menu_texte.c
-    ${WEB}/nav_page.c ${WEB}/nav_vue.c ${WEB}/nav_interne.c ${WEB}/nav_html.c ${WEB}/nav_css.c
+    ${WEB}/nav_page.c ${WEB}/nav_ff.c ${WEB}/nav_vue.c ${WEB}/nav_interne.c ${WEB}/nav_html.c ${WEB}/nav_css.c
     ${WEB}/nav_doc.c ${WEB}/nav_mise.c ${WEB}/nav_url.c ${WEB}/nav_gzip.c ${RESEAU}
     ${PLUME}/texte.c ${PLUME}/journal.c ${R}/commun/image_mac.c
     ${PARTAGE} ${WEBP_SRC}
@@ -90,7 +102,7 @@ add_application(PlumeWeb
     CREATOR PlWb)
 target_include_directories(PlumeWeb PRIVATE src ${WEB} ${CERT}/src ${CERT}/include ${R}/commun ${W} ${W}/src ${R}/third_party/stb)
 target_compile_definitions(PlumeWeb PRIVATE CV_MEM_EXTERNE CV_AVEC_ALTIVEC CV_AVEC_GIF MAX_GROS=600
-    JOURNAL_NOM="PlumeWeb Journal" JOURNAL_VERSION="PlumeWeb 1.0b5")
+    JOURNAL_NOM="PlumeWeb Journal" JOURNAL_VERSION="PlumeWeb 1.0b9")
 target_compile_options(PlumeWeb PRIVATE -Os -Wall -Wno-unused-parameter -Wno-multichar)
 set_target_properties(PlumeWeb PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
 if(ESSAI)

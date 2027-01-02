@@ -546,7 +546,7 @@ static int garde(int tag, const char *n, int nn)
 {
     static const char *const FORM[] = { "type","name","value","checked","disabled","selected","placeholder","size",
         "maxlength","rows","cols","multiple","action","method","label","for","alt","src","form","accept-charset", NULL };
-    static const char *const TABLE[] = { "colspan","rowspan","width","border","align","valign", NULL };
+    static const char *const TABLE[] = { "colspan","rowspan","width","border","align","valign","bgcolor", NULL };
     const char *const *l = NULL;
     if (nav_egal(n, nn, "id") || nav_egal(n, nn, "align") || nav_egal(n, nn, "role") || nav_egal(n, nn, "hidden") ||
         nav_egal(n, nn, "aria-hidden") || nav_egal(n, nn, "aria-label") || nav_egal(n, nn, "title")) return 1;
@@ -557,7 +557,9 @@ static int garde(int tag, const char *n, int nn)
     case T_LABEL: l = FORM; break;
     case T_TABLE: case T_TD: case T_TH: case T_TR: case T_COL: l = TABLE; break;
     case T_OL: case T_UL: case T_LI: return nav_egal(n, nn, "start") || nav_egal(n, nn, "type") || nav_egal(n, nn, "value");
-    case T_FONT: return nav_egal(n, nn, "size");
+    case T_FONT: return nav_egal(n, nn, "size") || nav_egal(n, nn, "color");
+    case T_BODY: return nav_egal(n, nn, "bgcolor") || nav_egal(n, nn, "text") || nav_egal(n, nn, "data-ff");
+    case T_DIV: return nav_egal(n, nn, "bgcolor") || nav_egal(n, nn, "data-b");
     case T_DIALOG: return nav_egal(n, nn, "open");
     }
     if (l) for (; *l; l++) if (nav_egal(n, nn, *l)) return 1;

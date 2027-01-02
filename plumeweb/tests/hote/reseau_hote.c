@@ -33,6 +33,8 @@ void reseau_etat(EtatReseau *r, int noter) { (void)noter; r->ip = 1; r->classic 
 int hote_ouvertures = 0;
 /* pas de porte 'SSSh' ici : voir par_hote.c */
 int reseau_par_hote(void) { return 0; }
+long reseau_direct(void) { return 0; }
+int reseau_emule(void) { return 1; }
 long reseau_hote_demander(int a, const char *b, unsigned short c, const char *d, const void *e, size_t f) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return -1; }
 long reseau_hote_etat(long a, long b[4]) { (void)a; (void)b; return -1; }
 long reseau_hote_lire(long a, void *b, long c) { (void)a; (void)b; (void)c; return -1; }

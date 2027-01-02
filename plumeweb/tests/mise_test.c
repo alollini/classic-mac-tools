@@ -21,6 +21,13 @@ static char *lire(const char *nom, size_t *n)
     b = malloc((size_t)l + 1); *n = fread(b, 1, (size_t)l, f); b[*n] = 0; fclose(f);
     return b;
 }
+static const char *teintes(const NavDoc *d, const NavSeg *s)      /* « encre,fond », - : rien de dit */
+{
+    static char t[24];
+    if (s->coul) sprintf(t, "%06lx,", d->coul[s->coul]); else strcpy(t, "-,");
+    if (s->fond) sprintf(t + strlen(t), "%06lx", d->coul[s->fond]); else strcat(t, "-");
+    return t;
+}
 static double ms(clock_t t) { return (clock() - t) * 1000.0 / CLOCKS_PER_SEC; }
 
 int main(int c, char **v)
@@ -43,10 +50,10 @@ int main(int c, char **v)
     fprintf(stderr, "%-22.22s %7zu -> %6zu o ; %5d regles ; %6ld lettres, %5ld instr., %4ld liens, %3ld images, %3ld champs ; %5ld segments, %6ld px ; ms : reduire %.1f styles %.1f lire %.1f mise %.2f\n",
             strrchr(v[1], '/') ? strrchr(v[1], '/') + 1 : v[1], n, r.n, nav_css_nombre(css), d.n, d.nop, d.nl, d.ni, d.nc, m.ns, m.haut, a, b, e, g);
     o = fopen(v[5], "wb");
-    fprintf(o, "%d %ld\n", m.larg, m.haut);
+    fprintf(o, "%d %ld %06lx\n", m.larg, m.haut, d.fond ? d.coul[d.fond] : 0xffffffUL);
     for (i = 0; i < m.ns; i++) {
         NavSeg *s = &m.s[i]; long q;
-        fprintf(o, "%d %d %ld %d %d %d %d %d %d %d %d ", s->genre, s->x, s->y, s->l, s->h, s->base, s->police, s->style, s->lien, s->extra, s->reste);
+        fprintf(o, "%d %d %ld %d %d %d %d %d %d %d %d %s ", s->genre, s->x, s->y, s->l, s->h, s->base, s->police, s->style, s->lien, s->extra, s->reste, teintes(&d, s));
         if (s->genre == SG_TEXTE) for (q = 0; q < s->n; q++) fprintf(o, "%02x", d.t[s->a + q]);
         else if (s->genre == SG_IMAGE) fprintf(o, "%s", d.img[s->a].src ? d.pool + d.img[s->a].src : "-");
         else if (s->genre == SG_CHAMP) { NavChamp *q2 = &d.ch[s->a]; fprintf(o, "%d|%s", q2->genre, q2->genre == CH_LISTE ? d.pool + q2->options : q2->indice > 0 ? d.pool + q2->indice : ""); }

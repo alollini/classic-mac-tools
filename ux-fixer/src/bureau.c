@@ -299,7 +299,7 @@ static void Place(short p, short bord, RgnHandle r, RgnHandle t)  /* ajoute à r
     Rect b;
     short i;
     for (i = 0; i < NB_FENS; i++) {
-        if (!fens[i].w || fens[i].prog != p) continue;
+        if (!fens[i].w || fens[i].prog != p || fens[i].masquee) continue;
         b = fens[i].r;
         InsetRect(&b, bord, bord);
         RectRgn(t, &b);
@@ -638,7 +638,7 @@ static pascal OSErr Repondre(const AppleEvent *ev, AppleEvent *rep, long quoi)
 Boolean BureauPreparer(void)
 {
     repondre = NewRoutineDescriptor((ProcPtr)Repondre, 0x0FE0, kPowerPCISA);      /* pascal OSErr (ptr, ptr, long) */
-    return repondre != NULL;
+    return repondre != NULL && FenetresPreparer();
 }
 
 /* Chaque événement du programme de devant, tant que le bureau est ouvert

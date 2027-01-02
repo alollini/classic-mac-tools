@@ -1,20 +1,21 @@
 SOURCES DE CLASSIC MAC TOOLS
-(28 déc. 2026 : installeur c1, Plume d26, PlumeWeb b5, Iconizer d9,
-Convertir WebP v3, Alex grey, UX fixer d12, System Folder Cleaner 3,
-Classic propre)
+(29 déc. 2026 : installeur c5, Plume d27, PlumeWeb b9, Iconizer d10,
+Convertir WebP v3, Alex grey, UX fixer d17, System Folder Cleaner 7,
+GaiaBench 41, Classic propre)
 =========================================================================
 Un seul dossier pour tous les outils : le code commun n'existe qu'une
 fois (commun/).
 
-  Plume d26        Mac OS 9 / Classic : chat, traduction, reformulation,
+  Plume d27        Mac OS 9 / Classic : chat, traduction, reformulation,
                    web (Wikipédia, RocketLaunch.Live, Spaceflight Now,
                    Espace Lollini, FrogFind, pages en texte comme Lynx,
                    https et http), images (Wikimedia Commons, ou celles
                    de la page web assez grandes), icône sur chaque
                    image téléchargée ou tirée vers le Finder     plume/
-  PlumeWeb b5      Mac OS 9 / Classic : navigateur léger, page recomposée,
-                   sans JavaScript, onglets sur disque           plumeweb/
-  Iconizer d9      Mac OS 9 / Classic : droplet, toute la hiérarchie,
+  PlumeWeb b9      Mac OS 9 / Classic : navigateur léger, page recomposée,
+                   sans JavaScript, onglets sur disque ; en émulation, les
+                   onglets du Firefox de l'hôte                  plumeweb/
+  Iconizer d10     Mac OS 9 / Classic : droplet, toute la hiérarchie,
                    icônes 32 x 32, WebP convertis, noms, types, rapport,
                    images incomplètes signalées (partie manquante en rouge),
                    grands JPEG lus au 1/8, volumes verrouillés vus avant de
@@ -26,16 +27,22 @@ fois (commun/).
                    rayures, curseurs d'ascenseur unis, couleurs dans le
                    thème (propre dès le démarrage), 18 couleurs d'accent
                    (Sapphire conseillée), flèche verte en option alex-grey/
-  UX fixer d12     Mac OS 9 / Classic : tableau de bord ; déplacement des
+  UX fixer d17     Mac OS 9 / Classic : tableau de bord ; déplacement des
                    fenêtres avec leur contenu ; coin bas-droit de l'écran :
-                   voir le bureau ; Exposé (haut-droit) en préparation ;
+                   voir le bureau ; coin haut-droit : Exposé, toutes les
+                   fenêtres (dans ShapeShiftShaver r80 et plus) ;
                    réglages en direct, liste d'exclusion, compteurs
                                                                  ux-fixer/
 
-  Installeur c1    68k, Mac OS 8.1 à 9.2.2, Classic : met chaque outil à sa
-                   place, retire tout                            installeur/
-  System Folder Cleaner 3   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
+  Installeur c5    68k, Mac OS 8.1 à 9.2.2, Classic : prend les outils dans les
+                   dossiers à côté de lui, met chacun à sa place, retire
+                   tout                                          installeur/
+  System Folder Cleaner 7   68k, Mac OS 8.1 à 9.2.2, Classic : ce qui
                    manque, ce qui est abîmé, ce qui ne sert à rien  nettoyeur/
+                   et ce qui diffère d'un disque sain (8.1, 9.0.4, 9.2.2)
+  GaiaBench 41     GaiaBench_Altivec (PowerPC, 8.5 à 9.2.2, Classic) et
+                   GaiaBench_68k (68020 à 68040) : la machine, ou son
+                   émulateur, calcule-t-elle juste ? Vite ?      gaiabench/
   Classic propre   Tiger : secours quand Classic ne démarre plus
                                                             classic-propre/
 
@@ -45,15 +52,21 @@ installeur/      installeur.c (tout), installeur.r, icone.py ; Lisez-moi.txt
                  tests/ : essai.sh (disques en mémoire, 68k sous QEMU, chaque
                  geste du disque refusé à son tour), executor.py (la vraie
                  fenêtre, dans Executor)
-nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), whole.h (un
+nettoyeur/       cleaner.c, known.h (ce qui ne sert à rien, et où), reference.h
+                 (les versions des disques sains de nos labos), whole.h (un
                  fichier est-il entier ?), ORIGINE.txt, COPYING, tests/
 classic-propre/  classic-propre.command, « Classic propre.term » (il le lance
-                 sans droit d'exécution : un .sit ne le casse pas), ORIGINE.txt,
-                 tests/
+                 sans droit d'exécution : un .sit ne le casse pas), Lisez-moi,
+                 ORIGINE.txt, tests/
+gaiabench/       GaiaBench 41 : Portable/ (le programme ; mac9/ : PowerPC et ce
+                 qui est commun ; mac68k/ : le 68k), Outils/ (essais, comparer
+                 deux journaux), Bancs/ (mesures), construire.sh (les deux),
+                 Lisez-moi.txt, ORIGINE.txt
 REPRISE.txt      état, règles, publication : à lire en premier
 FILS.txt         messages aux autres fils (SSS, PP, Gaia) : la seule boîte
 doc/             UX guidelines.txt (principes de conception, en anglais) ;
-                 Installeur.txt (l'installeur unique, ce qui déménage ici)
+                 Installeur.txt (l'installeur unique, ce qui déménage ici) ;
+                 GitHub.txt (les règles de ce dépôt sur GitHub)
 commun/          coeur partagé, C99 sans Toolbox
   cv_core.c/h      reconnaissance par signature ; décodage WebP (libwebp),
                    PNG, JPEG, GIF (stb) ; encodage JPG 99 / PNG au fil de
@@ -132,6 +145,11 @@ commun/web/      le moteur de page, pour PlumeWeb et bientôt l'onglet Web
                  nav_vue.c (dessin, formulaires), nav_net.c, nav_url.c,
                  nav_gzip.c, nav_x509.c, racines.c (réseau), nav_interne.c
                  (pages plume:, recherches d'images, flux RSS)
+                 nav_ff.c : les onglets du Firefox de l'hôte
+commun/hote_page/ « Plume pour Firefox » : PLAN.txt, relais.c, extension/,
+                 installer.sh, emballer.py (le .zip), essais/
+commun/entetes_libres/, commun/ot_libre.c : de quoi compiler sans les
+                 interfaces d'Apple (UX fixer, PlumeWeb)
 commun/reseau.c  ouvrir et fermer le réseau, dire pourquoi il échoue : Plume
                  et PlumeWeb, les mêmes gestes ; le Web par l'hôte, côté Mac
                  (Gestalt 'SSSh')
@@ -174,7 +192,10 @@ ux-fixer/        UX fixer : src/ (init.c : INIT PowerPC qui remplace
                  vrai, sous ShapeShiftShaver ; archive)
 outils/banc/     bancs communs : pilote.py (une application du Mac dans
                  Executor, sans écran)
-outils/          faire_installeur.py (le paquet de l'installeur et son .sit),
+outils/          faire_installeur.py (la liste de l'installeur et le .sit, en clair),
+                 inventaire.py (d'un disque, d'une iso, d'un .sit : ce que vaut
+                 chaque pièce d'un Dossier Système face à nettoyeur/reference.h ;
+                 où trouver ce qui manque ; mode d'emploi en tête du fichier),
                  publication.py, paquet_sit.py (archives StuffIt « SIT! » : dossier,
                  application, modes d'emploi ; vérifiables par lsar -t),
                  kit_icones.py (kit d'essais des icônes : fourches de
@@ -219,6 +240,7 @@ COMPILER (depuis atelier/)
               compilé avec les Multiversal Interfaces : toolchain
               construite par build-toolchain.bash --no-68k --no-carbon
               --multiversal --ninja)
+  Lanceur de « Applications Unix » : bash commun/hote_lance/construire.sh build/lanceur
   Installeur et nettoyeur (68k, Multiversal Interfaces) : l'image toute faite
               docker run --rm -v "$PWD:/d" -w /tmp ghcr.io/autc04/retro68 bash -c '
                 T=/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake
@@ -226,7 +248,11 @@ COMPILER (depuis atelier/)
                   cmake -S /d/${x%:*} -B ${x%:*} -DCMAKE_TOOLCHAIN_FILE=$T \
                     -DCMAKE_BUILD_TYPE=Release && make -C ${x%:*} &&
                   mkdir -p /d/build && cp ${x%:*}/${x#*:}.bin /d/build/; done'
-              puis : cp build/Installer.bin "downloads/Installer c1.bin"
+              puis : cp build/Installer.bin "installeur/Installer c5.bin"
+  GaiaBench (les deux) : bash gaiabench/construire.sh build/gaiabench   (même
+              image de Docker ; il rejoue lui-même les calculs 68k)
+  Iconizer : bash iconizer/construire.sh build/iconizer   (sans rien d'Apple :
+              commun/entetes_libres, trente lignes qui manquaient)
   Convertir WebP : bash convertir-webp/build.sh linux | macos-arm64 |
               macos-x86_64   (zig : pip install ziglang), puis
               bash convertir-webp/make_mac_installer.sh
@@ -235,20 +261,32 @@ EMPAQUETER
   python3 -I outils/faire_installeur.py downloads dist   (« Classic Mac Tools
       cN.sit », toujours les mêmes octets pour les mêmes downloads/)
   Les outils, un par un, dans downloads/ :
-  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 3.sit" \
-      "System Folder Cleaner 3" \
+  python3 -I outils/paquet_sit.py "downloads/System Folder Cleaner 7.sit" \
+      "System Folder Cleaner 7" \
       "app:build/SystemFolderCleaner.bin:System Folder Cleaner:SSfc" \
       "ascii:nettoyeur/readme-mac.txt:Read Me"
-  python3 -I outils/paquet_sit.py "dist/Plume d26.sit" "Plume d26" \
-      "app:build/plume/Plume.bin:Plume d26:Plum" \
+  python3 -I outils/paquet_sit.py "downloads/GaiaBench 41.sit" "GaiaBench 41" \
+      "app:build/gaiabench/GaiaBench_68k.bin:GaiaBench_68k:GVsn" \
+      "app:build/gaiabench/GaiaBench_Altivec.bin:GaiaBench_Altivec:GVsn" \
+      "ascii:gaiabench/Read Me.txt:GaiaBench - Read Me"
+  python3 -I outils/paquet_sit.py "dist/Plume d27.sit" "Plume d27" \
+      "app:build/plume/Plume.bin:Plume d27:Plum" \
       "ascii:plume/doc/Plume - Lisez-moi.txt:Plume - Lisez-moi.txt" \
       "ascii:plume/doc/Plume - Read Me.txt:Plume - Read Me.txt" \
       "conv:plume/doc/Convertir WebP et Plume.txt:Convertir WebP et Plume.txt"
-  python3 -I outils/paquet_sit.py "dist/Iconizer d9.sit" "Iconizer d9" \
-      "app:build/iconizer/Iconizer.bin:Iconizer d9:WbCv" \
-      "texte:iconizer/Iconizer d9 - Lisez-moi.txt:Iconizer d9 - Lisez-moi.txt"
-  python3 -I outils/paquet_sit.py "dist/PlumeWeb b5.sit" "PlumeWeb b5" \
-      "app:build/plumeweb/PlumeWeb.bin:PlumeWeb b5:PlWb" \
+  python3 -I outils/paquet_sit.py "downloads/Iconizer d10.sit" "Iconizer d10" \
+      "app:build/iconizer/Iconizer.bin:Iconizer d10:WbCv" \
+      "ascii:iconizer/Iconizer d10 - Read Me.txt:Iconizer d10 - Read Me.txt"
+  UX fixer : bash ux-fixer/construire.sh build/ux  (compile et empaquette)
+  Une application PowerPC reçoit d'abord sa réponse aux 68k (« il faut un
+  PowerPC » au lieu de « endommagée ») : outils/porte68k.py. GaiaBench et
+  Iconizer le font dans leur construire.sh ; pour Plume et PlumeWeb (compilé
+  par « bash plumeweb/construire.sh build/plumeweb », rien d'Apple) :
+      python3 -I outils/porte68k.py entrée.bin sortie.bin "Plume needs..."
+  ou, sans recompiler, d'une archive à la suivante (d26 -> d27, b5 -> b6) :
+      python3 -I outils/porte68k.py --sit ...        (en tête du fichier)
+  python3 -I outils/paquet_sit.py "dist/PlumeWeb b9.sit" "PlumeWeb b9" \
+      "app:build/plumeweb/PlumeWeb-68k.bin:PlumeWeb b9:PlWb" \
       "ascii:plumeweb/doc/PlumeWeb - Lisez-moi.txt:PlumeWeb - Lisez-moi.txt" \
       "ascii:plumeweb/doc/PlumeWeb - Read Me.txt:PlumeWeb - Read Me.txt"
   Avant : python3 -I outils/verifier_app.py build/plume/Plume.pef (et
@@ -261,8 +299,21 @@ EMPAQUETER
 ESSAIS (Linux)
   bash nettoyeur/tests/essai.sh ; bash installeur/tests/essai.sh   (68k sous
                                              QEMU, disques en mémoire)
+  sh commun/hote_lance/essais/essai.sh       (lancer un programme de l'hôte)
+  python3 -I outils/essai_virus.py           (marques des vieux virus, faux fichiers)
+  python3 -I outils/essai_inventaire.py      (six formes de disque ; hfsutils)
   bash classic-propre/tests/essai.sh         (Docker : le vrai Python 2)
   EXECUTOR=... python3 installeur/tests/executor.py ...   (en tête du fichier)
+  EXECUTOR=... python3 nettoyeur/tests/executor.py ...    (menu Language)
+  EXECUTOR=... python3 ux-fixer/tests/essai_montre.py ... (UX fixer vu par un 68k)
+  EXECUTOR=... python3 outils/essai_porte68k.py ...       (les PowerPC sur un 68k)
+  python3 -I outils/essai_icones.py "dist/Classic Mac Tools c5.sit"   (M68K, PPC, UNIX)
+  python3 -I outils/icones_plateforme.py --apercus vue.png            (les voir)
+  python3 -I outils/icones_plateforme.py --dossier UNIX x.rsrc x.png  (une seule)
+  python3 -I outils/icones_plateforme.py --partage "Applications Unix" UNIX \
+      commun/hote_lance/poser/applications-unix.tar.gz   (pour un dossier partagé, tout fait)
+  bash gaiabench/Outils/essais.sh            (une minute ; les longs sont dits en
+                                             tête du fichier)
   bash convertir-webp/tests/lancer.sh        (depuis atelier/)
   cd plume && bash tests/images.sh           (Pillow avec WebP ; puis le menu
                                              contextuel et la place de la
@@ -284,6 +335,8 @@ ESSAIS (Linux)
   bash plumeweb/tests/essais.sh              (noms, formulaires, recherche ;
                                              pages, onglets et réponses abîmés
                                              au hasard, toujours les mêmes)
+  python3 commun/hote_page/essais/essai.py FIREFOX RELAIS   (l'extension et le
+                                             relais, dans un vrai Firefox caché)
   cd iconizer && bash tests/icone.sh         (Pillow, numpy ; qemu-ppc)
   cd iconizer && bash tests/fourche.sh
   cd iconizer && bash tests/droplet.sh       (avec un AltiVec faux simulé)

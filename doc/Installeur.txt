@@ -2,7 +2,8 @@ L'INSTALLEUR, ET CE QUI DÉMÉNAGE ICI                            28 déc. 2026
 =========================================================================
 Demande d'Alex (28 déc. 2026) : trop d'outils disparates. classic-mac-tools
 devient UN .sit qui contient UN installeur ; il reconnaît le système et met
-chaque partie à sa place. Ici : ce qui est voulu, et pourquoi. L'état : voir
+chaque partie à sa place. Le 29 déc. : tout y est en clair, un sous-dossier par
+outil avec son Lisez-moi, aucune archive ni .bin dedans (2c). Ici : ce qui est voulu, et pourquoi. L'état : voir
 REPRISE.txt, 2a.
 
 1. CE QUI VA OÙ
@@ -12,7 +13,7 @@ REPRISE.txt, 2a.
   UX fixer                        -            oui      oui         A
   Plume, PlumeWeb, Iconizer       -            oui      oui         B
   System Folder Cleaner           oui          oui      oui         B
-  GaiaBench                       68k          PowerPC  PowerPC     B
+  GaiaBench                       _68k         _Altivec _Altivec    B
   Alex grey (si Kaleidoscope 2)   oui          oui      oui         C
   Classic propre                  -            -        oui         D
   -----------------------------------------------------------------------
@@ -44,15 +45,14 @@ REPRISE.txt, 2a.
     (script Python) : Tiger refuse de l'ouvrir (vu par PP, 28 déc.). La cure est
     un fichier .term : voir 2b.
   - Secours : l'installeur tourne dans Classic. Si Classic ne démarre plus, il
-    ne peut rien poser. Classic propre est donc AUSSI dans le .sit, à côté de
-    lui : c'est la seule exception. Tiger est sur le disque qui contient
+    ne peut rien poser. Classic propre s'ouvre donc aussi d'où il est, dans son
+    dossier du .sit (comme tous, depuis c2). Tiger est sur le disque qui contient
     System:Library:CoreServices (cleaner.c sait déjà le chercher).
   - Un numéro pour l'ensemble : c1, c2... ; chaque outil garde le sien.
 
 2b. COMMENT C'EST FAIT (c1, 28 déc.), ET POURQUOI
-  - Les outils sont dans la fourche de données de l'installeur, tels quels, avec
-    un CRC-32 par fourche : un seul fichier, rien à garder ensemble, et une
-    archive abîmée se voit avant de rien changer. Pas de compression : 2,4 Mo.
+  - (c1 seulement ; c2 : voir 2c) Les outils sont dans la fourche de données de
+    l'installeur, tels quels, avec un CRC-32 par fourche.
   - Pour chaque fichier : écrit sous un nom provisoire, relu, l'ancien mis dans
     « Old versions », puis le nouveau prend son nom. Chaque geste est noté avant
     d'être fait (Préférences, « Classic Mac Tools », un texte) : une panne de
@@ -108,6 +108,16 @@ REPRISE.txt, 2a.
     créateur avant l'extension : il aurait ouvert TextEdit [80 %]. Dans le
     .sit ils ont donc le type '????' et le créateur 'trmx', celui du Terminal ;
     posés par l'installeur, ils restent sans type, comme PP les a essayés.
+  - Vu au labo de SSS (28 déc., 2e tirage, 8.1 français) et corrigé dans c2 :
+    le nettoyeur était refusé, « ce qui est écrit ne se relit pas pareil ». La
+    fourche était entière, mais Mac OS 8.1 écrit de lui-même le nom, le type et
+    le créateur du fichier dans les octets 48 à 125 de sa fourche de ressources
+    (9.0.4 y laisse des zéros). Les octets 16 à 255 sont réservés, aucun
+    programme ne les lit : le CRC d'une fourche de ressources ne les compte
+    plus, ni ici ni dans faire_installeur.py ; « Repair » du nettoyeur, qui
+    comparait de même, les saute aussi. Plutôt que de ne pas relire sous 8.1 :
+    une vraie faute de disque s'y voit toujours. Le disque d'essai en mémoire
+    écrit maintenant ces octets comme 8.1 ; l'ancien code y échoue.
   - ORCHESTRE 006, 2f, confirmé dans le code d'UX fixer d12 : dans Classic, les
     coins, « voir le bureau » et Exposé sont éteints et grisés, avec la raison ;
     ceux de Tiger servent seuls. Seul le déplacement plein y travaille.
@@ -115,7 +125,98 @@ REPRISE.txt, 2a.
     dossier d'archives) n'est ni cherchée ni déplacée. Seule celle qui est à la
     place du nouveau va dans « Old versions ».
 
-3. LE NETTOYEUR (System Folder Cleaner), VERSION 3
+2c. TOUT EN CLAIR (c2, 29 déc.)
+  Alex : « tout dans un .sit, pas de double compression, une fois le .sit
+  décompressé, tout est dans des sous dossiers en clair avec son readme (pas de
+  .bin non plus) ».
+  - Le .sit donne un dossier : Installer, un Lisez-moi, et huit dossiers d'outils,
+    prêts à ouvrir. On peut se servir de tout sans l'installeur.
+  - L'installeur n'a plus en lui que la liste : noms, places, types, dates, un
+    CRC-32 par fourche. Il prend les outils dans les dossiers à côté de lui. Une
+    seule copie de chaque outil : plutôt que deux (4 Mo de trop, et le risque
+    qu'elles diffèrent). Ce qu'on y perd : il faut garder les dossiers avec lui.
+    Un dossier absent : sa ligne est grisée, avec la raison. Un fichier absent ou
+    changé : refusé à la relecture, rien n'est perdu, et il dit de rouvrir le .sit.
+  - GaiaBench : l'installeur pose celui du processeur (_68k aussi pour un PowerPC
+    avant Mac OS 8.5). L'autre reste dans le dossier.
+  - downloads/ garde un .sit par outil : c'est la réserve, pas ce qui se publie.
+    L'installeur compilé est dans installeur/.
+  - À voir au labo : les octets de Classic propre après StuffIt Expander. S'il
+    changeait leurs fins de ligne, l'installeur refuserait ces deux fichiers-là
+    (type '????', donc rien à convertir [90 %]).
+
+2d. c3 (29 déc., demandes d'Alex après son essai de c2 dans Basilisk II)
+  - Sur un 68k, tout le monde répond, en anglais :
+      UX fixer     son code PowerPC figeait Mac OS. INIT et cdev commencent
+                   maintenant en 68k (ux-fixer/src/depart68k.c) : Power Mac et 8.5
+                   au moins, on saute au PowerPC, pile intacte ; sinon, icône
+                   barrée de rouge au démarrage, et un message dans le tableau de
+                   bord à la place des cases.
+      Plume, PlumeWeb, Iconizer, GaiaBench_Altivec : une alerte, puis ils
+                   quittent (outils/porte68k.py : CODE 0 et 1, 58 octets de code,
+                   ALRT et DITL 6868). Un Power Mac suit 'cfrg' et ne les lit pas.
+  - Power Windows : l'installeur le coupait déjà. Maintenant, s'il est encore
+    actif, UX fixer reste à cocher même s'il est à jour ; et posé à la main, UX
+    fixer ne se charge pas à côté de lui, et dit pourquoi.
+  - Langues : UX fixer, menu « Language » (celle du système, puis le choix gardé,
+    dernier octet des préférences) ; nettoyeur, menu « Language » (anglais, puis
+    le choix gardé, « System Folder Cleaner language » dans Préférences) ;
+    Iconizer et GaiaBench, anglais seul ; Plume et PlumeWeb l'avaient déjà.
+    « UX fixer Préférences » devient « UX fixer Preferences », renommé tout seul.
+  - Réparer cherche aussi un Dossier Système du même Mac OS simplement posé sur
+    un disque (racine, ou un dossier plus bas), pour un .sit ouvert ; il copie,
+    jamais ne déplace.
+  - Un guide qui change de nom (« UX fixer - Lisez-moi.txt ») : l'ancien va dans
+    Old versions (installeur.c, ancienne).
+  - Iconizer se compile sans rien d'Apple : commun/entetes_libres. Plume et
+    PlumeWeb, non (Open Transport) : d27 et b6 sont d26 et b5, à leur numéro et à
+    la réponse au 68k près.
+
+  - Icônes (29 déc., 16 h, deuxième tirage) : chaque dossier du .sit dit pour quel
+    Mac est son contenu, et chaque GaiaBench le sien : M68K bleu, PPC rouge, UNIX
+    vert (couleurs d'Alex), neutre pour GaiaBench et Alex grey. Dessins à nous :
+    les logos de Motorola et de PowerPC sont des marques. outils/icones_plateforme.py
+    (fichier Icon + retour, invisible, ressources -16455 ; drapeau 0x0400 sur le
+    dossier), relu par outils/essai_icones.py. La boîte à outils d'Executor les
+    dessine bien ; à voir : ce que StuffIt Expander en garde.
+  - Faute à nous dans le premier tirage : la croix rouge d'UX fixer. Vue dans
+    Executor, puis perdue par une retouche faite après l'essai (Gestalt 'icon', à
+    quoi Executor ne répond pas ; un vrai Mac OS, si [85 %]). Le test est maintenant
+    « System 7 au moins », et construire.sh passe l'essai sur le tirage même.
+  - Alex, 29 déc., SSS r88 sous Linux, SSS derrière une autre fenêtre : le banc
+    graphique passe l'écran en 640 x 480 (voulu), et la fenêtre de SSS revient
+    devant, au centre. À SSS (DEMANDE 7) ; notre Read Me le dit.
+
+2e. c4 (29 déc., 22 h, ORCHESTRE 008), branche c4-travail
+  - Sans personne, pour le script d'un labo. Poser à côté d'Installer un texte
+    « Installer orders », deux lignes : « install » (tout ce qui est coché
+    d'office) ou « remove » ; puis « quit », « restart » ou « shut down ».
+    Ouvert, il travaille aussitôt, écrit « Installer-report.txt » À CÔTÉ DE LUI
+    (rien sur le disque qu'il équipe, sauf s'il est lui-même sur un disque
+    verrouillé), avec la ligne « result = done » ou « result = failed », et fait
+    la suite. Sans ce texte : comme avant. À la charge du labo : le faire ouvrir
+    au démarrage, puis ôter ce qui a servi à cela. Sa note reste dans
+    Préférences, « Classic Mac Tools » : c'est elle qui permet « Tout retirer ».
+  - Nettoyeur 6. « Réparer » prend d'abord sur un disque dont le nom commence par
+    « Reference », au même Mac OS (fourche de données du fichier System de même
+    longueur), verrouillé ou non : il est seulement lu. S'il est là, une pièce de
+    même version dont le code (la fourche de données) n'est pas le sien est dite,
+    cochée. Une pièce qui porte un reste de nVIR est dite abîmée.
+  - Pourquoi un nom plutôt qu'un réglage : rien à retenir, rien à garder.
+  - L'icône du dossier « Classic Mac Tools » (Alex, 30 déc.) : M68K ou PPC, selon le
+    Mac où l'on installe. C'est un fichier invisible, « Icon » suivi d'un retour, dans
+    le dossier, et un drapeau (0x0400) sur le dossier. Les deux dessins sont dans
+    l'installeur, ressources 'CMTf' 1 et 2, faites par outils/icones_plateforme.py,
+    comme celles du .sit : un seul dessin. Une icône que quelqu'un a mise reste ;
+    « Tout retirer » n'ôte que la nôtre, relue avant.
+  - UX fixer, une fois ouvert, change de taille : il n'est plus recoché pour autant.
+    Sa date de création le reconnaît (SSS, ANSWER 6).
+  - SetPort(fen) à chaque événement, ici et dans le nettoyeur : une retouche du
+    système peut laisser un autre port, et l'on dessinerait ailleurs (SSS).
+  - Essayé ici : disques en mémoire (disque verrouillé, un octet changé, nVIR, chaque
+    geste refusé, l'icône d'un autre) et Executor. Pas encore dans un vrai Mac OS.
+
+3. LE NETTOYEUR (System Folder Cleaner), VERSIONS 3 (c1) ET 4 (c2)
   Origine : ShapeShiftShaver, tools/cleaner, commit 811c8823 (version 2, r86),
   avec 4 fautes corrigées par la Coordination le 28 déc. GPL 2 ou suivante.
   Les 4 fautes de la version 2 :
@@ -145,6 +246,27 @@ REPRISE.txt, 2a.
       Redémarrer » et non le menu Spécial ; un fichier qui dit partir et reste
       (Time Synchronizer, en service) est compté et dit ; le compte rendu met
       un point à la place d'un octet de commande dans un type ou un créateur.
+  Fait dans la version 4 :
+    - 8.1 : « Manque : QuickTime » alors qu'il y est (SSS). Son créateur est
+      « ånd6 » (8C 6E 64 36) ; les listes du labo ôtent les accents et disaient
+      « and6 ». Classic propre avait le bon ;
+    - 8.1 : « Repair » depuis un autre disque (octets réservés, plus haut).
+    - les versions (Alex, 29 déc.) : « bien alignées sur les dernières et/ou celles
+      validées comme bonnes "référence", et si il y a des écarts, pouvoir
+      récupérer chaque item manquant ». nettoyeur/reference.h : 111 pièces
+      d'Apple, leur version sur trois disques sains : le 8.1 français et le 9.0.4
+      de SSS, le Classic 9.2.2 de PP. Plus vieux que la référence, ou absent : dit
+      sous « Écart avec le disque sain de nos labos (pas un défaut) ». Plus vieux
+      est coché, absent ne l'est pas (c'est peut-être un choix) ; « Réparer » les
+      prend dans les dossiers mis de côté ou sur un autre disque du même Mac OS,
+      et garde l'ancien sous le nom « ... old ». Plus récent n'est jamais dit.
+      OpenGL : ses cinq fichiers ensemble, ou aucun. Un autre Mac OS que ces
+      trois : pas de référence, et il le dit. ORCHESTRE 007 demandait de taire
+      les versions de référence ; Alex les veut : c'est donc dit comme un écart,
+      jamais comme une faute, et dans le nettoyeur seul.
+  known.h est LA liste de l'inutile (ORCHESTRE 007, 2b). Classic propre en a une
+  copie que fait outils/liste_classic.py (à relancer après tout changement :
+  GitHub refuse une copie en retard) ; GaiaBench l'inclut.
   Pas repris du nettoyeur 1.0 de PP : les Ouvertures au démarrage.
 
 4. CLASSIC PROPRE
@@ -152,6 +274,15 @@ REPRISE.txt, 2a.
   GPL 2 ou suivante. C'est le secours quand Classic ne démarre plus, car il agit
   depuis Tiger : le présenter ainsi. Les fichiers d'Apple qu'il sait prendre
   (dossier « OpenGL » à côté de lui) n'entrent jamais dans le dépôt.
+  Changé le 29 déc. (ORCHESTRE 007, 2b et 2c ; dans c2) :
+  - l'inutile est dit avec sa raison, essayé comme le reste, et laissé à sa
+    place : le ranger, c'est le nettoyeur ; le compte rendu le dit. Avant, il en
+    mettait une partie de côté, selon une liste à lui, plus large et sans les
+    deux QuickTime FireWire DV ni USBAppleMonitorModule ;
+  - plus de « version de référence ». Une version ne se dit que trop vieille
+    (RAVE avant 1.6, DrawSprocket et InputSprocket avant 1.7 : cleaner.c, least) ;
+  - essayé en entier sur un faux Tiger (tests/essai_disque.py), et 924 noms
+    comparés au C du nettoyeur. Python 2.7 : le 2.3 de Tiger est au labo de PP.
 
 5. GAIABENCH 39
   « Gaia r38 » pour Mac OS 9 (publié le 28 déc., 1,2 Mo) sous son nouveau nom ;
@@ -162,6 +293,32 @@ REPRISE.txt, 2a.
   paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c, apercu.py ; monde/ sans
   gaz.py ni ajuster_gaz.c ; Bancs/ ; manuel, § 4, 5, 9 (depuis le 25 déc.), 11 et
   12 ; PLAN.txt, § 29.4.
+  FAIT le 29 déc. (branche c2-travail, gaiabench/) :
+  - copie telle quelle, un commit à part ; puis la cible GaiaBanc ôtée ;
+  - le rectangle noir et la barre vide vus par Alex (r38, Classic, PP p10). Ma
+    première explication, une fenêtre de DrawSprocket oubliée, était fausse. PP
+    l'a revu au labo : c'était le visuel lui-même, qui tournait sans se voir.
+    DrawSprocket met l'écran en 640 x 480 ; Classic coupe notre fenêtre à cette
+    taille et la laisse ainsi. La cure est la leur : refaire la fenêtre après
+    chaque changement d'écran (mac9_fenetre_neuve). La barre vide : la r38
+    n'avait pas de menus, elle en a. Gardé : tout lâcher, fermer la fenêtre et
+    rendre la barre avant de quitter ; dire au journal une fenêtre oubliée ;
+  - l'inutile : nettoyeur/known.h, la liste unique ;
+  - essais : gaiabench/Outils/essais.sh (1 min), essai_enchainement.py (10 min ;
+    « 68k » : 6 min), essai_executor.py. Construire : bash gaiabench/construire.sh <dossier>.
+  - GaiaBench_68k, des mêmes sources (__m68k__ ; Portable/mac68k/). Elle a le
+    monde, l'orbite, l'animation, Niveau (6 mesures), la Sonde 68k et le visuel.
+    Deux façons de compiler dans un seul programme (pont68k.h) : les calculs pour
+    le 68040 et son coprocesseur, le reste sans, pour tout 68020. Ainsi elle
+    s'ouvre partout (Classic, SSS, 68LC040) ; sans coprocesseur, il reste Niveau
+    et la Sonde, et elle dit pourquoi. mac68k/verifier.py refuse la compilation si
+    les deux se mélangent. Un vrai 68040 est lent : si le petit monde prend plus
+    de 8 s, elle s'en contente ;
+  - essayé ici : le programme entier sur un 68040 simulé (monde entier, empreintes
+    du G4, toute l'animation) et sans coprocesseur ; la vraie application dans
+    Executor (Niveau, 11 685 cas, un plantage puis la reprise). JAMAIS dans un vrai
+    Mac OS. Pas essayé : le coprocesseur de Basilisk II, un vrai 68040.
+  RESTE : la Sonde 68k dans la version PowerPC, l'animation qui s'arrête seule.
   Pièges dits par Gaia : cmake s'arrête sans GaiaPetit.bin (Portable/mac9/
   CMakeLists.txt : ôter les lignes 11, 12, 15 à 24, 29 et 31) ; sss/ravecheck.c
   est en GPL 2 ou suivante, donc le programme qui l'inclut aussi ; Monde.bin ne se
@@ -169,7 +326,7 @@ REPRISE.txt, 2a.
   rend le calcul juste, deux fois plus lent. Mémoire : 18,6 Mo, plus 7 pendant le
   calcul ; petit monde : 2,4 Mo.
   - Deux fabrications des mêmes sources, pas de « fat binary » (Alex n'en veut
-    pas) : l'installeur pose la bonne, sous le même nom.
+    pas). Leurs noms sont d'Alex (29 déc.).
   - 68k : monde calculé, animation par le processeur, lignes NIVEAU possibles
     (mémoire, CRC, texte, CopyBits), Sonde 68k. Sans objet : AltiVec, Mixed Mode,
     RAVE, OpenGL, DrawSprocket.
@@ -184,8 +341,7 @@ REPRISE.txt, 2a.
       m68k-linux-gnu-gcc -static -O2 -m68040 -ffp-contract=off -w -IPortable \
          $S -o im68
       qemu-m68k -cpu m68040 im68 Portable/Monde.bin 1    (1 petit ; 0 entier)
-    (image68.c : dans nettoyeur_corrige.zip, joint au prompt de départ ; il entre
-    dans le dépôt avec GaiaBench.)
+    (image68.c : maintenant gaiabench/Outils/essai_image.c.)
     Trois images de 640 x 480, empreintes du G4 et du 68040 :
       petit monde    aaa6bb18  92d7c7a4  f3d4fc30
       monde entier   c6237135  bd459b0f  452396d9
@@ -202,7 +358,14 @@ REPRISE.txt, 2a.
     comparer à son journal du 27 (r84) ; « monde.orbite » et « animation.* » ne se
     comparent qu'à version égale ; essais du réseau ; la Sonde 68k 5 n'a pas
     encore été essayée par Alex (il a la 4).
-  - Noms des journaux et des lignes NIVEAU : inchangés, SSS et PP s'en servent.
+  - 39 : noms des journaux et des lignes NIVEAU inchangés. 40 : tout en anglais
+    (Alex) : LEVEL au lieu de NIVEAU, point décimal, fichiers « ... state.txt » ;
+    Outils/niveau.py lit les deux. Le nom du journal, lui, n'a pas changé.
+  - IMAGES NOIRES de la 39 sur 68k (Alex, 29 déc.) : gcc 16.1 de Retro68, avec
+    -fcall-used-fp2 -fcall-used-fp3, range ces registres autour des appels et les
+    reprend faux : carte du gaz f53f1dc5 (petit), 24be7cf8 (entier). Remède :
+    -fno-caller-saves. Les bancs compilaient avec un autre gcc, tout y était juste :
+    construire.sh rejoue donc les vrais fichiers objets (essai_objets68k.sh).
   - Restent chez SSS, copies offertes (sa boîte, 28 déc.) : tools/glcheck
     (OpenGL scène par scène, compare.py), tools/ravecheck (GPL 2 ou suivante),
     tools/probe. SSS r87 peut faire dessiner OpenGL par la carte de l'hôte.

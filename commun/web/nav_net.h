@@ -27,12 +27,18 @@ typedef struct {
     char origine[NAV_URL];               /* Referer, ou "" */
     const char *accepte;                 /* Accept: */
     size_t max;                          /* taille maximale de la réponse */
+    char direct;                         /* par ce Mac, même si l'hôte sait faire le Web : le relais de Firefox (nav_ff.h) */
+    char muet;                           /* ni témoins, ni journal : demandé sans cesse */
+    char relire;                         /* même page, peut-être changée : garder la place et les images */
+    long ff;                             /* onglet de Firefox à qui l'on demande, 0 sinon */
     /* --- réponse --- */
+    unsigned long version;               /* ETag, s'il est un nombre */
+    long onglet;                         /* X-Onglet : celui que Firefox vient d'ouvrir */
     int   etat, etape;
     int   statut;                        /* 200, 404... */
     char  type[80];                      /* « text/html », sans « ; charset » */
     char  jeu[32];                       /* charset, ou "" */
-    char  lieu[NAV_URL * 2];             /* Location, ou "" */
+    char  lieu[NAV_URL * 2];             /* Location ou Content-Location, ou "" */
     char  nom[128];                      /* Content-Disposition: filename=..., ou "" */
     char *recu; size_t recu_n, recu_cap; /* corps décodé (cv_mem), terminé par 0 */
     long  annonce;                       /* Content-Length, -1 : inconnue */
@@ -63,7 +69,7 @@ void nav_net_fermer(void);               /* ferme les liaisons ; puis reseau_fer
 
 extern unsigned long nav_tx, nav_rx;     /* octets envoyés et reçus, pour les témoins Tx et Rx */
 
-#define NAV_VERSION "1.0b5"
+#define NAV_VERSION "1.0b9"
 /* La même présentation partout, transparente : un vrai navigateur, sur un vrai Mac OS 9 */
 #define NAV_UA "PlumeWeb/" NAV_VERSION " (alollini's Plume browser; Macintosh; PPC Mac OS 9.0.4; " \
                "+https://www.espacelollini.com/) Certainly/BearSSL"

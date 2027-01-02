@@ -1,6 +1,6 @@
 ======================================================================
   UX GUIDELINES  -  "the features that must always be there"
-  Alex Lollini  -  draft 7  -  28 December 2026
+  Alex Lollini  -  draft 8  -  1 January 2027
 ======================================================================
 
 PURPOSE
@@ -20,6 +20,9 @@ PURPOSE
   Draft 5: contextual menu, right button (section 6).
   Draft 6: what is dropped on a window (section 6).
   Draft 7: copy and paste, the same keys everywhere (section 6).
+  Draft 8: the keyboard belongs to the emulated Mac (section 6),
+  preview with the space bar (section 5), Cmd-W on a tab that lives
+  in the host's browser (section 9).
 
 
 ----------------------------------------------------------------------
@@ -134,6 +137,22 @@ PURPOSE
       at the bottom of the screen. Click the tab = it opens upward.
     - Colour LABELS on files and folders.
 
+  Preview with the SPACE BAR
+    - WHEN: the Finder is in front, ONE item is chosen, no name is
+      being edited, no letter was typed for a second, and it is a
+      picture we can read. Otherwise the space bar does what it
+      always did.
+    - OPEN: the 32-point icon grows at once, x2 then x4, while the
+      file is read without blocking anything. Then the picture takes
+      its place and grows to fit the screen, its centre sliding from
+      the icon to the centre of the screen.
+    - CLOSE: space, Esc or a click. It shrinks fast, back to the icon.
+    - 0.25 s to open, 0.20 s to close: starting points, I will judge.
+    - SAFE: any key stops the reading; the Finder never freezes; a box
+      turns it all off.
+    - A real Mac may do it in four steps (x2, x4, 256 x 256, screen);
+      in an emulator the host's graphics card makes it continuous.
+
   Compactness
     - USABLE at 1024 x 768. That is the test.
     - No permanent sidebars, no toolbars on all four sides.
@@ -199,6 +218,16 @@ PURPOSE
     - What is copied in one program can be pasted in any other,
       at once: text first, pictures next.
 
+  In an emulator, the keyboard belongs to the Mac
+    - While the emulator's window or screen is active, ALL shortcuts go
+      to the emulated Mac. Nothing goes to Trinity, to Windows or to
+      macOS.
+    - The emulator keeps only CTRL-RETURN (window <-> full screen) and
+      CTRL-COMMA (its settings). No other key without declaring it to
+      Coordination.
+    - When its window is no longer active, the keyboard is given back to
+      the host.
+
 
 ----------------------------------------------------------------------
  7. SCROLL BARS  ("elevators")
@@ -247,6 +276,9 @@ PURPOSE
       before anything happens. No dots: the command acts at once.
     - Tab moves from field to field. The standard shortcuts never
       change: Cmd-W close, Cmd-S save, Cmd-Q quit, Cmd-Z undo...
+      One exception, PlumeWeb: its tabs are those of the host's
+      Firefox. Cmd-W closes neither tab nor window; a tab is closed by
+      the contextual menu only; Cmd-Q quits PlumeWeb, never Firefox.
 
 
 ----------------------------------------------------------------------
@@ -328,6 +360,6 @@ PURPOSE
 ----------------------------------------------------------------------
   - Everything above is my stated preference: no uncertainty.
   - Section 9 follows Apple's classic Human Interface Guidelines.
-  - Delay values in section 2 and pixel sizes in section 7 are
+  - Delay values in sections 2 and 5 and pixel sizes in section 7 are
     starting points, to be tuned by trying.
 ======================================================================

@@ -13,6 +13,11 @@
 typedef struct { int ip, classic; } EtatReseau;   /* une adresse IP ? sous Classic ? */
 
 long reseau_ouvrir(void);                /* 0 : prêt ; sinon l'erreur de Mac OS (notée au journal) */
+/* Sous l'émulateur, reseau_ouvrir() n'ouvre pas Open Transport : l'hôte fait le Web. Une
+ * demande au relais de Firefox, elle, passe par le réseau du Mac : il s'ouvre ici, à la
+ * première. 0 : prêt ; sinon l'erreur */
+long reseau_direct(void);
+int  reseau_emule(void);                 /* une adresse 10.0.2.x : le réseau d'un émulateur ; à demander après une première liaison */
 void reseau_fermer(void);                /* une fois toutes les liaisons fermées */
 /* Où en est le réseau de ce Mac, au moment d'un échec ; noter : adresse IP,
  * passerelle, DNS et Classic au journal */

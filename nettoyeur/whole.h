@@ -19,6 +19,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "virus.h"
+
 typedef unsigned char u8;
 typedef unsigned int u32;						/* 32 bits, in Retro68 and on a PC */
 
@@ -29,9 +31,10 @@ typedef struct {
 	short wrong;								/* FINE, or what is wrong */
 	u32 version;								/* its 'vers' 1: 0x0364 is 3.6.4; 0: none */
 	u32 libs;									/* a bit for each name of lib_names it holds */
+	const char *virus;							/* wrong == VIRUS: its name */
 } Whole;
 
-enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, NO_TEXTS, TOO_OLD, NOT_ALIKE, COMES };	/* (the last four: cleaner.c) */
+enum { FINE, CUT, BAD, NO_TYPE, NO_RESOURCES, VIRUS, NO_TEXTS, TOO_OLD, NOT_ALIKE, COMES };	/* (the last four: cleaner.c) */
 
 enum { L_GL = 0, L_RAVE = 5, L_DRAW, L_INPUT, L_SOUND, L_CARBON, L_PRINT, L_LASER, L_OT, L_SNDLIB, L_MACE, NLIBS };	/* 0-4: OpenGL's five */
 static const char *const lib_names[NLIBS] = {
@@ -96,7 +99,7 @@ static short whole_cfrg(Reader rd, void *file, u32 at, u32 size, u32 dlen, Whole
 	return 0;
 }
 
-static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w)
+static short whole_resources(Reader rd, void *file, const char *type, u32 dlen, u32 rlen, Whole *w)
 {
 	u8 h[16], *m = 0;
 	u32 dat, dl, map, ml, types, names, n, i, last = 0, some = 0, cfrg = 0, cl = 0;
@@ -127,6 +130,21 @@ static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w
 				wrong = BAD;
 			if (off >= last)
 				last = off, some = 1;
+			if (!wrong && !w->virus) {			/* the mark of an old virus? Only what looks like one is read */
+				u32 size = 0;
+				int v, asked = 0;
+				for (v = 0; v < MARKS && !w->virus; v++) {
+					if (memcmp(t, marks[v].type, 4)) continue;
+					if (!asked++) size = rd(file, 1, dat + off, h, 4) ? 0 : get4(h);
+					if (!size || !within(off + 4, size, dl) || !mark_like(v, t, (short)id, size, type)) continue;
+					if (!marks[v].bytes[0]) w->virus = marks[v].name;
+					else {
+						u8 *b = (u8 *)malloc(size);		/* (64 K at most: marks[].high; no memory: not judged) */
+						if (b && !rd(file, 1, dat + off + 4, b, size) && mark_bytes(marks[v].bytes, b, size)) w->virus = marks[v].name;
+						free(b);
+					}
+				}
+			}
 			if (!memcmp(t, "vers", 4) && id == 1 && !wrong && within(off, 6, dl)) {
 				if (rd(file, 1, dat + off + 4, h, 2))
 					wrong = BAD;
@@ -145,7 +163,7 @@ static short whole_resources(Reader rd, void *file, u32 dlen, u32 rlen, Whole *w
 		else
 			wrong = whole_cfrg(rd, file, cfrg, cl, dlen, w);
 	}
-	return wrong;
+	return !wrong && w->virus ? VIRUS : wrong;
 }
 
 /* Kinds of files that are nothing without resources; "type" as 4 letters */
@@ -163,12 +181,13 @@ static void whole(Reader rd, void *file, const char *type, u32 dlen, u32 rlen, W
 {
 	w->wrong = 0;
 	w->version = w->libs = 0;
+	w->virus = 0;
 	if (!memcmp(type, "\0\0\0\0", 4) || !memcmp(type, "????", 4)) {
 		u8 h[8];								/* (a text of a PC has no type either, and nothing wrong) */
 		if (rlen || (dlen > 8 && !rd(file, 0, 0, h, 8) && !memcmp(h, "Joy!peff", 8)))
 			w->wrong = NO_TYPE;
 	} else if (rlen)
-		w->wrong = whole_resources(rd, file, dlen, rlen, w);
+		w->wrong = whole_resources(rd, file, type, dlen, rlen, w);
 	else if (needs_resources(type))
 		w->wrong = NO_RESOURCES;
 }

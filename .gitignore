@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 .DS_Store
 dist/
+gaiabench/Portable/sonde68k/cas68k.dat
+gaiabench/Portable/sonde68k/cases.json

@@ -1,0 +1,101 @@
+diff --git a/SheepShaver/src/Unix/Makefile.in b/SheepShaver/src/Unix/Makefile.in
+index d9056dc..ce6b7fb 100644
+--- a/SheepShaver/src/Unix/Makefile.in
++++ b/SheepShaver/src/Unix/Makefile.in
+@@ -71,7 +71,7 @@ SRCS = ../main.cpp main_unix.cpp ../prefs.cpp ../prefs_items.cpp prefs_unix.cpp
+     ../gfxaccel.cpp ../video.cpp ../audio.cpp ../ether.cpp ../thunks.cpp \
+     ../serial.cpp ../extfs.cpp disk_sparsebundle.cpp tinyxml2.cpp \
+     about_window_unix.cpp ../user_strings.cpp user_strings_unix.cpp rpc_unix.cpp \
+-    ../hote_web/hw_commun.c ../hote_web/hw_curl.c \
++    ../hote_web/hw_commun.c ../hote_web/hw_curl.c ../hote_lance/hl_commun.c \
+     sshpty.c strlcpy.c $(XPLAT_SRCS) $(SYSSRCS) $(CPUSRCS) $(MONSRCS) $(SLIRP_SRCS)
+ APP = ShapeShiftShaver
+ APP_EXE = $(APP)$(EXEEXT)
+diff --git a/SheepShaver/src/include/thunks.h b/SheepShaver/src/include/thunks.h
+index f32fa2b..c4750e7 100644
+--- a/SheepShaver/src/include/thunks.h
++++ b/SheepShaver/src/include/thunks.h
+@@ -76,6 +76,7 @@ enum {
+   NATIVE_RAVE_DISPATCH,	// the RAVE engine's routines (r72, setting raveaccel; rave/rave_dispatch.cpp)
+   NATIVE_SSSW,			// Gestalt 'SSSw': a dragged window's picture shown by the host (r76; SDL/video_sdl2.cpp)
+   NATIVE_SSSH,			// Gestalt 'SSSh': web pages fetched by the host for Plume (r80; hote_web/)
++  NATIVE_SSSL,			// Gestalt 'SSSl': a program of the host started by its name (hote_lance/)
+   NATIVE_OP_MAX
+ };
+ 
+diff --git a/SheepShaver/src/kpx_cpu/sheepshaver_glue.cpp b/SheepShaver/src/kpx_cpu/sheepshaver_glue.cpp
+index 9151433..cc094f3 100755
+--- a/SheepShaver/src/kpx_cpu/sheepshaver_glue.cpp
++++ b/SheepShaver/src/kpx_cpu/sheepshaver_glue.cpp
+@@ -48,6 +48,7 @@ extern uint32 ppc_fp_env_repairs, ppc_fp_env_bad[2];
+ #include "ether.h"
+ #include "timer.h"
+ #include "sys.h"				// media_events_get (0.1.51)
++#include "../hote_lance/hote_lance.h"	// Gestalt 'SSSl'
+ #include "../hote_web/hote_web.h"	// Gestalt 'SSSh' (r80)
+ #if SSS_COMMON_ENGINE
+ #include "vm_alloc.h"
+@@ -5848,6 +5849,9 @@ void sheepshaver_cpu::execute_native_op(uint32 selector)
+ 	case NATIVE_SSSH:					// r80, Gestalt 'SSSh': the same form as 'SSSw'; never waits, but ATTEND
+ 		gpr(3) = (uint32)hw_appel(gpr(3), gpr(4), gpr(5), gpr(6), gpr(7));
+ 		break;
++	case NATIVE_SSSL:
++		gpr(3) = (uint32)hl_appel(gpr(3), gpr(4), gpr(5), gpr(6), gpr(7));
++		break;
+ 	case NATIVE_RAVE_DISPATCH: {		// r72: a routine of the RAVE engine (rave/rave_dispatch.cpp);
+ 		// its number is in r12 (the thunk), its arguments in r3-r8 and f1.
+ 		// It may call Mac OS's code (Apple's own RAVE routine, a program's
+@@ -6133,6 +6137,8 @@ static uint32 install_fixed_gestalt(uint32 selector, uint32 value, uint32 extra)
+ 	return block + 24;
+ }
+ 
++static void hl_log(void *, const char *line) { printf("%s\n", line); fflush(stdout); }
++
+ void InstallSSSGestalt(void)
+ {
+ #if PPC_ENABLE_JIT
+@@ -6161,6 +6167,12 @@ void InstallSSSGestalt(void)
+ 		Host2Mac_memcpy(text, s.c_str(), s.size() + 1);
+ 	if (PrefsFindBool("sssw"))
+ 		install_fixed_gestalt(FOURCC('S','S','S','w'), NativeTVECT(NATIVE_SSSW), 0);
++	{
++		static const HlMac mac = { hw_ram, hl_log, NULL };
++		const char *const shared[] = { PrefsFindString("extfs") };
++		if (hl_brancher(&mac, PrefsFindString("hostapps"), shared, 1))
++			install_fixed_gestalt(FOURCC('S','S','S','l'), NativeTVECT(NATIVE_SSSL), 0);
++	}
+ 	if (PrefsFindBool("sssh")) {
+ 		static const HwMac mac = { hw_ram, hw_rest, NULL };
+ 		hw_brancher(&mac);				// (nothing is loaded before a program calls VERSION)
+diff --git a/SheepShaver/src/prefs_items.cpp b/SheepShaver/src/prefs_items.cpp
+index 9ca182b..4273460 100644
+--- a/SheepShaver/src/prefs_items.cpp
++++ b/SheepShaver/src/prefs_items.cpp
+@@ -53,6 +53,7 @@ prefs_desc common_prefs_items[] = {
+ 	{"nativeblockmove", TYPE_BOOLEAN, false, "BlockMove from PowerPC code copied by the host (0.1.46)"},
+ 	{"gfxstretch", TYPE_BOOLEAN, false, "CopyBits stretched by a whole factor done by the host (r70)"},
+ 	{"sssh", TYPE_BOOLEAN, false, "Gestalt 'SSSh': a page of the web asked by a Mac program (Plume) is fetched by this computer, encryption included (r80)"},
++	{"hostapps", TYPE_STRING, false, "Gestalt 'SSSl': folder of .desktop files, the programs of this computer the Mac may start by name"},
+ 	{"sssw", TYPE_BOOLEAN, false, "Gestalt 'SSSw': a dragged window shown as a picture by the host, for UX fixer (r76)"},
+ 	{"quickstart", TYPE_BOOLEAN, false, "start without Mac OS's 1 s wait for USB devices (there is no USB here; 0.1.55)"},
+ 	{"fastcachescan", TYPE_BOOLEAN, false, "the File Manager's disk-cache searches done by the host (0.1.55)"},
+@@ -147,6 +148,7 @@ void AddPrefsDefaults(void)
+ 	PrefsAddBool("gfxaccel", true);
+ 	PrefsAddBool("nativeblockmove", true);
+ 	PrefsAddBool("gfxstretch", true);
++	PrefsAddString("hostapps", "/EMULATION/Applications Unix");
+ 	PrefsAddBool("sssw", true);
+ 	PrefsAddBool("sssh", true);
+ 	PrefsAddBool("quickstart", true);		// 0.1.55: no 1 s USB wait at every start
+diff --git a/SheepShaver/src/thunks.cpp b/SheepShaver/src/thunks.cpp
+index a8b2040..b8af17e 100644
+--- a/SheepShaver/src/thunks.cpp
++++ b/SheepShaver/src/thunks.cpp
+@@ -74,6 +74,7 @@ uint32 NativeOpcode(int selector)
+ 	case NATIVE_RAVE_DISPATCH:		// (its thunks: li r12,number; this; blr)
+ 	case NATIVE_SSSW:
+ 	case NATIVE_SSSH:
++	case NATIVE_SSSL:
+ 		opcode = POWERPC_NATIVE_OP(0, selector);
+ 		break;
+   	case NATIVE_PATCH_NAME_REGISTRY:

@@ -8,13 +8,17 @@ enum { mInit = 0, mHit, mClose, mNul, mUpdate, mActiv, mDeactiv, mKey, mMach,
        mUndo, mCut, mCopy, mPaste, mClear, mCursor };
 /* Éléments du DITL, dans l'ordre */
 enum { iPlein = 1, iRedessiner, iHote, iHoteEtat, iBureau, iBureauEtat, iExpose, iAnime, iExposeEtat,
-       iTitreExclues, iExclues, iEtat, iAide, iVersion };
+       iTitreExclues, iExclues, iEtat, iAide, iVersion, iLangue, iMasques, iEntieres };  /* d15 : les deux derniers, à la fin : les numéros d'avant ne bougent pas */
+/* d13 : les éléments au texte fixe, dans l'ordre de S_CASES (STR#) */
+static const short CASES[] = { iPlein, iRedessiner, iHote, iBureau, iExpose, iAnime, iTitreExclues, iAide, iMasques, iEntieres };
+enum { NB_CASES = sizeof(CASES) / sizeof(CASES[0]) };
 
 static Reglages r;
 static long vu = -1;               /* somme des compteurs déjà affichée */
 static long vuHote = -1;           /* de même pour la ligne de l'hôte (d9) */
 static long vuCoins = -1;          /* et pour celles des coins (d11) */
 static long version;               /* interface de ShapeShiftShaver, 0 : non détecté */
+static short textes = UX_ID;       /* d13 : la liste de textes de la langue : UX_ID anglais, UX_ID + 1 français */
 
 static Fiche *LaFiche(long *code)
 {
@@ -45,7 +49,7 @@ static void Ajouter(Str255 s, ConstStr255Param a)
 static void AjouterIndex(Str255 s, short k)
 {
     Str255 t;
-    GetIndString(t, UX_ID, k);
+    GetIndString(t, textes, k);
     Ajouter(s, t);
 }
 
@@ -55,7 +59,7 @@ static void Modele(Str255 s, short k, const long *v, short nv, ConstStr255Param 
 {
     Str255 m, t;
     short i, j;
-    GetIndString(m, UX_ID, k);
+    GetIndString(m, textes, k);
     for (i = 1; i <= m[0]; i++) {
         if (m[i] == '^' && i < m[0] && m[i + 1] >= '0' && m[i + 1] <= '9') {
             j = m[++i] - '0';
@@ -102,7 +106,7 @@ static void Etat(DialogPtr d, short n)
     } else {
         if (vu == -2) return;
         vu = -2;
-        AjouterIndex(s, code == UX_SAUTE ? S_SAUTE : code == UX_MEMOIRE ? S_MEMOIRE :
+        AjouterIndex(s, code == UX_SAUTE ? S_SAUTE : code == UX_MEMOIRE ? S_MEMOIRE : code == UX_POWER ? S_POWER :
                         code == -1 ? S_AUTRE_VERSION : S_PAS_CHARGE);
     }
     SetDialogItemText(Element(d, n, iEtat), s);
@@ -156,6 +160,8 @@ static void EtatCoins(DialogPtr d, short n)
     HiliteControl((ControlHandle)Element(d, n, iBureau), classic ? 255 : 0);
     HiliteControl((ControlHandle)Element(d, n, iExpose), classic || version < HOTE_EXPOSE ? 255 : 0);
     HiliteControl((ControlHandle)Element(d, n, iAnime), classic || version < HOTE_EXPOSE ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iMasques), classic || version < HOTE_EXPOSE ? 255 : 0);
+    HiliteControl((ControlHandle)Element(d, n, iEntieres), classic || version < HOTE_EXPOSE ? 255 : 0);
 
     s[0] = 0;
     if (classic) AjouterIndex(s, S_COINS_CLASSIC);
@@ -212,7 +218,7 @@ static void MenuTexte(DialogPtr d, Point ou)
     m = NewMenu(MENU, t);
     if (!m) return;
     for (i = 0; i < n; i++) {
-        GetIndString(t, UX_ID, quoi[i]);
+        GetIndString(t, textes, quoi[i]);
         AppendMenu(m, t);
     }
     InsertMenu(m, -1);                               /* -1 : hors de la barre des menus */
@@ -243,6 +249,24 @@ static void Cases(DialogPtr d, short n)
     SetControlValue((ControlHandle)Element(d, n, iBureau), r.bureau);
     SetControlValue((ControlHandle)Element(d, n, iExpose), r.expose);
     SetControlValue((ControlHandle)Element(d, n, iAnime), r.anime);
+    SetControlValue((ControlHandle)Element(d, n, iMasques), !(r.sans & SANS_MASQUES));
+    SetControlValue((ControlHandle)Element(d, n, iEntieres), !(r.sans & SANS_ENTIERES));
+}
+
+/* d13 : tout le tableau de bord dans la langue choisie ; sans choix, celle du système (reglages.c) */
+static void Langue(DialogPtr d, short n)
+{
+    Str255 t;
+    short k, l = r.langue;
+    if (l == SYSTEME) l = SystemeFrancais() ? FRANCAIS : ANGLAIS;
+    textes = l == FRANCAIS ? UX_ID + 1 : UX_ID;
+    SetControlValue((ControlHandle)Element(d, n, iLangue), l);
+    for (k = 0; k < NB_CASES; k++) {
+        GetIndString(t, textes, S_CASES + k);
+        if (CASES[k] == iTitreExclues || CASES[k] == iAide) SetDialogItemText(Element(d, n, CASES[k]), t);
+        else SetControlTitle((ControlHandle)Element(d, n, CASES[k]), t);
+    }
+    vu = vuHote = vuCoins = -1;                        /* les lignes d'état se récrivent */
 }
 
 /* Point d'entrée du fragment du tableau de bord */
@@ -269,7 +293,7 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
             f->clic.v = f->clic.h = 0;
             f->panneau = (WindowRef)d;
         }
-        vu = vuHote = vuCoins = -1;
+        Langue(d, n);
         Etat(d, n);
         EtatHote(d, n);
         EtatCoins(d, n);
@@ -281,7 +305,19 @@ long Panneau(short message, short item, short n, short id, EventRecord *ev,
         else if (item - n == iBureau) r.bureau = !r.bureau;
         else if (item - n == iExpose) r.expose = !r.expose;
         else if (item - n == iAnime) r.anime = !r.anime;
-        else break;
+        else if (item - n == iMasques) r.sans ^= SANS_MASQUES;
+        else if (item - n == iEntieres) r.sans ^= SANS_ENTIERES;
+        else if (item - n == iLangue) {                /* le choix est gardé, même s'il est celui du système */
+            i = GetControlValue((ControlHandle)Element(d, n, iLangue));
+            if (i != ANGLAIS && i != FRANCAIS) break;
+            r.langue = (Boolean)i;
+            Langue(d, n);
+            Appliquer();
+            Etat(d, n);
+            EtatHote(d, n);
+            EtatCoins(d, n);
+            break;
+        } else break;
         Cases(d, n);                  /* pas le texte : une saisie en cours reste */
         Appliquer();
         break;

@@ -5,8 +5,11 @@
  *
  * Demande d'Alex, 28 déc. 2026 (doc/Installeur.txt) : un seul programme 68k, le
  * même sous Mac OS 8.1, 9 et dans Classic ; il reconnaît le système et met chaque
- * partie à sa place. Les parties sont dans sa fourche de données, mises là par
- * outils/faire_installeur.py ; chaque fourche a son CRC-32.
+ * partie à sa place.
+ * Alex, 29 déc. 2026 : les outils sont en clair, chacun dans son dossier, à côté
+ * de l'installeur, avec son Lisez-moi : on peut s'en servir sans lui. Il n'a donc
+ * plus rien dans le ventre, que leur liste : noms, places, types, dates, et un
+ * CRC-32 par fourche (outils/faire_installeur.py). Une seule copie de chaque outil.
  *
  * Ce qui le rend sûr, dans cet ordre, pour chaque fichier :
  *   1. écrit sous un nom provisoire, dans le bon dossier, puis relu ;
@@ -20,6 +23,11 @@
  * Un fichier n'est à nous que si sa date de création, ou ses longueurs, sont celles
  * qui sont notées.
  *
+ * Sans personne (ORCHESTRE 008, c4), pour le script d'un labo : un texte « Installer orders » posé à côté de lui, et il
+ * travaille seul dès qu'on l'ouvre, comme si l'on avait cliqué. Dedans, « install » (ce qui est coché d'office) ou
+ * « remove » ; puis « quit », « restart » ou « shut down ». Son compte rendu va à côté de lui, pas sur le disque qu'il
+ * équipe ; la ligne « result = » dit done ou failed. Sans ce texte, rien ne change.
+ *
  * Textes : anglais puis français, écrits ici en UTF-8 ; le compilateur les met en
  * MacRoman (-fexec-charset=MACINTOSH).
  */
@@ -28,22 +36,22 @@
 
 #define DIT(english, francais) (francais_ ? francais : english)
 
-/* ------------------------------------------------------------ le paquet : la fourche de données */
+/* ------------------------------------------------------------ la liste : la fourche de données */
 
 typedef unsigned int u32;                               /* 32 bits, ici et à l'essai */
-typedef struct { OSType code; Str31 nom; } Partie;
+typedef struct { OSType code; Str31 nom; } Partie;     /* son nom est aussi celui de son dossier, à côté de l'installeur */
 typedef struct {
     OSType partie;
     short lieu, drapeaux;
     OSType type, createur;
     long n[2];                                          /* données, ressources */
     u32 crc[2];
-    long a;                                             /* où, dans le paquet : les données, puis les ressources */
     unsigned long cree, modifie;
-    Str31 nom;
+    Str31 nom, source;                                  /* le nom posé ; le nom dans son dossier */
 } Fichier;
 typedef struct { OSType marque; short nparties, nfichiers; Str31 numero; } Entete;
 
+enum { POUR_68K = 0x100, POUR_PPC = 0x200 };            /* avec le lieu : seulement là (GaiaBench a une application pour chacun) */
 enum { PANNEAUX, OUTILS, GUIDES, THEMES, TIGER, ANCIENNES, PANNEAUX_OFF, EXTENSIONS, EXTENSIONS_OFF, APPLIS, NLIEUX };
 static const char *const mots[NLIEUX] = {               /* leurs noms dans la note ; outils/faire_installeur.py a les cinq premiers */
     "Control Panels", "Classic Mac Tools", "Guides", "Kaleidoscope Schemes", "Tiger Applications",
@@ -57,15 +65,17 @@ static const struct { OSType code; const char *quoi[2]; } connues[] = {
     { 'icnz', { "Icons for pictures; WebP turned into JPG and PNG", "Icônes des images ; WebP convertis en JPG et PNG" } },
     { 'clea', { "Tells what the System Folder lacks; repairs, tidies", "Dit ce qui manque au Dossier Système ; répare, range" } },
     { 'grey', { "Kaleidoscope scheme: a quiet grey Platinum", "Thème de Kaleidoscope : Platinum gris, sans rayures" } },
-    { 'clpr', { "First aid from Tiger when Classic no longer starts", "Secours, depuis Tiger, quand Classic ne démarre plus" } } };
+    { 'clpr', { "First aid from Tiger when Classic no longer starts", "Secours, depuis Tiger, quand Classic ne démarre plus" } },
+    { 'gaia', { "Is this Mac, or its emulator, right and fast?", "Ce Mac, ou son émulateur, calcule-t-il juste ? Vite ?" } } };
 
 typedef struct { short vol; long dir; } Lieu;
-enum { ABIME = 1, RELU = 2, PLEIN = 3 };                /* nos erreurs, à côté de celles de Mac OS */
+enum { ABIME = 1, RELU = 2, PLEIN = 3, ABSENT = 4 };                /* nos erreurs, à côté de celles de Mac OS */
 enum { TAMPON = 32768, PARTIES = 12, NOTE = 32000 };
 
-static short paquet, francais_, ppc, classic, note_faite;
+static short francais_, ppc, classic, note_faite;
 static long systeme;
 static Entete tete;
+static Lieu chez_nous;                                  /* le dossier de l'installeur, et de ceux des outils */
 static Partie *parties;
 static Fichier *fichiers;
 static Boolean coche[PARTIES], ici[PARTIES];            /* ici : déjà là, la même version */
@@ -77,7 +87,7 @@ static WindowPtr fen;
 static ControlHandle cases[PARTIES], bouton[3];
 enum { RETIRER, ANNULER, INSTALLER };
 static enum { AVANT, FAIT, REDEMARRER } etape;
-static Boolean fini;
+static Boolean fini, tout_seul, rate;                   /* tout_seul : sans personne ; rate : un geste a échoué */
 
 /* ------------------------------------------------------------ textes */
 
@@ -286,16 +296,20 @@ static void faire_table(void)
     }
 }
 
-/* Le CRC-32 d'une fourche ouverte ; si vers n'est pas 0, elle y est recopiée */
-static OSErr parcourir(short rn, long reste, short vers, u32 *crc)
+/* Le CRC-32 d'une fourche ouverte ; si vers n'est pas 0, elle y est recopiée. Fourche de ressources : sans ses octets
+   16 à 255, réservés ; Mac OS 8.1 y écrit de lui-même le nom, le type et le créateur du fichier (vu par le labo de
+   ShapeShiftShaver : tout était refusé à la relecture). faire_installeur.py compte de même */
+static OSErr parcourir(short rn, short fourche, long reste, short vers, u32 *crc)
 {
     u32 c = 0xFFFFFFFF;
     OSErr e = noErr;
+    Boolean tete = fourche;
     while (reste > 0 && !e) {
         long k = reste < TAMPON ? reste : TAMPON, k2 = k, i;
         const unsigned char *p = (const unsigned char *)tampon;
         e = FSRead(rn, &k, tampon);
-        for (i = 0; i < k && !e; i++) c = table[(c ^ p[i]) & 255] ^ c >> 8;
+        for (i = 0; i < k && !e; i++) if (!tete || i < 16 || i > 255) c = table[(c ^ p[i]) & 255] ^ c >> 8;
+        tete = false;
         if (!e && vers) e = FSWrite(vers, &k2, tampon);
         reste -= k;
     }
@@ -310,7 +324,7 @@ static OSErr ouvrir(const Lieu *l, const unsigned char *nom, short fourche, char
     return e;
 }
 
-/* Ce fichier du disque est-il celui du paquet ? a_fond : relu en entier */
+/* Ce fichier du disque est-il celui de la liste ? a_fond : relu en entier */
 static OSErr comparer(const Lieu *l, const unsigned char *nom, const Fichier *f)
 {
     short k, rn;
@@ -319,7 +333,7 @@ static OSErr comparer(const Lieu *l, const unsigned char *nom, const Fichier *f)
         u32 crc;
         if (!f->n[k]) continue;
         if ((e = ouvrir(l, nom, k, fsRdPerm, &rn)) != noErr) break;
-        e = parcourir(rn, f->n[k], 0, &crc);
+        e = parcourir(rn, k, f->n[k], 0, &crc);
         FSClose(rn);
         if (!e && crc != f->crc[k]) e = RELU;
     }
@@ -336,14 +350,24 @@ static Boolean pareil(const Lieu *l, const Fichier *f, Boolean a_fond)
 }
 
 /* Une ancienne version : dans les Tableaux de bord et chez les applications, même type et même créateur, quel que
-   soit son nom ; ailleurs (guides, thèmes), le même nom. index : où reprendre */
+   soit son nom ; ailleurs (guides, thèmes), le même nom ; et le guide d'avant, quand il a changé de nom (c3 : « UX fixer -
+   Lisez-moi.txt », devenu « UX fixer - Read Me ») : même début, jusqu'au tiret, et plus dans notre liste */
 static Boolean ancienne(const Lieu *l, const Fichier *f, unsigned char *nom)
 {
     CInfoPBRec c;
     short i;
     if ((f->lieu != PANNEAUX && f->lieu != OUTILS) || f->type == 'TEXT') {
+        short t, k;
         BlockMoveData(f->nom, nom, f->nom[0] + 1);
-        return info(l, 0, nom, &c);
+        if (info(l, 0, nom, &c)) return true;
+        for (t = 1; t + 2 <= f->nom[0] && memcmp(f->nom + t, " - ", 3); t++) ;
+        if (f->lieu != GUIDES || t + 2 > f->nom[0]) return false;
+        for (i = 1; info(l, i, nom, &c); i++) {
+            if ((c.hFileInfo.ioFlAttrib & 0x10) || c.hFileInfo.ioFlFndrInfo.fdType != 'TEXT' || nom[0] < t + 2 || memcmp(nom + 1, f->nom + 1, t + 2)) continue;
+            for (k = 0; k < tete.nfichiers && !(fichiers[k].lieu == GUIDES && EqualString(nom, fichiers[k].nom, false, true)); k++) ;
+            if (k == tete.nfichiers) return true;
+        }
+        return false;
     }
     for (i = 1; info(l, i, nom, &c); i++)
         if (!(c.hFileInfo.ioFlAttrib & 0x10) && ((c.hFileInfo.ioFlFndrInfo.fdType == f->type && c.hFileInfo.ioFlFndrInfo.fdCreator == f->createur)
@@ -417,23 +441,40 @@ static void effacer_provisoire(const Lieu *l)           /* seulement s'il est de
         HDelete(l->vol, l->dir, n);
 }
 
+static short partie(OSType code) { short p; for (p = 0; p < tete.nparties && parties[p].code != code; p++) ; return p; }
+
+/* Le dossier d'une partie, à côté de l'installeur */
+static Boolean source(short p, Lieu *l)
+{
+    CInfoPBRec c;
+    Str63 n;
+    BlockMoveData(parties[p].nom, n, parties[p].nom[0] + 1);
+    if (!info(&chez_nous, 0, n, &c) || !(c.hFileInfo.ioFlAttrib & 0x10)) return false;
+    l->vol = chez_nous.vol;
+    l->dir = c.dirInfo.ioDrDirID;
+    return true;
+}
+
 /* Le nouveau fichier, entier, sous le nom provisoire, relu sur le disque */
 static OSErr ecrire(const Lieu *l, const Fichier *f)
 {
     OSErr e;
-    short k, rn;
-    long a = f->a;
+    short k, rn, de;
+    Lieu s;
+    if (!source(partie(f->partie), &s)) return ABSENT;
     effacer_provisoire(l);
     if ((e = HCreate(l->vol, l->dir, provisoire, 'CMTi', 'CMTt')) != noErr) return e;
     for (k = 0; k < 2 && !e; k++) {
         u32 crc;
         if (f->n[k]) {
             if ((e = ouvrir(l, provisoire, k, fsRdWrPerm, &rn)) != noErr) break;
-            if ((e = SetFPos(paquet, 1, a)) == noErr) e = parcourir(paquet, f->n[k], rn, &crc);
+            if ((e = ouvrir(&s, f->source, k, fsRdPerm, &de)) == noErr) {
+                e = parcourir(de, k, f->n[k], rn, &crc);
+                FSClose(de);
+                if (e == eofErr || (!e && crc != f->crc[k])) e = ABIME;
+            } else if (e == fnfErr) e = ABSENT;
             if (FSClose(rn) && !e) e = ioErr;
-            if (!e && crc != f->crc[k]) e = ABIME;
         }
-        a += f->n[k];
     }
     FlushVol(0, l->vol);
     return e ? e : comparer(l, provisoire, f);
@@ -488,6 +529,25 @@ static OSErr poser(const Fichier *f, Boolean *change)
 }
 
 /* UX fixer remplace Power Windows : les deux ensemble se gênent. Il va où le Gestionnaire d'extensions met ce qu'il coupe */
+static Boolean est_power_windows(const unsigned char *nom, const CInfoPBRec *c)      /* à son créateur, ou à son nom s'il l'a perdu */
+{
+    Str63 debut;
+    BlockMoveData(nom, debut, 14);
+    if (debut[0] > 13) debut[0] = 13;
+    return !(c->hFileInfo.ioFlAttrib & 0x10) && (c->hFileInfo.ioFlFndrInfo.fdCreator == 'pWin' || EqualString(debut, "\pPower Windows", false, false));
+}
+static Boolean power_windows_actif(void)
+{
+    static const short ou[2] = { PANNEAUX, EXTENSIONS };
+    short k, i;
+    Lieu l;
+    CInfoPBRec c;
+    Str63 nom;
+    for (k = 0; k < 2; k++)
+        if (lieu(ou[k], false, &l))
+            for (i = 1; info(&l, i, nom, &c); i++) if (est_power_windows(nom, &c)) return true;
+    return false;
+}
 static OSErr power_windows(Boolean *change)
 {
     static const short de[2] = { PANNEAUX, EXTENSIONS }, vers[2] = { PANNEAUX_OFF, EXTENSIONS_OFF };
@@ -495,14 +555,11 @@ static OSErr power_windows(Boolean *change)
     for (k = 0; k < 2; k++) {
         Lieu a, b;
         CInfoPBRec c;
-        Str63 nom, fin, debut;
+        Str63 nom, fin;
         OSErr e;
         if (!lieu(de[k], false, &a)) continue;
         for (i = 1; info(&a, i, nom, &c); i++) {
-            if (c.hFileInfo.ioFlAttrib & 0x10) continue;
-            BlockMoveData(nom, debut, 14);
-            if (debut[0] > 13) debut[0] = 13;           /* à son créateur, ou à son nom s'il l'a perdu */
-            if (c.hFileInfo.ioFlFndrInfo.fdCreator != 'pWin' && !EqualString(debut, "\pPower Windows", false, false)) continue;
+            if (!est_power_windows(nom, &c)) continue;
             ou_va = vers[k];
             if (!lieu(ou_va, true, &b) && !lieu(ou_va = ANCIENNES, true, &b)) return dirNFErr;     /* un système sans « (Disabled) » */
             if (!nom_libre(&a, nom, &b, fin)) return dupFNErr;
@@ -517,7 +574,8 @@ static OSErr power_windows(Boolean *change)
 static void raison(char *t, OSErr e)                    /* une phrase, puis le numéro pour nous */
 {
     enum { P = sizeof(etat) };
-    plus(t, e == ABIME ? DIT("this installer is damaged: download it again", "cet installeur est abîmé : téléchargez-le à nouveau")
+    plus(t, e == ABIME ? DIT("its copy, beside this installer, is not whole: open the .sit again with StuffIt Expander", "sa copie, à côté de cet installeur, n'est pas entière : ouvrez à nouveau le .sit avec StuffIt Expander")
+        : e == ABSENT ? DIT("its folder, beside this installer, is not whole: open the .sit again", "son dossier, à côté de cet installeur, n'est pas entier : ouvrez à nouveau le .sit")
         : e == RELU ? DIT("what was written does not read back the same: the disk may be failing", "ce qui est écrit ne se relit pas pareil : le disque est peut-être fatigué")
         : e == PLEIN || e == dskFulErr ? DIT("the disk is full", "le disque est plein")
         : e == wPrErr || e == vLckdErr ? DIT("the disk is locked", "le disque est verrouillé")
@@ -528,8 +586,6 @@ static void raison(char *t, OSErr e)                    /* une phrase, puis le n
         : DIT("Mac OS refused", "Mac OS a refusé"), P);
     if (e < 0) { plus(t, " (", P); plus_n(t, e, P); plus(t, ")", P); }
 }
-
-static short partie(OSType code) { short p; for (p = 0; p < tete.nparties && parties[p].code != code; p++) ; return p; }
 
 static long besoin(void)                                /* octets à écrire pour ce qui est coché */
 {
@@ -553,6 +609,65 @@ static Boolean assez_de_place(void)
 
 static void dessiner_etat(void);
 
+/* Le dossier « Classic Mac Tools » d'Applications porte l'icône de ce qu'on y pose sur ce Mac : M68K ou PPC (Alex, 30 déc. ;
+   c4). La ressource 'CMTf' 1 ou 2 est la fourche entière du fichier « Icon » + retour, mise là par faire_installeur.py. Une
+   icône que quelqu'un a choisie reste. Un échec ne se dit pas : ce n'est qu'une image */
+static const unsigned char icone_nom[] = "\pIcon\r";
+static void drapeau_du_dossier(const Lieu *l, Boolean mis)
+{
+    CInfoPBRec c;
+    Str63 n;
+    if (!info(l, -1, n, &c)) return;
+    if (mis) c.dirInfo.ioDrUsrWds.frFlags |= 0x0400;    /* il a son icône */
+    else c.dirInfo.ioDrUsrWds.frFlags &= ~0x0400;
+    c.dirInfo.ioDrDirID = c.dirInfo.ioDrParID;          /* pour l'écrire : son nom, dans son parent */
+    PBSetCatInfoSync(&c);
+    FlushVol(0, l->vol);
+}
+static void habiller(void)
+{
+    Lieu l;
+    CInfoPBRec c;
+    Str63 n;
+    Handle h;
+    short rn;
+    long k;
+    OSErr e;
+    BlockMoveData(icone_nom, n, icone_nom[0] + 1);
+    if (!lieu(OUTILS, false, &l) || info(&l, 0, n, &c) || !(h = GetResource('CMTf', ppc ? 2 : 1))) return;
+    if (noter("icon", OUTILS, 0, 0, 0, 0) || HCreate(l.vol, l.dir, icone_nom, 'MACS', 'icon')) return;
+    k = GetHandleSize(h);
+    HLock(h);
+    if ((e = HOpenRF(l.vol, l.dir, icone_nom, fsRdWrPerm, &rn)) == noErr) {
+        e = FSWrite(rn, &k, *h);
+        if (FSClose(rn) && !e) e = ioErr;
+    }
+    HUnlock(h);
+    if (e || !info(&l, 0, n, &c)) { HDelete(l.vol, l.dir, icone_nom); return; }
+    c.hFileInfo.ioFlFndrInfo.fdFlags |= 0x4000;         /* invisible */
+    c.hFileInfo.ioDirID = l.dir;
+    PBSetCatInfoSync(&c);
+    drapeau_du_dossier(&l, true);
+}
+/* La nôtre, encore ? Relue ; sans ses octets 16 à 255, où Mac OS 8.1 écrit. Celle d'un autre reste, et le dossier avec */
+static OSErr deshabiller(const Lieu *l)
+{
+    short k, rn;
+    long n = TAMPON;
+    OSErr e = HOpenRF(l->vol, l->dir, icone_nom, fsRdPerm, &rn);
+    if (e) return e == fnfErr ? noErr : e;
+    e = FSRead(rn, &n, tampon);
+    FSClose(rn);
+    if (e && e != eofErr) return e;
+    for (k = 1; k <= 2; k++) {
+        Handle h = GetResource('CMTf', k);
+        if (!h || GetHandleSize(h) != n || memcmp(*h, tampon, 16) || memcmp(*h + 256, tampon + 256, n - 256)) continue;
+        if ((e = HDelete(l->vol, l->dir, icone_nom)) == noErr) drapeau_du_dossier(l, false);
+        return e;
+    }
+    return noErr;
+}
+
 static void installer(void)
 {
     enum { P = sizeof(etat) };
@@ -573,7 +688,7 @@ static void installer(void)
             plus_p(etat, parties[p].nom, P); plus(etat, DIT(" is not installed: ", " n'est pas installé : "), P);
             raison(etat, e); plus(etat, DIT(". Nothing was lost.", ". Rien n'est perdu."), P);
             if (parties[p].code == 'clpr')              /* un compte ordinaire n'écrit pas dans Applications de Tiger (labo de PP) : dire quoi faire */
-                plus(etat, DIT(" Its two files, beside this installer, work from where they are.", " Ses deux fichiers, à côté de cet installeur, marchent d'où ils sont."), P);
+                plus(etat, DIT(" Its folder, beside this installer, works from where it is.", " Son dossier, à côté de cet installeur, marche d'où il est."), P);
             return;
         }
         if (parties[p].code == 'uxfx') {
@@ -588,6 +703,7 @@ static void installer(void)
         }
         poses += change;
     }
+    if (poses) habiller();
     etat[0] = 0;
     if (!poses) plus(etat, DIT("All of it was there already.", "Tout y était déjà."), P);
     else {
@@ -647,6 +763,7 @@ static OSErr defaire(char *ligne, Boolean *ux)          /* une ligne de la note 
         themes_vus = 0;
         return e == fBsyErr ? noErr : e;
     }
+    if (!strcmp(m[0], "icon")) return deshabiller(&l);
     if (n < 3 || strlen(m[2]) > 31) return noErr;
     c2p(m[2], nom);
     if (!strcmp(m[0], "new")) {
@@ -714,11 +831,26 @@ static const char *pourquoi_pas(OSType code)
     if (il_faut >= 0x0850 && !ppc) return DIT("For a PowerPC with Mac OS 8.5 or later.", "Pour un PowerPC, avec Mac OS 8.5 ou plus récent.");
     if (systeme < il_faut) return il_faut == 0x0900 ? DIT("For Mac OS 9.", "Pour Mac OS 9.") : il_faut == 0x0850 ? DIT("For Mac OS 8.5 or later.", "Pour Mac OS 8.5 ou plus récent.")
         : DIT("For Mac OS 8.1 or later.", "Pour Mac OS 8.1 ou plus récent.");
+    if (!source(partie(code), &l)) return DIT("Not here: keep its folder beside this installer.", "Absent : gardez son dossier à côté de cet installeur.");
     if (code == 'uxfx' && !lieu(PANNEAUX, false, &l)) return DIT("The Control Panels folder is not found.", "Le dossier Tableaux de bord est introuvable.");
     if (code == 'grey' && !kaleidoscope()) return DIT("For Kaleidoscope 2, which is not here.", "Pour Kaleidoscope 2, qui n'est pas ici.");
     if (code == 'clpr' && !classic) return DIT("For Classic, in Mac OS X Tiger.", "Pour Classic, dans Mac OS X Tiger.");
     if (code == 'clpr' && !tiger(&l)) return DIT("The disk of Mac OS X is not found.", "Le disque de Mac OS X est introuvable.");
     return 0;
+}
+
+/* Un tableau de bord qu'on ouvre change de taille : Mac OS et lui y écrivent (labo de SSS : l'installeur le recochait, et le
+   rangeait parmi les anciens). Sa date de création dit encore que c'est cette version : chaque tirage a la sienne */
+static Boolean ouvert_depuis(const Lieu *l, const Fichier *f)
+{
+    CInfoPBRec c;
+    Str63 n;
+    int d;
+    BlockMoveData(f->nom, n, f->nom[0] + 1);
+    if (f->lieu != PANNEAUX || !info(l, 0, n, &c) || (c.hFileInfo.ioFlAttrib & 0x10) || c.hFileInfo.ioFlFndrInfo.fdType != f->type
+        || c.hFileInfo.ioFlFndrInfo.fdCreator != f->createur || c.hFileInfo.ioFlRLgLen < f->n[1] / 2) return false;
+    d = (int)((u32)c.hFileInfo.ioFlCrDat - f->cree);
+    return (d < 0 ? -d : d) <= 26 * 3600L && d % 900 == 0;   /* (HFS+ la compte en heure universelle : voir a_nous) */
 }
 
 static void regarder(Boolean cocher)
@@ -732,9 +864,9 @@ static void regarder(Boolean cocher)
             Lieu l;
             if (fichiers[i].partie != parties[p].code || fichiers[i].lieu == GUIDES) continue;
             vus++;
-            la += lieu(fichiers[i].lieu, false, &l) && pareil(&l, &fichiers[i], false);
+            la += lieu(fichiers[i].lieu, false, &l) && (pareil(&l, &fichiers[i], false) || ouvert_depuis(&l, &fichiers[i]));
         }
-        ici[p] = vus && la == vus;
+        ici[p] = vus && la == vus && !(parties[p].code == 'uxfx' && power_windows_actif());     /* là, mais Power Windows aussi : encore à faire (c3) */
         if (cocher || refus[p] || ici[p]) coche[p] = etape == AVANT && !refus[p] && !ici[p];       /* ce qui est installé n'est plus coché */
     }
 }
@@ -758,6 +890,10 @@ static void ligne(short p, char *t, short place)
         Str63 vieux;
         Lieu l;
         if (f->partie != parties[p].code || f->lieu == GUIDES) continue;
+        if (f->partie == 'uxfx' && lieu(f->lieu, false, &l) && (pareil(&l, f, false) || ouvert_depuis(&l, f))) {        /* là, mais voir regarder() */
+            plus(t, DIT("Installed. Power Windows, still on, will be turned off.", "Installé. Power Windows, encore actif, sera désactivé."), place);
+            return;
+        }
         plus(t, DIT("Goes to: ", "Va dans : "), place);
         if (f->lieu != OUTILS && lieu(f->lieu, false, &l)) nom_du_dossier(&l, t, place);       /* le nom qu'il a sur ce Mac */
         else plus(t, mots[f->lieu], place);
@@ -843,13 +979,13 @@ static void montrer(void)                               /* cases et boutons, d'a
     InvalRect(&fen->portRect);
 }
 
-static void redemarrer(void)                            /* par le Finder : il fait quitter les programmes, qui demandent d'enregistrer */
+static void redemarrer(OSType quoi)                     /* par le Finder : il fait quitter les programmes, qui demandent d'enregistrer ; 'rest', ou 'shut' : éteindre */
 {
     static const OSType finder = 'MACS';
     AEDesc a;
     AppleEvent ae, r;
     OSErr e = AECreateDesc(typeApplSignature, &finder, 4, &a);
-    if (!e && (e = AECreateAppleEvent('FNDR', 'rest', &a, -1, 0, &ae)) == noErr) {
+    if (!e && (e = AECreateAppleEvent('FNDR', quoi, &a, -1, 0, &ae)) == noErr) {
         e = AESend(&ae, &r, kAENoReply, 0, kAEDefaultTimeout, 0, 0);
         AEDisposeDesc(&ae);
     }
@@ -863,7 +999,7 @@ static void appuyer(short b)
 {
     if ((*bouton[b])->contrlHilite == 255) return;
     if (b == ANNULER || (b == INSTALLER && etape == FAIT)) { fini = true; return; }
-    if (b == INSTALLER && etape == REDEMARRER) { redemarrer(); return; }
+    if (b == INSTALLER && etape == REDEMARRER) { redemarrer('rest'); return; }
     SetCursor(*GetCursor(4 /* la montre */));
     if (b == INSTALLER) installer(); else retirer();
     regarder(etape != AVANT);
@@ -898,7 +1034,9 @@ static char *rapport(void)
     short k, p;
     Lieu l;
     if (!t) return 0;
-    plus(t, "Classic Mac Tools ", RAPPORT); plus_p(t, tete.numero, RAPPORT); plus(t, "\r", RAPPORT); plus(t, ou, RAPPORT); plus(t, "\r\r", RAPPORT);
+    plus(t, "Classic Mac Tools ", RAPPORT); plus_p(t, tete.numero, RAPPORT); plus(t, "\r", RAPPORT);
+    if (tout_seul) plus(t, rate ? "result = failed\r" : "result = done\r", RAPPORT);
+    plus(t, ou, RAPPORT); plus(t, "\r\r", RAPPORT);
     for (k = 0; k < NLIEUX; k++) {
         plus(t, mots[k], RAPPORT); plus(t, " = ", RAPPORT);
         if (lieu(k, false, &l)) chemin(&l, t); else plus(t, "-", RAPPORT);
@@ -929,6 +1067,7 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
     char *t = rapport();
     short v, rn;
     OSErr e = memFullErr;
+    if (tout_seul) l = chez_nous;
     for (v = 1; !l.dir; v++) {
         HParamBlockRec p;
         memset(&p, 0, sizeof(p));
@@ -953,6 +1092,7 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
         FlushVol(0, l.vol);
         DisposePtr(t);
     }
+    if (e && tout_seul) { tout_seul = false; enregistrer_rapport(); return; }      /* un disque verrouillé : où l'on peut */
     etat[0] = 0;
     if (e) { plus(etat, DIT("The report is not written: ", "Le compte rendu n'est pas écrit : "), sizeof(etat)); raison(etat, e); }
     else {
@@ -962,6 +1102,31 @@ static void enregistrer_rapport(void)                   /* dossier « debug » d
         plus(etat, ".", sizeof(etat));
     }
     dessiner_etat();
+}
+
+/* ------------------------------------------------------------ sans personne */
+
+static void sans_personne(void)
+{
+    char t[256];
+    long n = sizeof(t) - 1, k;
+    short rn;
+    if (HOpen(chez_nous.vol, chez_nous.dir, "\pInstaller orders", fsRdPerm, &rn)) return;
+    FSRead(rn, &n, t);                                  /* un texte court : la fin du fichier n'est pas une erreur ; n dit ce qui est lu */
+    FSClose(rn);
+    for (k = 0; k < n; k++) if (t[k] >= 'A' && t[k] <= 'Z') t[k] += 32;
+    t[n] = 0;
+    if (!strstr(t, "install") && !strstr(t, "remove")) return;
+    tout_seul = true;
+    dessiner();
+    if (!strstr(t, "remove")) { installer(); rate = etape == AVANT; }
+    else if (note_faite) { retirer(); rate = etape == AVANT; }
+    regarder(etape != AVANT);
+    montrer();
+    enregistrer_rapport();
+    if (strstr(t, "shut down")) redemarrer('shut');
+    else if (strstr(t, "restart")) redemarrer('rest');
+    fini = true;
 }
 
 /* ------------------------------------------------------------ menus, démarrage */
@@ -989,7 +1154,7 @@ static pascal OSErr ae_autre(const AppleEvent *e, AppleEvent *r, long x) { retur
 static pascal OSErr ae_depot(const AppleEvent *e, AppleEvent *r, long x)     /* UX guidelines, 6 : refusé, avec la raison */
 {
     etat[0] = 0;
-    plus(etat, DIT("Nothing is to be dropped here: all is inside this installer.", "Il n'y a rien à déposer ici : tout est dans cet installeur."), sizeof(etat));
+    plus(etat, DIT("Nothing is to be dropped here: this installer takes what is in the folders beside it.", "Il n'y a rien à déposer ici : l'installeur prend ce qui est dans les dossiers à côté de lui."), sizeof(etat));
     if (fen) dessiner_etat();
     return noErr;
 }
@@ -1020,22 +1185,32 @@ static void machine(void)                               /* où sommes-nous, et e
     plus(ou, ppc ? ", PowerPC" : ", 68k", sizeof(ou));
 }
 
-static Boolean ouvrir_paquet(void)                      /* notre propre fourche de données : le fichier d'où viennent nos ressources */
+static Boolean lire_liste(void)                         /* dans notre propre fourche de données : le fichier d'où viennent nos ressources */
 {
     FCBPBRec p;
     Str63 nom;
     long n = sizeof(tete), k;
+    short rn, i;
+    Boolean bon;
+    const short pas_ici = ppc && systeme >= 0x0850 ? POUR_68K : POUR_PPC;     /* GaiaBench pour PowerPC veut Mac OS 8.5 */
     memset(&p, 0, sizeof(p));
     p.ioNamePtr = nom;
     p.ioRefNum = CurResFile();
-    if (PBGetFCBInfoSync(&p) || HOpen(p.ioFCBVRefNum, p.ioFCBParID, nom, fsRdPerm, &paquet)) return false;
-    if (FSRead(paquet, &n, &tete) || tete.marque != 'CMT1' || tete.nparties > PARTIES) return false;
+    if (PBGetFCBInfoSync(&p) || HOpen(p.ioFCBVRefNum, p.ioFCBParID, nom, fsRdPerm, &rn)) return false;
+    chez_nous.vol = p.ioFCBVRefNum;
+    chez_nous.dir = p.ioFCBParID;
+    if (FSRead(rn, &n, &tete) || tete.marque != 'CMT2' || tete.nparties > PARTIES) { FSClose(rn); return false; }
     k = tete.nparties * sizeof(Partie);
     n = tete.nfichiers * sizeof(Fichier);
     parties = (Partie *)NewPtr(k);
     fichiers = (Fichier *)NewPtr(n);
     tampon = NewPtr(TAMPON);
-    return parties && fichiers && tampon && !FSRead(paquet, &k, parties) && !FSRead(paquet, &n, fichiers);
+    bon = parties && fichiers && tampon && !FSRead(rn, &k, parties) && !FSRead(rn, &n, fichiers);
+    FSClose(rn);
+    for (n = i = 0; bon && i < tete.nfichiers; i++)     /* ceux de l'autre processeur : oubliés */
+        if (!(fichiers[i].lieu & pas_ici)) { fichiers[n] = fichiers[i]; fichiers[n++].lieu &= 255; }
+    tete.nfichiers = n;
+    return bon;
 }
 
 static void fenetre(void)
@@ -1098,7 +1273,7 @@ int main(void)
     AEInstallEventHandler('aevt', 'quit', NewAEEventHandlerUPP(ae_quitter), 0, false);
     AEInstallEventHandler('aevt', 'oapp', NewAEEventHandlerUPP(ae_autre), 0, false);
     AEInstallEventHandler('aevt', 'odoc', NewAEEventHandlerUPP(ae_depot), 0, false);
-    if (!ouvrir_paquet()) {
+    if (!lire_liste()) {
         Str255 a;
         c2p(DIT("This installer is not whole. Download it again, and open the archive on this Mac with StuffIt Expander.",
             "Cet installeur n'est pas entier. Téléchargez-le à nouveau, et ouvrez l'archive sur ce Mac avec StuffIt Expander."), a);
@@ -1111,9 +1286,11 @@ int main(void)
     fenetre();
     montrer();
     ShowWindow(fen);
+    sans_personne();
     while (!fini) {
         EventRecord e;
         if (!WaitNextEvent(everyEvent, &e, 60, 0)) continue;
+        SetPort(fen);                                   /* une retouche du système peut en laisser un autre (labo de SSS) */
         switch (e.what) {
         case mouseDown: clic(&e); break;
         case keyDown: {
@@ -1126,6 +1303,5 @@ int main(void)
         case kHighLevelEvent: AEProcessAppleEvent(&e); break;
         }
     }
-    FSClose(paquet);
     return 0;
 }

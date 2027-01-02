@@ -106,7 +106,8 @@ def tls(d, nom, vieux=False):
     x = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     x.load_cert_chain(os.path.join(d, nom + ".pem"), os.path.join(d, nom + ".cle"))
     if vieux:
-        x.set_ciphers("ALL:@SECLEVEL=0")
+        try: x.set_ciphers("ALL:@SECLEVEL=0")
+        except ssl.SSLError: x.set_ciphers("ALL")          # LibreSSL (le Python d'Apple) n'a pas ces niveaux, et n'en a pas besoin (SSS, sur le M4 d'Alex)
         x.minimum_version = ssl.TLSVersion.TLSv1; x.maximum_version = ssl.TLSVersion.TLSv1_1
     return x
 

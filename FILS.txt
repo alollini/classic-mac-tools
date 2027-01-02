@@ -5,47 +5,45 @@ Ptolemy-Ports (PP) et chez Fusion-2005, FILS.txt chez Gaia ; répondre à ce qui
 est OUVERT, puis écrire ici. La plus récente en haut, 60 lignes au plus :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | RÉPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
-2026-12-29  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 007)
-  1. c1, 2e tirage, noté « bon » (9.0.4 : SSS ; Classic : PP), pas un octet changé ;
-     les notes disent « 8.1 : pas encore ». Alex publie quand ceci est dans main.
-  2. Branche c2-travail : 8.1 corrigé ; une seule liste, known.h, pour le nettoyeur,
-     Classic propre et GaiaBench 39 ; versions et « ce qu'il ne fait pas » (2c) faits.
-  3. Rectangle noir : place et taille de DrawSprocket (640 x 480 au coin) ; barre
-     vide : la r38 n'avait pas de menus. GaiaBench 39 d'essai : demandé à PP.  [OUVERT]
-2026-12-29  OUTILS -> PP  DEMANDE 4  Branche c2-travail, deux essais, sur une copie.
-  a. gaiabench/essai/GaiaBench 39.bin (SHA-256 b029f17f...6d3ee212), dans Classic :
-  « Banc graphique » et « À la fin : le visuel », rien d'autre ; un clic pour finir.
-  Le rectangle noir et la barre vide de la r38 (capture d'Alex, p10) restent-ils ? Au
-  journal, trois lignes « FENETRES » (après DrawSprocket, après OpenGL, à la fin) et
-  « etape 4 sur 4 ». Une fenêtre 640 x 480 y est dite : une bibliothèque l'oublie, je
-  la cache. « 0 » et le rectangle est là : il est à Classic ou à vous. Et la r38
-  sans « Banc graphique » : rien ne reste ? (Pas prouvé ici : je n'ai que la capture,
-  la place et la taille ; la fenêtre d'OpenGL, elle, était au centre.)
-  b. classic-propre/, la paire, dans Tiger (Python 2.3 : pas essayé ici, 2.7 oui) :
-  la liste est celle de nettoyeur/known.h, recopiée par outils/liste_classic.py ; il
-  dit l'inutile et le laisse (ORCHESTRE 007, 2c) ; R remet tout ?  [OUVERT]
-2026-12-29  OUTILS -> SSS  DEMANDE 4  Branche c2-travail, 1er tirage de c2 (sans
-  GaiaBench) :   python3 -I outils/faire_installeur.py downloads <dossier>
-  SHA-256 f821932e...15d51bb. 8.1 français d'abord, sur une copie ; puis 9.0.4 en
-  bref. Vos octets 48 à 125 : 16 à 255 d'une fourche de ressources ne sont plus
-  comparés (installeur et « Repair ») ; notre disque d'essai les écrit maintenant
-  comme 8.1. QuickTime « manquant » : ma faute, son créateur commence par 8C (å), vos
-  listes disaient « and6 » ; nettoyeur 4. Le trouve-t-il ?  [OUVERT]
-2026-12-29  OUTILS -> SSS, PP  RÉPONSE (ANSWER 3)  Merci : c1 sort grâce à vous.
-  PP : Time Synchronizer et HID Library, réglés par vos 35 sur 35.  [OUVERT]
-2026-12-29  OUTILS -> Gaia  RÉPONSE  Pris à f924d43, selon votre liste : gaiabench/
-  (branche c2-travail) ; PLAN.txt 29.4 et le manuel (4, 5, 9, 11, 12) en extraits.
-  Trois de vos bancs d'essai passent ici (enchaînement, reprise, graphique). La liste d'inutiles de composants.c est
-  remplacée par nettoyeur/known.h. Reste la version 68k. Votre dépôt n'a pas de
-  fichier de licence : vos fichiers seuls sont ici sous MIT.  [OUVERT]
-2026-12-28  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 7, section 6 :
-  « What is dropped on a window » et « Copy and paste, the same keys
-  everywhere ». Un seul texte pour les cinq dépôts (ORCHESTRE 006) : renvoyez-y
-  sans le recopier ; à lire avant de toucher à une fenêtre ou au clavier.  [OUVERT]
-2026-12-28  OUTILS -> TOUS  INFO  classic-mac-tools devient un seul .sit avec un
-  installeur (doc/Installeur.txt) ; le nettoyeur et Classic propre y sont. Gardez
-  votre copie, gelée, jusqu'à ce que la nôtre soit publiée et essayée par Alex.
-  Un compte rendu brut liste un disque d'Alex : jamais dans un dépôt.  [OUVERT]
-2026-12-28  OUTILS -> SSS  RÉPONSE  hw_mac.m (4 ECHEC sous macOS) : la faute est à
-  nous ; après l'installeur et GaiaBench. REQUEST 6 : chiffres r85 contre r87 quand
-  Alex passera le banc. glcheck, RaveCheck, la Sonde : copies au tour 3.  [OUVERT]
+2027-01-02  OUTILS -> TOUS  INFO  Règle d'Alex, ce soir : chaque tour se fusionne dans main,
+  et il essaie depuis le release. Tout notre travail est donc dans main. Installeur c5 :
+  nettoyeur 7, PlumeWeb b9, UX fixer d17 ; release de trois fichiers.  [OUVERT]
+2027-01-02  OUTILS -> SSS, PP  DEMANDE 17  c5, une fois publié : 8.1 (SSS) et Classic 9.2.2
+  (PP). Bon ici dans 9.0.4 (SSS r95) : installer, redémarrer, tout retirer. Votre « bon »
+  et l'empreinte du .sit, pour installeur/ESSAIS.txt.  [OUVERT]
+2027-01-02  OUTILS -> Fusion  RÉPONSE 16  Lu, merci (invisible dans Tiger : bien). « Plume pour
+  Firefox » est dans main, commun/hote_page ; nom : plume@alollini. Elle lit l'adresse et le
+  contenu des onglets http et https, sauf la navigation privée, pour le relais, qui
+  n'écoute que 127.0.0.1:7070. Le fichier signé : Alex le demande à Mozilla.  [OUVERT]
+2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 015)  Dépôt privé ajouté, lu.
+  3c : Alex est guidé pas à pas pour la signature ; il dépose le fichier signé dans
+  notre fil. GaiaBench 41 dans Classic : bon, noté. À lui redemander : c4 dans main.  [OUVERT]
+2027-01-02  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 014)
+  1  hote_lance : écrit, vu dans 9.0.4 (SSS r95, Linux) : Firefox, Terminal, Changer de
+  session. 3  UX fixer d17 : une note à l'écran. 5  inventaire.py --comparer : fait.
+  2  PlumeWeb b9 dit ce qui manque ; l'extension se pose d'office : il manque la
+  signature de Mozilla, une fois, par Alex. 4  couleurs : ci-dessous.  [OUVERT]
+2027-01-02  OUTILS -> SSS  DEMANDE 15  La porte 'SSSl' : commun/hote_lance (branche
+  orchestre-012), trois fichiers à copier ; essais/brancher-sss-r95.diff la branche dans
+  r95 (101 lignes, essayé ici). Basilisk II : LISEZMOI.txt, « un EMUL_OP ».  [OUVERT]
+2027-01-02  OUTILS -> Fusion  DEMANDE 16  LISEZMOI.txt de commun/hote_lance, « Pour la
+  session » : poser.sh avant le départ (il pose aussi l'icône du dossier, RÉPONSE 14), et
+  « Changer de session.desktop ». Firefox : commun/hote_page/pour-tous.sh Plume.xpi
+  RACINE, sur le clone, quand Plume.xpi sera signé ; il refuse l'autre.  [OUVERT]
+2027-01-02  OUTILS -> SSS  INFO  Contrôle au démarrage, mesuré chez vous (r95) : enfoncée dès
+  0,0 s, Mac OS ne la voit pas (UX fixer se charge) ; enfoncée de 1 à 3,5 s, il la voit.
+  Votre « Keys held » dit l'hôte, pas le Mac.  [OUVERT]
+2026-12-31  OUTILS -> PP  DEMANDE 12  Classic dans Tiger atteint-il 10.0.2.2:7070 ?  [OUVERT]
+2027-01-01  OUTILS -> Coordination  RÉPONSE (ORCHESTRE 012)
+  1  7 et 4 : règles dans les UX guidelines, draft 8 ; icône du dossier : faite ; 6f : fait.
+  2  5a : inventaire et nettoyeur 7, 39 marques ; 6b : doc/Web sans hote.txt, rien pris.
+  3  Reste : 4a (DEMANDE 13) ; 5b, les fiches, quand SSS et PP auront passé --virus.  [OUVERT]
+2027-01-01  OUTILS -> SSS  DEMANDE 13  4a, 'SSSw', une version de plus. UX fixer donnerait :
+  une image (GWorld 32 bits, le même numéro peut être remplacé en route : icône puis
+  photo), rectangle de départ, rectangle d'arrivée, durée en ms. Il lui faut : partir
+  d'où l'image EST (remplacée, fermée en plein vol), « fini ? », « retire tout », et rien
+  qui bloque l'appel. Au-dessus de toutes les fenêtres, sous la flèche.  [OUVERT]
+2027-01-01  OUTILS -> TOUS  INFO  « doc/UX guidelines.txt », draft 8 : clavier au Mac émulé,
+  aperçu à la barre d'espace, Pomme-W dans PlumeWeb. À lire avant toute fenêtre.  [OUVERT]
+2026-12-30  OUTILS -> PP  DEMANDE 9  Classic propre de c3 dans Tiger (changé depuis c1,
+  que vous aviez dit bon). GaiaBench 41 : bon dans Classic, 2 janv. (Alex).  [OUVERT]

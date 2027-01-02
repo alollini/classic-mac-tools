@@ -1,4 +1,4 @@
-PLUMEWEB - mode d'emploi                           version b5, 26 déc. 2026
+PLUMEWEB - mode d'emploi                           version b9, 2 janv. 2027
 ==========================================================================
 
 À QUOI SERT-IL ?
@@ -11,7 +11,25 @@ PLUMEWEB - mode d'emploi                           version b5, 26 déc. 2026
   Mac OS 9.0.4 dans ShapeShiftShaver, sur un Mac mini M4 ; pas encore
   confirmé sous Classic ni sur un vrai Mac.
 
-NOUVEAU DANS LA B5
+NOUVEAU DANS LA B8
+  - Pages de Firefox : couleurs de fond et de texte, colonnes à leur place,
+    cadres (frames), croix des avis, longues listes entières. Il faut
+    « Plume pour Firefox », 0.2 ou plus.
+  - Groupes d'onglets de Firefox, fermés ; un clic les déplie. Les onglets
+    d'une vue scindée se voient dès le départ. Plus de limite de nombre.
+  - Un onglet se ferme par le bouton droit, et seulement ainsi. Pomme-W ne
+    fait plus rien.
+  - Le dernier bouton d'une longue page ne manque plus.
+DEPUIS LA B8
+  - Pas d'onglets de Firefox (il est fermé, ou l'extension Plume n'y est
+    pas) : une phrase le dit, en bas de la fenêtre et sur la page de
+    recherche. PlumeWeb marche sans.
+DEPUIS LA B7
+  - Les onglets du Firefox de l'ordinateur hôte, dans la colonne (plus
+    bas). Essayé sous 9.0.4 dans ShapeShiftShaver r91, sous Linux.
+DEPUIS LA B6
+  - Ouvert sur un Mac 68k, il le dit en clair et quitte.
+DEPUIS LA B5
   - Première version publiée, avec les autres outils de classic-mac-tools.
   - Si l'écran est devenu plus petit depuis la dernière fois, la fenêtre
     est ramenée dedans. Sinon, elle se rouvre où elle était.
@@ -58,6 +76,23 @@ LA FENÊTRE
              Taille > État dans la barre de titre : la ligne disparaît et
              c'est le titre de la fenêtre qui s'anime. À comparer.
 
+LES ONGLETS DE FIREFOX
+  Dans un émulateur, PlumeWeb peut montrer les onglets du Firefox de
+  l'ordinateur hôte : sites à scripts, connexions et mots de passe
+  compris. Il faut l'archive « Plume pour Firefox » : son LISEZMOI dit
+  tout. Ses onglets viennent sous les vôtres, après un trait.
+    Clic          la page, telle que Firefox la connaît
+    Bouton droit  sur un onglet : Fermer, Nouvel onglet, Dupliquer ; fait
+                  dans Firefox aussi. Sa fenêtre n'est jamais fermée
+    Triangle      un groupe d'onglets : le déplier, le replier
+    Pomme-clic    sur un lien : nouvel onglet dans Firefox
+    Pomme-R       Firefox recharge la page     <  il recule d'une page
+  Une case, une liste, un bouton : c'est fait dans la vraie page. Un mot
+  de passe rempli par Firefox n'est jamais envoyé ici (« rempli par
+  Firefox »). Rien de ces pages n'est écrit sur ce disque.
+  PlumeWeb cherche Firefox tout seul. Réglage « firefox= » du fichier de
+  préférences : l'adresse du relais ; vide, il ne cherche plus.
+
 LES ONGLETS
   L'onglet actif est en mémoire ; les autres sont des fichiers du dossier
   « tabs ». Un onglet s'enregistre quand on en choisit un autre, ou en
@@ -65,8 +100,9 @@ LES ONGLETS
   par Cmd-R. (Seules les images jamais vues sont cherchées, en y arrivant.)
     Cmd-N  nouvel onglet            Cmd-S  archiver : quitte la colonne,
     Cmd-O  ouvrir un onglet                mais reste dans « tabs »
-    Cmd-W  fermer : le fichier      Fichier > Ouvrir récent : les 20
-           est effacé                      derniers archivés
+    Fichier > Ouvrir récent : les 20 derniers archivés
+    Ctrl-clic (bouton droit) sur un onglet : Fermer cet onglet (son
+    fichier est effacé), Nouvel onglet, Dupliquer cet onglet
     Cmd-clic sur un lien : onglet ajouté, chargé quand on y va
   Au lancement, les onglets de la dernière fois reviennent.
 

@@ -1,0 +1,184 @@
+UX FIXER d17
+A control panel for Mac OS 8.5 to 9.2.2 (PowerPC)
+https://github.com/alollini/classic-mac-tools
+(Français : plus bas)
+
+  1. Windows move with their contents, instead of the gray outline.
+  2. Show the desktop: the pointer in the bottom right corner.
+  3. Exposé, all windows: the pointer in the top right corner. In
+     ShapeShiftShaver r80 or later only; elsewhere its box is grayed.
+Trial version ("d" is for development).
+
+
+NEW IN d17
+  - When the Control key is held at startup, UX fixer does not load: that is
+    its rule. Now one sentence says so, once, on the screen. An emulator may
+    see Control held when nobody holds it: restart.
+
+NEW IN d16 (Exposé, after Alex's trial of d15)
+  - It opens with its windows drawn, no longer gray. The first time, for
+    half a second at most, each program draws its covered windows again
+    without any of them moving, behind a picture of the screen held by
+    ShapeShiftShaver (a method of the ShapeShiftShaver thread). What is
+    left is done behind the open Exposé. d15's way, below, is only the
+    last resort now.
+  - Photoshop draws its windows piece by piece, a moment later: Exposé
+    waits until nothing changes any more. They were blank, or cut.
+  - The movement takes 0.4 second instead of 0.17. With Shift held it is
+    eight times slower, as in Mac OS X.
+  - Covered windows are drawn afresh behind the open Exposé when their
+    picture is more than ten seconds old.
+  - The desktop never seen has its pattern, not gray. The window under
+    the pointer gets its blue frame at once.
+
+NEW IN d15 (Exposé; three wishes of Alex after his trial of d14)
+  - Whole pictures. A window never seen whole was gray where it was covered.
+    Now, behind the picture that the host holds, each such window comes to
+    the front once, its program draws it, the host takes its picture, and
+    it goes back where it was; then the programs behind, each in turn. At
+    the end every program and every window is where it was, and the window
+    that was active is active again. Once per window: the picture is kept.
+    Box "Whole pictures" (on): off, nothing is brought forward.
+    A program sees this as if you had clicked each of its windows once, and
+    come back. If a program of yours does something when a window comes to
+    the front, put its name in "Programs left out", or clear the box.
+  - Hidden programs (Application menu) are shown too, with their last
+    picture; a click brings the program back. Box "Hidden programs" (on):
+    off, they stay out, as in Mac OS X Tiger.
+  - Photoshop's tool palette is no longer taken for a window.
+
+NEW IN d14
+  - Exposé works, in ShapeShiftShaver. See below.
+
+EXPOSE, ALL WINDOWS
+  Push the pointer into the TOP RIGHT corner and leave it there for a
+  quarter of a second: every window of every program is shown, smaller,
+  none over another; the older ones on the left, the latest on the right.
+  Click one: it comes to the front, with its program. To leave without
+  choosing: Esc, a click beside the windows, or the same corner.
+  Mac OS 9 does not keep what is covered: ShapeShiftShaver keeps the
+  picture of each window, and asks its program for what is covered (d16).
+  Should a program not answer, gray stays there, with the window's name.
+  Not shown: the programs of the list "Programs left out" (and, with the
+  box "Hidden programs" cleared, the programs hidden by the Application
+  menu). Not opened while a dialog
+  waits for an answer. On a real Mac, in SheepShaver, Basilisk II and
+  Classic there is no such host: the box is grayed, and says why.
+  Tried in the lab (ShapeShiftShaver r91 for Linux, Mac OS 9.0.4, with the
+  Finder, SimpleText, QuarkXPress and Photoshop 6), and d14 and d15 by Alex
+  on his Mac Pro under Linux; not yet under macOS, nor d16 with Photoshop 5.
+
+NEW IN d13
+  - English and French: the menu "Language", at the bottom right. It
+    follows the language of your system until you choose; then your choice
+    is kept.
+  - On a 68k Mac, or before Mac OS 8.5: a clear message, and an icon
+    crossed out in red at startup. d12 could freeze Mac OS there.
+  - Power Windows and UX fixer clash. If Power Windows is on, UX fixer
+    does not load, and says so. The Installer turns Power Windows off.
+
+
+SHOW THE DESKTOP
+  Push the pointer into the BOTTOM RIGHT corner and leave it there for a
+  quarter of a second: every window goes away. The real desktop is there:
+  open, drag, rename.
+  To come back, everything as before: the same corner, or the Esc key.
+  The windows also come back by themselves if you go to another program,
+  open a document or a folder, click the menu bar or press a Command key.
+  Only means provided by Apple are used: the Finder hides the other
+  programs, and its own windows wait outside the screen.
+
+
+IF macOS TAKES THE SAME CORNERS
+  ShapeShiftShaver r80 or later, once and for all: Control and comma,
+  "Keyboard and Mouse", tick "In full screen, keep the mouse in the Mac's
+  screen".
+
+
+THE CORNER DOES NOT ANSWER
+  - the mouse button is down, or you clicked in the corner;
+  - a dialog is waiting for an answer;
+  - there is no menu bar (game, screen saver, film);
+  - in Classic: the corners belong to Mac OS X.
+
+
+FULL MOVE
+  The front window follows the pointer with all it contains. The usual
+  outline comes back whenever there is a doubt: window in the background,
+  Command key held, program left out, palette over the window. The status
+  line counts the reasons.
+
+
+TO INSTALL
+  The Installer of Classic Mac Tools does it all. By hand: drag "UX fixer"
+  onto the System Folder (it goes to Control Panels), take Power Windows
+  out of Control Panels, restart. Try on a COPY of the disk first.
+
+
+THE CONTROL PANEL
+  Every box acts at once; all is kept in "UX fixer Preferences" (the older
+  "UX fixer Préférences" is taken over).
+  - Redraw the uncovered windows: off. When on, the other programs run
+    between two frames; it takes the memory of one screen. Of no use in
+    ShapeShiftShaver.
+  - Let ShapeShiftShaver move the window: on; no effect elsewhere. A move
+    left to Mac OS: 1 window partly outside the screen; 2 partly covered;
+    3 shape too complex; 4 refused by ShapeShiftShaver.
+  - Programs left out of the full move: names separated by commas, a part
+    of the name is enough. Applied when the control panel closes.
+
+
+AT STARTUP
+  Control held: only UX fixer does not load.
+  Shift held: no extension at all (the rule of Mac OS).
+
+
+KNOWN LIMITS
+  - Programs without a menu bar (control strip, application switcher) stay
+    on the desktop, as with "Hide Others".
+  - During a move, what passes under a palette or outside the screen comes
+    back empty until you let go. No live resizing.
+
+
+FRANÇAIS
+========
+  Tableau de bord pour Mac OS 8.5 à 9.2.2 (PowerPC). Pour l'avoir en
+  français : menu « Language », en bas à droite. Il suit la langue du
+  système tant que vous n'avez pas choisi ; ensuite, votre choix est gardé.
+
+  1. Déplacer les fenêtres avec leur contenu. Le contour gris revient au
+     moindre doute, ou si la touche Commande est enfoncée.
+  2. Voir le bureau : la souris un quart de seconde dans le coin
+     BAS-DROIT. Pour revenir : le même coin, ou la touche Esc.
+  3. Exposé, toutes les fenêtres : la souris un quart de seconde dans le
+     coin HAUT-DROIT. Chaque fenêtre de chaque programme est montrée, en
+     plus petit, sans recouvrement. Un clic : elle passe devant. Pour
+     sortir sans choisir : Esc, un clic à côté, ou le même coin. Dans
+     ShapeShiftShaver r80 ou plus récent seulement ; ailleurs, sa case
+     est grisée. Essayé au labo seulement (Linux, Mac OS 9.0.4).
+
+  Nouveau dans d17 : quand la touche Contrôle est vue tenue au démarrage, UX
+  fixer ne se charge pas (c'est sa règle) ; il le dit maintenant à l'écran,
+  une fois. Redémarrez pour le retrouver.
+  Nouveau dans d16 : Exposé s'ouvre avec des fenêtres dessinées, plus
+  avec du gris (la première fois, une demi-seconde au plus : chaque
+  programme redessine ses fenêtres couvertes, sans qu'aucune bouge) ;
+  celles de Photoshop ne sont plus blanches ni coupées ; le mouvement
+  dure 0,4 s au lieu de 0,17 (Majuscule enfoncée : huit fois plus lent) ;
+  la fenêtre sous la souris est encadrée aussitôt.
+  Nouveau dans d15 : Exposé a toute l'image des fenêtres couvertes (elles
+  passent devant une fois, derrière l'image, puis retournent à leur place ;
+  case « Images entières ») ; il montre aussi les programmes masqués (case
+  « Programmes masqués » ; décochée : comme Tiger) ; la palette d'outils
+  de Photoshop n'est plus prise pour une fenêtre.
+  Nouveau dans d14 : Exposé marche, dans ShapeShiftShaver.
+  Nouveau dans d13 : anglais et français ; message clair et icône barrée
+  de rouge sur un 68k ; ne se charge pas si Power Windows est actif, et le
+  dit (l'installeur coupe Power Windows).
+  Contrôle tenu au démarrage : seulement UX fixer ne se charge pas.
+
+
+Free (MIT licence, see the repository). Written from scratch: no code is
+taken from Power Windows. The place of the startup icon follows
+ShowInitIcon (Lewis, Walker, Pottier, 1995).
+Alexandre Lollini, December 2026, with Claude.

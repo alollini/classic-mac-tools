@@ -142,6 +142,7 @@ typedef struct {
     unsigned char flotte;                /* 1 gauche, 2 droite : l'image qu'il contient flottera */
     short lien, num;                     /* num : liste, son dernier numéro ; <label>, son rang + 1 */
     short larg;                          /* largeur fixée par le style, en pixels */
+    unsigned char fond, encre, peint;    /* couleurs à rendre ; peint : fond donné par <tr> à ses cases */
     long op;                             /* instruction ouvrante à compléter */
 } Elem;
 
@@ -154,6 +155,8 @@ typedef struct {
     int trop;                            /* éléments ouverts au-delà de PILE */
     /* état courant */
     unsigned char style, niv, align, pre, retrait, citation, enligne, cache, flex;
+    unsigned char fond, encre;           /* numéros de couleur (NavDoc) */
+    unsigned char fid;                   /* page de Firefox (extension/page.js) : déjà mise en place, les devinettes sont coupées */
     short lien;
     /* paragraphe */
     int nouveau, esp, vide, blanc, sep;  /* nouveau : un paragraphe est demandé ; vide : rien d'écrit dedans */
@@ -175,6 +178,52 @@ static NavOp *op(Lecteur *L, int o)
     memset(q, 0, sizeof *q);
     q->op = (unsigned char)o;
     return q;
+}
+
+/* --- Couleurs --- */
+
+static int couleur(NavDoc *d, unsigned long v)          /* son numéro ; plus de 255 : la plus proche */
+{
+    int k, m = 1; long dm = 0x7FFFFFFF;
+    if (!d->ncoul) d->ncoul = 1;
+    for (k = 1; k < d->ncoul; k++) {
+        long a = (long)(d->coul[k] >> 16) - (long)(v >> 16), b = (long)(d->coul[k] >> 8 & 255) - (long)(v >> 8 & 255), c = (long)(d->coul[k] & 255) - (long)(v & 255), e = a * a + b * b + c * c;
+        if (!e) return k;
+        if (e < dm) { dm = e; m = k; }
+    }
+    if (d->ncoul == 256) return m;
+    d->coul[d->ncoul] = v;
+    return d->ncoul++;
+}
+static int att_couleur(NavDoc *d, const NavJeton *j, const char *nom)     /* « #336699 », « #369 », « navy » ; 0 : rien */
+{
+    static const struct { const char *n; unsigned long v; } N[] = { {"black",0}, {"white",0xFFFFFF}, {"red",0xFF0000}, {"green",0x008000}, {"blue",0x0000FF},
+        {"yellow",0xFFFF00}, {"gray",0x808080}, {"grey",0x808080}, {"silver",0xC0C0C0}, {"navy",0x000080}, {"maroon",0x800000}, {"olive",0x808000}, {"purple",0x800080},
+        {"teal",0x008080}, {"lime",0x00FF00}, {"aqua",0x00FFFF}, {"cyan",0x00FFFF}, {"fuchsia",0xFF00FF}, {"orange",0xFFA500} };
+    char v[24];
+    const char *p = v;
+    unsigned long c = 0;
+    int k, n = nav_att(j->att, j->att_fin, nom, v, sizeof v);
+    if (n <= 0) return 0;
+    for (k = 0; k < (int)(sizeof N / sizeof N[0]); k++) if (nav_egal(v, n, N[k].n)) return couleur(d, N[k].v);
+    if (*p == '#') { p++; n--; }
+    if (n != 6 && n != 3) return 0;
+    for (k = 0; k < n; k++) {
+        int h = p[k] | 32;
+        if (h >= '0' && h <= '9') h -= '0'; else if (h >= 'a' && h <= 'f') h -= 'a' - 10; else return 0;
+        c = n == 3 ? c << 8 | (unsigned long)(h * 17) : c << 4 | (unsigned long)h;
+    }
+    return couleur(d, c);
+}
+static int clarte(unsigned long v) { return (int)(((v >> 16) * 30 + (v >> 8 & 255) * 59 + (v & 255) * 11) / 100); }
+/* L'encre du texte à venir, lisible sur le fond courant */
+static int encre_vue(Lecteur *L)
+{
+    NavDoc *d = L->d;
+    const int f = L->fond ? clarte(d->coul[L->fond]) : 255, e = L->encre ? clarte(d->coul[L->encre]) : L->lien ? 23 : 0;
+    if (e - f >= 60 || f - e >= 60) return L->encre;
+    if (f >= 128) return L->encre && L->lien ? 0 : L->encre ? couleur(d, 0) : 0;      /* fond clair : noir, ou bleu */
+    return couleur(d, L->lien ? 0x99CCFFUL : 0xFFFFFFUL);
 }
 
 static void octet(Lecteur *L, const unsigned char *s, long n)
@@ -212,6 +261,7 @@ static void poser_par(Lecteur *L)
     q->d = L->puce;
     q->x = L->esp;
     q->y = L->citation;
+    if (L->puce && (L->fond || L->encre)) { short l = L->lien; L->lien = 0; q->lien = (short)encre_vue(L); L->lien = l; }
     L->nouveau = 0; L->esp = 0; L->puce = 0; L->vide = 1; L->blanc = 0; L->sep = 0;
 }
 
@@ -220,11 +270,12 @@ static void morceau(Lecteur *L, const unsigned char *s, long n)
 {
     NavDoc *d = L->d;
     NavOp *q = d->nop ? &d->op[d->nop - 1] : NULL;
+    const int e = L->fond || L->encre ? encre_vue(L) : 0;
     long a = d->n;
     octet(L, s, n);
     if (d->memoire) return;
-    if (q && q->op == NO_TEXTE && q->a == L->style && q->b == L->niv && q->lien == L->lien && q->x + q->y == a) { q->y += n; }
-    else { q = op(L, NO_TEXTE); q->a = L->style; q->b = L->niv; q->lien = L->lien; q->x = a; q->y = n; }
+    if (q && q->op == NO_TEXTE && q->a == L->style && q->b == L->niv && q->lien == L->lien && q->c == e && q->d == L->fond && q->x + q->y == a) { q->y += n; }
+    else { q = op(L, NO_TEXTE); q->a = L->style; q->b = L->niv; q->lien = L->lien; q->c = (unsigned char)e; q->d = L->fond; q->x = a; q->y = n; }
 }
 
 /* Avant un contenu : paragraphe posé, blanc ou séparateur de menu écrit */
@@ -356,7 +407,7 @@ static int est_menu(const Lecteur *L, const char *p, int tag)
 static void rendre(Lecteur *L, const Elem *e)
 {
     L->style = e->style; L->niv = e->niv; L->align = e->align; L->pre = e->pre; L->retrait = e->retrait;
-    L->citation = e->citation; L->cache = e->cache; L->flex = e->flex; L->lien = e->lien;
+    L->citation = e->citation; L->cache = e->cache; L->flex = e->flex; L->lien = e->lien; L->fond = e->fond; L->encre = e->encre;
     if (L->enligne && !e->enligne) { L->enligne = 0; L->sep = 0; L->nouveau = 1; }
     L->enligne = e->enligne;
 }
@@ -376,7 +427,7 @@ static void depiler(Lecteur *L)
     }
     if (e->aff == AFF_BLOC && !cache) par(L, e->esp_bas);
     if (e->nette && !cache) { op(L, NO_NET); L->nouveau = 1; }
-    if (e->tag == T_FORM) L->form = -1;
+    if (e->tag == T_FORM) L->form = e->num - 1;         /* un formulaire dans un autre (pages de Firefox) : retour au premier */
     if (e->tag == T_LABEL && e->num) { NavEtiq *q = &L->d->etiq[e->num - 1]; q->t1 = L->d->n; q->i1 = L->d->ni; q->chfin = (short)L->d->nc; }
     rendre(L, e);
     L->s--;
@@ -463,7 +514,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     if ((n = nav_att(a, f, "src", v, sizeof v)) > 0) im.src = nav_pool(d, v, (size_t)n);
     if (im.src) {                                                       /* dessins vectoriels : pas lus (« Plan.svg.png » : une image) */
         const char *s = d->pool + im.src; size_t l = strcspn(s, "?#");
-        if (l > 4 && nav_egal(s + l - 4, 4, ".svg")) im.src = 0;
+        if (!L->fid && l > 4 && nav_egal(s + l - 4, 4, ".svg")) im.src = 0;          /* Firefox, lui, les rend en PNG */
     }
     if (nav_att(a, f, "data-g", v, sizeof v) > 0) im.grande = nav_pool(d, v, strlen(v));
     n = nav_att(a, f, "alt", v, sizeof v);
@@ -474,7 +525,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     u = L->lien ? d->pool + d->lien[L->lien] : "";          /* après les nav_pool : la réserve a pu bouger */
 
     /* petits dessins (icônes, flèches) : le mot plutôt que l'image, et seulement s'il sert */
-    if ((im.w && im.w <= 32 && (!im.h || im.h <= 32)) || (im.lcss > 0 && im.lcss <= 32) || !im.src) {
+    if ((!L->fid && im.w && im.w <= 32 && (!im.h || im.h <= 32)) || (im.lcss > 0 && im.lcss <= 32) || !im.src) {
         if (n > 0 && n < 15 && L->lien && !L->texte_depuis) texte(L, v, v + n);    /* « Suivant », pas « Drapeau de... » */
         else if (!im.src && n > 0 && n < 120) texte(L, v, v + n);
         return;
@@ -484,7 +535,8 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     if (!flot && !L->cellule) for (k = L->s; k > 0 && k > L->s - 3 && !flot; k--)   /* seule dans un parent flottant */
         flot = L->e[k].flotte;
 
-    if (L->enligne) place = IM_LOGO;
+    if (L->fid) place = flot == 1 ? IM_GAUCHE : flot ? IM_DROITE : IM_LIGNE;      /* sa place est déjà dite */
+    else if (L->enligne) place = IM_LOGO;
     else if (flot) place = flot == 1 ? IM_GAUCHE : IM_DROITE;
     else if (L->lien && !finit_image(u) && !contient(u, "file:") && !contient(u, "fichier:")) {
         /* image dans un lien : le logo du site, ou la vignette d'un article */
@@ -517,7 +569,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
             if (L->nouveau) { L->nouveau = 0; L->blanc = 1; }
         }
     }
-    if (d->ni && !strcmp(d->pool + d->img[d->ni - 1].src, d->pool + im.src)) return;      /* la même deux fois de suite (chargement différé et <noscript>) */
+    if (!L->fid && d->ni && !strcmp(d->pool + d->img[d->ni - 1].src, d->pool + im.src)) return;      /* la même deux fois de suite (chargement différé et <noscript>) */
     if (!agrandir(d, (void **)&d->img, &d->capi, d->ni + 1, sizeof(NavImg))) return;
     d->img[d->ni] = im;
     if (place == IM_VIGNETTE && !L->nouveau) { L->nouveau = 1; }
@@ -525,7 +577,7 @@ static void image(Lecteur *L, const NavJeton *j, const NavStyle *st)
     if (place == IM_GAUCHE || place == IM_DROITE || place == IM_VIGNETTE) { if (L->nouveau) poser_par(L); }
     else avant(L);
     q = op(L, NO_IMAGE);
-    q->a = (unsigned char)place; q->b = (unsigned char)cote; q->lien = L->lien; q->x = d->ni++;
+    q->a = (unsigned char)place; q->b = (unsigned char)cote; q->c = L->fond; q->lien = L->lien; q->x = d->ni++;
     L->dern_img = d->nop - 1; L->texte_depuis = 0;
     if (place == IM_CENTRE) { L->nouveau = 1; L->esp = 2; }
 }
@@ -555,7 +607,7 @@ static NavChamp *champ(Lecteur *L, int genre, const NavJeton *j)
     c->inactif = nav_att(j->att, j->att_fin, "disabled", NULL, 0) >= 0;
     if (genre != CH_CACHE) {
         avant(L);
-        op(L, NO_CHAMP)->x = d->nc;
+        { NavOp *q = op(L, NO_CHAMP); q->x = d->nc; q->c = L->fond; }
         L->texte_depuis = 1;
     }
     d->nc++;
@@ -645,7 +697,7 @@ static void liste(Lecteur *L, NavJeton *j)
             tn += k;
         }
         if (g == NJ_FIN || (g == NJ_FERME && (j->tag == T_SELECT || j->tag == T_OPTION)) || (g == NJ_OUVRE && (j->tag == T_OPTION || j->tag == T_OPTGROUP))) {
-            if (dans && c && n < 400) {                 /* option finie : « texte\0valeur\0 » */
+            if (dans && c && n < 3000) {                 /* option finie : « texte\0valeur\0 » */
                 while (tn && (tx[tn - 1] == ' ' || tx[tn - 1] == '\n')) tn--;
                 tx[tn] = 0;
                 avant_np = d->np;
@@ -830,6 +882,7 @@ static void ouvrir(Lecteur *L, NavJeton *j)
     e->tag = (unsigned char)t;
     e->style = L->style; e->niv = L->niv; e->align = L->align; e->pre = L->pre; e->retrait = L->retrait;
     e->citation = L->citation; e->enligne = L->enligne; e->cache = L->cache; e->flex = L->flex; e->lien = L->lien;
+    e->fond = L->fond; e->encre = L->encre;
     if (cache) L->cache = 1;
     if (L->cache) { if (t == T_FORM) L->form = -1; return; }
     e->larg = st.v[P_LARG] > 0 ? st.v[P_LARG] : 0;
@@ -871,14 +924,14 @@ static void ouvrir(Lecteur *L, NavJeton *j)
     }
 
     /* groupe flottant : une figure et sa légende, une boîte étroite ; pas une colonne de page */
-    if ((st.v[P_FLOT] == FLOT_G || st.v[P_FLOT] == FLOT_D) && bloc && !L->enligne && !L->cellule &&
+    if ((st.v[P_FLOT] == FLOT_G || st.v[P_FLOT] == FLOT_D) && bloc && !L->enligne && (!L->cellule || L->fid) &&
         (t == T_FIGURE || t == T_DIV || t == T_ASIDE || t == T_TABLE || t == T_SECTION || t == T_LI || t == T_BLOCKQUOTE)) {
         Coup c;
         long l = st.v[P_LARG] > 0 ? st.v[P_LARG] : st.v[P_LARG] < 0 ? -(long)st.v[P_LARG] * NAV_MEDIA / 100 : 0;
         coup_oeil(L, j->p, t, 60000, &c);
         if (!l && c.larg_img) l = c.larg_img;
         if (!l && t == T_TABLE) l = 300;
-        if (l && l <= NAV_MEDIA * 45 / 100 && l >= 60 && c.entier && (c.img || t == T_TABLE) && (c.lettres < 2500 || t == T_TABLE)) {
+        if (l && l <= NAV_MEDIA * (L->fid ? 60 : 45) / 100 && l >= (L->fid ? 30 : 60) && (L->fid || (c.entier && (c.img || t == T_TABLE) && (c.lettres < 2500 || t == T_TABLE)))) {
             NavOp *q;
             if (L->nouveau) poser_par(L);
             q = op(L, NO_FLOT);
@@ -915,8 +968,30 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         char v[8];
         if (nav_att(j->att, j->att_fin, "size", v, sizeof v) > 0) {
             if (!strcmp(v, "1") || !strcmp(v, "2") || v[0] == '-') L->style |= S_PETIT;
+            else if (L->fid && v[0] == '3') { L->niv = 0; L->style &= (unsigned char)~S_PETIT; }
             else if (v[0] == '+' || v[0] >= '4') { L->niv = (unsigned char)(v[0] == '+' ? 3 : v[0] >= '6' ? 1 : 2); }
         }
+        if ((k = att_couleur(d, j, "color")) != 0) L->encre = (unsigned char)k;
+        break;
+    }
+    case T_BODY:
+        if (nav_att(j->att, j->att_fin, "data-ff", NULL, 0) >= 0) L->fid = d->fid = 1;
+        d->fond = L->fond = (unsigned char)att_couleur(d, j, "bgcolor");
+        if (d->fond && d->coul[d->fond] == 0xFFFFFFUL) d->fond = L->fond = 0;
+        L->encre = (unsigned char)att_couleur(d, j, "text");
+        break;
+    case T_DIV: {                                       /* fond, ou place, donnés par Firefox */
+        char v[20];
+        NavOp *q;
+        int g = 0, l = 0;
+        const int f = att_couleur(d, j, "bgcolor");
+        if (nav_att(j->att, j->att_fin, "data-b", v, sizeof v) > 0) { char *p; g = (int)strtol(v, &p, 10); l = (int)strtol(p, NULL, 10); if (g < 0 || l <= 0 || g + l > 104) g = l = 0; }
+        if ((!f && !l) || L->enligne || e->fin) break;              /* fond pas peint : pas compté non plus */
+        q = op(L, NO_BOITE);
+        q->a = (unsigned char)g; q->d = (short)l; q->c = (unsigned char)f; q->y = L->esp;
+        if (f) L->fond = (unsigned char)f;
+        e->fin = NO_FIN_BOITE; e->op = d->nop - 1;
+        L->nouveau = 1; L->esp = 0;
         break;
     }
     case T_NAV:
@@ -994,6 +1069,7 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         if (agrandir(d, (void **)&d->form, &d->capf, d->nf + 1, sizeof(NavForm))) {
             d->form[d->nf].action = att_pool(L, j, "action", 0);
             d->form[d->nf].poste = (char)(nav_att(j->att, j->att_fin, "method", v, sizeof v) > 0 && nav_egal(v, (int)strlen(v), "post"));
+            e->num = (short)(L->form + 1);
             L->form = (int)d->nf++;
         }
         break;
@@ -1008,7 +1084,8 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         if (cls && (contient_n(cls, cn, "wikitable") || contient_n(cls, cn, "infobox"))) q->a = 1;
         k = nav_att_nombre(j->att, j->att_fin, "width", &nn);
         q->d = (short)(k <= 0 ? st.v[P_LARG] : nn ? -(k > 100 ? 100 : k) : k > 30000 ? 30000 : k);
-        q->y = L->esp > 2 ? L->esp : 2;
+        q->y = L->fid || L->esp > 2 ? L->esp : 2;
+        if ((q->c = (unsigned char)att_couleur(d, j, "bgcolor")) != 0) L->fond = q->c;
         if (!e->fin) { e->fin = NO_FIN_TABLE; e->op = d->nop - 1; e->aff = 0; }
         else {                                          /* tableau flottant : deux fins à poser */
             Elem *e2 = L->s + 1 < PILE ? &L->e[L->s + 1] : NULL;
@@ -1022,7 +1099,10 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         L->nouveau = 1; L->esp = 0; L->align = AL_G; L->retrait = 0; L->citation = 0; L->puce = 0;
         break;
     }
-    case T_TR: if (!L->enligne && !(L->s > 1 && L->e[L->s - 1].tag == T_TD)) op(L, NO_RANG); break;
+    case T_TBODY: case T_THEAD: case T_TFOOT: e->peint = L->e[L->s - 1].tag == T_TABLE ? 0 : L->e[L->s - 1].peint; break;
+    case T_TR: if ((k = att_couleur(d, j, "bgcolor")) != 0) { e->peint = (unsigned char)k; L->fond = (unsigned char)k; }
+        if (!L->enligne && !(L->s > 1 && L->e[L->s - 1].tag == T_TD)) op(L, NO_RANG);
+        break;
     case T_TD: case T_TH: case T_CAPTION: {
         NavOp *q;
         int cs, rs;
@@ -1036,6 +1116,13 @@ static void ouvrir(Lecteur *L, NavJeton *j)
         k = nav_att_nombre(j->att, j->att_fin, "width", &nn);
         q->d = (short)(k <= 0 ? st.v[P_LARG] : nn ? -(k > 100 ? 100 : k) : k > 30000 ? 30000 : k);
         q->a = (unsigned char)(t == T_TH);
+        {
+            char v[10];
+            const int f = att_couleur(d, j, "bgcolor");
+            if (nav_att(j->att, j->att_fin, "valign", v, sizeof v) > 0) { if (nav_egal(v, (int)strlen(v), "middle")) q->a |= 2; else if (nav_egal(v, (int)strlen(v), "bottom")) q->a |= 4; }
+            q->y = f ? f : L->e[L->s - 1].tag == T_TR ? L->e[L->s - 1].peint : 0;
+            if (f) L->fond = (unsigned char)f;
+        }
         if (t == T_TH || t == T_CAPTION) { L->style |= S_GRAS; if (!st.v[P_ALIGN] && t == T_CAPTION) L->align = AL_C; }
         e->fin = NO_FIN_CASE; e->op = d->nop - 1; e->aff = 0;
         L->cellule++;
@@ -1109,7 +1196,7 @@ int nav_doc_lire(NavDoc *d, const char *s, size_t n, const NavCss *css)
     etiquettes(d);
     /* instructions ouvrantes jamais refermées (mémoire) : elles vont jusqu'à la fin */
     for (g = 0; g < d->nop; g++)
-        if ((d->op[g].op == NO_TABLE || d->op[g].op == NO_CASE || d->op[g].op == NO_FLOT) && (d->op[g].x <= g || d->op[g].x >= d->nop)) d->op[g].x = d->nop - 1;
+        if ((d->op[g].op == NO_TABLE || d->op[g].op == NO_CASE || d->op[g].op == NO_FLOT || d->op[g].op == NO_BOITE) && (d->op[g].x <= g || d->op[g].x >= d->nop)) d->op[g].x = d->nop - 1;
     free(L);
     return d->memoire ? -1 : 0;
 }

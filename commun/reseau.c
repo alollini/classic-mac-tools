@@ -10,7 +10,7 @@
 #include "../plume/src/journal.h"
 #include "../plume/src/texte.h"          /* L(français, anglais) */
 
-static int ouvert;
+static int ouvert, ot;                   /* ot : Open Transport, ouvert en plus de l'hôte */
 typedef long (*Porte)(long op, long a, long b, long c, long d);
 static Porte porte;                      /* l'hôte ; NULL : vrai Mac, ou émulateur qui ne sait pas */
 
@@ -52,9 +52,27 @@ long reseau_ouvrir(void)
     return MacTLS_Init() == kMacTLS_OK ? 0 : -1;
 }
 
+long reseau_direct(void)
+{
+    OSStatus e;
+    if (!porte || ot) return 0;
+    e = InitOpenTransport();
+    if (e != noErr) { journal_n("Open Transport n'a pas démarré, erreur", (long)e); return (long)e; }
+    ot = 1;
+    return 0;
+}
+
+int reseau_emule(void)
+{
+    InetInterfaceInfo i;
+    if (porte ? !ot : !ouvert) return 0;
+    return OTInetGetInterfaceInfo(&i, kDefaultInetInterface) == noErr && (i.fAddress & 0xFFFFFF00UL) == 0x0A000200UL;
+}
+
 void reseau_fermer(void)
 {
     if (!ouvert) return;
+    if (ot) { CloseOpenTransport(); ot = 0; }
     if (!porte) { MacTLS_Shutdown(); CloseOpenTransport(); }
     porte = NULL;                        /* ses demandes ont été fermées une par une : un autre programme a peut-être les siennes */
     ouvert = 0;

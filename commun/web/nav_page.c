@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "nav_page.h"
+#include "nav_ff.h"
 #include "cv_core.h"
 #include "../../plume/src/texte.h"
 
@@ -105,7 +106,7 @@ static int relire(NavPage *p)
         const NavChamp *c = &p->doc.ch[k];
         if (c->genre != d.ch[k].genre) break;
         d.ch[k].coche = c->coche; d.ch[k].choix = c->choix;
-        if (c->valeur != c->valeur0) { long a = nav_pool(&d, p->doc.pool + c->valeur, strlen(p->doc.pool + c->valeur)); d.ch[k].valeur = a; }
+        if (c->valeur >= 0 && c->valeur != c->valeur0) { long a = nav_pool(&d, p->doc.pool + c->valeur, strlen(p->doc.pool + c->valeur)); d.ch[k].valeur = a; }
     }
     p->change++;
     lacher_images(p);                                   /* les demandes en cours visaient les anciens numéros */
@@ -178,6 +179,8 @@ int nav_page_poser(NavPage *p, const char *url, const char *html, size_t n, cons
     char base[NAV_URL * 2];
     NavAdresse a;
     int k;
+    const long ff = !p->page ? 0 : p->page->onglet > 0 ? p->page->onglet : p->page->ff;
+    const int garde = ff && ff == p->ff && p->page->relire && p->doc.nop && p->montree && nav_memes_pages(url, p->url);
     if (nav_reduire(&r, html, n, jeu)) { nav_reduit_liberer(&r); strcpy(p->erreur, L("Mémoire insuffisante pour cette page.", "Not enough memory for this page.")); return -1; }
     if (!strncmp(url, "http", 4) && r.lettres < 40 && r.script) {      /* page vide sans JavaScript : le dire */
         const char *m = L("<p><i>Cette page est fabriquée par du JavaScript : sans lui, il n'y a rien à lire ici.</i></p>",
@@ -185,14 +188,22 @@ int nav_page_poser(NavPage *p, const char *url, const char *html, size_t n, cons
         char *t = (char *)cv_mem_malloc(r.n + strlen(m) + 1);
         if (t) { strcpy(t, m); memcpy(t + strlen(m), r.t ? r.t : "", r.n); r.n += strlen(m); t[r.n] = 0; cv_mem_free(r.t); r.t = t; }
     }
-    if (p->doc.nop) app_page_change(p, 1);
-    vider_contenu(p);
+    if (garde) {                                        /* relire() reprendra les images et les champs de l'ancienne */
+        lacher_images(p); lacher_styles(p);
+        cv_mem_free(p->html); p->html = NULL;
+        free(p->extras); p->extras = NULL; p->suite[0] = 0;
+    } else {
+        if (p->doc.nop) app_page_change(p, 1);
+        vider_contenu(p);
+        p->defil = 0; p->montree = 0;
+    }
+    p->ff = ff; p->version = ff ? p->page->version : 0;
     p->change++;
     strncpy(p->url, url, sizeof p->url - 1); p->url[sizeof p->url - 1] = 0;
     nav_lisible(r.titre, p->titre, sizeof p->titre);
     p->html = r.t; p->html_n = r.n; r.t = NULL;
     p->interne_css = r.css; p->interne_n = r.css_n; r.css = NULL;
-    p->defil = 0; p->montree = 0; p->erreur[0] = 0;
+    p->erreur[0] = 0;
     if (!r.base[0] || nav_absolue(url, r.base, base, sizeof base)) strcpy(base, p->url);
     if (r.base[0]) {                                    /* <base> : gardée en tête de la page réduite */
         /* les liens sont résolus au clic d'après p->url ; une base différente est rare et courte */
@@ -204,7 +215,7 @@ int nav_page_poser(NavPage *p, const char *url, const char *html, size_t n, cons
             cv_mem_free(p->html); p->html = t; p->html_n += (size_t)k;
         }
     }
-    p->complete = !nav_adresse(p->url, &a) && strstr(a.hote, "espacelollini.com") != NULL;
+    p->complete = !ff && !nav_adresse(p->url, &a) && strstr(a.hote, "espacelollini.com") != NULL;
     for (k = 0; k < r.nf; k++) ajouter_feuille(p, base, r.feuilles[k]);
     if (p->interne_css) { Importe i; NavCss *c = nav_css_creer(); i.p = p; i.base = base; if (c) { nav_css_lire(c, p->interne_css, p->interne_n, importe, &i); nav_css_liberer(c); } }
     if (p->complete && p->interne_css) noter_extras(p, base, p->interne_css, p->interne_n);
@@ -258,6 +269,19 @@ void nav_page_aller(NavPage *p, const char *url, char *corps, const char *origin
     nav_net_demander(p->page);
 }
 
+void nav_page_ff(NavPage *p, long id, const char *op, const char *reste, char *corps, const char *vers, int relire)
+{
+    char u[NAV_URL * 2];
+    nav_page_arreter(p);
+    p->redirs = 0; p->essai_http = 0; p->erreur[0] = 0;
+    if (vers != p->vers) { strncpy(p->vers, vers, sizeof p->vers - 1); p->vers[sizeof p->vers - 1] = 0; }
+    p->page = ff_adresse(u, sizeof u, op, id > 0 ? id : 0, reste) ? NULL : req(u, NULL, ACC_PAGE, 0);
+    if (!p->page) { free(corps); strcpy(p->erreur, L("Mémoire insuffisante.", "Not enough memory.")); return; }
+    p->page->direct = 1; p->page->ff = id; p->page->relire = (char)relire;
+    if (corps) { p->page->corps = corps; p->page->corps_n = strlen(corps); }
+    nav_net_demander(p->page);
+}
+
 static int est_type(const char *t, const char *d) { return !strncmp(t, d, strlen(d)); }
 
 /* Texte brut -> <pre> */
@@ -297,7 +321,12 @@ static int page_recue(NavPage *p)
         nav_net_demander(q);
         return 0;
     }
-    strcpy(u, p->vers);
+    if (r->ff && r->statut != 200) {
+        strcpy(p->erreur, L("Cet onglet n'est plus dans Firefox, ou sa page lui est réservée.", "This tab is no longer in Firefox, or its page is private to it."));
+        lacher(&p->page);
+        return ev;
+    }
+    strcpy(u, r->ff && r->lieu[0] ? r->lieu : p->vers);              /* de Firefox : la vraie adresse, celle où il est arrivé */
     p->vers[0] = 0;
     if (r->statut >= 400 && r->recu_n < 20) {                       /* erreur sans explication */
         char n[12]; int k = 11, v = r->statut;
@@ -317,7 +346,7 @@ static int page_recue(NavPage *p)
     }
     if (est_type(t, "text/html") || est_type(t, "application/xhtml") || est_type(t, "text/xml") || est_type(t, "application/xml") || est_type(t, "application/rss") || est_type(t, "application/atom")) {
         const char *jeu = r->jeu;
-        char *h = nav_resultats(u, r->recu, r->recu_n, &jeu);       /* recherche d'images : une planche ; flux RSS : une liste */
+        char *h = r->ff ? NULL : nav_resultats(u, r->recu, r->recu_n, &jeu);       /* recherche d'images : une planche ; flux RSS : une liste */
         ev = nav_page_poser(p, u, h ? h : r->recu, h ? strlen(h) : r->recu_n, jeu) ? NP_ERREUR : 0;
         free(h);
     } else if (est_type(t, "application/json")) {
@@ -398,8 +427,13 @@ static void demander_images(NavPage *p, int hvue)
         for (libre = 0; libre < NAV_REQ_IMG && p->img[libre]; libre++) ;
         if (libre == NAV_REQ_IMG) return;
         if (nav_absolue(base_de(p, t, sizeof t), p->doc.pool + im->src, u, sizeof u)) { im->etat = IE_ECHEC; continue; }
-        p->img[libre] = req(u, p->url, ACC_IMG, 8UL * 1024 * 1024);
+        if (p->ff) {                                    /* par Firefox : ses droits, son cache, et du JPEG à la place d'AVIF */
+            if (ff_adresse(t, sizeof t, "image", p->ff, u)) { im->etat = IE_ECHEC; continue; }
+            strcpy(u, t);
+        }
+        p->img[libre] = req(u, p->ff ? NULL : p->url, ACC_IMG, 8UL * 1024 * 1024);
         if (!p->img[libre]) return;
+        p->img[libre]->direct = p->ff != 0;
         p->img_no[libre] = s->a;
         im->etat = IE_DEMANDEE;
         nav_net_demander(p->img[libre]);

@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Banc Plume</title>
+<style>nav{display:flex;gap:9px} .sr{position:absolute;width:1px;height:1px;overflow:hidden} .faux input{opacity:0;position:absolute} .clique{cursor:pointer} .menu{display:none}</style></head><body>
+<nav><a href="#bas">Bas</a><a href="/deux.html">Deux</a><a href="javascript:void 0" onclick="dire('lien js')">JS</a></nav>
+<p>Une phrase avec <a href="/a">un lien</a> et <a href="/b">un autre</a>, sans espace en trop.</p>
+<span class="sr">RESERVE AUX LECTEURS</span><div class="menu">MENU FERME</div>
+<p id="dit">rien</p>
+<button onclick="dire('compte '+(++n))">Compter</button> <button onclick="setTimeout(()=>dire('plus tard'),900)">Plus tard</button>
+<div class="clique" id="dv">Un div qui se clique</div>
+<label><input type="checkbox" id="case" onchange="dire('case '+this.checked)"> Filtrer</label>
+<label class="faux"><input type="checkbox" name="fausse"><span>Case dessinée</span></label>
+<select id="sel" onchange="dire('choix '+this.value)"><option value="a">A</option><option value="b">B</option></select>
+<input id="seul" placeholder="champ sans formulaire" onkeydown="if(event.key==='Enter')dire('entrée '+this.value)">
+<form id="f" onsubmit="event.preventDefault();dire('envoi '+[...new FormData(this,event.submitter)].map(x=>x.join('=')).join('&'))">
+<input name="nom"><input type="password" name="mdp"><input type="radio" name="r" value="1" checked>un<input type="radio" name="r" value="2">deux
+<textarea name="long">a &lt; b</textarea><button name="b" value="ok">Valider</button></form>
+<div contenteditable="true" id="riche">texte riche</div>
+<table><tr><td></td><td>après une case vide</td></tr></table><pre>un
+  deux</pre><p id="bas">le bas</p>
+<script>let n=0;const dire=t=>document.getElementById('dit').textContent=t;document.getElementById('dv').addEventListener('click',()=>dire('div'));
+document.querySelector('[name=mdp]').value='SECRET';</script></body></html>

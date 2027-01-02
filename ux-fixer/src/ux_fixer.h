@@ -8,8 +8,8 @@
 
 #define UX_SIGNATURE   'UXfx'   /* créateur du fichier et sélecteur Gestalt */
 #define UX_VERSION     1        /* format du fichier de préférences */
-#define UX_FICHE       9        /* format de la fiche Gestalt (d12 : clic droit du tableau de bord) */
-#define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) */
+#define UX_FICHE       10       /* format de la fiche Gestalt (d13 : langue) */
+#define UX_ID          (-4064)  /* ressources du tableau de bord (cdev, DITL, STR#...) ; STR# : l'anglais, et à UX_ID + 1 le français */
 #define UX_ID_INIT     (-4048)
 
 /* Gestalt 'UXfx' : adresse de la fiche si l'INIT est chargé ; sinon un de ces
@@ -17,6 +17,7 @@
 enum {
     UX_SAUTE   = 1,   /* touche Contrôle tenue au démarrage */
     UX_MEMOIRE = 3,   /* code ou données hors du tas système : pas installé */
+    UX_POWER   = 4,   /* d13 : Power Windows est là : les deux se gênent, on ne s'installe pas */
     UX_CODES   = 255
 };
 
@@ -46,7 +47,10 @@ enum {
     S_ERREUR,         /* d11 : « (erreur ^0) » */
     S_ARRET,          /* d11 : « Arrêt : » ; les raisons X_* suivent, dans l'ordre */
     S_A_MODALE, S_A_VIDE, S_A_EXCLU, S_A_FINDER, S_A_DELAI, S_A_AE, S_A_HOTE,
-    S_COUPER, S_COPIER, S_COLLER   /* d12 : menu contextuel de la liste des programmes exclus */
+    S_COUPER, S_COPIER, S_COLLER,  /* d12 : menu contextuel de la liste des programmes exclus */
+    S_POWER,          /* d13 : pas chargé, à cause de Power Windows */
+    S_CASES           /* d13 : et les textes fixes du tableau de bord (dix depuis d15), dans l'ordre de CASES (panneau.c) */,
+    S_CONTROLE = S_CASES + 10  /* d17 : dit à l'écran quand Contrôle était tenue au démarrage */
 };
 
 typedef struct {
@@ -57,7 +61,12 @@ typedef struct {
     Boolean bureau;       /* d11 : coin bas-droit, voir le bureau */
     Boolean anime;        /* d11 : animation d'Exposé */
     Str255  exclues;      /* noms d'applications, séparés par des virgules */
+    Boolean langue;       /* d13 : 0 pas choisie (celle du système), 1 anglais, 2 français ; à la fin : les places d'avant ne bougent pas */
+    unsigned char sans;   /* d15 : ce qu'Exposé ne fait PAS (SANS_*) ; 0, tout : les fichiers d'avant donnent le comportement par défaut */
 } Reglages;
+enum { SANS_MASQUES = 1,  /* ne montre pas les programmes masqués (comme Mac OS X Tiger) */
+       SANS_ENTIERES = 2 };/* ne fait pas passer devant, une fois, les fenêtres dont il n'a pas toute l'image */
+enum { SYSTEME = 0, ANGLAIS, FRANCAIS };
 
 /* Pourquoi un déplacement est rendu au contour (compteurs, d4) */
 enum {
@@ -105,6 +114,7 @@ typedef struct {
     WindowRef panneau;    /* d12 : le tableau de bord ouvert, sa zone de texte (locale), */
     Rect     zone;        /*       et le dernier Contrôle-clic reçu là (global ; 0 : aucun) */
     Point    clic;
+    long     tournees;    /* d15 : fois où Exposé a fait passer des fenêtres devant pour avoir toute leur image */
 } Fiche;
 
 /* d11 : pourquoi Exposé ou « voir le bureau » n'a pas (tout) fait */
@@ -141,10 +151,10 @@ enum {
     H_IMAGE           /* a = numéro, b = pixels en mémoire, c = octets par ligne, d = cadre */
 };
 typedef struct { long id; Rect r; } HoteFiche;   /* image à montrer, et où (12 octets) */
-/* Exposé demande l'interface 2 (ShapeShiftShaver r80). Fermé en d12, même si
- * l'hôte répond 2 : il reste à refaire d'après le vrai Mac OS (choix
- * techniques, 9h). Seul le Mac simulé des essais l'ouvre : il répond 1002. */
-#define HOTE_EXPOSE 1000
+/* Exposé demande l'interface 2 (ShapeShiftShaver r80). Fermé de d12 à d13
+ * (1000 : seul le Mac simulé des essais, qui répond 1002, l'ouvrait) ; ouvert
+ * en d14, refait d'après le vrai Mac OS au labo (choix techniques, 9h). */
+#define HOTE_EXPOSE 2
 enum { H_REFUS_ECRAN = 1, H_REFUS_COUVERTE, H_REFUS_FORME, H_REFUS_HOTE };
 
 /* glisse.c : géométrie, sans appel au Mac */
@@ -162,6 +172,7 @@ void  Entre(const Rect *a, const Rect *b, short i, short n, Rect *r);
 
 /* reglages.c */
 void    ReglagesParDefaut(Reglages *r);
+Boolean SystemeFrancais(void);
 Boolean LireReglages(Reglages *r);            /* faux : fichier absent ou illisible */
 OSErr   EcrireReglages(const Reglages *r);
 Boolean NomExclu(ConstStr255Param nom, ConstStr255Param liste);

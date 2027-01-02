@@ -1,0 +1,57 @@
+GAIABENCH 41
+============
+
+Does this Mac, or this emulator, compute right, and how fast? Two
+applications, the same tests. Everything is in English.
+
+  GaiaBench_Altivec   Power Mac, Mac OS 8.5 to 9.2.2, Classic,
+                      ShapeShiftShaver. AltiVec is tested if it is there.
+                      40 MB of free memory at least, 96 is better.
+  GaiaBench_68k       68020 to 68040, System 7.1 to Mac OS 9.2.2,
+                      Basilisk II. 8 MB free at least; 20 for the world
+                      and its pictures, 48 for the whole world.
+                      The world and its pictures need a 68040 with its
+                      math coprocessor; without it, two tests remain
+                      (this is normal in Classic and ShapeShiftShaver).
+
+Open the one for your Mac, then "Run". A click goes to the next test, Esc
+or q stops everything. One log for each run: a text file in the "debug"
+folder of the emulator's shared disk "Unix"; beside the application on a
+real Mac. That file is the one to send.
+If it stops dead: open it again. It goes on with what is left, without
+what stopped it.
+
+THE TESTS
+  World         always first: 1,103,093 stars computed from the measures
+                of Gaia (ESA), and their fingerprint: it must be the same
+                everywhere.
+  Orbit, Animation, Visual
+                that world on the screen: by RAVE if it works (Altivec),
+                or else by the processor.
+  Level         a few measures, to compare two machines.
+  Probe         every instruction, one by one: 11,685 cases for 68k,
+                21,684 for PowerPC. A wrong result is named.
+  Teapot, RaveCheck, Benches, RAVEOGL
+                Altivec only: 3D, QuickDraw, DrawSprocket, OpenGL.
+
+The benches change the screen to 640 x 480 and back, several times, on
+purpose. Keep the emulator in front until the end of the run:
+in the background, its window may come to the front by itself.
+
+On a real 68040, one picture takes several seconds: a click is enough to
+go on.
+
+NEW IN 41
+  After the DrawSprocket test, the menu bar and Mac OS X's Dock no longer
+  lie over the picture (Classic; found by Ptolemy-Ports).
+
+NEW IN 40
+  The pictures of GaiaBench_68k were black: a mistake of ours, not of
+  Basilisk II. Everything is now in English.
+
+
+Star data: ESA/Gaia/DPAC (Gaia DR4). Clusters: Hunt and Reffert 2024.
+Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester
+(Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.
+github.com/alollini/classic-mac-tools
+GNU GPL 2 or later. Alexandre Lollini, 2026, with Claude.
